@@ -1,6 +1,10 @@
+import 'dart:async';
+import 'dart:typed_data';
+
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'discovery_logic.dart';
+import 'social.dart';
 
 /// Everything the connected screens need from the server. An interface so
 /// the screens can be tested without a live Supabase project.
@@ -18,6 +22,24 @@ abstract class Backend {
   Future<void> report(String ownerId, String reason);
   Future<void> deleteAccount();
   Future<void> signOut();
+
+  // 0.4: owner profile, showcase, friends, chat
+  String get myId;
+  Future<void> saveBio(String bio);
+  Future<void> savePetBio(String petId, String bio);
+  Future<String> uploadPhoto(String kind, Uint8List jpeg);
+  Future<void> setPetPhoto(String petId, String path);
+  Future<void> setAvatar(String path);
+  Future<String?> photoUrl(String? path);
+  Future<OwnerProfile> ownerProfile(String ownerId);
+  Future<String> requestConnection(String ownerId);
+  Future<void> respondConnection(String ownerId, bool accept);
+  Future<void> removeConnection(String ownerId);
+  Future<List<Connection>> connections();
+  Future<List<ChatMessage>> conversation(String otherId);
+  Future<void> sendMessage(String otherId, String body);
+  Future<void> markRead(String otherId);
+  Stream<void> messageEvents();
 }
 
 class SupabaseBackend implements Backend {
@@ -44,7 +66,7 @@ class SupabaseBackend implements Backend {
       List<Map<String, dynamic>>.from(
         await db
             .from('pets')
-            .select('id,name,species,breed')
+            .select('id,name,species,breed,bio,photo_path')
             .eq('owner_id', uid)
             .order('created_at'),
       );
@@ -108,10 +130,143 @@ class SupabaseBackend implements Backend {
   );
 
   @override
-  Future<void> deleteAccount() => db.rpc('delete_my_account');
+  Future<void> deleteAccount() async {
+    // Photos first: storage files are removed through the Storage API.
+    final bucket = db.storage.from(mediaBucket);
+    for (final folder in ['$uid/pets', '$uid/avatar']) {
+      final files = await bucket.list(path: folder);
+      if (files.isNotEmpty) {
+        await bucket.remove(files.map((f) => '$folder/${f.name}').toList());
+      }
+    }
+    await db.rpc('delete_my_account');
+  }
 
   @override
   Future<void> signOut() => db.auth.signOut();
+
+  @override
+  String get myId => uid;
+
+  @override
+  Future<void> saveBio(String bio) => db
+      .from('profiles')
+      .update({'bio': bio.trim().isEmpty ? null : bio.trim()})
+      .eq('id', uid);
+
+  @override
+  Future<void> savePetBio(String petId, String bio) => db
+      .from('pets')
+      .update({'bio': bio.trim().isEmpty ? null : bio.trim()})
+      .eq('id', petId);
+
+  @override
+  Future<String> uploadPhoto(String kind, Uint8List jpeg) async {
+    final path = '$uid/$kind/${DateTime.now().millisecondsSinceEpoch}.jpg';
+    await db.storage
+        .from(mediaBucket)
+        .uploadBinary(
+          path,
+          jpeg,
+          fileOptions: const FileOptions(
+            contentType: 'image/jpeg',
+            upsert: false,
+          ),
+        );
+    return path;
+  }
+
+  @override
+  Future<void> setPetPhoto(String petId, String path) =>
+      db.from('pets').update({'photo_path': path}).eq('id', petId);
+
+  @override
+  Future<void> setAvatar(String path) =>
+      db.from('profiles').update({'avatar_path': path}).eq('id', uid);
+
+  @override
+  Future<String?> photoUrl(String? path) async {
+    if (path == null) return null;
+    try {
+      return await db.storage.from(mediaBucket).createSignedUrl(path, 3600);
+    } catch (_) {
+      return null; // not allowed or missing: show placeholder
+    }
+  }
+
+  @override
+  Future<OwnerProfile> ownerProfile(String ownerId) async {
+    final rows = List<Map<String, dynamic>>.from(
+      await db.rpc('owner_profile', params: {'target': ownerId}) as List,
+    );
+    if (rows.isEmpty) throw StateError('not found');
+    return OwnerProfile.fromRow(rows.first);
+  }
+
+  @override
+  Future<String> requestConnection(String ownerId) async =>
+      '${await db.rpc('request_connection', params: {'target': ownerId})}';
+
+  @override
+  Future<void> respondConnection(String ownerId, bool accept) => db.rpc(
+    'respond_connection',
+    params: {'requester': ownerId, 'accept': accept},
+  );
+
+  @override
+  Future<void> removeConnection(String ownerId) =>
+      db.rpc('remove_connection', params: {'other': ownerId});
+
+  @override
+  Future<List<Connection>> connections() async =>
+      (await db.rpc('my_connections') as List)
+          .map((r) => Connection.fromRow(Map<String, dynamic>.from(r as Map)))
+          .toList();
+
+  @override
+  Future<List<ChatMessage>> conversation(String otherId) async {
+    final rows = await db
+        .from('messages')
+        .select('id,sender,receiver,body,created_at,read_at')
+        .or(
+          'and(sender.eq.$uid,receiver.eq.$otherId),and(sender.eq.$otherId,receiver.eq.$uid)',
+        )
+        .order('created_at', ascending: false)
+        .limit(200);
+    return rows
+        .map((r) => ChatMessage.fromRow(r, uid))
+        .toList()
+        .reversed
+        .toList();
+  }
+
+  @override
+  Future<void> sendMessage(String otherId, String body) => db.rpc(
+    'send_message',
+    params: {'receiver': otherId, 'body': body.trim()},
+  );
+
+  @override
+  Future<void> markRead(String otherId) =>
+      db.rpc('mark_read', params: {'other': otherId});
+
+  /// Fires whenever a message visible to this user is inserted (Realtime
+  /// respects RLS, so only the user's own conversations are delivered).
+  @override
+  Stream<void> messageEvents() {
+    final controller = StreamController<void>.broadcast();
+    final channel = db.channel('messages-$uid');
+    channel
+        .onPostgresChanges(
+          event: PostgresChangeEvent.insert,
+          schema: 'public',
+          table: 'messages',
+          callback: (_) => controller.add(null),
+        )
+        .subscribe();
+    controller.onCancel = () => db.removeChannel(channel);
+    return controller.stream;
+  }
 }
 
 /// Maps server errors to safe user messages (audit D16). Only messages raised

@@ -5,6 +5,8 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../services/backend.dart';
 import '../services/discovery_logic.dart';
+import '../services/social.dart';
+import 'social_screens.dart';
 
 const _forest = Color(0xff123f35);
 
@@ -150,14 +152,17 @@ class _LoginState extends State<Login> {
   );
 }
 
+/// Signed-in shell: Home (profile, pets, discovery) and Friends (requests, chat).
 class ConnectedHome extends StatefulWidget {
   final Backend backend;
   final Locator locator;
+  final PhotoPicker picker;
   final bool mapsEnabled;
   const ConnectedHome({
     super.key,
     required this.backend,
     required this.locator,
+    this.picker = pickPhoto,
     this.mapsEnabled = const bool.fromEnvironment('MAPS_ENABLED'),
   });
   @override
@@ -165,6 +170,57 @@ class ConnectedHome extends StatefulWidget {
 }
 
 class _ConnectedHomeState extends State<ConnectedHome> {
+  int tab = 0;
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    body: IndexedStack(
+      index: tab,
+      children: [
+        HomeTab(
+          backend: widget.backend,
+          locator: widget.locator,
+          picker: widget.picker,
+          mapsEnabled: widget.mapsEnabled,
+        ),
+        FriendsTab(backend: widget.backend, picker: widget.picker),
+      ],
+    ),
+    bottomNavigationBar: NavigationBar(
+      selectedIndex: tab,
+      onDestinationSelected: (v) => setState(() => tab = v),
+      destinations: const [
+        NavigationDestination(
+          icon: Icon(Icons.map_outlined),
+          label: 'Beranda / Home',
+        ),
+        NavigationDestination(
+          icon: Icon(Icons.chat_bubble_outline),
+          label: 'Teman & Chat',
+        ),
+      ],
+    ),
+  );
+}
+
+class HomeTab extends StatefulWidget {
+  final Backend backend;
+  final Locator locator;
+  final PhotoPicker picker;
+  final bool mapsEnabled;
+  const HomeTab({
+    super.key,
+    required this.backend,
+    required this.locator,
+    required this.picker,
+    required this.mapsEnabled,
+  });
+  @override
+  State<HomeTab> createState() => _HomeTabState();
+}
+
+class _HomeTabState extends State<HomeTab> {
+  final bio = TextEditingController();
+  String? avatarUrl;
   final name = TextEditingController(),
       pet = TextEditingController(),
       breed = TextEditingController();
@@ -188,6 +244,7 @@ class _ConnectedHomeState extends State<ConnectedHome> {
   @override
   void dispose() {
     name.dispose();
+    bio.dispose();
     pet.dispose();
     breed.dispose();
     map?.dispose();
@@ -207,12 +264,21 @@ class _ConnectedHomeState extends State<ConnectedHome> {
   }
 
   Future<void> load() async {
+    OwnerProfile? me;
+    try {
+      me = await api.ownerProfile(api.myId);
+    } catch (_) {
+      me = null; // profile not saved yet
+    }
+    final url = await api.photoUrl(me?.avatarPath);
     final n = await api.displayName();
     final pets = await api.myPets();
     final s = await api.status();
     if (!mounted) return;
     setState(() {
       name.text = n ?? '';
+      bio.text = me?.bio ?? '';
+      avatarUrl = url;
       own = pets;
       discovery = s;
       if (!s.visible) nearby = [];
@@ -375,7 +441,7 @@ class _ConnectedHomeState extends State<ConnectedHome> {
         padding: const EdgeInsets.all(16),
         children: [
           const Text(
-            'Connected alpha • akun dan basis data sungguhan; chat, live location, dan transaksi belum aktif.',
+            'Connected alpha • akun dan basis data sungguhan; live location dan transaksi belum aktif.',
           ),
           if (busy) const LinearProgressIndicator(),
           Text(status),
@@ -404,6 +470,60 @@ class _ConnectedHomeState extends State<ConnectedHome> {
                     }
                   }),
             child: const Text('Simpan profil / Save profile'),
+          ),
+          Row(
+            children: [
+              CircleAvatar(
+                radius: 28,
+                backgroundImage: avatarUrl == null
+                    ? null
+                    : NetworkImage(avatarUrl!),
+                child: avatarUrl == null ? const Icon(Icons.person) : null,
+              ),
+              const SizedBox(width: 12),
+              Flexible(
+                child: OutlinedButton.icon(
+                  onPressed: busy
+                      ? null
+                      : () => run(() async {
+                          final path = await uploadPickedPhoto(
+                            api,
+                            widget.picker,
+                            'avatar',
+                          );
+                          if (path == null) return;
+                          await api.setAvatar(path);
+                          await load();
+                        }),
+                  icon: const Icon(Icons.photo_camera_outlined),
+                  label: const Text('Foto profil / Profile photo'),
+                ),
+              ),
+            ],
+          ),
+          TextField(
+            controller: bio,
+            maxLength: 300,
+            maxLines: 3,
+            decoration: const InputDecoration(
+              labelText: 'Tentang saya / About me',
+            ),
+          ),
+          OutlinedButton(
+            onPressed: busy
+                ? null
+                : () => run(() async {
+                    final err = validateText(bio.text, 300);
+                    if (err != null) {
+                      setState(() => status = err);
+                      return;
+                    }
+                    await api.saveBio(bio.text);
+                    if (mounted) {
+                      setState(() => status = 'Bio tersimpan / Bio saved');
+                    }
+                  }),
+            child: const Text('Simpan bio / Save bio'),
           ),
           const Divider(),
           Text(
@@ -445,6 +565,23 @@ class _ConnectedHomeState extends State<ConnectedHome> {
           ),
           ...own.map(
             (p) => ListTile(
+              onTap: busy
+                  ? null
+                  : () async {
+                      await Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => PetEditorScreen(
+                            backend: api,
+                            picker: widget.picker,
+                            petId: '${p['id']}',
+                            name: '${p['name']}',
+                            bio: p['bio'] as String?,
+                          ),
+                        ),
+                      );
+                      await run(load);
+                    },
+              leading: const Icon(Icons.pets),
               title: Text('${p['name']}'),
               subtitle: Text(
                 '${p['species']}${p['breed'] == null ? '' : ' • ${p['breed']}'}',
@@ -528,6 +665,17 @@ class _ConnectedHomeState extends State<ConnectedHome> {
             ),
           ...nearby.map(
             (p) => ListTile(
+              onTap: () async {
+                await Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => OwnerProfileScreen(
+                      backend: api,
+                      ownerId: p.ownerId,
+                      picker: widget.picker,
+                    ),
+                  ),
+                );
+              },
               leading: const Icon(Icons.pets),
               title: Text('${p.petName} • ${p.species}'),
               subtitle: Text(

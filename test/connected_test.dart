@@ -1,8 +1,14 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:petaround/screens/connected.dart';
+import 'package:petaround/screens/social_screens.dart';
+import 'package:petaround/services/media.dart';
 import 'package:petaround/services/backend.dart';
 import 'package:petaround/services/discovery_logic.dart';
+import 'package:petaround/services/social.dart';
+import 'package:image/image.dart' as img;
 
 /// In-memory stand-in for Supabase that records every call.
 class FakeBackend implements Backend {
@@ -66,6 +72,83 @@ class FakeBackend implements Backend {
   Future<void> deleteAccount() async => calls.add('deleteAccount');
   @override
   Future<void> signOut() async => calls.add('signOut');
+
+  String connection = 'none';
+  List<Connection> conns = const [];
+  final sent = <String>[];
+  Uint8List? uploaded;
+
+  @override
+  String get myId => 'me';
+  @override
+  Future<void> saveBio(String bio) async => calls.add('saveBio');
+  @override
+  Future<void> savePetBio(String petId, String bio) async =>
+      calls.add('savePetBio');
+  @override
+  Future<String> uploadPhoto(String kind, Uint8List jpeg) async {
+    uploaded = jpeg;
+    return 'me/$kind/1.jpg';
+  }
+
+  @override
+  Future<void> setPetPhoto(String petId, String path) async =>
+      calls.add('setPetPhoto:$path');
+  @override
+  Future<void> setAvatar(String path) async => calls.add('setAvatar');
+  @override
+  Future<String?> photoUrl(String? path) async => null;
+  @override
+  Future<OwnerProfile> ownerProfile(String ownerId) async {
+    if (ownerId == 'me') throw StateError('no profile');
+    return OwnerProfile(
+      ownerId: ownerId,
+      displayName: 'Owner B',
+      connection: connection,
+      bio: 'Cat person',
+      pets: const [
+        ShowcasePet(
+          id: 'p1',
+          name: 'Luna',
+          species: 'Cat',
+          bio: 'Sleeps all day',
+        ),
+      ],
+    );
+  }
+
+  @override
+  Future<String> requestConnection(String ownerId) async {
+    calls.add('request:$ownerId');
+    connection = 'pending_sent';
+    return 'pending';
+  }
+
+  @override
+  Future<void> respondConnection(String ownerId, bool accept) async =>
+      calls.add('respond:$ownerId:$accept');
+  @override
+  Future<void> removeConnection(String ownerId) async =>
+      calls.add('remove:$ownerId');
+  @override
+  Future<List<Connection>> connections() async => conns;
+  @override
+  Future<List<ChatMessage>> conversation(String otherId) async => [
+    for (final (i, b) in sent.indexed)
+      ChatMessage(
+        id: '$i',
+        body: b,
+        mine: true,
+        createdAt: DateTime(2026, 12, 8),
+      ),
+  ];
+  @override
+  Future<void> sendMessage(String otherId, String body) async =>
+      sent.add(body.trim());
+  @override
+  Future<void> markRead(String otherId) async => calls.add('markRead');
+  @override
+  Stream<void> messageEvents() => const Stream.empty();
 }
 
 Future<LocateResult> fakeGps() async =>
@@ -73,16 +156,28 @@ Future<LocateResult> fakeGps() async =>
 Future<LocateResult> deniedGps() async =>
     (lat: null, lng: null, error: 'Izin lokasi ditolak');
 
+Future<Uint8List?> fakePicker() async {
+  final image = img.Image(width: 3000, height: 2000);
+  image.exif.gpsIfd['GPSLatitude'] = img.IfdValueRational(6, 1);
+  return img.encodeJpg(image);
+}
+
 Future<FakeBackend> pumpHome(
   WidgetTester tester, {
   Locator locator = fakeGps,
+  FakeBackend? backend,
 }) async {
-  final api = FakeBackend();
-  tester.view.physicalSize = const Size(1200, 4000);
+  final api = backend ?? FakeBackend();
+  tester.view.physicalSize = const Size(1200, 9000);
   addTearDown(tester.view.resetPhysicalSize);
   await tester.pumpWidget(
     MaterialApp(
-      home: ConnectedHome(backend: api, locator: locator, mapsEnabled: false),
+      home: ConnectedHome(
+        backend: api,
+        locator: locator,
+        picker: fakePicker,
+        mapsEnabled: false,
+      ),
     ),
   );
   await tester.pumpAndSettle();
@@ -175,5 +270,86 @@ void main() {
     await tester.pumpAndSettle();
     expect(api.calls, isNot(contains('addPet')));
     expect(find.text('Wajib diisi / Required'), findsOneWidget);
+  });
+
+  testWidgets('owner profile shows pet showcase and sends a friend request', (
+    tester,
+  ) async {
+    final api = await pumpHome(tester);
+    await tester.tap(find.text('Bagikan area & cari / Share area & search'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Bagikan / Share'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Luna • Cat'));
+    await tester.pumpAndSettle();
+    expect(find.text('Cat person'), findsOneWidget);
+    expect(find.text('Sleeps all day'), findsOneWidget);
+    await tester.tap(find.text('Tambah teman / Add friend'));
+    await tester.pumpAndSettle();
+    expect(api.calls, contains('request:o1'));
+    expect(find.text('Permintaan terkirim / Request sent'), findsOneWidget);
+  });
+
+  testWidgets('incoming friend request can be accepted', (tester) async {
+    final api = FakeBackend()
+      ..conns = const [
+        Connection(
+          otherId: 'o2',
+          displayName: 'Owner C',
+          status: 'pending_received',
+        ),
+      ];
+    await pumpHome(tester, backend: api);
+    await tester.tap(find.text('Teman & Chat'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Terima / Accept'));
+    await tester.pumpAndSettle();
+    expect(api.calls, contains('respond:o2:true'));
+  });
+
+  testWidgets('chat sends trimmed messages and rejects empty ones', (
+    tester,
+  ) async {
+    final api = FakeBackend()
+      ..conns = const [
+        Connection(otherId: 'o3', displayName: 'Owner D', status: 'accepted'),
+      ];
+    await pumpHome(tester, backend: api);
+    await tester.tap(find.text('Teman & Chat'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Owner D'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Kirim / Send'));
+    await tester.pumpAndSettle();
+    expect(api.sent, isEmpty);
+    await tester.enterText(find.byType(TextField).last, '  Halo!  ');
+    await tester.tap(find.byTooltip('Kirim / Send'));
+    await tester.pumpAndSettle();
+    expect(api.sent, ['Halo!']);
+    expect(find.text('Halo!'), findsOneWidget);
+  });
+
+  testWidgets('pet photo is uploaded without location metadata', (
+    tester,
+  ) async {
+    final api = FakeBackend();
+    await pumpHome(tester, backend: api);
+    // Simulate an existing pet in the list by opening the editor directly.
+    await tester.pumpWidget(
+      MaterialApp(
+        home: PetEditorScreen(
+          backend: api,
+          picker: fakePicker,
+          petId: 'p9',
+          name: 'Milo',
+        ),
+      ),
+    );
+    await tester.tap(find.text('Pilih foto / Choose photo'));
+    await tester.pumpAndSettle();
+    final out = img.decodeJpg(api.uploaded!)!;
+    expect(out.exif.gpsIfd.isEmpty, isTrue);
+    expect(out.width, maxPhotoEdge);
+    expect(api.calls, contains('setPetPhoto:me/pets/1.jpg'));
   });
 }

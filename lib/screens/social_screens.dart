@@ -1,0 +1,563 @@
+import 'dart:async';
+import 'dart:typed_data';
+
+import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
+
+import '../services/backend.dart';
+import '../services/media.dart';
+import '../services/social.dart';
+
+/// Returns raw image bytes chosen by the user, or null if cancelled.
+typedef PhotoPicker = Future<Uint8List?> Function();
+
+Future<Uint8List?> pickPhoto() async {
+  final file = await ImagePicker().pickImage(
+    source: ImageSource.gallery,
+    requestFullMetadata: false,
+  );
+  return file?.readAsBytes();
+}
+
+/// Picks, strips metadata, uploads; returns the storage path or null.
+Future<String?> uploadPickedPhoto(
+  Backend api,
+  PhotoPicker picker,
+  String kind,
+) async {
+  final raw = await picker();
+  if (raw == null) return null;
+  final jpeg = preparePhoto(raw);
+  if (jpeg == null) throw StateError('Unsupported image');
+  return api.uploadPhoto(kind, jpeg);
+}
+
+/// Small helper so every screen handles busy state and safe errors alike.
+mixin BusyMixin<T extends StatefulWidget> on State<T> {
+  bool busy = false;
+  String status = '';
+  Future<void> run(Future<void> Function() action) async {
+    if (busy) return;
+    setState(() => busy = true);
+    try {
+      await action();
+    } catch (e) {
+      if (mounted) setState(() => status = friendlyError(e));
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+}
+
+class PhotoBox extends StatelessWidget {
+  final Backend backend;
+  final String? path;
+  final double size;
+  const PhotoBox({
+    super.key,
+    required this.backend,
+    required this.path,
+    this.size = 96,
+  });
+  @override
+  Widget build(BuildContext context) => FutureBuilder<String?>(
+    future: backend.photoUrl(path),
+    builder: (context, snap) => ClipRRect(
+      borderRadius: BorderRadius.circular(12),
+      child: SizedBox(
+        width: size,
+        height: size,
+        child: snap.data == null
+            ? const ColoredBox(
+                color: Color(0xffe4eadf),
+                child: Icon(Icons.pets),
+              )
+            : Image.network(snap.data!, fit: BoxFit.cover),
+      ),
+    ),
+  );
+}
+
+/// Edit own pet showcase: photo and short bio.
+class PetEditorScreen extends StatefulWidget {
+  final Backend backend;
+  final PhotoPicker picker;
+  final String petId, name;
+  final String? bio;
+  const PetEditorScreen({
+    super.key,
+    required this.backend,
+    required this.picker,
+    required this.petId,
+    required this.name,
+    this.bio,
+  });
+  @override
+  State<PetEditorScreen> createState() => _PetEditorScreenState();
+}
+
+class _PetEditorScreenState extends State<PetEditorScreen> with BusyMixin {
+  late final bio = TextEditingController(text: widget.bio ?? '');
+  String? photoPath;
+
+  @override
+  void dispose() {
+    bio.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: Text('Showcase ${widget.name}')),
+    body: ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        if (busy) const LinearProgressIndicator(),
+        Text(status),
+        if (photoPath != null)
+          PhotoBox(backend: widget.backend, path: photoPath, size: 200),
+        OutlinedButton.icon(
+          onPressed: busy
+              ? null
+              : () => run(() async {
+                  final path = await uploadPickedPhoto(
+                    widget.backend,
+                    widget.picker,
+                    'pets',
+                  );
+                  if (path == null) return;
+                  await widget.backend.setPetPhoto(widget.petId, path);
+                  setState(() {
+                    photoPath = path;
+                    status = 'Foto tersimpan; metadata lokasi dihapus / Photo saved; location metadata removed';
+                  });
+                }),
+          icon: const Icon(Icons.photo_library_outlined),
+          label: const Text('Pilih foto / Choose photo'),
+        ),
+        TextField(
+          controller: bio,
+          maxLength: 500,
+          maxLines: 4,
+          decoration: const InputDecoration(
+            labelText: 'Cerita singkat / Short bio',
+          ),
+        ),
+        FilledButton(
+          onPressed: busy
+              ? null
+              : () => run(() async {
+                  final err = validateText(bio.text, 500);
+                  if (err != null) {
+                    setState(() => status = err);
+                    return;
+                  }
+                  await widget.backend.savePetBio(widget.petId, bio.text);
+                  if (mounted) setState(() => status = 'Tersimpan / Saved');
+                }),
+          child: const Text('Simpan / Save'),
+        ),
+      ],
+    ),
+  );
+}
+
+/// Another owner's profile and pet showcase, with friend actions.
+class OwnerProfileScreen extends StatefulWidget {
+  final Backend backend;
+  final PhotoPicker picker;
+  final String ownerId;
+  const OwnerProfileScreen({
+    super.key,
+    required this.backend,
+    required this.ownerId,
+    required this.picker,
+  });
+  @override
+  State<OwnerProfileScreen> createState() => _OwnerProfileScreenState();
+}
+
+class _OwnerProfileScreenState extends State<OwnerProfileScreen>
+    with BusyMixin {
+  OwnerProfile? profile;
+  Backend get api => widget.backend;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => run(load));
+  }
+
+  Future<void> load() async {
+    final p = await api.ownerProfile(widget.ownerId);
+    if (mounted) setState(() => profile = p);
+  }
+
+  Widget action(OwnerProfile p) => switch (p.connection) {
+    'none' => FilledButton.icon(
+      onPressed: busy
+          ? null
+          : () => run(() async {
+              await api.requestConnection(p.ownerId);
+              await load();
+            }),
+      icon: const Icon(Icons.person_add_alt),
+      label: const Text('Tambah teman / Add friend'),
+    ),
+    'pending_sent' => const OutlinedButton(
+      onPressed: null,
+      child: Text('Permintaan terkirim / Request sent'),
+    ),
+    'pending_received' => FilledButton(
+      onPressed: busy
+          ? null
+          : () => run(() async {
+              await api.respondConnection(p.ownerId, true);
+              await load();
+            }),
+      child: const Text('Terima / Accept'),
+    ),
+    'accepted' => FilledButton.icon(
+      onPressed: () => Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => ChatScreen(
+            backend: api,
+            otherId: p.ownerId,
+            otherName: p.displayName,
+          ),
+        ),
+      ),
+      icon: const Icon(Icons.chat_bubble_outline),
+      label: const Text('Chat'),
+    ),
+    _ => const SizedBox.shrink(),
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final p = profile;
+    return Scaffold(
+      appBar: AppBar(title: Text(p?.displayName ?? 'Profil / Profile')),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          if (busy) const LinearProgressIndicator(),
+          Text(status),
+          if (p != null) ...[
+            Row(
+              children: [
+                PhotoBox(backend: api, path: p.avatarPath, size: 64),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    p.displayName,
+                    style: Theme.of(context).textTheme.titleLarge,
+                  ),
+                ),
+              ],
+            ),
+            if (p.bio != null)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                child: Text(p.bio!),
+              ),
+            action(p),
+            const Divider(),
+            Text(
+              'Peliharaan / Pets',
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            ...p.pets.map(
+              (pet) => Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      PhotoBox(backend: api, path: pet.photoPath),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              pet.name,
+                              style: Theme.of(context).textTheme.titleMedium,
+                            ),
+                            Text(
+                              [
+                                pet.species,
+                                if (pet.breed != null) pet.breed!,
+                              ].join(' • '),
+                            ),
+                            if (pet.bio != null) Text(pet.bio!),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Friend requests and conversations.
+class FriendsTab extends StatefulWidget {
+  final Backend backend;
+  final PhotoPicker picker;
+  const FriendsTab({super.key, required this.backend, required this.picker});
+  @override
+  State<FriendsTab> createState() => _FriendsTabState();
+}
+
+class _FriendsTabState extends State<FriendsTab> with BusyMixin {
+  List<Connection> items = [];
+  StreamSubscription<void>? sub;
+  Backend get api => widget.backend;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => run(load));
+    sub = api.messageEvents().listen((_) => run(load));
+  }
+
+  @override
+  void dispose() {
+    sub?.cancel();
+    super.dispose();
+  }
+
+  Future<void> load() async {
+    final rows = await api.connections();
+    if (mounted) setState(() => items = rows);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final incoming = items
+        .where((c) => c.status == 'pending_received')
+        .toList();
+    final friends = items.where((c) => c.status == 'accepted').toList();
+    final sent = items.where((c) => c.status == 'pending_sent').toList();
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Teman & Chat / Friends & Chat'),
+        actions: [
+          IconButton(
+            tooltip: 'Muat ulang / Refresh',
+            onPressed: busy ? null : () => run(load),
+            icon: const Icon(Icons.refresh),
+          ),
+        ],
+      ),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          if (busy) const LinearProgressIndicator(),
+          Text(status),
+          if (incoming.isNotEmpty)
+            Text(
+              'Permintaan masuk / Requests',
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+          ...incoming.map(
+            (c) => ListTile(
+              title: Text(c.displayName),
+              trailing: Wrap(
+                children: [
+                  IconButton(
+                    tooltip: 'Terima / Accept',
+                    onPressed: busy
+                        ? null
+                        : () => run(() async {
+                            await api.respondConnection(c.otherId, true);
+                            await load();
+                          }),
+                    icon: const Icon(Icons.check),
+                  ),
+                  IconButton(
+                    tooltip: 'Tolak / Decline',
+                    onPressed: busy
+                        ? null
+                        : () => run(() async {
+                            await api.respondConnection(c.otherId, false);
+                            await load();
+                          }),
+                    icon: const Icon(Icons.close),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          Text(
+            'Teman / Friends',
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+          if (friends.isEmpty)
+            const Text(
+              'Belum ada teman. Temukan pemilik lain di Beranda. / No friends yet.',
+            ),
+          ...friends.map(
+            (c) => ListTile(
+              leading: const Icon(Icons.person),
+              title: Text(c.displayName),
+              trailing: c.unread > 0 ? Badge(label: Text('${c.unread}')) : null,
+              onTap: () async {
+                await Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => ChatScreen(
+                      backend: api,
+                      otherId: c.otherId,
+                      otherName: c.displayName,
+                    ),
+                  ),
+                );
+                await run(load);
+              },
+            ),
+          ),
+          if (sent.isNotEmpty)
+            Text(
+              'Menunggu / Waiting',
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+          ...sent.map(
+            (c) => ListTile(
+              title: Text(c.displayName),
+              subtitle: const Text('Menunggu jawaban / Pending'),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// 1:1 chat with an accepted friend. Live updates via Realtime; manual
+/// refresh as fallback.
+class ChatScreen extends StatefulWidget {
+  final Backend backend;
+  final String otherId, otherName;
+  const ChatScreen({
+    super.key,
+    required this.backend,
+    required this.otherId,
+    required this.otherName,
+  });
+  @override
+  State<ChatScreen> createState() => _ChatScreenState();
+}
+
+class _ChatScreenState extends State<ChatScreen> with BusyMixin {
+  final input = TextEditingController();
+  List<ChatMessage> messages = [];
+  StreamSubscription<void>? sub;
+  Backend get api => widget.backend;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => run(load));
+    sub = api.messageEvents().listen((_) => load().catchError((_) {}));
+  }
+
+  @override
+  void dispose() {
+    sub?.cancel();
+    input.dispose();
+    super.dispose();
+  }
+
+  Future<void> load() async {
+    final rows = await api.conversation(widget.otherId);
+    if (!mounted) return;
+    setState(() => messages = rows);
+    if (rows.any((m) => !m.mine && !m.read)) await api.markRead(widget.otherId);
+  }
+
+  Future<void> send() async {
+    final err = validateText(input.text, 4000, required: true);
+    if (err != null) {
+      setState(() => status = err);
+      return;
+    }
+    await run(() async {
+      await api.sendMessage(widget.otherId, input.text);
+      input.clear();
+      await load();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(
+      title: Text(widget.otherName),
+      actions: [
+        IconButton(
+          tooltip: 'Muat ulang / Refresh',
+          onPressed: busy ? null : () => run(load),
+          icon: const Icon(Icons.refresh),
+        ),
+      ],
+    ),
+    body: SafeArea(
+      child: Column(
+        children: [
+          if (busy) const LinearProgressIndicator(),
+          if (status.isNotEmpty) Text(status),
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.all(12),
+              children: messages
+                  .map(
+                    (m) => Align(
+                      alignment: m.mine
+                          ? Alignment.centerRight
+                          : Alignment.centerLeft,
+                      child: Card(
+                        color: m.mine ? const Color(0xffbdebcf) : null,
+                        child: Padding(
+                          padding: const EdgeInsets.all(10),
+                          child: Text(m.body),
+                        ),
+                      ),
+                    ),
+                  )
+                  .toList(),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(8),
+            child: Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: input,
+                    maxLength: 4000,
+                    minLines: 1,
+                    maxLines: 4,
+                    decoration: const InputDecoration(
+                      hintText: 'Tulis pesan / Message',
+                      counterText: '',
+                    ),
+                  ),
+                ),
+                IconButton(
+                  tooltip: 'Kirim / Send',
+                  onPressed: busy ? null : send,
+                  icon: const Icon(Icons.send),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+}
