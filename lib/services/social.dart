@@ -1,4 +1,5 @@
 // Data classes for profiles, friends and chat (0.4).
+import 'pet_details.dart';
 
 const mediaBucket = 'pet-media';
 
@@ -6,7 +7,9 @@ class ShowcasePet {
   final String id, name, species;
   final String? breed, bio, photoPath;
   final int? ageYears;
+  final PetDetails details;
   const ShowcasePet({
+    this.details = const PetDetails(),
     required this.id,
     required this.name,
     required this.species,
@@ -23,6 +26,7 @@ class ShowcasePet {
     bio: j['bio'] as String?,
     photoPath: (j['photo_path'] as String?),
     ageYears: (j['age_years'] as num?)?.toInt(),
+    details: PetDetails.fromRow(j),
   );
 }
 

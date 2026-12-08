@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.4.0-dev (2026-12-08) — first v1 features
+Product owner approved the feature roadmap (docs/ROADMAP.md) on 2026-12-08. App name decision "Kumpaw" is recorded, but identifiers stay unchanged until the trademark filing and an explicit go-ahead.
+
+### Backend
+- `004_social.sql`: owner bio and photo; pet showcase (bio, photo); private `pet-media` storage bucket (JPEG/PNG/WebP, 5 MB) with owner-only writes and reads limited to friends or nearby sharers; friend requests (`request_connection`, `respond_connection`, `remove_connection`, `my_connections`, declines are not revealed); 1:1 chat for accepted friends only (`send_message`, `mark_read`, 300 messages/hour, Realtime); blocking ends friendships, chat and profile/photo access (history kept as evidence).
+- `005_pet_details.sql`: detailed pet profile — registered (stamboom) name, registry, registration number, sex, birth date, colour/markings, microchip number, sire, dam, neutered, weight, temperament, titles. Microchip and registration numbers are hidden from other users unless the owner turns them on per pet.
+- pgTAP: `social.test.sql` (42 tests), `pet_details.test.sql` (13 tests); `privacy_security.test.sql` (56) still passes.
+
+### App
+- Two tabs: Beranda/Home (profile, pets, discovery) and Teman & Chat (requests, friends, unread counts, chat).
+- Owner profile screen with pet showcase cards and pedigree details; add friend / accept / chat actions.
+- Pet editor: photo upload, short bio, detailed profile form with date picker and privacy switches (default off).
+- Photos are re-encoded on the device: orientation applied, max 1280 px, ALL metadata including GPS removed before upload.
+- Fixed layout overflows on narrow phones found by tests.
+- New dependencies: image 4.13.1, image_picker 1.2.4.
+
+### Verified (2026-12-08, Flutter 3.50.2, PostgreSQL 16.16 + PostGIS 3.4.2 Supabase simulation)
+- `flutter analyze`: 0 errors, 0 warnings, 7 infos (Flutter `material.dart` deprecation only).
+- `flutter test`: 32/32. Migrations 001–005 apply cleanly and re-run cleanly. pgTAP 111/111.
+
+### Not verified
+- Hosted Supabase (Storage upload/signed URLs, Realtime delivery, auth), Android/iOS builds, image picker on devices.
+
 ## 0.3.0-dev (2026-12-08) — security and privacy hardening (closed-alpha candidate)
 Based on the Alpha 0.2.0 audit (findings D1–D16). No package, repository or database identifier was renamed.
 

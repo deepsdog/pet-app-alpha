@@ -6,6 +6,7 @@ import 'package:image_picker/image_picker.dart';
 
 import '../services/backend.dart';
 import '../services/media.dart';
+import '../services/pet_details.dart';
 import '../services/social.dart';
 
 /// Returns raw image bytes chosen by the user, or null if cancelled.
@@ -100,9 +101,193 @@ class _PetEditorScreenState extends State<PetEditorScreen> with BusyMixin {
   late final bio = TextEditingController(text: widget.bio ?? '');
   String? photoPath;
 
+  // Detailed profile (all optional).
+  static const _fields = {
+    'registered_name': ('Nama stamboom / Registered (pedigree) name', 100),
+    'registry': ('Registri, mis. PERKIN, FCI, ICA, CFA / Registry', 50),
+    'registration_number': ('Nomor registrasi / Registration number', 50),
+    'color_markings': ('Warna & tanda / Color & markings', 100),
+    'sire_name': ('Nama ayah / Sire', 100),
+    'dam_name': ('Nama induk / Dam', 100),
+    'weight_kg': ('Berat (kg) / Weight (kg)', 6),
+    'temperament': ('Temperamen / Temperament', 200),
+    'titles': ('Gelar & prestasi / Titles & achievements', 300),
+    'microchip_number': ('Nomor mikrocip / Microchip number', 23),
+  };
+  final text = {for (final k in _fields.keys) k: TextEditingController()};
+  String? sex;
+  bool? neutered;
+  DateTime? birthDate;
+  bool registrationPublic = false, microchipPublic = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => run(loadDetails));
+  }
+
+  Future<void> loadDetails() async {
+    final d = await widget.backend.petDetails(widget.petId);
+    if (!mounted) return;
+    setState(() {
+      final row = d.toRow();
+      for (final e in text.entries) {
+        e.value.text = row[e.key] == null ? '' : '${row[e.key]}';
+      }
+      sex = d.sex;
+      neutered = d.neutered;
+      birthDate = d.birthDate;
+      registrationPublic = d.registrationPublic;
+      microchipPublic = d.microchipPublic;
+    });
+  }
+
+  PetDetails collect() {
+    String? v(String k) =>
+        text[k]!.text.trim().isEmpty ? null : text[k]!.text.trim();
+    return PetDetails(
+      registeredName: v('registered_name'),
+      registry: v('registry'),
+      registrationNumber: v('registration_number'),
+      registrationPublic: registrationPublic,
+      sex: sex,
+      birthDate: birthDate,
+      colorMarkings: v('color_markings'),
+      microchipNumber: v('microchip_number')?.replaceAll(' ', ''),
+      microchipPublic: microchipPublic,
+      sireName: v('sire_name'),
+      damName: v('dam_name'),
+      neutered: neutered,
+      weightKg: v('weight_kg') == null
+          ? null
+          : double.tryParse(v('weight_kg')!.replaceAll(',', '.')) ?? -1,
+      temperament: v('temperament'),
+      titles: v('titles'),
+    );
+  }
+
+  Future<void> saveDetails() async {
+    final d = collect();
+    final err = d.validate();
+    if (err != null) {
+      setState(() => status = err);
+      return;
+    }
+    await run(() async {
+      await widget.backend.savePetDetails(widget.petId, d);
+      if (mounted) setState(() => status = 'Detail tersimpan / Details saved');
+    });
+  }
+
+  Widget field(String key) => TextField(
+    key: Key('pet-$key'),
+    controller: text[key],
+    maxLength: _fields[key]!.$2,
+    keyboardType: key == 'weight_kg'
+        ? const TextInputType.numberWithOptions(decimal: true)
+        : null,
+    decoration: InputDecoration(labelText: _fields[key]!.$1, counterText: ''),
+  );
+
+  List<Widget> detailForm() => [
+    const Divider(),
+    Text(
+      'Detail & stamboom / Details & pedigree (opsional)',
+      style: Theme.of(context).textTheme.titleMedium,
+    ),
+    field('registered_name'),
+    field('registry'),
+    field('registration_number'),
+    SwitchListTile(
+      contentPadding: EdgeInsets.zero,
+      title: const Text(
+        'Tampilkan nomor registrasi ke pengguna lain / Show registration number',
+      ),
+      value: registrationPublic,
+      onChanged: (v) => setState(() => registrationPublic = v),
+    ),
+    DropdownButton<String?>(
+      isExpanded: true,
+      key: const Key('pet-sex'),
+      value: sex,
+      hint: const Text('Jenis kelamin / Sex'),
+      items: [
+        const DropdownMenuItem<String?>(
+          value: null,
+          child: Text('Jenis kelamin / Sex: -'),
+        ),
+        ...petSexes.entries.map(
+          (e) => DropdownMenuItem<String?>(value: e.key, child: Text(e.value)),
+        ),
+      ],
+      onChanged: (v) => setState(() => sex = v),
+    ),
+    ListTile(
+      contentPadding: EdgeInsets.zero,
+      title: Text(
+        birthDate == null
+            ? 'Tanggal lahir / Birth date: -'
+            : 'Tanggal lahir / Birth date: ${isoDate(birthDate!)}',
+      ),
+      trailing: const Icon(Icons.calendar_today_outlined),
+      onTap: () async {
+        final now = DateTime.now();
+        final picked = await showDatePicker(
+          context: context,
+          firstDate: DateTime(1950),
+          lastDate: now,
+          initialDate: birthDate ?? now,
+        );
+        if (picked != null) setState(() => birthDate = picked);
+      },
+    ),
+    field('color_markings'),
+    field('sire_name'),
+    field('dam_name'),
+    DropdownButton<bool?>(
+      isExpanded: true,
+      value: neutered,
+      items: const [
+        DropdownMenuItem<bool?>(
+          value: null,
+          child: Text('Steril / Neutered: -'),
+        ),
+        DropdownMenuItem<bool?>(
+          value: true,
+          child: Text('Sudah steril / Neutered'),
+        ),
+        DropdownMenuItem<bool?>(
+          value: false,
+          child: Text('Belum steril / Not neutered'),
+        ),
+      ],
+      onChanged: (v) => setState(() => neutered = v),
+    ),
+    field('weight_kg'),
+    field('temperament'),
+    field('titles'),
+    field('microchip_number'),
+    SwitchListTile(
+      contentPadding: EdgeInsets.zero,
+      title: const Text(
+        'Tampilkan nomor mikrocip ke pengguna lain / Show microchip number',
+      ),
+      subtitle: const Text('Disarankan tetap mati. / Recommended: keep off.'),
+      value: microchipPublic,
+      onChanged: (v) => setState(() => microchipPublic = v),
+    ),
+    FilledButton(
+      onPressed: busy ? null : saveDetails,
+      child: const Text('Simpan detail / Save details'),
+    ),
+  ];
+
   @override
   void dispose() {
     bio.dispose();
+    for (final c in text.values) {
+      c.dispose();
+    }
     super.dispose();
   }
 
@@ -157,6 +342,7 @@ class _PetEditorScreenState extends State<PetEditorScreen> with BusyMixin {
                 }),
           child: const Text('Simpan / Save'),
         ),
+        ...detailForm(),
       ],
     ),
   );
@@ -291,6 +477,12 @@ class _OwnerProfileScreenState extends State<OwnerProfileScreen>
                               ].join(' • '),
                             ),
                             if (pet.bio != null) Text(pet.bio!),
+                            ...detailLines(pet.details).map(
+                              (l) => Text(
+                                '${l.$1}: ${l.$2}',
+                                style: Theme.of(context).textTheme.bodySmall,
+                              ),
+                            ),
                           ],
                         ),
                       ),

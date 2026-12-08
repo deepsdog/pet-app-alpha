@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'discovery_logic.dart';
+import 'pet_details.dart';
 import 'social.dart';
 
 /// Everything the connected screens need from the server. An interface so
@@ -27,6 +28,8 @@ abstract class Backend {
   String get myId;
   Future<void> saveBio(String bio);
   Future<void> savePetBio(String petId, String bio);
+  Future<PetDetails> petDetails(String petId);
+  Future<void> savePetDetails(String petId, PetDetails details);
   Future<String> uploadPhoto(String kind, Uint8List jpeg);
   Future<void> setPetPhoto(String petId, String path);
   Future<void> setAvatar(String path);
@@ -159,6 +162,15 @@ class SupabaseBackend implements Backend {
       .from('pets')
       .update({'bio': bio.trim().isEmpty ? null : bio.trim()})
       .eq('id', petId);
+
+  @override
+  Future<PetDetails> petDetails(String petId) async => PetDetails.fromRow(
+    await db.from('pets').select().eq('id', petId).single(),
+  );
+
+  @override
+  Future<void> savePetDetails(String petId, PetDetails details) =>
+      db.from('pets').update(details.toRow()).eq('id', petId);
 
   @override
   Future<String> uploadPhoto(String kind, Uint8List jpeg) async {

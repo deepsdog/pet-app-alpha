@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:petaround/screens/connected.dart';
 import 'package:petaround/screens/social_screens.dart';
 import 'package:petaround/services/media.dart';
+import 'package:petaround/services/pet_details.dart';
 import 'package:petaround/services/backend.dart';
 import 'package:petaround/services/discovery_logic.dart';
 import 'package:petaround/services/social.dart';
@@ -82,6 +83,13 @@ class FakeBackend implements Backend {
   String get myId => 'me';
   @override
   Future<void> saveBio(String bio) async => calls.add('saveBio');
+  PetDetails? savedDetails;
+  @override
+  Future<PetDetails> petDetails(String petId) async =>
+      const PetDetails(registry: 'PERKIN');
+  @override
+  Future<void> savePetDetails(String petId, PetDetails details) async =>
+      savedDetails = details;
   @override
   Future<void> savePetBio(String petId, String bio) async =>
       calls.add('savePetBio');
@@ -112,6 +120,10 @@ class FakeBackend implements Backend {
           name: 'Luna',
           species: 'Cat',
           bio: 'Sleeps all day',
+          details: PetDetails(
+            registeredName: 'Luna of Menteng',
+            damName: 'Bella',
+          ),
         ),
       ],
     );
@@ -352,4 +364,63 @@ void main() {
     expect(out.width, maxPhotoEdge);
     expect(api.calls, contains('setPetPhoto:me/pets/1.jpg'));
   });
+
+  testWidgets('owner profile shows pedigree details', (tester) async {
+    final api = await pumpHome(tester);
+    await tester.tap(find.text('Bagikan area & cari / Share area & search'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Bagikan / Share'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Luna • Cat'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Luna of Menteng'), findsOneWidget);
+    expect(find.textContaining('Bella'), findsOneWidget);
+    expect(api.calls, isNot(contains('anything')));
+  });
+
+  testWidgets(
+    'pet details: invalid microchip rejected, valid saved privately',
+    (tester) async {
+      final api = FakeBackend();
+      tester.view.physicalSize = const Size(1200, 9000);
+      addTearDown(tester.view.resetPhysicalSize);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: PetEditorScreen(
+            backend: api,
+            picker: fakePicker,
+            petId: 'p9',
+            name: 'Milo',
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.text('PERKIN'),
+        findsOneWidget,
+        reason: 'existing details loaded',
+      );
+      await tester.enterText(
+        find.byKey(const Key('pet-registered_name')),
+        'Milo von Kemang',
+      );
+      await tester.enterText(
+        find.byKey(const Key('pet-microchip_number')),
+        '12',
+      );
+      await tester.tap(find.text('Simpan detail / Save details'));
+      await tester.pumpAndSettle();
+      expect(api.savedDetails, isNull);
+      expect(find.textContaining('Nomor mikrocip 9-23'), findsOneWidget);
+      await tester.enterText(
+        find.byKey(const Key('pet-microchip_number')),
+        '360 098 765 432 109',
+      );
+      await tester.tap(find.text('Simpan detail / Save details'));
+      await tester.pumpAndSettle();
+      expect(api.savedDetails!.registeredName, 'Milo von Kemang');
+      expect(api.savedDetails!.microchipNumber, '360098765432109');
+      expect(api.savedDetails!.microchipPublic, isFalse);
+    },
+  );
 }

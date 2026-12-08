@@ -541,6 +541,7 @@ class _HomeTabState extends State<HomeTab> {
             decoration: const InputDecoration(labelText: 'Ras / Breed'),
           ),
           DropdownButton<String>(
+            isExpanded: true,
             value: species,
             items: backendSpecies
                 .map((s) => DropdownMenuItem(value: s, child: Text(s)))
@@ -629,6 +630,7 @@ class _HomeTabState extends State<HomeTab> {
             onChanged: busy ? null : (v) => setState(() => radius = v),
           ),
           DropdownButton<String?>(
+            isExpanded: true,
             value: speciesFilter,
             items: [
               const DropdownMenuItem<String?>(
