@@ -1,20 +1,21 @@
 name: petaround
 description: PetAround Alpha — connected alpha and local demo for Android and iOS.
 publish_to: none
-version: 0.2.0+2
+version: 0.3.0-dev+3
 environment:
-  sdk: '>=3.4.0 <4.0.0'
+  sdk: '>=3.14.0 <4.0.0'
+  flutter: '>=3.47.0'
 dependencies:
   flutter:
     sdk: flutter
   flutter_localizations:
     sdk: flutter
-  supabase_flutter: 2.8.4
-  google_maps_flutter: 2.10.1
-  geolocator: 13.0.2
+  supabase_flutter: 2.18.4
+  google_maps_flutter: 2.20.1
+  geolocator: 14.2.0
 dev_dependencies:
   flutter_test:
     sdk: flutter
-  flutter_lints: ^5.0.0
+  flutter_lints: 6.0.0
 flutter:
   uses-material-design: true

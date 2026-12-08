@@ -1,93 +1,608 @@
 import 'package:flutter/material.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
-final db = Supabase.instance.client;
+import '../services/backend.dart';
+import '../services/discovery_logic.dart';
+
+const _forest = Color(0xff123f35);
+
+/// Result of a GPS request: a position, or a user-facing error.
+typedef LocateResult = ({double? lat, double? lng, String? error});
+typedef Locator = Future<LocateResult> Function();
+
+/// Foreground, low-accuracy location only (audit D9). No background access.
+Future<LocateResult> deviceLocator() async {
+  if (!await Geolocator.isLocationServiceEnabled()) {
+    return (
+      lat: null,
+      lng: null,
+      error: 'Aktifkan layanan lokasi / Enable location services',
+    );
+  }
+  var perm = await Geolocator.checkPermission();
+  if (perm == LocationPermission.denied) {
+    perm = await Geolocator.requestPermission();
+  }
+  if (perm == LocationPermission.denied ||
+      perm == LocationPermission.deniedForever) {
+    return (
+      lat: null,
+      lng: null,
+      error: 'Izin lokasi ditolak; periksa pengaturan / Location permission denied',
+    );
+  }
+  final p = await Geolocator.getCurrentPosition(
+    locationSettings: const LocationSettings(
+      accuracy: LocationAccuracy.low,
+      timeLimit: Duration(seconds: 20),
+    ),
+  );
+  return (lat: p.latitude, lng: p.longitude, error: null);
+}
+
 class ConnectedGate extends StatelessWidget {
   const ConnectedGate({super.key});
-  @override Widget build(BuildContext context) => StreamBuilder<AuthState>(
-    stream: db.auth.onAuthStateChange, builder: (context, snapshot) {
-      final user = db.auth.currentUser;
-      return user == null ? const Login() : ConnectedHome(key: ValueKey(user.id), uid: user.id);
-    });
+  @override
+  Widget build(BuildContext context) {
+    final db = Supabase.instance.client;
+    return StreamBuilder<AuthState>(
+      stream: db.auth.onAuthStateChange,
+      builder: (context, _) {
+        final user = db.auth.currentUser;
+        if (user == null) return const Login();
+        return ConnectedHome(
+          key: ValueKey(user.id),
+          backend: SupabaseBackend(db, user.id),
+          locator: deviceLocator,
+        );
+      },
+    );
+  }
 }
+
 class Login extends StatefulWidget {
   const Login({super.key});
-  @override State<Login> createState()=>_LoginState();
+  @override
+  State<Login> createState() => _LoginState();
 }
+
 class _LoginState extends State<Login> {
-  final email=TextEditingController(), password=TextEditingController();
-  bool busy=false; String status='';
-  @override void dispose(){email.dispose();password.dispose();super.dispose();}
+  static const redirect = String.fromEnvironment('AUTH_REDIRECT_URL');
+  final email = TextEditingController(), password = TextEditingController();
+  bool busy = false;
+  String status = '';
+
+  @override
+  void dispose() {
+    email.dispose();
+    password.dispose();
+    super.dispose();
+  }
+
   Future<void> submit(bool signup) async {
-    setState(()=>busy=true);
+    if (signup && password.text.length < 10) {
+      setState(
+        () => status = 'Kata sandi minimal 10 karakter / Password must be at least 10 characters',
+      );
+      return;
+    }
+    setState(() => busy = true);
+    final auth = Supabase.instance.client.auth;
     try {
-      if(signup){final result=await db.auth.signUp(email:email.text.trim(),password:password.text); if(mounted && result.session==null) setState(()=>status='Check email to confirm, then sign in. / Konfirmasi email lalu masuk.');}
-      else {await db.auth.signInWithPassword(email:email.text.trim(),password:password.text);}
-    } on AuthException catch(e){if(mounted)setState(()=>status=e.message);} catch(_){if(mounted)setState(()=>status='Connection failed / Koneksi gagal');}
-    finally{if(mounted)setState(()=>busy=false);}
+      if (signup) {
+        final result = await auth.signUp(
+          email: email.text.trim(),
+          password: password.text,
+          emailRedirectTo: redirect.isEmpty ? null : redirect,
+        );
+        if (mounted && result.session == null) {
+          setState(
+            () => status = 'Konfirmasi email lalu masuk. / Check email to confirm, then sign in.',
+          );
+        }
+      } else {
+        await auth.signInWithPassword(
+          email: email.text.trim(),
+          password: password.text,
+        );
+      }
+    } catch (e) {
+      if (mounted) setState(() => status = friendlyError(e));
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
   }
-  @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:const Text('PetAround • Connected Alpha')),body:ListView(padding:const EdgeInsets.all(24),children:[const Icon(Icons.pets,size:64,color:Color(0xff123f35)),TextField(controller:email,keyboardType:TextInputType.emailAddress,decoration:const InputDecoration(labelText:'Email')),TextField(controller:password,obscureText:true,decoration:const InputDecoration(labelText:'Password')),FilledButton(onPressed:busy?null:()=>submit(false),child:const Text('Masuk / Sign in')),OutlinedButton(onPressed:busy?null:()=>submit(true),child:const Text('Daftar / Register')),Text(status)]));
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('PetAround • Connected Alpha')),
+    body: ListView(
+      padding: const EdgeInsets.all(24),
+      children: [
+        const Icon(Icons.pets, size: 64, color: _forest),
+        TextField(
+          controller: email,
+          keyboardType: TextInputType.emailAddress,
+          autofillHints: const [AutofillHints.email],
+          decoration: const InputDecoration(labelText: 'Email'),
+        ),
+        TextField(
+          controller: password,
+          obscureText: true,
+          decoration: const InputDecoration(
+            labelText: 'Kata sandi / Password (min. 10)',
+          ),
+        ),
+        const SizedBox(height: 12),
+        FilledButton(
+          onPressed: busy ? null : () => submit(false),
+          child: const Text('Masuk / Sign in'),
+        ),
+        OutlinedButton(
+          onPressed: busy ? null : () => submit(true),
+          child: const Text('Daftar / Register'),
+        ),
+        Text(status),
+      ],
+    ),
+  );
 }
+
 class ConnectedHome extends StatefulWidget {
-  final String uid;
-  const ConnectedHome({super.key,required this.uid});
-  @override State<ConnectedHome> createState()=>_ConnectedHomeState();
+  final Backend backend;
+  final Locator locator;
+  final bool mapsEnabled;
+  const ConnectedHome({
+    super.key,
+    required this.backend,
+    required this.locator,
+    this.mapsEnabled = const bool.fromEnvironment('MAPS_ENABLED'),
+  });
+  @override
+  State<ConnectedHome> createState() => _ConnectedHomeState();
 }
+
 class _ConnectedHomeState extends State<ConnectedHome> {
-  final name=TextEditingController(), pet=TextEditingController(), breed=TextEditingController();
-  String species='Dog', status='', visibility='invisible'; bool busy=false;
-  Position? position; List<Map<String,dynamic>> nearby=[], own=[];
-  GoogleMapController? map; double radius=5;
-  static const mapsEnabled=bool.fromEnvironment('MAPS_ENABLED');
-  @override void initState(){super.initState();run(load);}
-  @override void dispose(){name.dispose();pet.dispose();breed.dispose();map?.dispose();super.dispose();}
+  final name = TextEditingController(),
+      pet = TextEditingController(),
+      breed = TextEditingController();
+  String species = 'Dog', status = '';
+  String? speciesFilter;
+  bool busy = false;
+  DiscoveryStatus discovery = DiscoveryStatus.hidden;
+  List<NearbyPet> nearby = [];
+  List<Map<String, dynamic>> own = [];
+  GoogleMapController? map;
+  double radius = 5;
+
+  Backend get api => widget.backend;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => run(load));
+  }
+
+  @override
+  void dispose() {
+    name.dispose();
+    pet.dispose();
+    breed.dispose();
+    map?.dispose();
+    super.dispose();
+  }
+
   Future<void> run(Future<void> Function() action) async {
-    if(busy)return; setState(()=>busy=true);
-    try {await action();} catch(e){if(mounted)setState(()=>status=e is PostgrestException?e.message:'Operation failed / Operasi gagal: ${e.runtimeType}');}
-    finally{if(mounted)setState(()=>busy=false);}
+    if (busy) return;
+    setState(() => busy = true);
+    try {
+      await action();
+    } catch (e) {
+      if (mounted) setState(() => status = friendlyError(e));
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
   }
+
   Future<void> load() async {
-    final p=await db.from('profiles').select().eq('id',widget.uid).maybeSingle();
-    final v=await db.from('location_preferences').select().eq('owner_id',widget.uid).maybeSingle();
-    final rows=await db.from('pets').select().eq('owner_id',widget.uid);
-    if(!mounted)return;setState((){name.text=p?['display_name'] as String? ?? '';visibility=v?['visibility'] as String? ?? 'invisible';own=List<Map<String,dynamic>>.from(rows);});
+    final n = await api.displayName();
+    final pets = await api.myPets();
+    final s = await api.status();
+    if (!mounted) return;
+    setState(() {
+      name.text = n ?? '';
+      own = pets;
+      discovery = s;
+      if (!s.visible) nearby = [];
+    });
   }
-  Future<void> locate() async {
-    if(!await Geolocator.isLocationServiceEnabled()){setState(()=>status='Enable location services / Aktifkan GPS');return;}
-    var perm=await Geolocator.checkPermission();if(perm==LocationPermission.denied)perm=await Geolocator.requestPermission();
-    if(perm==LocationPermission.denied || perm==LocationPermission.deniedForever){if(mounted)setState(()=>status='Location denied; check device settings / Izin lokasi ditolak');return;}
-    final p=await Geolocator.getCurrentPosition(locationSettings:const LocationSettings(accuracy:LocationAccuracy.high,timeLimit:Duration(seconds:20)));
-    if(!mounted)return;setState(()=>position=p);await map?.animateCamera(CameraUpdate.newLatLng(LatLng(p.latitude,p.longitude)));
-    await search();
-  }
+
   Future<void> search() async {
-    final p=position;if(p==null)return;
-    final rows=await db.rpc('nearby_pets',params:{'lat':p.latitude,'lng':p.longitude,'radius_km':radius});
-    if(mounted)setState((){nearby=List<Map<String,dynamic>>.from(rows as List);status='${nearby.length} pets / peliharaan';});
+    final rows = await api.nearby(radius, speciesFilter);
+    if (!mounted) return;
+    setState(() {
+      nearby = rows;
+      status = '${rows.length} peliharaan / pets';
+    });
+    final first = rows.isEmpty ? null : rows.first;
+    if (first != null) {
+      await map?.animateCamera(
+        CameraUpdate.newLatLng(LatLng(first.latitude, first.longitude)),
+      );
+    }
   }
-  Future<void> publish() async {
-    final p=position;if(p==null || name.text.trim().isEmpty)return;
-    await db.rpc('publish_discovery',params:{'lat':p.latitude,'lng':p.longitude});
-    if(mounted)setState((){visibility='approximate';status='Approximate area shared for 24 hours / Area perkiraan dibagikan 24 jam';});
+
+  Future<void> shareAndSearch() async {
+    if (validateName(name.text) != null) {
+      setState(
+        () =>
+            status = 'Simpan profil terlebih dahulu / Save your profile first',
+      );
+      return;
+    }
+    final yes = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('Bagikan area perkiraan? / Share approximate area?'),
+        content: const Text(
+          'Pengguna lain yang masuk akun dapat melihat nama Anda, hewan Anda, dan area sekitar 1 km '
+          '(atau 5 km jika area sepi) selama 24 jam. Lokasi GPS presisi tidak dikirim. '
+          'Sebaiknya jangan berbagi dari rumah.\n\n'
+          'Signed-in users can see your name, pets and an area of about 1 km (5 km in quiet areas) '
+          'for 24 hours. Precise GPS is not sent. Avoid sharing from home.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(c, false),
+            child: const Text('Batal / Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(c, true),
+            child: const Text('Bagikan / Share'),
+          ),
+        ],
+      ),
+    );
+    if (yes != true || !mounted) return;
+    await run(() async {
+      final pos = await widget.locator();
+      if (pos.error != null || pos.lat == null || pos.lng == null) {
+        if (mounted) {
+          setState(
+            () => status =
+                pos.error ?? 'Lokasi tidak tersedia / Location unavailable',
+          );
+        }
+        return;
+      }
+      await api.publish(pos.lat!, pos.lng!);
+      final s = await api.status();
+      if (mounted) setState(() => discovery = s);
+      await search();
+    });
   }
-  Future<void> hide() async {await db.rpc('hide_discovery');if(mounted)setState((){visibility='invisible';status='Location hidden / Lokasi disembunyikan';});}
-  @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:const Text('PetAround • Connected'),actions:[IconButton(onPressed:busy?null:()=>run(()=>db.auth.signOut()),icon:const Icon(Icons.logout))]),body:ListView(padding:const EdgeInsets.all(16),children:[
-    const Text('Connected alpha • actual account and database; social, live sharing and commerce not enabled.'),if(busy)const LinearProgressIndicator(),Text(status),
-    TextField(controller:name,decoration:const InputDecoration(labelText:'Nama pemilik / Owner name')),
-    FilledButton(onPressed:busy?null:()=>run(()async{await db.from('profiles').upsert({'id':widget.uid,'display_name':name.text.trim()});await load();}),child:const Text('Simpan profil / Save profile')),
-    TextField(controller:pet,decoration:const InputDecoration(labelText:'Nama pet / Pet name')),TextField(controller:breed,decoration:const InputDecoration(labelText:'Ras / Breed')),
-    DropdownButton<String>(value:species,items:['Dog','Cat','Bird','Rabbit','Fish','Reptile','Other'].map((s)=>DropdownMenuItem(value:s,child:Text(s))).toList(),onChanged:busy?null:(s)=>setState(()=>species=s!)),
-    OutlinedButton(onPressed:busy?null:()=>run(()async{if(pet.text.trim().isEmpty)return;await db.from('pets').insert({'owner_id':widget.uid,'name':pet.text.trim(),'species':species,'breed':breed.text.trim()});pet.clear();breed.clear();await load();}),child:const Text('Tambah pet / Add pet')),
-    ...own.map((p)=>ListTile(title:Text('${p['name']}'),subtitle:Text('${p['species']}'),trailing:IconButton(onPressed:busy?null:()=>run(()async{await db.from('pets').delete().eq('id',p['id']);await load();}),icon:const Icon(Icons.delete_outline)))),
-    const Divider(),const Text('Explore / Jelajahi'),
-    if(mapsEnabled) SizedBox(height:320,child:GoogleMap(initialCameraPosition:const CameraPosition(target:LatLng(-6.2,106.816),zoom:12),onMapCreated:(c)=>map=c,myLocationEnabled:position!=null,myLocationButtonEnabled:false,markers:nearby.map((p)=>Marker(markerId:MarkerId('${p['pet_id']}'),position:LatLng((p['latitude'] as num).toDouble(),(p['longitude'] as num).toDouble()),infoWindow:InfoWindow(title:'${p['pet_name']}',snippet:'${p['owner_name']} • approximate'))).toSet())) else const Text('Google Maps disabled; list discovery remains available.'),
-    OutlinedButton(onPressed:busy?null:()=>run(locate),child:const Text('Gunakan GPS & cari / Use GPS & search')),
-    Text('Radius ${radius.round()} km'),Slider(min:1,max:50,value:radius,onChanged:busy?null:(v)=>setState(()=>radius=v)),OutlinedButton(onPressed:busy||position==null?null:()=>run(search),child:const Text('Cari ulang / Refresh discovery')),
-    Text('Visibility: $visibility'),const Text('Publishing shares only a coarse grid center for 24 hours. Search alone does not publish your location.'),
-    FilledButton(onPressed:busy||position==null?null:()=>run(()async{final yes=await showDialog<bool>(context:context,builder:(c)=>AlertDialog(title:const Text('Share approximate location? / Bagikan area perkiraan?'),content:const Text('Other signed-in users can see your area and pet profile for 24 hours.'),actions:[TextButton(onPressed:()=>Navigator.pop(c,false),child:const Text('Cancel')),FilledButton(onPressed:()=>Navigator.pop(c,true),child:const Text('Share'))]));if(yes==true && mounted)await publish();}),child:const Text('Bagikan area / Share area')),
-    OutlinedButton(onPressed:busy?null:()=>run(hide),child:const Text('Sembunyikan / Hide')),
-    ...nearby.map((p)=>ListTile(leading:const Icon(Icons.pets),title:Text('${p['pet_name']} • ${p['species']}'),subtitle:Text('${p['owner_name']} • ${p['breed']??''}'),trailing:IconButton(tooltip:'Block owner',onPressed:busy?null:()=>run(()async{await db.from('blocks').upsert({'blocker':widget.uid,'blocked':p['owner_id']});await search();}),icon:const Icon(Icons.block)))),
-  ]));
+
+  Future<void> hide() async {
+    await api.hide();
+    if (!mounted) return;
+    setState(() {
+      discovery = DiscoveryStatus.hidden;
+      nearby = [];
+      status = 'Lokasi disembunyikan / Location hidden';
+    });
+  }
+
+  /// Hides the shared area before signing out (audit D5).
+  Future<void> signOut() async {
+    try {
+      await api.hide();
+    } catch (_) {
+      // Sign-out must still succeed offline; the area then expires server-side.
+    }
+    await api.signOut();
+  }
+
+  Future<void> report(NearbyPet p) async {
+    final text = await showDialog<String>(
+      context: context,
+      builder: (_) => ReportDialog(ownerName: p.ownerName),
+    );
+    if (text == null || text.trim().isEmpty) return;
+    await run(() async {
+      await api.report(p.ownerId, text);
+      if (mounted) setState(() => status = 'Laporan terkirim / Report sent');
+    });
+  }
+
+  Future<void> deleteAccount() async {
+    final yes = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('Hapus akun? / Delete account?'),
+        content: const Text(
+          'Profil, hewan, area yang dibagikan, dan blokir Anda dihapus permanen. '
+          '/ Your profile, pets, shared area and blocks are permanently deleted.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(c, false),
+            child: const Text('Batal / Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(c, true),
+            child: const Text('Hapus / Delete'),
+          ),
+        ],
+      ),
+    );
+    if (yes != true) return;
+    await run(() async {
+      await api.deleteAccount();
+      await api.signOut();
+    });
+  }
+
+  Set<Marker> markers() => groupByCell(nearby).entries.map((e) {
+    final first = e.value.first;
+    return Marker(
+      markerId: MarkerId(e.key),
+      position: LatLng(first.latitude, first.longitude),
+      infoWindow: InfoWindow(
+        title: '${e.value.length} peliharaan / pets',
+        snippet:
+            'Area perkiraan / approximate • ${e.value.map((p) => p.petName).take(3).join(', ')}',
+      ),
+    );
+  }).toSet();
+
+  @override
+  Widget build(BuildContext context) {
+    final visible = discovery.visible;
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('PetAround • Connected'),
+        actions: [
+          IconButton(
+            tooltip: 'Keluar / Sign out',
+            onPressed: busy ? null : () => run(signOut),
+            icon: const Icon(Icons.logout),
+          ),
+        ],
+      ),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          const Text(
+            'Connected alpha • akun dan basis data sungguhan; chat, live location, dan transaksi belum aktif.',
+          ),
+          if (busy) const LinearProgressIndicator(),
+          Text(status),
+          TextField(
+            controller: name,
+            maxLength: 50,
+            decoration: const InputDecoration(
+              labelText: 'Nama pemilik / Owner name',
+            ),
+          ),
+          FilledButton(
+            onPressed: busy
+                ? null
+                : () => run(() async {
+                    final err = validateName(name.text);
+                    if (err != null) {
+                      setState(() => status = err);
+                      return;
+                    }
+                    await api.saveProfile(name.text);
+                    await load();
+                    if (mounted) {
+                      setState(
+                        () => status = 'Profil tersimpan / Profile saved',
+                      );
+                    }
+                  }),
+            child: const Text('Simpan profil / Save profile'),
+          ),
+          const Divider(),
+          Text(
+            'Peliharaan saya / My pets (maks. 10)',
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+          TextField(
+            controller: pet,
+            maxLength: 50,
+            decoration: const InputDecoration(labelText: 'Nama pet / Pet name'),
+          ),
+          TextField(
+            controller: breed,
+            maxLength: 50,
+            decoration: const InputDecoration(labelText: 'Ras / Breed'),
+          ),
+          DropdownButton<String>(
+            value: species,
+            items: backendSpecies
+                .map((s) => DropdownMenuItem(value: s, child: Text(s)))
+                .toList(),
+            onChanged: busy ? null : (s) => setState(() => species = s!),
+          ),
+          OutlinedButton(
+            onPressed: busy
+                ? null
+                : () => run(() async {
+                    final err = validateName(pet.text);
+                    if (err != null) {
+                      setState(() => status = err);
+                      return;
+                    }
+                    await api.addPet(pet.text, species, breed.text);
+                    pet.clear();
+                    breed.clear();
+                    await load();
+                  }),
+            child: const Text('Tambah pet / Add pet'),
+          ),
+          ...own.map(
+            (p) => ListTile(
+              title: Text('${p['name']}'),
+              subtitle: Text(
+                '${p['species']}${p['breed'] == null ? '' : ' • ${p['breed']}'}',
+              ),
+              trailing: IconButton(
+                tooltip: 'Hapus / Delete',
+                onPressed: busy
+                    ? null
+                    : () => run(() async {
+                        await api.deletePet('${p['id']}');
+                        await load();
+                      }),
+                icon: const Icon(Icons.delete_outline),
+              ),
+            ),
+          ),
+          const Divider(),
+          Text(
+            'Jelajahi / Explore',
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+          Text(statusLabel(discovery), key: const Key('visibility-status')),
+          const Text(
+            'Untuk melihat pengguna lain, Anda membagikan area perkiraan Anda selama 24 jam. '
+            'Area yang terlalu sepi disamarkan atau disembunyikan.',
+          ),
+          FilledButton(
+            onPressed: busy ? null : shareAndSearch,
+            child: Text(
+              visible
+                  ? 'Perbarui area / Update area'
+                  : 'Bagikan area & cari / Share area & search',
+            ),
+          ),
+          OutlinedButton(
+            onPressed: busy || !visible ? null : () => run(hide),
+            child: const Text('Sembunyikan / Hide'),
+          ),
+          Text('Radius ${radius.round()} km'),
+          Slider(
+            min: 1,
+            max: 50,
+            divisions: 49,
+            value: radius,
+            onChanged: busy ? null : (v) => setState(() => radius = v),
+          ),
+          DropdownButton<String?>(
+            value: speciesFilter,
+            items: [
+              const DropdownMenuItem<String?>(
+                value: null,
+                child: Text('Semua / All'),
+              ),
+              ...backendSpecies.map(
+                (s) => DropdownMenuItem<String?>(value: s, child: Text(s)),
+              ),
+            ],
+            onChanged: busy ? null : (s) => setState(() => speciesFilter = s),
+          ),
+          OutlinedButton(
+            onPressed: busy || !visible ? null : () => run(search),
+            child: const Text('Cari ulang / Refresh'),
+          ),
+          if (widget.mapsEnabled)
+            SizedBox(
+              height: 320,
+              child: GoogleMap(
+                initialCameraPosition: const CameraPosition(
+                  target: LatLng(-6.2, 106.816),
+                  zoom: 11,
+                ),
+                onMapCreated: (c) => map = c,
+                myLocationEnabled: false,
+                myLocationButtonEnabled: false,
+                markers: markers(),
+              ),
+            )
+          else
+            const Text(
+              'Google Maps nonaktif; daftar tetap tersedia. / Maps disabled; list remains available.',
+            ),
+          ...nearby.map(
+            (p) => ListTile(
+              leading: const Icon(Icons.pets),
+              title: Text('${p.petName} • ${p.species}'),
+              subtitle: Text(
+                '${p.ownerName}${p.breed == null ? '' : ' • ${p.breed}'} • ±${p.distanceKm.toStringAsFixed(1)} km',
+              ),
+              trailing: Wrap(
+                children: [
+                  IconButton(
+                    tooltip: 'Laporkan / Report',
+                    onPressed: busy ? null : () => report(p),
+                    icon: const Icon(Icons.flag_outlined),
+                  ),
+                  IconButton(
+                    tooltip: 'Blokir / Block',
+                    onPressed: busy
+                        ? null
+                        : () => run(() async {
+                            await api.block(p.ownerId);
+                            await search();
+                          }),
+                    icon: const Icon(Icons.block),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const Divider(),
+          TextButton(
+            onPressed: busy ? null : deleteAccount,
+            child: const Text(
+              'Hapus akun / Delete account',
+              style: TextStyle(color: Colors.red),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Owns its text controller so it is disposed only after the dialog closes.
+class ReportDialog extends StatefulWidget {
+  final String ownerName;
+  const ReportDialog({super.key, required this.ownerName});
+  @override
+  State<ReportDialog> createState() => _ReportDialogState();
+}
+
+class _ReportDialogState extends State<ReportDialog> {
+  final reason = TextEditingController();
+
+  @override
+  void dispose() {
+    reason.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: Text('Laporkan ${widget.ownerName}? / Report?'),
+    content: TextField(
+      controller: reason,
+      maxLength: 2000,
+      maxLines: 4,
+      decoration: const InputDecoration(labelText: 'Alasan / Reason'),
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.pop(context),
+        child: const Text('Batal / Cancel'),
+      ),
+      FilledButton(
+        onPressed: () => Navigator.pop(context, reason.text.trim()),
+        child: const Text('Kirim / Send'),
+      ),
+    ],
+  );
 }

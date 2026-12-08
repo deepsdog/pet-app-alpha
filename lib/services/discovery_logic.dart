@@ -1,0 +1,100 @@
+// Pure, testable discovery helpers (no Flutter or network dependencies).
+
+/// Species accepted by the backend (must match migration 003).
+const backendSpecies = [
+  'Dog',
+  'Cat',
+  'Bird',
+  'Rabbit',
+  'Fish',
+  'Reptile',
+  'Other',
+];
+
+/// Grid size in degrees used by the backend (~1.1 km at the equator).
+const gridDegrees = 0.01;
+
+/// Snaps a coordinate to the centre of its grid cell so that precise GPS
+/// never leaves the device (audit D9). The server snaps again independently.
+double snapToGrid(double value, double max) {
+  final snapped =
+      (value / gridDegrees).floorToDouble() * gridDegrees + gridDegrees / 2;
+  final limit = max - gridDegrees / 2;
+  final clamped = snapped > limit ? limit : snapped;
+  return double.parse(clamped.toStringAsFixed(4));
+}
+
+({double lat, double lng}) snapPosition(double lat, double lng) =>
+    (lat: snapToGrid(lat, 90), lng: snapToGrid(lng, 180));
+
+class NearbyPet {
+  final String petId, ownerId, petName, ownerName, species;
+  final String? breed;
+  final double latitude, longitude, distanceKm;
+  const NearbyPet({
+    required this.petId,
+    required this.ownerId,
+    required this.petName,
+    required this.ownerName,
+    required this.species,
+    required this.breed,
+    required this.latitude,
+    required this.longitude,
+    required this.distanceKm,
+  });
+
+  factory NearbyPet.fromRow(Map<String, dynamic> r) => NearbyPet(
+    petId: '${r['pet_id']}',
+    ownerId: '${r['owner_id']}',
+    petName: '${r['pet_name']}',
+    ownerName: '${r['owner_name']}',
+    species: '${r['species']}',
+    breed: r['breed'] as String?,
+    latitude: (r['latitude'] as num).toDouble(),
+    longitude: (r['longitude'] as num).toDouble(),
+    distanceKm: (r['distance_km'] as num?)?.toDouble() ?? 0,
+  );
+}
+
+/// Groups results that share the same coarse centre so that map markers do
+/// not stack on top of each other (audit D16).
+Map<String, List<NearbyPet>> groupByCell(List<NearbyPet> pets) {
+  final groups = <String, List<NearbyPet>>{};
+  for (final p in pets) {
+    final key =
+        '${p.latitude.toStringAsFixed(4)},${p.longitude.toStringAsFixed(4)}';
+    (groups[key] ??= []).add(p);
+  }
+  return groups;
+}
+
+class DiscoveryStatus {
+  final bool visible;
+  final DateTime? expiresAt;
+  const DiscoveryStatus(this.visible, this.expiresAt);
+  static const hidden = DiscoveryStatus(false, null);
+}
+
+String _two(int v) => v.toString().padLeft(2, '0');
+
+/// Human-readable visibility line (audit D7): based on the server's
+/// effective status and expiry, not on a stored preference.
+String statusLabel(DiscoveryStatus s, {DateTime? now}) {
+  final until = s.expiresAt?.toLocal();
+  if (!s.visible || until == null || until.isBefore(now ?? DateTime.now())) {
+    return 'Tidak terlihat / Not visible';
+  }
+  return 'Terlihat (area perkiraan) sampai ${_two(until.hour)}:${_two(until.minute)}, '
+      '${_two(until.day)}/${_two(until.month)} / Visible (approximate area)';
+}
+
+/// Validates a pet or owner name before it is sent (mirrors DB constraints).
+String? validateName(String value) {
+  final v = value.trim();
+  if (v.isEmpty) return 'Wajib diisi / Required';
+  if (v.length > 50) return 'Maksimal 50 karakter / Max 50 characters';
+  if (RegExp(r'[\x00-\x1F\x7F]').hasMatch(v)) {
+    return 'Karakter tidak valid / Invalid characters';
+  }
+  return null;
+}

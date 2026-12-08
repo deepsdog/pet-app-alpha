@@ -1,0 +1,27 @@
+# Local secrets and configuration (audit D11) — never commit
+config.local.json
+*.local.json
+.env
+.env.*
+!.env.example
+android/local.properties
+android/key.properties
+android/app/google-services.json
+ios/Runner/GoogleService-Info.plist
+*.jks
+*.keystore
+
+# Flutter / Dart build output
+.dart_tool/
+build/
+.flutter-plugins
+.flutter-plugins-dependencies
+*.iml
+.idea/
+.vscode/
+ios/Pods/
+ios/.symlinks/
+ios/Flutter/Generated.xcconfig
+ios/Flutter/flutter_export_environment.sh
+supabase/.temp/
+supabase/.branches/
