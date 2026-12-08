@@ -1,0 +1,6 @@
+# Architecture / roadmap
+Flutter Material 3, forest/mint/ivory design tokens, Indonesian-first with English switch. Single in-memory ChangeNotifier demo store. App screens subscribe to state; fictional discovery uses preassigned distances and normalized drawing coordinates. No device permission requested. Other species category accepts all pets; age currently integer years (future DOB/month precision).
+
+Phase 1: secure auth, profiles, photos, genuine map, coarse location discovery, server-side friendship/chat, report and block, push. Phase 2: feed, playdates, lost/found and adoption. Phase 3: merchant portal, marketplace and bookings. Phase 4: health records, partnerships and global markets. Proposed backend PostgreSQL/PostGIS and Supabase, Maps SDK, Next.js admin/partner, push via FCM/APNs. Payment providers to be evaluated before integration.
+
+Decisions pending: trademark/domain clearance, application identifier, data hosting/retention, commercial pricing, age policy, verification/moderation workflow, consent, exact privacy threat model and release signing. Demo account name and pets are not persisted. No real login, profile photos, owner-detail screen or production localization yet. The alpha is a starting point, not a deployable super app.
