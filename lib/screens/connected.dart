@@ -6,6 +6,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../services/backend.dart';
 import '../services/discovery_logic.dart';
 import '../services/social.dart';
+import 'services_screens.dart';
 import 'social_screens.dart';
 
 const _forest = Color(0xff123f35);
@@ -183,6 +184,7 @@ class _ConnectedHomeState extends State<ConnectedHome> {
           mapsEnabled: widget.mapsEnabled,
         ),
         FriendsTab(backend: widget.backend, picker: widget.picker),
+        ServicesTab(backend: widget.backend, locator: widget.locator),
       ],
     ),
     bottomNavigationBar: NavigationBar(
@@ -196,6 +198,10 @@ class _ConnectedHomeState extends State<ConnectedHome> {
         NavigationDestination(
           icon: Icon(Icons.chat_bubble_outline),
           label: 'Teman & Chat',
+        ),
+        NavigationDestination(
+          icon: Icon(Icons.storefront_outlined),
+          label: 'Layanan',
         ),
       ],
     ),

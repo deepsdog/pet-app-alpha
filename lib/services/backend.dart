@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'commerce.dart';
 import 'discovery_logic.dart';
 import 'pet_details.dart';
 import 'social.dart';
@@ -43,6 +44,39 @@ abstract class Backend {
   Future<void> sendMessage(String otherId, String body);
   Future<void> markRead(String otherId);
   Stream<void> messageEvents();
+
+  // 0.4.1: merchants, promos, bookings, premium
+  Future<List<Merchant>> nearbyMerchants(
+    double lat,
+    double lng,
+    double radiusKm,
+    String? category,
+  );
+  Future<String> registerMerchant({
+    required String name,
+    required String category,
+    required double lat,
+    required double lng,
+    String? description,
+    String? phone,
+    String? website,
+    String? addressText,
+    String? city,
+  });
+  Future<List<OwnMerchant>> myMerchants();
+  Future<bool> promoConsent();
+  Future<void> setPromoConsent(bool granted);
+  Future<List<Promo>> promosForMe();
+  Future<void> requestBooking(
+    String merchantId,
+    String service,
+    DateTime slotAt,
+    String? note,
+  );
+  Future<void> respondBooking(String bookingId, bool accept, int? priceIdr);
+  Future<void> cancelBooking(String bookingId);
+  Future<List<Booking>> bookings();
+  Future<bool> isPremium();
 }
 
 class SupabaseBackend implements Backend {
@@ -279,6 +313,113 @@ class SupabaseBackend implements Backend {
     controller.onCancel = () => db.removeChannel(channel);
     return controller.stream;
   }
+
+  @override
+  Future<List<Merchant>> nearbyMerchants(
+    double lat,
+    double lng,
+    double radiusKm,
+    String? category,
+  ) async {
+    final c = snapPosition(lat, lng); // precise GPS never leaves the device
+    final rows = await db.rpc(
+      'nearby_merchants',
+      params: {
+        'lat': c.lat,
+        'lng': c.lng,
+        'radius_km': radiusKm,
+        'category_filter': category,
+      },
+    );
+    return (rows as List)
+        .map((r) => Merchant.fromRow(Map<String, dynamic>.from(r as Map)))
+        .toList();
+  }
+
+  @override
+  Future<String> registerMerchant({
+    required String name,
+    required String category,
+    required double lat,
+    required double lng,
+    String? description,
+    String? phone,
+    String? website,
+    String? addressText,
+    String? city,
+  }) async =>
+      '${await db.rpc('register_merchant', params: {'name': name, 'category': category, 'lat': lat, 'lng': lng, 'description': description, 'phone': phone, 'website': website, 'address_text': addressText, 'city': city})}';
+
+  @override
+  Future<List<OwnMerchant>> myMerchants() async =>
+      (await db
+              .from('merchants')
+              .select('id,name,verification_status')
+              .eq('owner_id', uid))
+          .map(OwnMerchant.fromRow)
+          .toList();
+
+  @override
+  Future<bool> promoConsent() async {
+    final r = await db
+        .from('marketing_consents')
+        .select('nearby_promos')
+        .eq('user_id', uid)
+        .maybeSingle();
+    return r?['nearby_promos'] == true;
+  }
+
+  @override
+  Future<void> setPromoConsent(bool granted) =>
+      db.rpc('set_promo_consent', params: {'granted': granted});
+
+  @override
+  Future<List<Promo>> promosForMe() async =>
+      (await db.rpc('promos_for_me') as List)
+          .map((r) => Promo.fromRow(Map<String, dynamic>.from(r as Map)))
+          .toList();
+
+  @override
+  Future<void> requestBooking(
+    String merchantId,
+    String service,
+    DateTime slotAt,
+    String? note,
+  ) => db.rpc(
+    'request_booking',
+    params: {
+      'merchant': merchantId,
+      'service': service.trim(),
+      'slot_at': slotAt.toUtc().toIso8601String(),
+      'note': note,
+    },
+  );
+
+  @override
+  Future<void> respondBooking(String bookingId, bool accept, int? priceIdr) =>
+      db.rpc(
+        'respond_booking',
+        params: {'booking': bookingId, 'accept': accept, 'price_idr': priceIdr},
+      );
+
+  @override
+  Future<void> cancelBooking(String bookingId) =>
+      db.rpc('cancel_booking', params: {'booking': bookingId});
+
+  @override
+  Future<List<Booking>> bookings() async =>
+      (await db
+              .from('bookings')
+              .select(
+                'id,user_id,merchant_id,service,status,payment_status,slot_at,price_idr',
+              )
+              .order('slot_at')
+              .limit(100))
+          .map((r) => Booking.fromRow(r, uid))
+          .toList();
+
+  @override
+  Future<bool> isPremium() async => (await db.rpc('is_premium')) == true;
 }
 
 /// Maps server errors to safe user messages (audit D16). Only messages raised

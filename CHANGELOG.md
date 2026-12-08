@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.4.1-dev (2026-12-08) — monetisation foundations
+Approved model: users free, businesses pay (docs/ROADMAP.md M1–M5, docs/MONETISATION.md).
+
+- `006_merchants_monetisation.sql`: merchants with verification; verified-only `nearby_merchants` with featured flag; promos with opt-in consent (default off, logged, withdrawable) and only for users sharing an area; bookings with server-side commission; premium subscriptions, sponsored campaigns and affiliate partners (administrator-managed). Clients cannot verify, feature, mark paid or grant premium.
+- pgTAP `merchants.test.sql` (41 tests).
+- App: new "Layanan" tab — nearby services (snapped position), "Sponsored" label, merchant detail and booking request, booking list (cancel; merchant confirm with price/decline), business registration with Merchant Terms checkbox, promo consent switch, premium "coming soon", policy links (placeholders via `LEGAL_BASE_URL`).
+- Payment stub only: `PaymentsNotEnabled` and a 501 `payment-webhook` Edge Function skeleton. No gateway, no keys.
+- Verified: flutter analyze 0 errors/warnings (8 deprecation infos), flutter test 40/40, migrations 001–006 apply and re-run cleanly, pgTAP 152/152.
+- Not verified: hosted Supabase, devices, any payment flow.
+
 ## 0.4.0-dev (2026-12-08) — first v1 features
 Product owner approved the feature roadmap (docs/ROADMAP.md) on 2026-12-08. App name decision "Kumpaw" is recorded, but identifiers stay unchanged until the trademark filing and an explicit go-ahead.
 

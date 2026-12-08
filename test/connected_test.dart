@@ -7,6 +7,7 @@ import 'package:petaround/screens/social_screens.dart';
 import 'package:petaround/services/media.dart';
 import 'package:petaround/services/pet_details.dart';
 import 'package:petaround/services/backend.dart';
+import 'package:petaround/services/commerce.dart';
 import 'package:petaround/services/discovery_logic.dart';
 import 'package:petaround/services/social.dart';
 import 'package:image/image.dart' as img;
@@ -161,6 +162,91 @@ class FakeBackend implements Backend {
   Future<void> markRead(String otherId) async => calls.add('markRead');
   @override
   Stream<void> messageEvents() => const Stream.empty();
+
+  bool consent = false;
+  List<Booking> bookingList = [];
+  ({double lat, double lng})? merchantSearchAt;
+  @override
+  Future<List<Merchant>> nearbyMerchants(
+    double lat,
+    double lng,
+    double r,
+    String? c,
+  ) async {
+    merchantSearchAt = snapPosition(lat, lng);
+    return const [
+      Merchant(
+        id: 'm1',
+        name: 'Klinik Sehat',
+        category: 'vet',
+        distanceKm: 1.2,
+        isFeatured: true,
+      ),
+      Merchant(
+        id: 'm2',
+        name: 'Groom Bersih',
+        category: 'grooming',
+        distanceKm: 2.5,
+      ),
+    ];
+  }
+
+  @override
+  Future<String> registerMerchant({
+    required String name,
+    required String category,
+    required double lat,
+    required double lng,
+    String? description,
+    String? phone,
+    String? website,
+    String? addressText,
+    String? city,
+  }) async {
+    calls.add('registerMerchant:$name:$category');
+    return 'm9';
+  }
+
+  @override
+  Future<List<OwnMerchant>> myMerchants() async => const [];
+  @override
+  Future<bool> promoConsent() async => consent;
+  @override
+  Future<void> setPromoConsent(bool granted) async {
+    calls.add('consent:$granted');
+    consent = granted;
+  }
+
+  @override
+  Future<List<Promo>> promosForMe() async => consent
+      ? const [
+          Promo(
+            id: 'p',
+            merchantName: 'Klinik Sehat',
+            title: 'Vaksin diskon 10%',
+          ),
+        ]
+      : const [];
+  @override
+  Future<void> requestBooking(
+    String merchantId,
+    String service,
+    DateTime slotAt,
+    String? note,
+  ) async => calls.add('book:$merchantId:${service.trim()}');
+  @override
+  Future<void> respondBooking(
+    String bookingId,
+    bool accept,
+    int? priceIdr,
+  ) async => calls.add('respondBooking:$bookingId:$accept:$priceIdr');
+  @override
+  Future<void> cancelBooking(String bookingId) async =>
+      calls.add('cancelBooking:$bookingId');
+  @override
+  Future<List<Booking>> bookings() async => bookingList;
+  @override
+  Future<bool> isPremium() async => false;
 }
 
 Future<LocateResult> fakeGps() async =>
@@ -423,4 +509,107 @@ void main() {
       expect(api.savedDetails!.microchipPublic, isFalse);
     },
   );
+
+  Future<void> openServices(WidgetTester tester) async {
+    await tester.tap(find.text('Layanan'));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('promo consent is off by default and can be turned on', (
+    tester,
+  ) async {
+    final api = await pumpHome(tester);
+    await openServices(tester);
+    final sw = tester.widget<SwitchListTile>(
+      find.byKey(const Key('promo-consent')),
+    );
+    expect(sw.value, isFalse);
+    expect(find.text('Vaksin diskon 10%'), findsNothing);
+    await tester.tap(find.byKey(const Key('promo-consent')));
+    await tester.pumpAndSettle();
+    expect(api.calls, contains('consent:true'));
+    expect(find.text('Vaksin diskon 10%'), findsOneWidget);
+  });
+
+  testWidgets(
+    'services search sends snapped position and labels sponsored listings',
+    (tester) async {
+      final api = await pumpHome(tester);
+      await openServices(tester);
+      await tester.tap(find.text('Cari layanan / Find services'));
+      await tester.pumpAndSettle();
+      expect(api.merchantSearchAt, (lat: -6.205, lng: 106.845));
+      expect(find.text('Klinik Sehat'), findsOneWidget);
+      expect(find.textContaining('Bersponsor / Sponsored'), findsOneWidget);
+      await tester.tap(find.text('Groom Bersih'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).first, 'Grooming lengkap');
+      await tester.tap(find.text('Kirim permintaan / Send request'));
+      await tester.pumpAndSettle();
+      expect(api.calls, contains('book:m2:Grooming lengkap'));
+    },
+  );
+
+  testWidgets('business owner confirms a booking with a price', (tester) async {
+    final api = FakeBackend()
+      ..bookingList = [
+        Booking(
+          id: 'b1',
+          merchantId: 'm9',
+          service: 'Vaksin',
+          status: 'requested',
+          paymentStatus: 'not_required',
+          slotAt: DateTime(2026, 12, 10, 10),
+          mine: false,
+        ),
+      ];
+    await pumpHome(tester, backend: api);
+    await openServices(tester);
+    await tester.tap(find.byTooltip('Konfirmasi / Confirm'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Harga (Rp) / Price (IDR)'),
+      '500',
+    );
+    await tester.tap(find.text('Konfirmasi / Confirm'));
+    await tester.pumpAndSettle();
+    expect(find.text('Rp1.000 - Rp100.000.000'), findsOneWidget);
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Harga (Rp) / Price (IDR)'),
+      '150.000',
+    );
+    await tester.tap(find.text('Konfirmasi / Confirm'));
+    await tester.pumpAndSettle();
+    expect(api.calls, contains('respondBooking:b1:true:150000'));
+  });
+
+  testWidgets('business registration requires terms acceptance', (
+    tester,
+  ) async {
+    final api = await pumpHome(tester);
+    await openServices(tester);
+    await tester.tap(find.text('Daftarkan bisnis / Register a business'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const Key('merchant-name')),
+      'Klinik Baru',
+    );
+    await tester.tap(
+      find.text('Kirim untuk verifikasi / Submit for verification'),
+    );
+    await tester.pumpAndSettle();
+    expect(api.calls.where((c) => c.startsWith('registerMerchant')), isEmpty);
+    await tester.tap(find.byType(CheckboxListTile));
+    await tester.tap(
+      find.text('Kirim untuk verifikasi / Submit for verification'),
+    );
+    await tester.pumpAndSettle();
+    expect(api.calls, contains('registerMerchant:Klinik Baru:vet'));
+  });
+
+  testWidgets('policy links are placeholders until published', (tester) async {
+    await pumpHome(tester);
+    await openServices(tester);
+    expect(find.text('Segera tersedia / Coming soon'), findsNWidgets(6));
+  });
 }
