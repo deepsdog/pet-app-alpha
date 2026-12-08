@@ -17,6 +17,16 @@ Working title only; brand clearance pending. Identifiers (package, repository, d
 | Playdate invites | Turns the map into real meetings | Only between accepted friends; meeting place is a public place chosen by the inviter, never the home location |
 | Notifications | Chat, friend requests, lost-pet alerts | Opt-in per type; no location or message text in lock-screen previews by default |
 
+## Retention priorities (approved 2026-12-08, after the v1 must-haves)
+| Feature | Purpose | Privacy / safety gate |
+| --- | --- | --- |
+| Care reminders (vaccine, deworming, grooming, feeding) | Weekly reason to open the app; foundation for the health card | Health data private to the owner by default; local notifications preferred; no sharing without explicit consent |
+| Pet diary and timeline (daily photos, weight, moments) | Personal data users do not want to leave | Private by default, per-entry visibility (only me / friends); EXIF stripped; export and deletion supported |
+| Trusted neighbour pet sitter | Trust and practical value (e.g. mudik season) | Only between accepted friends at first; no home address in the app until both confirm; reviews and reporting; legal review of liability and payments before any paid sitting |
+
+## Backlog ideas (not approved for build yet)
+Pet "bestie" friendships, playdate recap and rating, regular walk groups, daily challenges and streaks, weekly themed photo contests (sponsorable), area leaderboards, pet birthday reminders, ask-a-vet Q&A with verified vets, loyalty points with partner merchants.
+
 ## Next stage
 - Communities and events (per species, per area)
 - Pet-friendly place directory with reviews (merchant monetisation path)
@@ -30,7 +40,9 @@ Working title only; brand clearance pending. Identifiers (package, repository, d
 | 0.5 | Notifications (in-app + push via FCM/APNs), playdate invites | 0.4 friends; Firebase project |
 | 0.6 | Lost & Found radius alerts | 0.5 notifications |
 | 0.7 | Phone verification, CAPTCHA, moderation tools for reports | SMS provider (paid; approval) |
-| Closed alpha | Real-device tests of 0.4–0.7, legal review (UU PDP, PSE registration) | Supabase project, Android build |
+| 0.8 | Care reminders, pet diary and timeline | 0.5 notifications |
+| 0.9 | Trusted neighbour pet sitter (free arrangement between friends) | 0.4 friends, 0.7 verification, legal review |
+| Closed alpha | Real-device tests of 0.4–0.9, legal review (UU PDP, PSE registration) | Supabase project, Android build |
 | Next stage | Communities, places directory, adoption, health card | Closed alpha feedback |
 
 ## Standing privacy gates (from the handoff, section 6)
