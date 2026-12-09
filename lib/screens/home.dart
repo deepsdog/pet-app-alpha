@@ -61,7 +61,15 @@ class _HomeState extends State<Home> {
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
       title: const Row(
-        children: [Icon(Icons.pets), SizedBox(width: 10), Text('Kumpaw.')],
+        children: [
+          Image(
+            image: AssetImage('assets/branding/kumpaw_logo.png'),
+            width: 36,
+            height: 36,
+          ),
+          SizedBox(width: 10),
+          Text('Kumpaw.'),
+        ],
       ),
       actions: [
         TextButton(onPressed: s.language, child: Text(s.english ? 'ID' : 'EN')),
@@ -132,7 +140,11 @@ class _HomeState extends State<Home> {
     padding: const EdgeInsets.all(24),
     children: [
       const SizedBox(height: 32),
-      const Icon(Icons.pets, size: 80, color: Color(0xff123f35)),
+      const Image(
+        image: AssetImage('assets/branding/kumpaw_logo.png'),
+        height: 180,
+        semanticLabel: 'Kumpaw',
+      ),
       Text(
         t('Dunia peliharaan, terhubung.', 'Your pet’s world, connected.'),
         style: Theme.of(context).textTheme.headlineMedium,

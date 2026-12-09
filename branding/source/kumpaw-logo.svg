@@ -1,0 +1,101 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+<defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5CD0CF"/><stop offset="1" stop-color="#2FA7B0"/></linearGradient></defs>
+<circle cx="512" cy="500" r="470" fill="url(#bg)" stroke="#3B2A20" stroke-width="12"/>
+<circle cx="512" cy="500" r="430" fill="#FFF3D6" stroke="#ffffff" stroke-width="10"/>
+<clipPath id="c"><circle cx="512" cy="500" r="425"/></clipPath>
+<g clip-path="url(#c)"><g transform="translate(512 470) scale(0.86) translate(-512 -512)">
+<g id="pug">
+  <!-- body -->
+  <ellipse cx="280" cy="650" rx="150" ry="120" fill="#E3BC8A" stroke="#3B2A20" stroke-width="9"/>
+  <!-- head -->
+  <ellipse cx="270" cy="420" rx="150" ry="132" fill="#EBC896" stroke="#3B2A20" stroke-width="9"/>
+  <!-- folded pug ears -->
+  <path d="M165,320 C105,295 65,360 102,415 C120,385 145,365 190,350 Z" fill="#4A3426" stroke="#3B2A20" stroke-width="9" stroke-linejoin="round"/>
+  <path d="M375,320 C435,295 475,360 438,415 C420,385 395,365 350,350 Z" fill="#4A3426" stroke="#3B2A20" stroke-width="9" stroke-linejoin="round"/>
+  <!-- forehead wrinkles -->
+  <path d="M225,335 Q270,320 315,335" fill="none" stroke="#B98D5C" stroke-width="7" stroke-linecap="round"/>
+  <path d="M240,358 Q270,346 300,358" fill="none" stroke="#B98D5C" stroke-width="7" stroke-linecap="round"/>
+  <!-- mask / muzzle -->
+  <ellipse cx="270" cy="472" rx="92" ry="66" fill="#3E2E27" stroke="#3B2A20" stroke-width="9"/>
+  <!-- eyes -->
+  <circle cx="208" cy="412" r="30" fill="#24180F" stroke="#3B2A20" stroke-width="5"/>
+  <circle cx="332" cy="412" r="30" fill="#24180F" stroke="#3B2A20" stroke-width="5"/>
+  <circle cx="218" cy="402" r="10" fill="#fff"/>
+  <circle cx="342" cy="402" r="10" fill="#fff"/>
+  <!-- angry brows -->
+  <path d="M170,368 L240,386" stroke="#3B2A20" stroke-width="12" stroke-linecap="round"/>
+  <path d="M370,368 L300,386" stroke="#3B2A20" stroke-width="12" stroke-linecap="round"/>
+  <!-- nose -->
+  <ellipse cx="270" cy="450" rx="30" ry="19" fill="#120C09"/>
+  <ellipse cx="262" cy="444" rx="9" ry="5" fill="#6b5a52"/>
+  <!-- mouth (grumpy) -->
+  <path d="M270,470 L270,488 M236,508 Q270,486 304,508" fill="none" stroke="#120C09" stroke-width="7" stroke-linecap="round"/>
+  <!-- tooth -->
+  <path d="M284,499 l8,14 l7,-17 Z" fill="#fff"/>
+</g>
+<g id="cat">
+  <!-- tail -->
+  <path d="M880,710 C990,700 1010,570 950,510" fill="none" stroke="#3B2A20" stroke-width="44" stroke-linecap="round"/>
+  <path d="M880,710 C990,700 1010,570 950,510" fill="none" stroke="#7E90A6" stroke-width="28" stroke-linecap="round"/>
+  <!-- body -->
+  <ellipse cx="755" cy="650" rx="155" ry="120" fill="#7E90A6" stroke="#3B2A20" stroke-width="9"/>
+  <!-- ears -->
+  <path d="M625,380 L640,260 L720,305 Z" fill="#7E90A6" stroke="#3B2A20" stroke-width="9" stroke-linejoin="round"/>
+  <path d="M895,380 L880,260 L800,305 Z" fill="#7E90A6" stroke="#3B2A20" stroke-width="9" stroke-linejoin="round"/>
+  <path d="M645,358 L652,290 L698,316 Z" fill="#F2B8B5"/>
+  <path d="M875,358 L868,290 L822,316 Z" fill="#F2B8B5"/>
+  <!-- head (chubby British Shorthair cheeks) -->
+  <ellipse cx="760" cy="425" rx="165" ry="135" fill="#8A9BB0" stroke="#3B2A20" stroke-width="9"/>
+  <!-- muzzle -->
+  <ellipse cx="732" cy="478" rx="40" ry="32" fill="#A9B7C7"/>
+  <ellipse cx="788" cy="478" rx="40" ry="32" fill="#A9B7C7"/>
+  <!-- eyes copper -->
+  <ellipse cx="695" cy="410" rx="32" ry="30" fill="#F4A62A" stroke="#3B2A20" stroke-width="5"/>
+  <ellipse cx="825" cy="410" rx="32" ry="30" fill="#F4A62A" stroke="#3B2A20" stroke-width="5"/>
+  <ellipse cx="698" cy="414" rx="9" ry="22" fill="#1A120C"/>
+  <ellipse cx="822" cy="414" rx="9" ry="22" fill="#1A120C"/>
+  <circle cx="688" cy="400" r="7" fill="#fff"/>
+  <circle cx="816" cy="400" r="7" fill="#fff"/>
+  <!-- eyelids (angry) -->
+  <path d="M658,382 L732,400 L732,370 L658,370 Z" fill="#8A9BB0"/>
+  <path d="M862,382 L788,400 L788,370 L862,370 Z" fill="#8A9BB0"/>
+  <path d="M656,380 L734,400" stroke="#3B2A20" stroke-width="11" stroke-linecap="round"/>
+  <path d="M864,380 L786,400" stroke="#3B2A20" stroke-width="11" stroke-linecap="round"/>
+  <!-- nose + mouth -->
+  <path d="M746,452 L774,452 L760,466 Z" fill="#E88A93" stroke="#3B2A20" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M760,466 Q754,486 734,482 M760,466 Q766,486 786,482" fill="none" stroke="#3B2A20" stroke-width="6" stroke-linecap="round"/>
+  <!-- whiskers -->
+  <path d="M685,475 L600,460 M685,490 L600,495 M835,475 L920,460 M835,490 L920,495" stroke="#3B2A20" stroke-width="4" stroke-linecap="round"/>
+</g>
+<g id="bun" transform="translate(512 650) scale(1.0)">
+  <ellipse cx="0" cy="150" rx="200" ry="26" fill="#000" opacity="0.12"/>
+  <path d="M-200,80 C-200,-70 -95,-150 0,-150 C95,-150 200,-70 200,80 C200,150 110,170 0,170 C-110,170 -200,150 -200,80 Z"
+        fill="#FFF9EE" stroke="#3B2A20" stroke-width="9.0"/>
+  <!-- pleats -->
+  <path d="M0,-150 Q-12,-112 -42,-92 M0,-150 Q12,-112 42,-92 M0,-150 Q-2,-110 -4,-86 M-6,-150 Q-40,-128 -78,-120 M6,-150 Q40,-128 78,-120"
+        fill="none" stroke="#D9C3A0" stroke-width="7" stroke-linecap="round"/>
+  <circle cx="0" cy="-146" r="12" fill="#F4E4C8" stroke="#3B2A20" stroke-width="6"/>
+  <!-- shine -->
+  <path d="M-150,10 Q-150,-60 -100,-100" fill="none" stroke="#fff" stroke-width="16" stroke-linecap="round"/>
+  <!-- face -->
+  <path d="M-75,40 Q-55,15 -35,40" fill="none" stroke="#3B2A20" stroke-width="10" stroke-linecap="round"/>
+  <path d="M35,40 Q55,15 75,40" fill="none" stroke="#3B2A20" stroke-width="10" stroke-linecap="round"/>
+  <ellipse cx="-100" cy="72" rx="26" ry="14" fill="#F7A9A0" opacity="0.85"/>
+  <ellipse cx="100" cy="72" rx="26" ry="14" fill="#F7A9A0" opacity="0.85"/>
+  <path d="M-30,72 Q0,108 30,72 Z" fill="#C9473E" stroke="#3B2A20" stroke-width="7" stroke-linejoin="round"/>
+</g>
+<g transform="rotate(-25 420 520)">
+  <ellipse cx="420" cy="520" rx="44" ry="40" fill="#EBC896" stroke="#3B2A20" stroke-width="9"/>
+  <path d="M406,484 L406,506 M434,484 L434,506" stroke="#3B2A20" stroke-width="6" stroke-linecap="round"/>
+</g>
+<g transform="rotate(25 612 520)">
+  <ellipse cx="612" cy="520" rx="44" ry="40" fill="#8A9BB0" stroke="#3B2A20" stroke-width="9"/>
+  <path d="M598,484 L598,506 M626,484 L626,506" stroke="#3B2A20" stroke-width="6" stroke-linecap="round"/>
+</g><g transform="translate(512 440) rotate(0) scale(1.25)">
+  <path d="M10,-60 L-28,8 L-2,8 L-14,62 L30,-12 L4,-12 Z" fill="#FFD23F" stroke="#3B2A20" stroke-width="7" stroke-linejoin="round"/></g></g></g>
+<!-- ribbon -->
+<path d="M120,790 L210,780 L210,930 L120,940 L160,860 Z" fill="#B83A2A" stroke="#3B2A20" stroke-width="10" stroke-linejoin="round"/>
+<path d="M904,790 L814,780 L814,930 L904,940 L864,860 Z" fill="#B83A2A" stroke="#3B2A20" stroke-width="10" stroke-linejoin="round"/>
+<rect x="180" y="760" width="664" height="160" rx="36" fill="#E5533D" stroke="#3B2A20" stroke-width="12"/>
+<text x="512" y="878" text-anchor="middle" style="font-family:'Inter';font-weight:900;font-size:122px;letter-spacing:6px" fill="#ffffff" stroke="#3B2A20" stroke-width="8" paint-order="stroke">KUMPAW</text>
+</svg>

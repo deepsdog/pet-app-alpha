@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.5-dev (2026-12-09) — Kumpaw logo, app icons and launch screen
+- New Kumpaw logo (steamed bun with a pug and a British Shorthair facing off; teal `#46BCC0`, red ribbon wordmark). Sources and exports in `branding/` (see branding/README.md).
+- Android: launcher icons mdpi–xxxhdpi (square, round, adaptive with monochrome) and a launch screen (teal background + logo). iOS: full AppIcon set (incl. 1024 App Store) and LaunchImage. Applied by `scripts/bootstrap.sh`/`.ps1` on every run, so they survive regenerating the native folders.
+- In-app: logo replaces the paw icon in the demo app bar, onboarding and the connected login screen (`assets/branding/kumpaw_logo.png`, 1x/2x/3x).
+- Google Play listing assets (icon 512, feature graphic 1024×500) and web favicon/PWA icons included for later use.
+- Not verified locally (no Flutter SDK in the authoring sandbox); CI build is the check.
+
 ## 0.4.4-dev (2026-12-09) — map on Android and web (OpenStreetMap)
 - Replaced Google Maps (needed API key + billing) with flutter_map + OpenStreetMap tiles: no key, works on APK and web. Map is on by default (`MAPS_ENABLED`, default true).
 - Privacy unchanged: only server-snapped cell centres are drawn, as ~700 m circles with a pet count; zoom capped at 15; tap shows pet names/species in that area; nothing for hidden users; k-anonymity still enforced server-side.

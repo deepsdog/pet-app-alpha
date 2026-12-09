@@ -36,5 +36,30 @@ fi
 if [[ -f $PLIST ]] && ! grep -q 'NSLocationWhenInUseUsageDescription' $PLIST; then
   perl -0pi -e 's#</dict>\s*</plist>\s*$#\t<key>NSLocationWhenInUseUsageDescription</key>\n\t<string>Kumpaw memakai perkiraan area Anda (bukan lokasi tepat) saat Anda memilih berbagi area.</string>\n\t<key>NSPhotoLibraryUsageDescription</key>\n\t<string>Kumpaw memakai foto yang Anda pilih untuk profil dan hewan peliharaan.</string>\n\t<key>NSCameraUsageDescription</key>\n\t<string>Kumpaw memakai kamera bila Anda memotret hewan peliharaan.</string>\n</dict>\n</plist>\n#' $PLIST
 fi
+# Branding: launcher icons, iOS app icon and launch screen from branding/ (re-applied on every run).
+if [[ -d android/app/src/main/res ]]; then
+  cp -R branding/android-res/. android/app/src/main/res/
+  mkdir -p android/app/src/main/res/drawable-xxxhdpi
+  cp branding/launch/launch_logo.png android/app/src/main/res/drawable-xxxhdpi/launch_logo.png
+  for d in drawable drawable-v21; do
+    if [[ -d android/app/src/main/res/$d ]]; then
+      cat > android/app/src/main/res/$d/launch_background.xml <<'XML'
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@color/ic_launcher_background" />
+    <item>
+        <bitmap android:gravity="center" android:src="@drawable/launch_logo" />
+    </item>
+</layer-list>
+XML
+    fi
+  done
+fi
+if [[ -d ios/Runner/Assets.xcassets ]]; then
+  rm -rf ios/Runner/Assets.xcassets/AppIcon.appiconset
+  cp -R branding/ios-AppIcon.appiconset ios/Runner/Assets.xcassets/AppIcon.appiconset
+  mkdir -p ios/Runner/Assets.xcassets/LaunchImage.imageset
+  cp branding/launch/LaunchImage*.png ios/Runner/Assets.xcassets/LaunchImage.imageset/
+fi
 flutter pub get
 flutter doctor
