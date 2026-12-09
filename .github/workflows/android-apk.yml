@@ -1,6 +1,7 @@
 # Builds a debug APK in the cloud and publishes it as a downloadable file.
 # Demo mode by default (no Supabase/Maps keys). When the Supabase dev
-# project exists, add repository secrets SUPABASE_URL and SUPABASE_KEY and
+# project exists, add repository secrets SUPABASE_URL and SUPABASE_KEY, or
+# commit config/connected.json (public URL + publishable key only), and
 # the build switches to connected mode automatically.
 name: Android APK
 
@@ -40,6 +41,10 @@ jobs:
         run: |
           if [ -n "$SUPABASE_URL" ] && [ -n "$SUPABASE_KEY" ]; then
             flutter build apk --debug --dart-define=SUPABASE_URL="$SUPABASE_URL" --dart-define=SUPABASE_KEY="$SUPABASE_KEY" --dart-define=MAPS_ENABLED=false --dart-define=AUTH_REDIRECT_URL="${{ secrets.AUTH_REDIRECT_URL }}"
+            MODE=connected
+          elif [ -f config/connected.json ]; then
+            # Public values only (project URL + publishable key). Never put secret keys here.
+            flutter build apk --debug --dart-define-from-file=config/connected.json
             MODE=connected
           else
             flutter build apk --debug
