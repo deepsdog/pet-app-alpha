@@ -10,6 +10,7 @@ android/app/google-services.json
 ios/Runner/GoogleService-Info.plist
 *.jks
 *.keystore
+!android-signing/kumpaw-alpha.keystore
 
 # Flutter / Dart build output
 .dart_tool/
