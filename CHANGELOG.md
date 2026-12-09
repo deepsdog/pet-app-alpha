@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.4-dev (2026-12-09) — map on Android and web (OpenStreetMap)
+- Replaced Google Maps (needed API key + billing) with flutter_map + OpenStreetMap tiles: no key, works on APK and web. Map is on by default (`MAPS_ENABLED`, default true).
+- Privacy unchanged: only server-snapped cell centres are drawn, as ~700 m circles with a pet count; zoom capped at 15; tap shows pet names/species in that area; nothing for hidden users; k-anonymity still enforced server-side.
+- Fixed: generated Android manifest lacked INTERNET and ACCESS_COARSE_LOCATION (location sharing would fail on build-4); iOS location/photo/camera usage texts added. bootstrap.sh adds them idempotently.
+- OSM tile policy: acceptable for closed alpha; switch to a tile provider (e.g. MapTiler/Stadia free tier) before public launch.
+- Verified: flutter test 43/43, analyze 0 errors/warnings. Not verified on device.
+
 ## 0.4.3-dev (2026-12-09) — social login (Google, Facebook, Apple)
 - Login screen: "Continue with Google/Facebook/Apple" via Supabase OAuth; buttons appear only for providers listed in the `OAUTH_PROVIDERS` define (config/connected.json), so disabled providers are never shown.
 - Mobile callback deep link `com.qodetech.kumpaw://login-callback` (Android intent filter and iOS URL scheme added by scripts/bootstrap.sh, idempotent). Web returns to the site URL.

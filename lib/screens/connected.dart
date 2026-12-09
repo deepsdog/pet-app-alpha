@@ -1,13 +1,15 @@
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
-import 'package:google_maps_flutter/google_maps_flutter.dart';
+import 'package:flutter_map/flutter_map.dart' show MapController;
+import 'package:latlong2/latlong.dart' show LatLng;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../services/backend.dart';
 import '../services/discovery_logic.dart';
 import '../services/social.dart';
 import '../services/social_login.dart';
+import 'area_map.dart';
 import 'services_screens.dart';
 import 'social_screens.dart';
 
@@ -203,7 +205,10 @@ class ConnectedHome extends StatefulWidget {
     required this.backend,
     required this.locator,
     this.picker = pickPhoto,
-    this.mapsEnabled = const bool.fromEnvironment('MAPS_ENABLED'),
+    this.mapsEnabled = const bool.fromEnvironment(
+      'MAPS_ENABLED',
+      defaultValue: true,
+    ),
   });
   @override
   State<ConnectedHome> createState() => _ConnectedHomeState();
@@ -275,7 +280,7 @@ class _HomeTabState extends State<HomeTab> {
   DiscoveryStatus discovery = DiscoveryStatus.hidden;
   List<NearbyPet> nearby = [];
   List<Map<String, dynamic>> own = [];
-  GoogleMapController? map;
+  final map = MapController();
   double radius = 5;
 
   Backend get api => widget.backend;
@@ -292,7 +297,7 @@ class _HomeTabState extends State<HomeTab> {
     bio.dispose();
     pet.dispose();
     breed.dispose();
-    map?.dispose();
+    map.dispose();
     super.dispose();
   }
 
@@ -339,9 +344,11 @@ class _HomeTabState extends State<HomeTab> {
     });
     final first = rows.isEmpty ? null : rows.first;
     if (first != null) {
-      await map?.animateCamera(
-        CameraUpdate.newLatLng(LatLng(first.latitude, first.longitude)),
-      );
+      try {
+        map.move(LatLng(first.latitude, first.longitude), 12);
+      } catch (_) {
+        // Map not on screen (e.g. maps disabled); the list still shows results.
+      }
     }
   }
 
@@ -455,18 +462,25 @@ class _HomeTabState extends State<HomeTab> {
     });
   }
 
-  Set<Marker> markers() => groupByCell(nearby).entries.map((e) {
-    final first = e.value.first;
-    return Marker(
-      markerId: MarkerId(e.key),
-      position: LatLng(first.latitude, first.longitude),
-      infoWindow: InfoWindow(
-        title: '${e.value.length} peliharaan / pets',
-        snippet:
-            'Area perkiraan / approximate • ${e.value.map((p) => p.petName).take(3).join(', ')}',
+  void showArea(List<NearbyPet> pets) {
+    showModalBottomSheet<void>(
+      context: context,
+      builder: (_) => SafeArea(
+        child: ListView(
+          shrinkWrap: true,
+          padding: const EdgeInsets.all(16),
+          children: [
+            Text(
+              '${pets.length} peliharaan di area ini (perkiraan) / pets in this approximate area',
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            for (final p in pets)
+              ListTile(title: Text(p.petName), subtitle: Text(p.species)),
+          ],
+        ),
       ),
     );
-  }).toSet();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -695,20 +709,11 @@ class _HomeTabState extends State<HomeTab> {
           if (widget.mapsEnabled)
             SizedBox(
               height: 320,
-              child: GoogleMap(
-                initialCameraPosition: const CameraPosition(
-                  target: LatLng(-6.2, 106.816),
-                  zoom: 11,
-                ),
-                onMapCreated: (c) => map = c,
-                myLocationEnabled: false,
-                myLocationButtonEnabled: false,
-                markers: markers(),
-              ),
+              child: AreaMap(nearby: nearby, controller: map, onArea: showArea),
             )
           else
             const Text(
-              'Google Maps nonaktif; daftar tetap tersedia. / Maps disabled; list remains available.',
+              'Peta nonaktif; daftar tetap tersedia. / Map disabled; list remains available.',
             ),
           ...nearby.map(
             (p) => ListTile(

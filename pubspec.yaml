@@ -1,7 +1,7 @@
 name: kumpaw
 description: Kumpaw alpha — connected alpha and local demo for Android and iOS.
 publish_to: none
-version: 0.4.3-dev+7
+version: 0.4.4-dev+8
 environment:
   sdk: '>=3.14.0 <4.0.0'
   flutter: '>=3.47.0'
@@ -11,10 +11,11 @@ dependencies:
   flutter_localizations:
     sdk: flutter
   supabase_flutter: 2.18.4
-  google_maps_flutter: 2.20.1
   geolocator: 14.2.0
   image: 4.13.1
   image_picker: 1.2.4
+  flutter_map: ^8.4.0
+  latlong2: ^0.10.1
 dev_dependencies:
   flutter_test:
     sdk: flutter
