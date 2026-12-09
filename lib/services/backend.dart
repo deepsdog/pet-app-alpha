@@ -6,6 +6,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'commerce.dart';
 import 'discovery_logic.dart';
 import 'pet_details.dart';
+import 'community.dart';
 import 'social.dart';
 
 /// Everything the connected screens need from the server. An interface so
@@ -44,6 +45,21 @@ abstract class Backend {
   Future<void> sendMessage(String otherId, String body);
   Future<void> markRead(String otherId);
   Stream<void> messageEvents();
+
+  // Contacts (opt-in, hashed) and communities — 0.5.0
+  Future<bool> contactDiscoverable();
+  Future<void> setContactDiscoverable(bool enabled);
+  Future<List<ContactMatch>> matchContacts(List<String> hashes);
+  Future<List<Community>> communities(String search);
+  Future<String> createCommunity(String name, String description);
+  Future<void> joinCommunity(String id);
+  Future<void> leaveCommunity(String id);
+  Future<void> deleteCommunity(String id);
+  Future<List<CommunityMessage>> communityMessages(String id);
+  Future<void> sendCommunityMessage(String id, String body);
+  Future<void> deleteCommunityMessage(String messageId);
+  Future<void> reportCommunityMessage(String messageId, String reason);
+  Stream<void> communityEvents(String id);
 
   // 0.4.1: merchants, promos, bookings, premium
   Future<List<Merchant>> nearbyMerchants(
@@ -307,6 +323,101 @@ class SupabaseBackend implements Backend {
           event: PostgresChangeEvent.insert,
           schema: 'public',
           table: 'messages',
+          callback: (_) => controller.add(null),
+        )
+        .subscribe();
+    controller.onCancel = () => db.removeChannel(channel);
+    return controller.stream;
+  }
+
+  @override
+  Future<bool> contactDiscoverable() async {
+    final row = await db
+        .from('profiles')
+        .select('contact_discoverable')
+        .eq('id', uid)
+        .maybeSingle();
+    return row?['contact_discoverable'] == true;
+  }
+
+  @override
+  Future<void> setContactDiscoverable(bool enabled) =>
+      db.rpc('set_contact_discoverable', params: {'enabled': enabled});
+
+  @override
+  Future<List<ContactMatch>> matchContacts(List<String> hashes) async {
+    if (hashes.isEmpty) return [];
+    final rows = await db.rpc('match_contacts', params: {'hashes': hashes});
+    return (rows as List)
+        .map((r) => ContactMatch.fromRow(Map<String, dynamic>.from(r as Map)))
+        .toList();
+  }
+
+  @override
+  Future<List<Community>> communities(String search) async =>
+      (await db.rpc('list_communities', params: {'search': search}) as List)
+          .map((r) => Community.fromRow(Map<String, dynamic>.from(r as Map)))
+          .toList();
+
+  @override
+  Future<String> createCommunity(String name, String description) async =>
+      '${await db.rpc('create_community', params: {'name': name.trim(), 'description': description.trim()})}';
+
+  @override
+  Future<void> joinCommunity(String id) =>
+      db.rpc('join_community', params: {'community': id});
+
+  @override
+  Future<void> leaveCommunity(String id) =>
+      db.rpc('leave_community', params: {'community': id});
+
+  @override
+  Future<void> deleteCommunity(String id) =>
+      db.rpc('delete_community', params: {'community': id});
+
+  @override
+  Future<List<CommunityMessage>> communityMessages(String id) async =>
+      (await db.rpc(
+            'community_messages',
+            params: {'community': id, 'max_rows': 200},
+          ) as List)
+          .map(
+            (r) =>
+                CommunityMessage.fromRow(Map<String, dynamic>.from(r as Map)),
+          )
+          .toList();
+
+  @override
+  Future<void> sendCommunityMessage(String id, String body) => db.rpc(
+    'send_community_message',
+    params: {'community': id, 'body': body.trim()},
+  );
+
+  @override
+  Future<void> deleteCommunityMessage(String messageId) =>
+      db.rpc('delete_community_message', params: {'post': messageId});
+
+  @override
+  Future<void> reportCommunityMessage(String messageId, String reason) =>
+      db.rpc(
+        'report_community_message',
+        params: {'post': messageId, 'reason': reason.trim()},
+      );
+
+  @override
+  Stream<void> communityEvents(String id) {
+    final controller = StreamController<void>.broadcast();
+    final channel = db.channel('community-$id');
+    channel
+        .onPostgresChanges(
+          event: PostgresChangeEvent.all,
+          schema: 'public',
+          table: 'community_posts',
+          filter: PostgresChangeFilter(
+            type: PostgresChangeFilterType.eq,
+            column: 'community_id',
+            value: id,
+          ),
           callback: (_) => controller.add(null),
         )
         .subscribe();

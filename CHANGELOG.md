@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.0-dev (2026-12-09) — cuter look, find friends, communities
+- New friendly design: rounded fonts Nunito (body) and Fredoka (titles), bundled in the app (SIL OFL); pastel palette (coral, teal, cream, peach, mint), rounded cards, pill buttons. Theme in `lib/theme.dart`.
+- Find friends: opt-in "Sambungkan kontak" (consent dialog; phone contacts are normalised and SHA-256 hashed on the device, only hashes are sent, nothing from the address book is stored; matches kept 24 h), search by email/phone, and a "Teman bisa menemukan saya" switch (default off). Only verified emails/phones of discoverable, non-blocked users match. Phone matching needs phone verification (roadmap 0.7).
+- Communities: create (unique name), search, join/leave, group chat with realtime, delete/report messages, owner can delete or remove members; blocked users' messages hidden. New tab "Komunitas"; bottom bar now Beranda / Teman / Komunitas / Layanan.
+- Migration `007_contacts_communities.sql` with rate limits; pgTAP 194/194, flutter test 52/52.
+- Android READ_CONTACTS and iOS contacts usage text added by bootstrap.sh.
+
 ## 0.4.8-dev (2026-12-09) — Facebook sign-in switched on
 - `OAUTH_PROVIDERS=google,facebook`: "Masuk dengan Facebook" button added on APK and web (provider enabled in Supabase by the product owner). Apple still deferred.
 

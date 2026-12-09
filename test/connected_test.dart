@@ -10,6 +10,7 @@ import 'package:kumpaw/services/backend.dart';
 import 'package:kumpaw/services/commerce.dart';
 import 'package:kumpaw/services/discovery_logic.dart';
 import 'package:kumpaw/services/social.dart';
+import 'package:kumpaw/services/community.dart';
 import 'package:image/image.dart' as img;
 
 /// In-memory stand-in for Supabase that records every call.
@@ -162,6 +163,96 @@ class FakeBackend implements Backend {
   Future<void> markRead(String otherId) async => calls.add('markRead');
   @override
   Stream<void> messageEvents() => const Stream.empty();
+
+  // Contacts and communities
+  bool discoverable = false;
+  List<String> lastHashes = [];
+  List<ContactMatch> contactResults = [];
+  List<Community> communityList = [];
+  List<CommunityMessage> communityPosts = [];
+  @override
+  Future<bool> contactDiscoverable() async => discoverable;
+  @override
+  Future<void> setContactDiscoverable(bool enabled) async {
+    calls.add('discoverable:$enabled');
+    discoverable = enabled;
+  }
+
+  @override
+  Future<List<ContactMatch>> matchContacts(List<String> hashes) async {
+    calls.add('matchContacts');
+    lastHashes = hashes;
+    return contactResults;
+  }
+
+  @override
+  Future<List<Community>> communities(String search) async => communityList
+      .where((c) => c.name.toLowerCase().contains(search.toLowerCase()))
+      .toList();
+  @override
+  Future<String> createCommunity(String name, String description) async {
+    calls.add('createCommunity:$name');
+    communityList.add(
+      Community(
+        id: 'c${communityList.length}',
+        name: name,
+        description: description,
+        memberCount: 1,
+        isMember: true,
+        isOwner: true,
+      ),
+    );
+    return 'c${communityList.length - 1}';
+  }
+
+  @override
+  Future<void> joinCommunity(String id) async {
+    calls.add('join:$id');
+    communityList = [
+      for (final c in communityList)
+        c.id == id
+            ? Community(
+                id: c.id,
+                name: c.name,
+                memberCount: c.memberCount + 1,
+                isMember: true,
+              )
+            : c,
+    ];
+  }
+
+  @override
+  Future<void> leaveCommunity(String id) async => calls.add('leave:$id');
+  @override
+  Future<void> deleteCommunity(String id) async =>
+      calls.add('deleteCommunity:$id');
+  @override
+  Future<List<CommunityMessage>> communityMessages(String id) async =>
+      communityPosts;
+  @override
+  Future<void> sendCommunityMessage(String id, String body) async {
+    calls.add('post:$body');
+    communityPosts = [
+      ...communityPosts,
+      CommunityMessage(
+        id: 'm${communityPosts.length}',
+        authorId: 'me',
+        authorName: 'Owner A',
+        body: body,
+        createdAt: DateTime.now(),
+        mine: true,
+      ),
+    ];
+  }
+
+  @override
+  Future<void> deleteCommunityMessage(String messageId) async =>
+      calls.add('deletePost:$messageId');
+  @override
+  Future<void> reportCommunityMessage(String messageId, String reason) async =>
+      calls.add('reportPost:$messageId');
+  @override
+  Stream<void> communityEvents(String id) => const Stream.empty();
 
   bool consent = false;
   List<Booking> bookingList = [];
@@ -398,7 +489,7 @@ void main() {
         ),
       ];
     await pumpHome(tester, backend: api);
-    await tester.tap(find.text('Teman & Chat'));
+    await tester.tap(find.text('Teman'));
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Terima / Accept'));
     await tester.pumpAndSettle();
@@ -413,7 +504,7 @@ void main() {
         Connection(otherId: 'o3', displayName: 'Owner D', status: 'accepted'),
       ];
     await pumpHome(tester, backend: api);
-    await tester.tap(find.text('Teman & Chat'));
+    await tester.tap(find.text('Teman'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Owner D'));
     await tester.pumpAndSettle();

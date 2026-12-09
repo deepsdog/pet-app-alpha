@@ -64,5 +64,12 @@ fi
 if [[ -d web ]]; then
   cp -R branding/web/. web/
 fi
+# Contacts (read only, used after in-app consent to find friends; nothing uploaded raw).
+if [[ -f $MANIFEST ]] && ! grep -q 'READ_CONTACTS' $MANIFEST; then
+  perl -0pi -e 's#(<manifest[^>]*>)#$1\n    <uses-permission android:name="android.permission.READ_CONTACTS"/>#' $MANIFEST
+fi
+if [[ -f $PLIST ]] && ! grep -q 'NSContactsUsageDescription' $PLIST; then
+  perl -0pi -e 's#</dict>\s*</plist>\s*$#\t<key>NSContactsUsageDescription</key>\n\t<string>Kumpaw mencocokkan kontak Anda (dalam bentuk kode acak) untuk menemukan teman yang juga memakai Kumpaw. Buku alamat tidak disimpan.</string>\n</dict>\n</plist>\n#' $PLIST
+fi
 flutter pub get
 flutter doctor

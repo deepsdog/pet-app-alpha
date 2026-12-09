@@ -1,7 +1,7 @@
 name: kumpaw
 description: Kumpaw alpha — connected alpha and local demo for Android and iOS.
 publish_to: none
-version: 0.4.8-dev+12
+version: 0.5.0-dev+13
 environment:
   sdk: '>=3.14.0 <4.0.0'
   flutter: '>=3.47.0'
@@ -16,6 +16,8 @@ dependencies:
   image_picker: 1.2.4
   flutter_map: ^8.4.0
   latlong2: ^0.10.1
+  flutter_contacts: ^2.6.4
+  crypto: ^3.0.8
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -24,3 +26,21 @@ flutter:
   uses-material-design: true
   assets:
     - assets/branding/
+  fonts:
+    - family: Nunito
+      fonts:
+        - asset: assets/fonts/Nunito-400.ttf
+        - asset: assets/fonts/Nunito-600.ttf
+          weight: 600
+        - asset: assets/fonts/Nunito-700.ttf
+          weight: 700
+        - asset: assets/fonts/Nunito-800.ttf
+          weight: 800
+    - family: Fredoka
+      fonts:
+        - asset: assets/fonts/Fredoka-500.ttf
+          weight: 500
+        - asset: assets/fonts/Fredoka-600.ttf
+          weight: 600
+        - asset: assets/fonts/Fredoka-700.ttf
+          weight: 700

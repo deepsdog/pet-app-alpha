@@ -10,6 +10,7 @@ import '../services/discovery_logic.dart';
 import '../services/social.dart';
 import '../services/social_login.dart';
 import 'area_map.dart';
+import 'community_screens.dart';
 import 'services_screens.dart';
 import 'social_screens.dart';
 
@@ -228,6 +229,7 @@ class _ConnectedHomeState extends State<ConnectedHome> {
           mapsEnabled: widget.mapsEnabled,
         ),
         FriendsTab(backend: widget.backend, picker: widget.picker),
+        CommunitiesTab(backend: widget.backend),
         ServicesTab(backend: widget.backend, locator: widget.locator),
       ],
     ),
@@ -236,15 +238,23 @@ class _ConnectedHomeState extends State<ConnectedHome> {
       onDestinationSelected: (v) => setState(() => tab = v),
       destinations: const [
         NavigationDestination(
-          icon: Icon(Icons.map_outlined),
-          label: 'Beranda / Home',
+          icon: Icon(Icons.pets_outlined),
+          selectedIcon: Icon(Icons.pets),
+          label: 'Beranda',
         ),
         NavigationDestination(
-          icon: Icon(Icons.chat_bubble_outline),
-          label: 'Teman & Chat',
+          icon: Icon(Icons.chat_bubble_outline_rounded),
+          selectedIcon: Icon(Icons.chat_bubble_rounded),
+          label: 'Teman',
+        ),
+        NavigationDestination(
+          icon: Icon(Icons.groups_outlined),
+          selectedIcon: Icon(Icons.groups_rounded),
+          label: 'Komunitas',
         ),
         NavigationDestination(
           icon: Icon(Icons.storefront_outlined),
+          selectedIcon: Icon(Icons.storefront_rounded),
           label: 'Layanan',
         ),
       ],

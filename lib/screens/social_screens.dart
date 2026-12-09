@@ -2,6 +2,11 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+
+import 'community_screens.dart' show FindFriendsCard;
+
+import '../theme.dart';
+
 import 'package:image_picker/image_picker.dart';
 
 import '../services/backend.dart';
@@ -70,7 +75,7 @@ class PhotoBox extends StatelessWidget {
         height: size,
         child: snap.data == null
             ? const ColoredBox(
-                color: Color(0xffe4eadf),
+                color: KumpawColors.mint,
                 child: Icon(Icons.pets),
               )
             : Image.network(snap.data!, fit: BoxFit.cover),
@@ -539,7 +544,7 @@ class _FriendsTabState extends State<FriendsTab> with BusyMixin {
     final sent = items.where((c) => c.status == 'pending_sent').toList();
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Teman & Chat / Friends & Chat'),
+        title: const Text('Teman & Chat'),
         actions: [
           IconButton(
             tooltip: 'Muat ulang / Refresh',
@@ -551,8 +556,10 @@ class _FriendsTabState extends State<FriendsTab> with BusyMixin {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
+          FindFriendsCard(backend: api, onRequested: () => run(load)),
+          const SizedBox(height: 12),
           if (busy) const LinearProgressIndicator(),
-          Text(status),
+          if (status.isNotEmpty) Text(status),
           if (incoming.isNotEmpty)
             Text(
               'Permintaan masuk / Requests',
@@ -593,7 +600,7 @@ class _FriendsTabState extends State<FriendsTab> with BusyMixin {
           ),
           if (friends.isEmpty)
             const Text(
-              'Belum ada teman. Temukan pemilik lain di Beranda. / No friends yet.',
+              'Belum ada teman. Cari lewat kontak di atas atau temukan pemilik lain di Beranda. 🐾',
             ),
           ...friends.map(
             (c) => ListTile(
@@ -713,7 +720,9 @@ class _ChatScreenState extends State<ChatScreen> with BusyMixin {
                           ? Alignment.centerRight
                           : Alignment.centerLeft,
                       child: Card(
-                        color: m.mine ? const Color(0xffbdebcf) : null,
+                        color: m.mine
+                            ? KumpawColors.myBubble
+                            : KumpawColors.theirBubble,
                         child: Padding(
                           padding: const EdgeInsets.all(10),
                           child: Text(m.body),

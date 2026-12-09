@@ -1,0 +1,219 @@
+// Renders design previews (PNG) of the connected app with sample data.
+// Run: flutter test tool/preview_test.dart --update-goldens
+// Output: tool/preview/*.png. Not part of the normal test suite.
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:kumpaw/screens/community_screens.dart';
+import 'package:kumpaw/screens/connected.dart';
+import 'package:kumpaw/services/community.dart';
+import 'package:kumpaw/theme.dart';
+
+import '../test/connected_test.dart' show FakeBackend;
+
+Future<void> loadFont(String family, List<String> files) async {
+  final loader = FontLoader(family);
+  for (final f in files) {
+    loader.addFont(
+      Future.value(ByteData.sublistView(File(f).readAsBytesSync())),
+    );
+  }
+  await loader.load();
+}
+
+Future<void> shoot(
+  WidgetTester tester,
+  Widget app,
+  String name, {
+  Future<void> Function()? then,
+}) async {
+  tester.view.physicalSize = const Size(1170, 2532);
+  tester.view.devicePixelRatio = 3;
+  debugDisableShadows = false;
+  await tester.pumpWidget(app);
+  await tester.pumpAndSettle();
+  if (then != null) {
+    await then();
+    await tester.pumpAndSettle();
+  }
+  await expectLater(
+    find.byType(MaterialApp),
+    matchesGoldenFile('preview/$name.png'),
+  );
+}
+
+void main() {
+  setUpAll(() async {
+    await loadFont('Nunito', [
+      for (final w in [400, 600, 700, 800]) 'assets/fonts/Nunito-$w.ttf',
+    ]);
+    await loadFont('Fredoka', [
+      for (final w in [500, 600, 700]) 'assets/fonts/Fredoka-$w.ttf',
+    ]);
+    await loadFont('MaterialIcons', [
+      '${Platform.environment['FLUTTER_ROOT'] ?? '/opt/flutter'}/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf',
+    ]);
+  });
+
+  testWidgets('login', (tester) async {
+    await shoot(
+      tester,
+      MaterialApp(
+        debugShowCheckedModeBanner: false,
+        theme: kumpawTheme(),
+        home: const Login(),
+      ),
+      '1_login',
+    );
+  });
+
+  testWidgets('find friends', (tester) async {
+    final api = FakeBackend()
+      ..contactResults = const [
+        ContactMatch(userId: '1', displayName: 'Sari & Mochi', status: 'none'),
+        ContactMatch(userId: '2', displayName: 'Budi', status: 'pending_sent'),
+        ContactMatch(userId: '3', displayName: 'Rina', status: 'accepted'),
+      ];
+    await shoot(
+      tester,
+      MaterialApp(
+        debugShowCheckedModeBanner: false,
+        theme: kumpawTheme(),
+        home: Scaffold(
+          appBar: AppBar(title: const Text('Teman & Chat')),
+          body: ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              FindFriendsCard(
+                backend: api,
+                contactsSupported: true,
+                contactReader: () async =>
+                    (emails: <String>['x@y.co'], phones: <String>[]),
+              ),
+            ],
+          ),
+        ),
+      ),
+      '2_find_friends',
+      then: () async {
+        await tester.tap(find.byKey(const ValueKey('sync-contacts')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Setuju'));
+      },
+    );
+  });
+
+  testWidgets('contact consent', (tester) async {
+    await shoot(
+      tester,
+      MaterialApp(
+        debugShowCheckedModeBanner: false,
+        theme: kumpawTheme(),
+        home: Scaffold(
+          appBar: AppBar(title: const Text('Teman & Chat')),
+          body: ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              FindFriendsCard(backend: FakeBackend(), contactsSupported: true),
+            ],
+          ),
+        ),
+      ),
+      '3_contact_consent',
+      then: () => tester.tap(find.byKey(const ValueKey('sync-contacts'))),
+    );
+  });
+
+  testWidgets('communities', (tester) async {
+    final api = FakeBackend()
+      ..communityList = const [
+        Community(
+          id: 'a',
+          name: 'Anabul Jaksel',
+          description: 'Pemilik hewan Jakarta Selatan',
+          memberCount: 128,
+          isMember: true,
+        ),
+        Community(
+          id: 'b',
+          name: 'Kucing Bekasi',
+          description: 'Adopsi, tips, dan kopdar',
+          memberCount: 54,
+        ),
+        Community(
+          id: 'c',
+          name: 'Corgi Lovers ID',
+          description: 'Si kaki pendek se-Indonesia',
+          memberCount: 312,
+        ),
+        Community(id: 'd', name: 'Kelinci Bandung', memberCount: 19),
+      ];
+    await shoot(
+      tester,
+      MaterialApp(
+        debugShowCheckedModeBanner: false,
+        theme: kumpawTheme(),
+        home: CommunitiesTab(backend: api),
+      ),
+      '4_communities',
+    );
+  });
+
+  testWidgets('community chat', (tester) async {
+    final now = DateTime.now();
+    final api = FakeBackend()
+      ..communityPosts = [
+        CommunityMessage(
+          id: '1',
+          authorId: 'r',
+          authorName: 'Rina',
+          body: 'Halo semua! Ada yang mau jalan pagi bareng di GBK hari Minggu?',
+          createdAt: now,
+          mine: false,
+        ),
+        CommunityMessage(
+          id: '2',
+          authorId: 'b',
+          authorName: 'Budi',
+          body: 'Ikut! Milo sudah tidak sabar',
+          createdAt: now,
+          mine: false,
+        ),
+        CommunityMessage(
+          id: '3',
+          authorId: 'me',
+          authorName: 'Saya',
+          body: 'Aku bawa Mochi ya, jam 7 di pintu 5?',
+          createdAt: now,
+          mine: true,
+        ),
+        CommunityMessage(
+          id: '4',
+          authorId: 'r',
+          authorName: 'Rina',
+          body: 'Siap, sampai ketemu!',
+          createdAt: now,
+          mine: false,
+        ),
+      ];
+    await shoot(
+      tester,
+      MaterialApp(
+        debugShowCheckedModeBanner: false,
+        theme: kumpawTheme(),
+        home: CommunityChatScreen(
+          backend: api,
+          community: const Community(
+            id: 'a',
+            name: 'Anabul Jaksel',
+            isMember: true,
+          ),
+        ),
+      ),
+      '5_community_chat',
+    );
+  });
+}

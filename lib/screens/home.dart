@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../theme.dart';
+
 import '../data/demo_data.dart';
 import '../models/pet.dart';
 import '../services/demo_store.dart';
@@ -80,7 +82,7 @@ class _HomeState extends State<Home> {
         children: [
           Container(
             width: double.infinity,
-            color: const Color(0xffd9e9d9),
+            color: KumpawColors.butter,
             padding: const EdgeInsets.all(8),
             child: Text(
               t(
@@ -212,7 +214,7 @@ class _HomeState extends State<Home> {
                       child: FloatingActionButton.small(
                         heroTag: 'pin-${pet.id}',
                         backgroundColor: pet.id == p?.id
-                            ? const Color(0xffbdebcf)
+                            ? KumpawColors.myBubble
                             : Colors.white,
                         onPressed: () => setState(() => selected = pet.id),
                         child: Icon(petIcon(pet)),
@@ -499,11 +501,8 @@ class _HomeState extends State<Home> {
 class DemoMapPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
-    canvas.drawRect(
-      Offset.zero & size,
-      Paint()..color = const Color(0xffe4eadf),
-    );
-    final park = Paint()..color = const Color(0xffc8dec0);
+    canvas.drawRect(Offset.zero & size, Paint()..color = KumpawColors.mint);
+    final park = Paint()..color = const Color(0xffc6ead9);
     canvas.drawRRect(
       RRect.fromRectAndRadius(
         Rect.fromLTWH(0, 0, size.width * .3, size.height * .24),
@@ -532,8 +531,8 @@ class DemoMapPainter extends CustomPainter {
       roads..strokeWidth = 15,
     );
     final center = Offset(size.width * .5, size.height * .5);
-    canvas.drawCircle(center, 34, Paint()..color = const Color(0x224285f4));
-    canvas.drawCircle(center, 9, Paint()..color = const Color(0xff4285f4));
+    canvas.drawCircle(center, 34, Paint()..color = const Color(0x33ef6f5e));
+    canvas.drawCircle(center, 9, Paint()..color = KumpawColors.coral);
   }
 
   @override

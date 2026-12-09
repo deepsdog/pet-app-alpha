@@ -4,6 +4,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'services/demo_store.dart';
 import 'screens/home.dart';
 import 'screens/connected.dart';
+import 'theme.dart';
 
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -63,10 +64,3 @@ class KumpawApp extends StatelessWidget {
     ),
   );
 }
-
-/// Shared look for demo and connected modes.
-ThemeData kumpawTheme() => ThemeData(
-  useMaterial3: true,
-  colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xff123f35)),
-  scaffoldBackgroundColor: const Color(0xfff5f6f0),
-);
