@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.4.8-dev (2026-12-09) — Facebook sign-in switched on
+- `OAUTH_PROVIDERS=google,facebook`: "Masuk dengan Facebook" button added on APK and web (provider enabled in Supabase by the product owner). Apple still deferred.
+
 ## 0.4.7-dev (2026-12-09) — Google sign-in switched on
 - `OAUTH_PROVIDERS=google` in config/connected.json: "Lanjutkan dengan Google" button on APK and web (Google provider enabled in Supabase by the product owner). Facebook stays hidden until configured; Apple deferred.
 - Cloudflare Pages web zip built with CanvasKit from Google's CDN (small upload).
