@@ -37,4 +37,4 @@ Merchant bertanggung jawab penuh atas layanannya kepada pengguna. Kumpaw adalah 
 
 ## 7. Kontak
 
-[belum diisi], email [belum diisi].
+PT Qode Tech Indonesia, email goodsamaritanscompany@gmail.com.

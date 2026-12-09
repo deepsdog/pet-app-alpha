@@ -35,4 +35,4 @@ Kumpaw adalah tempat pencinta hewan saling kenal, berbagi, dan bertemu. Pedoman 
 
 ## Konsekuensi
 
-Tergantung beratnya pelanggaran: konten dihapus, peringatan, pembatasan fitur, hingga penonaktifan akun. Pelanggaran yang melanggar hukum dapat dilaporkan ke pihak berwenang. Keberatan dapat diajukan ke [belum diisi].
+Tergantung beratnya pelanggaran: konten dihapus, peringatan, pembatasan fitur, hingga penonaktifan akun. Pelanggaran yang melanggar hukum dapat dilaporkan ke pihak berwenang. Keberatan dapat diajukan ke goodsamaritanscompany@gmail.com.

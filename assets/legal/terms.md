@@ -2,7 +2,7 @@
 
 Versi 1.0, berlaku sejak 10 Desember 2026.
 
-Syarat & Ketentuan ini ("**Syarat**") adalah perjanjian antara Anda dan [belum diisi] ("**Kami**") mengenai penggunaan aplikasi dan situs Kumpaw ("**Kumpaw**"). Dengan mendaftar atau memakai Kumpaw, Anda menyetujui Syarat ini, [Kebijakan Privasi](privacy), dan [Pedoman Komunitas](community).
+Syarat & Ketentuan ini ("**Syarat**") adalah perjanjian antara Anda dan PT Qode Tech Indonesia ("**Kami**") mengenai penggunaan aplikasi dan situs Kumpaw ("**Kumpaw**"). Dengan mendaftar atau memakai Kumpaw, Anda menyetujui Syarat ini, [Kebijakan Privasi](privacy), dan [Pedoman Komunitas](community).
 
 ## 1. Status alpha
 
@@ -44,7 +44,7 @@ Fitur area perkiraan dan komunitas dapat berujung pada pertemuan langsung. Temui
 
 ## 7. Moderasi dan penghentian
 
-Kami dapat menghapus konten, membatasi fitur, atau menonaktifkan akun yang melanggar Syarat ini, dengan memperhatikan tingkat pelanggaran. Pemilik komunitas dapat mengeluarkan dan memblokir anggota dari komunitasnya. Anda dapat mengajukan keberatan ke [belum diisi].
+Kami dapat menghapus konten, membatasi fitur, atau menonaktifkan akun yang melanggar Syarat ini, dengan memperhatikan tingkat pelanggaran. Pemilik komunitas dapat mengeluarkan dan memblokir anggota dari komunitasnya. Anda dapat mengajukan keberatan ke goodsamaritanscompany@gmail.com.
 
 ## 8. Batasan tanggung jawab
 
@@ -60,6 +60,6 @@ Syarat ini tunduk pada hukum Republik Indonesia dan dibuat dalam Bahasa Indonesi
 
 ## 11. Kontak
 
-[belum diisi]
-[belum diisi]
-Email: [belum diisi]
+PT Qode Tech Indonesia
+Jl. Mutiara Gading City No. 99, Kp. Pulo Kendal Indah RT 002/RW 003, Tarumajaya, Bekasi Utara 17215, Indonesia
+Email: goodsamaritanscompany@gmail.com

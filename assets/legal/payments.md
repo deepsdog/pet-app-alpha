@@ -23,11 +23,11 @@ Saat pembayaran di dalam app diaktifkan, ketentuan berikut berlaku dan akan dium
 
 - Pembayaran diproses oleh penyelenggara jasa pembayaran berizin Bank Indonesia. Kumpaw tidak menyimpan data kartu.
 - Booking yang dibatalkan atau ditolak Merchant: dana dikembalikan penuh.
-- Layanan tidak diberikan atau tidak sesuai: ajukan keluhan dalam 7 hari ke [belum diisi]. Kami menengahi dan, bila keluhan terbukti, dana dikembalikan sebagian atau penuh.
+- Layanan tidak diberikan atau tidak sesuai: ajukan keluhan dalam 7 hari ke goodsamaritanscompany@gmail.com. Kami menengahi dan, bila keluhan terbukti, dana dikembalikan sebagian atau penuh.
 - Refund diproses paling lambat 14 hari kerja ke metode pembayaran asal.
 
 Ketentuan ini tidak mengurangi hak Anda menurut Undang-Undang Nomor 8 Tahun 1999 tentang Perlindungan Konsumen.
 
 ## 5. Kontak
 
-[belum diisi], email [belum diisi].
+PT Qode Tech Indonesia, email goodsamaritanscompany@gmail.com.

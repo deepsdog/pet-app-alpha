@@ -23,4 +23,4 @@ Beberapa tautan ke mitra dapat memberi Kami komisi. Tautan tersebut diberi tanda
 
 ## 5. Kontak
 
-Keluhan tentang promo: [belum diisi].
+Keluhan tentang promo: goodsamaritanscompany@gmail.com.

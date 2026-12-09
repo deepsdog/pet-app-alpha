@@ -2,7 +2,7 @@
 
 Versi 1.0, berlaku sejak 10 Desember 2026.
 
-Kebijakan ini menjelaskan bagaimana [belum diisi] ("**Kami**"), selaku Pengendali Data Pribadi aplikasi dan situs Kumpaw ("**Kumpaw**"), memproses data pribadi Anda sesuai Undang-Undang Nomor 27 Tahun 2022 tentang Pelindungan Data Pribadi ("**UU PDP**") dan peraturan pelaksananya.
+Kebijakan ini menjelaskan bagaimana PT Qode Tech Indonesia ("**Kami**"), selaku Pengendali Data Pribadi aplikasi dan situs Kumpaw ("**Kumpaw**"), memproses data pribadi Anda sesuai Undang-Undang Nomor 27 Tahun 2022 tentang Pelindungan Data Pribadi ("**UU PDP**") dan peraturan pelaksananya.
 
 Kumpaw saat ini berstatus **alpha tertutup**: fitur dapat berubah, dan kebijakan ini akan diperbarui mengikuti perubahan tersebut.
 
@@ -74,7 +74,7 @@ Anda berhak untuk:
 - memperoleh data dalam format yang umum dipakai; dan
 - menggugat dan menerima ganti rugi atas pelanggaran pemrosesan data pribadi.
 
-Ajukan permintaan ke **[belum diisi]**. Kami menanggapi paling lambat 3 x 24 jam sejak permintaan diterima, sesuai UU PDP.
+Ajukan permintaan ke **goodsamaritanscompany@gmail.com**. Kami menanggapi paling lambat 3 x 24 jam sejak permintaan diterima, sesuai UU PDP.
 
 ## 7. Keamanan
 
@@ -90,6 +90,6 @@ Perubahan penting akan diberitahukan di dalam app sebelum berlaku. Versi dan tan
 
 ## 10. Kontak
 
-[belum diisi]
-[belum diisi]
-Email: [belum diisi]
+PT Qode Tech Indonesia
+Jl. Mutiara Gading City No. 99, Kp. Pulo Kendal Indah RT 002/RW 003, Tarumajaya, Bekasi Utara 17215, Indonesia
+Email: goodsamaritanscompany@gmail.com
