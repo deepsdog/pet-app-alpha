@@ -5,7 +5,8 @@
 - Android: launcher icons mdpi–xxxhdpi (square, round, adaptive with monochrome) and a launch screen (teal background + logo). iOS: full AppIcon set (incl. 1024 App Store) and LaunchImage. Applied by `scripts/bootstrap.sh`/`.ps1` on every run, so they survive regenerating the native folders.
 - In-app: logo replaces the paw icon in the demo app bar, onboarding and the connected login screen (`assets/branding/kumpaw_logo.png`, 1x/2x/3x).
 - Google Play listing assets (icon 512, feature graphic 1024×500) and web favicon/PWA icons included for later use.
-- Not verified locally (no Flutter SDK in the authoring sandbox); CI build is the check.
+- CI: the Android APK workflow now also runs on pull requests to main (analyze, test, debug APK as an artifact; no release).
+- Verified with Flutter 3.50.2: bootstrap places icons/launch files correctly, flutter analyze 0 errors/warnings, flutter test 43/43. APK build not run locally (Android SDK unavailable in the sandbox); the PR workflow builds it.
 
 ## 0.4.4-dev (2026-12-09) — map on Android and web (OpenStreetMap)
 - Replaced Google Maps (needed API key + billing) with flutter_map + OpenStreetMap tiles: no key, works on APK and web. Map is on by default (`MAPS_ENABLED`, default true).

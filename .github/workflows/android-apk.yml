@@ -9,6 +9,9 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
+  # Pull requests: analyze, test and build the APK (artifact only, no release).
+  pull_request:
+    branches: [main]
 
 permissions:
   contents: write
@@ -61,6 +64,7 @@ jobs:
           path: ${{ env.APK }}
           retention-days: 30
       - name: Publish as a release (download link)
+        if: github.event_name != 'pull_request'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
