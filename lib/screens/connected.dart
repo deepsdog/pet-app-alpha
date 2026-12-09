@@ -13,7 +13,6 @@ import 'area_map.dart';
 import 'services_screens.dart';
 import 'social_screens.dart';
 
-const _forest = Color(0xff123f35);
 
 /// Result of a GPS request: a position, or a user-facing error.
 typedef LocateResult = ({double? lat, double? lng, String? error});
@@ -149,7 +148,11 @@ class _LoginState extends State<Login> {
     body: ListView(
       padding: const EdgeInsets.all(24),
       children: [
-        const Icon(Icons.pets, size: 64, color: _forest),
+        const Image(
+          image: AssetImage('assets/branding/kumpaw_logo.png'),
+          height: 140,
+          semanticLabel: 'Kumpaw',
+        ),
         TextField(
           controller: email,
           keyboardType: TextInputType.emailAddress,
