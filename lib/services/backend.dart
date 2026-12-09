@@ -50,11 +50,14 @@ abstract class Backend {
   Future<bool> contactDiscoverable();
   Future<void> setContactDiscoverable(bool enabled);
   Future<List<ContactMatch>> matchContacts(List<String> hashes);
+  Future<List<ContactMatch>> findContact(List<String> hashes);
   Future<List<Community>> communities(String search);
   Future<String> createCommunity(String name, String description);
   Future<void> joinCommunity(String id);
   Future<void> leaveCommunity(String id);
   Future<void> deleteCommunity(String id);
+  Future<List<CommunityMember>> communityMembers(String id);
+  Future<void> removeCommunityMember(String id, String userId, {bool ban});
   Future<List<CommunityMessage>> communityMessages(String id);
   Future<void> sendCommunityMessage(String id, String body);
   Future<void> deleteCommunityMessage(String messageId);
@@ -185,10 +188,15 @@ class SupabaseBackend implements Backend {
   @override
   Future<void> deleteAccount() async {
     // Photos first: storage files are removed through the Storage API.
+    // list() returns at most `limit` files, so page until a folder is empty.
     final bucket = db.storage.from(mediaBucket);
     for (final folder in ['$uid/pets', '$uid/avatar']) {
-      final files = await bucket.list(path: folder);
-      if (files.isNotEmpty) {
+      for (var round = 0; round < 50; round++) {
+        final files = await bucket.list(
+          path: folder,
+          searchOptions: const SearchOptions(limit: 100),
+        );
+        if (files.isEmpty) break;
         await bucket.remove(files.map((f) => '$folder/${f.name}').toList());
       }
     }
@@ -354,6 +362,15 @@ class SupabaseBackend implements Backend {
   }
 
   @override
+  Future<List<ContactMatch>> findContact(List<String> hashes) async {
+    if (hashes.isEmpty) return [];
+    final rows = await db.rpc('find_contact', params: {'hashes': hashes});
+    return (rows as List)
+        .map((r) => ContactMatch.fromRow(Map<String, dynamic>.from(r as Map)))
+        .toList();
+  }
+
+  @override
   Future<List<Community>> communities(String search) async =>
       (await db.rpc('list_communities', params: {'search': search}) as List)
           .map((r) => Community.fromRow(Map<String, dynamic>.from(r as Map)))
@@ -374,6 +391,24 @@ class SupabaseBackend implements Backend {
   @override
   Future<void> deleteCommunity(String id) =>
       db.rpc('delete_community', params: {'community': id});
+
+  @override
+  Future<List<CommunityMember>> communityMembers(String id) async =>
+      (await db.rpc('community_member_list', params: {'community': id}) as List)
+          .map(
+            (r) => CommunityMember.fromRow(Map<String, dynamic>.from(r as Map)),
+          )
+          .toList();
+
+  @override
+  Future<void> removeCommunityMember(
+    String id,
+    String userId, {
+    bool ban = true,
+  }) => db.rpc(
+    'remove_community_member',
+    params: {'community': id, 'member': userId, 'ban': ban},
+  );
 
   @override
   Future<List<CommunityMessage>> communityMessages(String id) async =>
@@ -413,6 +448,19 @@ class SupabaseBackend implements Backend {
           event: PostgresChangeEvent.all,
           schema: 'public',
           table: 'community_posts',
+          filter: PostgresChangeFilter(
+            type: PostgresChangeFilterType.eq,
+            column: 'community_id',
+            value: id,
+          ),
+          callback: (_) => controller.add(null),
+        )
+        // Realtime does not deliver filtered DELETE events, so deletions are
+        // announced as inserts into community_post_deletions (008).
+        .onPostgresChanges(
+          event: PostgresChangeEvent.insert,
+          schema: 'public',
+          table: 'community_post_deletions',
           filter: PostgresChangeFilter(
             type: PostgresChangeFilterType.eq,
             column: 'community_id',

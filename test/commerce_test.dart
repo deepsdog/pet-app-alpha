@@ -17,8 +17,13 @@ void main() {
     await expectLater(gw.checkoutUrl('b1'), throwsUnsupportedError);
   });
 
-  test('policy links are unset until LEGAL_BASE_URL is configured', () {
+  test('policies have bundled files and public web addresses', () {
     expect(legalDocuments.length, 6);
-    expect(legalUrl('privacy'), isNull);
+    expect(
+      legalUrl('privacy').toString(),
+      'https://deepsdog.github.io/pet-app-alpha/legal/privacy.html',
+    );
+    expect(legalAsset('terms'), 'assets/legal/terms.md');
+    expect(legalTitle('community'), 'Pedoman Komunitas');
   });
 }

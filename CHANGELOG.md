@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.5.1-dev (2026-12-10) — QA fixes and published policies
+Fixes every finding of the QA report of 2026-12-10.
+
+- **Community moderation (H1):** removing a member now also bans them (`community_bans`), so they cannot rejoin or read the chat; the owner can lift a ban. New "Info komunitas" screen (ⓘ in the chat header) with the member list, "Keluarkan" for owners, and leave/delete moved there from the header.
+- **Forgot password (H2):** "Lupa kata sandi?" on the login screen sends a reset email; the link opens a "Kata sandi baru" screen. "Ubah kata sandi" in the Home menu. Show/hide password button.
+- **Signing key (H3):** the public alpha keystore is removed and retired. CI signs with the `ALPHA_KEYSTORE_B64` repository secret. Testers must uninstall the old alpha once.
+- **Policies (M1):** six policies in Indonesian (privacy per UU PDP, terms, community guidelines, merchant terms, promotions & sponsorship, payments/cancellation/refund). Source `legal/*.md`, built by `tool/build_legal.py` into the app (offline viewer) and the web (`/legal/`). Links: login footer, consent checkbox for registration, Home menu "Kebijakan & privasi", quiet footer on Home, Layanan list, merchant registration.
+- **Chat (M2, M3):** deleted community messages disappear for everyone in real time (`community_post_deletions` feed); community and private chats open at the newest message and show send times ("Kemarin 21.00"); private messages show "Dibaca".
+- **Friend search (M4):** searching one email/phone uses `find_contact` with its own limit (30/day) instead of the contact-sync limit (10/day).
+- **Photos (M5):** signed photo URLs are cached for 50 minutes, so photos no longer reload or flicker on every rebuild.
+- **Delete account (M6):** photo folders are deleted page by page (no 100-file limit).
+- **Low:** staff/brand names blocked for display and community names (L1); community names unique ignoring repeated spaces (L2); report reason picker (L3); honest wording in the contact consent dialog (L4); communities pass to the longest-standing member when the owner deletes their account (L5).
+- Migration `008_qa_fixes.sql` (also appended to `setup_all.sql`). Owner step: run `008_qa_fixes.sql` in the Supabase SQL Editor **before** this version reaches users.
+- Verified: pgTAP 230/230 (36 new), flutter test 64/64 (12 new), flutter analyze 0 errors/warnings, policy build check, previews in `tool/preview/`.
+
 ## 0.5.0-dev (2026-12-09) — cuter look, find friends, communities
 - New friendly design: rounded fonts Nunito (body) and Fredoka (titles), bundled in the app (SIL OFL); pastel palette (coral, teal, cream, peach, mint), rounded cards, pill buttons. Theme in `lib/theme.dart`.
 - Find friends: opt-in "Sambungkan kontak" (consent dialog; phone contacts are normalised and SHA-256 hashed on the device, only hashes are sent, nothing from the address book is stored; matches kept 24 h), search by email/phone, and a "Teman bisa menemukan saya" switch (default off). Only verified emails/phones of discoverable, non-blocked users match. Phone matching needs phone verification (roadmap 0.7).

@@ -186,6 +186,29 @@ class FakeBackend implements Backend {
   }
 
   @override
+  Future<List<ContactMatch>> findContact(List<String> hashes) async {
+    calls.add('findContact');
+    lastHashes = hashes;
+    return contactResults;
+  }
+
+  List<CommunityMember> members = const [
+    CommunityMember(userId: 'me', displayName: 'Owner A', role: 'owner'),
+    CommunityMember(userId: 'u2', displayName: 'Troll', role: 'member'),
+  ];
+  @override
+  Future<List<CommunityMember>> communityMembers(String id) async => members;
+  @override
+  Future<void> removeCommunityMember(
+    String id,
+    String userId, {
+    bool ban = true,
+  }) async {
+    calls.add('remove:$userId:$ban');
+    members = members.where((m) => m.userId != userId).toList();
+  }
+
+  @override
   Future<List<Community>> communities(String search) async => communityList
       .where((c) => c.name.toLowerCase().contains(search.toLowerCase()))
       .toList();
@@ -250,7 +273,7 @@ class FakeBackend implements Backend {
       calls.add('deletePost:$messageId');
   @override
   Future<void> reportCommunityMessage(String messageId, String reason) async =>
-      calls.add('reportPost:$messageId');
+      calls.add('reportPost:$messageId:$reason');
   @override
   Stream<void> communityEvents(String id) => const Stream.empty();
 
@@ -416,7 +439,9 @@ void main() {
 
   testWidgets('sign-out hides the shared area first', (tester) async {
     final api = await pumpHome(tester);
-    await tester.tap(find.byTooltip('Keluar / Sign out'));
+    await tester.tap(find.byKey(const ValueKey('home-menu')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Keluar'));
     await tester.pumpAndSettle();
     expect(api.calls, containsAllInOrder(['hide', 'signOut']));
   });
@@ -698,9 +723,39 @@ void main() {
     expect(api.calls, contains('registerMerchant:Klinik Baru:vet'));
   });
 
-  testWidgets('policy links are placeholders until published', (tester) async {
+  testWidgets('all six policies open inside the app from Layanan', (
+    tester,
+  ) async {
     await pumpHome(tester);
     await openServices(tester);
-    expect(find.text('Segera tersedia / Coming soon'), findsNWidgets(6));
+    for (final slug in [
+      'privacy',
+      'terms',
+      'community',
+      'merchant',
+      'promotions',
+      'payments',
+    ]) {
+      expect(find.byKey(ValueKey('legal-$slug')), findsOneWidget);
+    }
+    await tester.tap(find.byKey(const ValueKey('legal-privacy')));
+    await tester.pumpAndSettle();
+    expect(find.text('Kebijakan Privasi Kumpaw'), findsOneWidget);
+    expect(find.textContaining('UU PDP'), findsWidgets);
+  });
+
+  testWidgets('home menu opens policies; footer links are on the home tab', (
+    tester,
+  ) async {
+    await pumpHome(tester);
+    expect(find.byKey(const ValueKey('footer-privacy')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('home-menu')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Kebijakan & privasi'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('policy-terms')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('policy-terms')));
+    await tester.pumpAndSettle();
+    expect(find.text('Syarat & Ketentuan Kumpaw'), findsOneWidget);
   });
 }

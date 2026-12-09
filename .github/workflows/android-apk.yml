@@ -35,13 +35,23 @@ jobs:
         run: bash scripts/bootstrap.sh
       - name: Analyze and test
         run: |
+          python3 tool/build_legal.py --check
           flutter analyze --no-fatal-infos
           flutter test
-      - name: Use the stable alpha signing key
+      - name: Use the stable alpha signing key (repository secret)
         # Same key every build, so new APKs install as updates. Test key only, not for Play.
+        # The key lives only in the ALPHA_KEYSTORE_B64 secret (base64 of the keystore,
+        # alias androiddebugkey). Never commit it: a public key file lets anyone sign
+        # a fake "update". Without the secret, the build uses a throw-away key.
+        env:
+          ALPHA_KEYSTORE_B64: ${{ secrets.ALPHA_KEYSTORE_B64 }}
         run: |
           mkdir -p ~/.android
-          cp android-signing/kumpaw-alpha.keystore ~/.android/debug.keystore
+          if [ -n "$ALPHA_KEYSTORE_B64" ]; then
+            echo "$ALPHA_KEYSTORE_B64" | base64 -d > ~/.android/debug.keystore
+          else
+            echo "::warning::ALPHA_KEYSTORE_B64 secret not set: APK signed with a throw-away key and will not install over earlier builds."
+          fi
       - name: Build release APKs (one per CPU type, small)
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}

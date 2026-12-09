@@ -1,0 +1,95 @@
+# Kebijakan Privasi Kumpaw
+
+Versi {{VERSI}}, berlaku sejak {{TANGGAL_BERLAKU}}.
+
+Kebijakan ini menjelaskan bagaimana {{PENGELOLA}} ("**Kami**"), selaku Pengendali Data Pribadi aplikasi dan situs Kumpaw ("**Kumpaw**"), memproses data pribadi Anda sesuai Undang-Undang Nomor 27 Tahun 2022 tentang Pelindungan Data Pribadi ("**UU PDP**") dan peraturan pelaksananya.
+
+Kumpaw saat ini berstatus **alpha tertutup**: fitur dapat berubah, dan kebijakan ini akan diperbarui mengikuti perubahan tersebut.
+
+## 1. Data yang Kami proses
+
+**Data yang Anda berikan:**
+
+- Akun: alamat email dan kata sandi (disimpan dalam bentuk hash), atau identitas dari Google/Facebook jika Anda masuk dengan akun tersebut (nama, email, foto profil sesuai izin yang Anda berikan).
+- Profil: nama tampilan, bio, foto profil, bahasa.
+- Data hewan: nama, jenis, ras, jenis kelamin, tanggal lahir, berat, warna, temperamen, foto, serta data stamboom dan nomor microchip. Nomor microchip dan nomor registrasi bersifat privat kecuali Anda memilih untuk menampilkannya.
+- Komunikasi: pesan pribadi, pesan komunitas, permintaan pertemanan, laporan, dan daftar blokir.
+- Layanan dan merchant: permintaan booking, catatan booking, serta data usaha jika Anda mendaftar sebagai merchant (nama usaha, kategori, lokasi usaha, nomor telepon, situs web, alamat).
+- Persetujuan: pilihan Anda untuk menerima promo, untuk dapat ditemukan teman, dan untuk membagikan area.
+
+**Data yang diproses saat Anda memakai fitur tertentu:**
+
+- **Area perkiraan.** Saat Anda memilih "Bagikan area", lokasi GPS dibaca di perangkat Anda dengan akurasi rendah, lalu dibulatkan menjadi pusat sel sekitar 1 km **sebelum** dikirim. Koordinat presisi tidak pernah dikirim. Area hanya terlihat oleh pengguna yang masuk akun, selama 24 jam, dan hanya bila cukup banyak pengguna di area itu (k-anonymity).
+- **Kontak telepon.** Hanya jika Anda menekan "Sambungkan kontak" dan menyetujuinya. Email dan nomor telepon di kontak Anda disandikan (hash SHA-256) di perangkat; nama kontak tidak dikirim. Server hanya mencocokkan sandi tersebut dengan pengguna yang mengizinkan dirinya ditemukan, lalu membuangnya. Yang disimpan hanya catatan "A cocok dengan B" selama 24 jam.
+- **Data teknis.** Alamat IP, jenis perangkat dan browser, serta log akses yang dicatat oleh penyedia infrastruktur Kami untuk keamanan dan pemecahan masalah.
+
+Kami tidak mengumpulkan lokasi di latar belakang, tidak membaca isi buku alamat selain email dan nomor telepon, dan tidak menjual data pribadi.
+
+## 2. Tujuan dan dasar pemrosesan
+
+| Tujuan | Dasar pemrosesan (Pasal 20 UU PDP) |
+| --- | --- |
+| Membuat dan mengelola akun, profil, dan data hewan | Pelaksanaan perjanjian (Syarat & Ketentuan) |
+| Menampilkan hewan di sekitar berdasarkan area perkiraan | Persetujuan Anda, dapat ditarik kapan saja dengan "Sembunyikan" |
+| Mencocokkan kontak untuk mencari teman | Persetujuan Anda |
+| Pesan, komunitas, pertemanan, booking | Pelaksanaan perjanjian |
+| Promo dari merchant | Persetujuan Anda (bawaan: mati) |
+| Keamanan, pencegahan penyalahgunaan, moderasi laporan | Kepentingan sah Kami dan pengguna lain |
+| Memenuhi kewajiban hukum dan permintaan aparat yang sah | Kewajiban hukum |
+
+## 3. Siapa yang dapat melihat data Anda
+
+- **Pengguna lain** yang masuk akun dapat melihat nama tampilan, bio, foto, dan hewan Anda bila Anda membagikan area atau berteman dengan mereka. Anggota komunitas dapat melihat nama dan pesan Anda di komunitas itu. Pengguna yang Anda blokir tidak dapat melihat Anda.
+- **Merchant** yang Anda booking menerima nama tampilan, jadwal, layanan, dan catatan booking.
+- **Prosesor Data** yang bekerja atas nama Kami:
+    - Supabase (basis data, autentikasi, penyimpanan foto, realtime);
+    - GitHub Pages (hosting versi web);
+    - Google dan Meta (Facebook), hanya jika Anda memilih masuk dengan akun mereka;
+    - OpenStreetMap (gambar peta; server peta menerima alamat IP Anda saat peta dimuat).
+- **Aparat penegak hukum** bila diwajibkan oleh peraturan perundang-undangan.
+
+## 4. Transfer ke luar negeri
+
+Server penyedia di atas dapat berada di luar wilayah Indonesia. Kami hanya mentransfer data ke penyedia yang menerapkan pelindungan setara atau lebih tinggi, termasuk enkripsi saat transit dan kontrol akses, sesuai Pasal 56 UU PDP.
+
+## 5. Masa simpan
+
+- Area yang dibagikan: otomatis kedaluwarsa setelah 24 jam.
+- Hasil pencocokan kontak: 24 jam.
+- Catatan pesan komunitas yang dihapus: 7 hari.
+- Data akun, profil, hewan, pesan, dan foto: selama akun aktif. Saat Anda menekan **Hapus akun**, data tersebut dihapus, kecuali yang wajib Kami simpan menurut hukum (misalnya catatan transaksi) atau laporan pelanggaran yang sedang ditangani.
+- Komunitas milik Anda dialihkan ke anggota terlama saat akun Anda dihapus, agar percakapan anggota lain tidak hilang. Pesan Anda di komunitas ikut terhapus.
+
+## 6. Hak Anda (Pasal 5 sampai 13 UU PDP)
+
+Anda berhak untuk:
+
+- mendapatkan informasi tentang pemrosesan data Anda;
+- mengakses dan memperoleh salinan data Anda;
+- memperbaiki data yang tidak akurat (sebagian besar dapat dilakukan langsung di app);
+- menghapus data dan mengakhiri pemrosesan (tombol **Hapus akun** di Beranda);
+- menarik persetujuan (mis. mematikan "Teman bisa menemukan saya", "Sembunyikan" area, atau mematikan promo);
+- menunda atau membatasi pemrosesan;
+- mengajukan keberatan atas keputusan yang semata-mata otomatis;
+- memperoleh data dalam format yang umum dipakai; dan
+- menggugat dan menerima ganti rugi atas pelanggaran pemrosesan data pribadi.
+
+Ajukan permintaan ke **{{EMAIL}}**. Kami menanggapi paling lambat 3 x 24 jam sejak permintaan diterima, sesuai UU PDP.
+
+## 7. Keamanan
+
+Kami menerapkan Row Level Security pada basis data, enkripsi saat transit (HTTPS), pembatasan laju permintaan, dan prinsip data seminimal mungkin. Jika terjadi kegagalan pelindungan data pribadi, Kami memberi tahu Anda dan lembaga yang berwenang paling lambat 3 x 24 jam sesuai Pasal 46 UU PDP.
+
+## 8. Anak
+
+Kumpaw ditujukan untuk pengguna berusia 18 tahun ke atas. Pengguna di bawah 18 tahun hanya boleh memakai Kumpaw dengan persetujuan dan pendampingan orang tua atau wali (Pasal 25 UU PDP). Jika Kami mengetahui ada akun anak tanpa persetujuan tersebut, Kami akan menghapusnya.
+
+## 9. Perubahan kebijakan
+
+Perubahan penting akan diberitahukan di dalam app sebelum berlaku. Versi dan tanggal berlaku tercantum di bagian atas.
+
+## 10. Kontak
+
+{{PENGELOLA}}
+{{ALAMAT}}
+Email: {{EMAIL}}

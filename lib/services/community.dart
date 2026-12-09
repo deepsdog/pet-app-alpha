@@ -65,9 +65,66 @@ class CommunityMessage {
   );
 }
 
+class CommunityMember {
+  final String userId, displayName, role;
+  final String? avatarPath;
+  const CommunityMember({
+    required this.userId,
+    required this.displayName,
+    required this.role,
+    this.avatarPath,
+  });
+  bool get isOwner => role == 'owner';
+  factory CommunityMember.fromRow(Map<String, dynamic> r) => CommunityMember(
+    userId: '${r['user_id']}',
+    displayName: '${r['display_name']}',
+    role: '${r['role']}',
+    avatarPath: r['avatar_path'] as String?,
+  );
+}
+
+/// Reasons offered when reporting a message; sent as the report text.
+const reportReasons = <String>[
+  'Spam atau promosi',
+  'Pelecehan atau ujaran kebencian',
+  'Penipuan',
+  'Kekerasan atau penyiksaan hewan',
+  'Konten tidak pantas',
+  'Lainnya',
+];
+
+/// "08.15" for today, "Kemarin 08.15", or "12 Des 08.15" for older messages.
+String chatTime(DateTime t, {DateTime? now}) {
+  final local = t.toLocal();
+  final n = (now ?? DateTime.now()).toLocal();
+  String two(int v) => v.toString().padLeft(2, '0');
+  final hm = '${two(local.hour)}.${two(local.minute)}';
+  final day = DateTime(local.year, local.month, local.day);
+  final today = DateTime(n.year, n.month, n.day);
+  final diff = today.difference(day).inDays;
+  if (diff == 0) return hm;
+  if (diff == 1) return 'Kemarin $hm';
+  const months = [
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'Mei',
+    'Jun',
+    'Jul',
+    'Agu',
+    'Sep',
+    'Okt',
+    'Nov',
+    'Des',
+  ];
+  final y = local.year == n.year ? '' : ' ${local.year}';
+  return '${local.day} ${months[local.month - 1]}$y $hm';
+}
+
 /// Mirrors the database limits for community names and descriptions.
 String? validateCommunityName(String v) {
-  final t = v.trim();
+  final t = v.trim().replaceAll(RegExp(r'\s+'), ' ');
   if (t.length < 3 || t.length > 60)
     return 'Nama 3-60 karakter / Name 3-60 characters';
   return null;
