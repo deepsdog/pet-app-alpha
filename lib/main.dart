@@ -21,9 +21,14 @@ Future<void> main() async {
     }
     await Supabase.initialize(url: url, publishableKey: key);
     runApp(
-      const MaterialApp(
-        home: ConnectedGate(),
+      MaterialApp(
+        title: 'Kumpaw',
         debugShowCheckedModeBanner: false,
+        locale: const Locale('id'),
+        supportedLocales: const [Locale('id'), Locale('en')],
+        localizationsDelegates: GlobalMaterialLocalizations.delegates,
+        theme: kumpawTheme(),
+        home: const ConnectedGate(),
       ),
     );
   } catch (_) {
@@ -48,17 +53,20 @@ class PetAroundApp extends StatelessWidget {
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: store,
     builder: (context, _) => MaterialApp(
-      title: 'PetAround',
+      title: 'Kumpaw',
       debugShowCheckedModeBanner: false,
       locale: Locale(store.english ? 'en' : 'id'),
       supportedLocales: const [Locale('id'), Locale('en')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
-      theme: ThemeData(
-        useMaterial3: true,
-        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xff123f35)),
-        scaffoldBackgroundColor: const Color(0xfff5f6f0),
-      ),
+      theme: kumpawTheme(),
       home: Home(store: store),
     ),
   );
 }
+
+/// Shared look for demo and connected modes.
+ThemeData kumpawTheme() => ThemeData(
+  useMaterial3: true,
+  colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xff123f35)),
+  scaffoldBackgroundColor: const Color(0xfff5f6f0),
+);

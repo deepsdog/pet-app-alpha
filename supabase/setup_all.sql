@@ -1,0 +1,1167 @@
+-- Kumpaw (code name petaround): complete database setup for a NEW, EMPTY Supabase project.
+-- Paste everything into Supabase Dashboard > SQL Editor and press Run once. Generated from supabase/migrations/001-006.
+
+-- ===== supabase/migrations/001_foundation.sql =====
+-- Proposed development schema. Not connected to the demo client.
+begin;
+create schema if not exists extensions;
+create extension if not exists postgis with schema extensions;
+create table public.profiles (id uuid primary key references auth.users(id) on delete cascade, display_name text not null check(char_length(display_name) between 1 and 100), locale text not null default 'id' check(locale in ('id','en')), created_at timestamptz not null default now());
+create table public.pets (id uuid primary key default gen_random_uuid(), owner_id uuid not null references public.profiles(id) on delete cascade, name text not null, species text not null, breed text, age_years int check(age_years between 0 and 200), created_at timestamptz default now());
+create index pets_owner on public.pets(owner_id);
+create table public.blocks (blocker uuid references public.profiles(id) on delete cascade, blocked uuid references public.profiles(id) on delete cascade, primary key(blocker,blocked), check(blocker<>blocked));
+create table public.connections (sender uuid references public.profiles(id) on delete cascade, receiver uuid references public.profiles(id) on delete cascade, status text not null default 'pending' check(status in ('pending','accepted','declined')), primary key(sender,receiver), check(sender<>receiver));
+create unique index unique_connection_pair on public.connections(least(sender,receiver),greatest(sender,receiver));
+create table public.location_preferences (owner_id uuid primary key references public.profiles(id) on delete cascade, visibility text not null default 'invisible' check(visibility in ('approximate','friends','invisible')));
+-- Coarse cell only; never insert exact home coordinates. Trusted server writes this table.
+create table public.discovery_cells (owner_id uuid primary key references public.profiles(id) on delete cascade, cell_center extensions.geography(Point,4326) not null, expires_at timestamptz not null);
+create index discovery_cell_geo on public.discovery_cells using gist(cell_center);
+-- Reserved for trusted service; no client policies. Live location is deliberately disabled.
+create table public.live_sessions (id uuid primary key default gen_random_uuid(), owner_id uuid not null references public.profiles(id) on delete cascade, starts_at timestamptz not null default now(), expires_at timestamptz not null, revoked_at timestamptz, check(expires_at>starts_at and expires_at<=starts_at+interval '60 minutes'));
+create table public.messages (id uuid primary key default gen_random_uuid(), sender uuid not null references public.profiles(id) on delete cascade, receiver uuid not null references public.profiles(id) on delete cascade, body text not null check(char_length(body) between 1 and 4000), created_at timestamptz not null default now(),check(sender<>receiver));
+create table public.reports (id uuid primary key default gen_random_uuid(), reporter uuid not null references public.profiles(id) on delete cascade, target uuid not null references public.profiles(id) on delete cascade, reason text not null check(char_length(reason) between 1 and 2000), created_at timestamptz default now(),check(reporter<>target));
+create table public.posts (id uuid primary key default gen_random_uuid(), author uuid not null references public.profiles(id) on delete cascade, body text not null check(char_length(body) between 1 and 4000), created_at timestamptz default now());
+-- Fail closed: no cross-account reads/writes until server API, authorization and abuse tests are implemented.
+alter table public.profiles enable row level security;
+alter table public.pets enable row level security;
+alter table public.blocks enable row level security;
+alter table public.connections enable row level security;
+alter table public.location_preferences enable row level security;
+alter table public.discovery_cells enable row level security;
+alter table public.live_sessions enable row level security;
+alter table public.messages enable row level security;
+alter table public.reports enable row level security;
+alter table public.posts enable row level security;
+revoke all on public.profiles,public.pets,public.blocks,public.connections,public.location_preferences,public.discovery_cells,public.live_sessions,public.messages,public.reports,public.posts from anon,authenticated;
+grant select,insert,update on public.profiles to authenticated;
+grant select,insert,update,delete on public.pets,public.blocks,public.location_preferences,public.posts to authenticated;
+grant insert on public.reports to authenticated;
+create policy own_profile on public.profiles for all to authenticated using(id=auth.uid()) with check(id=auth.uid());
+create policy own_pets on public.pets for all to authenticated using(owner_id=auth.uid()) with check(owner_id=auth.uid());
+create policy own_blocks on public.blocks for all to authenticated using(blocker=auth.uid()) with check(blocker=auth.uid());
+create policy own_preferences on public.location_preferences for all to authenticated using(owner_id=auth.uid()) with check(owner_id=auth.uid());
+create policy own_posts on public.posts for all to authenticated using(author=auth.uid()) with check(author=auth.uid());
+create policy own_report on public.reports for insert to authenticated with check(reporter=auth.uid());
+commit;
+
+-- ===== supabase/migrations/002_connected.sql =====
+begin;
+-- Clients cannot directly access discovery cells. Stable ~1km grid; no raw coordinate storage.
+create function public.publish_discovery(lat double precision,lng double precision) returns void
+language plpgsql security definer set search_path='' as $$
+declare u uuid:=auth.uid();
+begin
+ if u is null or not exists(select 1 from public.profiles where id=u) then raise exception 'Save profile first'; end if;
+ if lat is null or lng is null or not(lat between -90 and 90 and lng between -180 and 180) then raise exception 'Invalid coordinates'; end if;
+ insert into public.location_preferences(owner_id,visibility) values(u,'approximate') on conflict(owner_id) do update set visibility='approximate';
+ insert into public.discovery_cells(owner_id,cell_center,expires_at) values(u,extensions.st_setsrid(extensions.st_makepoint(least(179.995,floor(lng/0.01)*0.01+0.005),least(89.995,floor(lat/0.01)*0.01+0.005)),4326)::extensions.geography,now()+interval '24 hours') on conflict(owner_id) do update set cell_center=excluded.cell_center,expires_at=excluded.expires_at;
+end $$;
+create function public.hide_discovery() returns void language plpgsql security definer set search_path='' as $$
+begin
+ if auth.uid() is null then raise exception 'Authentication required'; end if;
+ delete from public.discovery_cells where owner_id=auth.uid();
+ update public.location_preferences set visibility='invisible' where owner_id=auth.uid();
+end $$;
+create function public.nearby_pets(lat double precision,lng double precision,radius_km double precision)
+returns table(pet_id uuid,owner_id uuid,pet_name text,owner_name text,species text,breed text,latitude double precision,longitude double precision)
+language plpgsql security definer set search_path='' as $$
+begin
+ if auth.uid() is null then raise exception 'Authentication required'; end if;
+ if lat is null or lng is null or radius_km is null or not(lat between -90 and 90 and lng between -180 and 180 and radius_km between 1 and 50) then raise exception 'Invalid search'; end if;
+ return query select p.id,p.owner_id,p.name,o.display_name,p.species,p.breed,extensions.st_y(d.cell_center::extensions.geometry),extensions.st_x(d.cell_center::extensions.geometry)
+ from public.discovery_cells d join public.location_preferences v on v.owner_id=d.owner_id join public.profiles o on o.id=d.owner_id join public.pets p on p.owner_id=d.owner_id
+ where d.owner_id<>auth.uid() and d.expires_at>now() and v.visibility='approximate'
+ and not exists(select 1 from public.blocks b where (b.blocker=auth.uid() and b.blocked=d.owner_id) or (b.blocked=auth.uid() and b.blocker=d.owner_id))
+ and extensions.st_dwithin(d.cell_center,extensions.st_setsrid(extensions.st_makepoint(lng,lat),4326)::extensions.geography,radius_km*1000)
+ order by p.id limit 100;
+end $$;
+revoke all on function public.publish_discovery(double precision,double precision), public.hide_discovery(), public.nearby_pets(double precision,double precision,double precision) from public,anon;
+grant execute on function public.publish_discovery(double precision,double precision), public.hide_discovery(), public.nearby_pets(double precision,double precision,double precision) to authenticated;
+grant update on public.blocks to authenticated;
+commit;
+
+-- ===== supabase/migrations/003_hardening.sql =====
+-- 003_hardening.sql — Alpha 0.3.0-dev security and privacy hardening.
+-- Fixes audit findings D1-D8, D13-D15 (see docs/AUDIT_FIXES.md).
+-- Run once AFTER 001 and 002. Written to be safely re-runnable.
+-- Does not rename any table, function or project identifier.
+begin;
+
+------------------------------------------------------------------------------
+-- 0. Private schema: never exposed through the API (no USAGE for API roles).
+------------------------------------------------------------------------------
+create schema if not exists private;
+revoke all on schema private from public;
+do $$ begin
+  execute 'revoke all on schema private from anon, authenticated';
+end $$;
+
+-- Tunable limits. Business decisions (k, retention) can be changed here
+-- by an administrator without a code release.
+create table if not exists private.settings(
+  key text primary key,
+  value numeric not null,
+  note text
+);
+insert into private.settings(key, value, note) values
+  ('k_min_owners_per_cell', 3,   'Minimum other owners in a cell before it is shown (k-anonymity). Use 1 only in a private dev project.'),
+  ('max_pets_per_owner',    10,  'Prevents one account flooding discovery results.'),
+  ('discovery_hours',       24,  'How long a shared area stays visible.'),
+  ('max_publish_per_day',   10,  'Area shares per account per 24 h (limits moving the search centre to scrape).'),
+  ('max_search_per_hour',   120, 'nearby_pets calls per account per hour.'),
+  ('max_block_per_day',     50,  'block_user calls per account per 24 h.'),
+  ('max_report_per_day',    20,  'report_user calls per account per 24 h.'),
+  ('max_owners_returned',   50,  'Nearest owners returned per search.')
+on conflict (key) do nothing;
+
+create or replace function private.setting(p_key text) returns numeric
+language sql stable set search_path = '' as $$
+  select s.value from private.settings s where s.key = p_key
+$$;
+
+-- Rejects missing and anonymous (Supabase anonymous sign-in) users.
+create or replace function private.require_user() returns uuid
+language plpgsql stable set search_path = '' as $$
+declare u uuid := auth.uid();
+begin
+  if u is null or coalesce((auth.jwt() ->> 'is_anonymous')::boolean, false) then
+    raise exception 'Authentication required / Perlu masuk akun';
+  end if;
+  return u;
+end $$;
+
+------------------------------------------------------------------------------
+-- 1. Rate limiting (D4)
+------------------------------------------------------------------------------
+create table if not exists private.rate_events(
+  user_id uuid not null,
+  action text not null,
+  at timestamptz not null default now()
+);
+create index if not exists rate_events_lookup on private.rate_events(user_id, action, at);
+
+create or replace function private.consume(p_action text, p_max numeric, p_window interval) returns void
+language plpgsql set search_path = '' as $$
+declare u uuid := auth.uid(); n int;
+begin
+  perform pg_advisory_xact_lock(hashtextextended(u::text || ':' || p_action, 0));
+  select count(*) into n from private.rate_events r
+   where r.user_id = u and r.action = p_action and r.at > now() - p_window;
+  if n >= p_max then
+    raise exception 'Rate limit reached, try again later / Batas permintaan tercapai, coba lagi nanti';
+  end if;
+  insert into private.rate_events(user_id, action) values (u, p_action);
+end $$;
+
+------------------------------------------------------------------------------
+-- 2. Input validation (D8) and pet cap (D3)
+------------------------------------------------------------------------------
+alter table public.pets alter column created_at set not null;
+do $$ begin
+  if not exists (select 1 from pg_constraint where conname = 'pets_name_clean') then
+    alter table public.pets add constraint pets_name_clean
+      check (char_length(btrim(name)) between 1 and 50 and name !~ '[[:cntrl:]]');
+  end if;
+  if not exists (select 1 from pg_constraint where conname = 'pets_breed_clean') then
+    alter table public.pets add constraint pets_breed_clean
+      check (breed is null or (char_length(breed) <= 50 and breed !~ '[[:cntrl:]]'));
+  end if;
+  if not exists (select 1 from pg_constraint where conname = 'pets_species_known') then
+    alter table public.pets add constraint pets_species_known
+      check (species in ('Dog','Cat','Bird','Rabbit','Fish','Reptile','Other'));
+  end if;
+  if not exists (select 1 from pg_constraint where conname = 'profiles_display_name_clean') then
+    alter table public.profiles add constraint profiles_display_name_clean
+      check (char_length(btrim(display_name)) between 1 and 50 and display_name !~ '[[:cntrl:]]');
+  end if;
+end $$;
+
+create or replace function private.enforce_pet_limit() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  perform pg_advisory_xact_lock(hashtextextended(new.owner_id::text, 1));
+  if (select count(*) from public.pets p where p.owner_id = new.owner_id)
+     >= private.setting('max_pets_per_owner') then
+    raise exception 'Pet limit reached / Batas jumlah peliharaan tercapai';
+  end if;
+  return new;
+end $$;
+drop trigger if exists pets_limit on public.pets;
+create trigger pets_limit before insert on public.pets
+  for each row execute function private.enforce_pet_limit();
+
+------------------------------------------------------------------------------
+-- 3. Defence in depth: anonymous-sign-in sessions get no table access
+------------------------------------------------------------------------------
+do $$
+declare t text;
+begin
+  foreach t in array array['profiles','pets','blocks','location_preferences','posts','reports'] loop
+    execute format('drop policy if exists no_anonymous_users on public.%I', t);
+    execute format(
+      'create policy no_anonymous_users on public.%I as restrictive for all to authenticated
+         using (not coalesce((auth.jwt() ->> ''is_anonymous'')::boolean, false))
+         with check (not coalesce((auth.jwt() ->> ''is_anonymous'')::boolean, false))', t);
+  end loop;
+end $$;
+
+------------------------------------------------------------------------------
+-- 4. Blocking and reporting only through RPCs (D15, D4)
+------------------------------------------------------------------------------
+revoke insert, update on public.blocks from authenticated;   -- SELECT and DELETE (unblock) remain, own rows only
+revoke insert on public.reports from authenticated;
+
+create or replace function public.block_user(target uuid) returns void
+language plpgsql security definer set search_path = '' as $$
+declare u uuid := private.require_user();
+begin
+  if target is null or target = u then raise exception 'Invalid target / Target tidak valid'; end if;
+  perform private.consume('block', private.setting('max_block_per_day'), interval '1 day');
+  -- Unknown targets are a silent no-op: no account-existence oracle.
+  insert into public.blocks(blocker, blocked)
+    select u, target where exists (select 1 from public.profiles p where p.id = target)
+    on conflict do nothing;
+end $$;
+
+create or replace function public.report_user(target uuid, reason text) returns void
+language plpgsql security definer set search_path = '' as $$
+declare u uuid := private.require_user();
+begin
+  if target is null or target = u then raise exception 'Invalid target / Target tidak valid'; end if;
+  if reason is null or char_length(btrim(reason)) not between 1 and 2000 then
+    raise exception 'Reason required (max 2000 characters) / Alasan wajib (maks. 2000 karakter)';
+  end if;
+  perform private.consume('report', private.setting('max_report_per_day'), interval '1 day');
+  insert into public.reports(reporter, target, reason)
+    select u, target, btrim(reason) where exists (select 1 from public.profiles p where p.id = target);
+end $$;
+
+------------------------------------------------------------------------------
+-- 5. Discovery: retention (D5), status (D7), reciprocity + k-anonymity +
+--    distance ordering (D1, D2, D3)
+------------------------------------------------------------------------------
+-- Visibility changes only through publish/hide RPCs (keeps consent state consistent).
+revoke insert, update, delete on public.location_preferences from authenticated;
+create index if not exists discovery_cells_expiry on public.discovery_cells(expires_at);
+
+create or replace function private.point(lat double precision, lng double precision) returns extensions.geography
+language sql immutable set search_path = '' as $$
+  select extensions.st_setsrid(extensions.st_makepoint(lng, lat), 4326)::extensions.geography
+$$;
+
+-- Centre of the grid cell of the given size (degrees) containing lat/lng.
+create or replace function private.snap(v double precision, size double precision, maxv double precision) returns double precision
+language sql immutable set search_path = '' as $$
+  select least(maxv - size / 2, floor(v / size) * size + size / 2)
+$$;
+
+create or replace function private.purge_expired() returns void
+language sql security definer set search_path = '' as $$
+  delete from public.discovery_cells where expires_at <= now();
+  update public.location_preferences v set visibility = 'invisible'
+   where v.visibility = 'approximate'
+     and not exists (select 1 from public.discovery_cells d where d.owner_id = v.owner_id);
+  delete from private.rate_events where at < now() - interval '2 days';
+$$;
+
+create or replace function public.publish_discovery(lat double precision, lng double precision) returns void
+language plpgsql security definer set search_path = '' as $$
+declare u uuid := private.require_user();
+begin
+  if not exists (select 1 from public.profiles where id = u) then raise exception 'Save profile first / Simpan profil terlebih dahulu'; end if;
+  if lat is null or lng is null or not (lat between -90 and 90 and lng between -180 and 180) then
+    raise exception 'Invalid coordinates / Koordinat tidak valid';
+  end if;
+  perform private.consume('publish', private.setting('max_publish_per_day'), interval '1 day');
+  perform private.purge_expired();
+  insert into public.location_preferences(owner_id, visibility) values (u, 'approximate')
+    on conflict (owner_id) do update set visibility = 'approximate';
+  insert into public.discovery_cells(owner_id, cell_center, expires_at)
+    values (u,
+            private.point(private.snap(lat, 0.01, 90), private.snap(lng, 0.01, 180)),
+            now() + make_interval(hours => private.setting('discovery_hours')::int))
+    on conflict (owner_id) do update set cell_center = excluded.cell_center, expires_at = excluded.expires_at;
+end $$;
+
+create or replace function public.hide_discovery() returns void
+language plpgsql security definer set search_path = '' as $$
+declare u uuid := auth.uid();
+begin
+  if u is null then raise exception 'Authentication required / Perlu masuk akun'; end if;
+  delete from public.discovery_cells where owner_id = u;
+  update public.location_preferences set visibility = 'invisible' where owner_id = u;
+end $$;
+
+create or replace function public.my_discovery_status() returns table(visible boolean, expires_at timestamptz)
+language sql stable security definer set search_path = '' as $$
+  select coalesce(d.expires_at > now() and v.visibility = 'approximate', false),
+         case when d.expires_at > now() then d.expires_at end
+    from (select auth.uid() as u) me
+    left join public.location_preferences v on v.owner_id = me.u
+    left join public.discovery_cells d on d.owner_id = me.u
+   where me.u is not null
+$$;
+
+-- Old signature accepted any search centre (D1). Replaced: the centre is now
+-- the caller's own shared cell, chosen by the server.
+drop function if exists public.nearby_pets(double precision, double precision, double precision);
+
+create or replace function public.nearby_pets(radius_km double precision, species_filter text default null)
+returns table(pet_id uuid, owner_id uuid, pet_name text, owner_name text, species text, breed text,
+              latitude double precision, longitude double precision, distance_km double precision)
+language plpgsql security definer set search_path = '' as $$
+#variable_conflict use_column
+declare
+  u uuid := private.require_user();
+  me extensions.geography;
+  k int := private.setting('k_min_owners_per_cell')::int;
+  max_owners int := private.setting('max_owners_returned')::int;
+begin
+  if radius_km is null or not (radius_km between 1 and 50) then raise exception 'Invalid search / Pencarian tidak valid'; end if;
+  if species_filter is not null and species_filter not in ('Dog','Cat','Bird','Rabbit','Fish','Reptile','Other') then
+    raise exception 'Invalid search / Pencarian tidak valid';
+  end if;
+  select d.cell_center into me
+    from public.discovery_cells d join public.location_preferences v on v.owner_id = d.owner_id
+   where d.owner_id = u and d.expires_at > now() and v.visibility = 'approximate';
+  if me is null then
+    raise exception 'Share your approximate area first / Bagikan area perkiraan Anda terlebih dahulu';
+  end if;
+  perform private.consume('search', private.setting('max_search_per_hour'), interval '1 hour');
+
+  return query
+  with active as (
+    select d.owner_id,
+           extensions.st_y(d.cell_center::extensions.geometry) as flat,
+           extensions.st_x(d.cell_center::extensions.geometry) as flng
+      from public.discovery_cells d join public.location_preferences v on v.owner_id = d.owner_id
+     where d.expires_at > now() and v.visibility = 'approximate' and d.owner_id <> u
+  ), fine as (
+    select a.*, private.snap(a.flat, 0.05, 90) as clat, private.snap(a.flng, 0.05, 180) as clng,
+           count(*) over (partition by round(a.flat::numeric, 4), round(a.flng::numeric, 4)) as fine_n
+      from active a
+  ), graded as (
+    select f.*, count(*) filter (where f.fine_n < k)
+                  over (partition by round(f.clat::numeric, 4), round(f.clng::numeric, 4)) as coarse_n
+      from fine f
+  ), shown as (
+    -- Cell with >= k owners: ~1 km centre. Otherwise the ~5.5 km parent cell if it
+    -- holds >= k such owners. Otherwise hidden.
+    select g.owner_id,
+           case when g.fine_n >= k then g.flat else g.clat end as lat,
+           case when g.fine_n >= k then g.flng else g.clng end as lng
+      from graded g
+     where g.fine_n >= k or g.coarse_n >= k
+  ), nearest as (
+    select s.owner_id, s.lat, s.lng,
+           extensions.st_distance(me, private.point(s.lat, s.lng)) / 1000 as dist
+      from shown s
+     where extensions.st_dwithin(me, private.point(s.lat, s.lng), radius_km * 1000)
+       and not exists (select 1 from public.blocks b
+                        where (b.blocker = u and b.blocked = s.owner_id)
+                           or (b.blocked = u and b.blocker = s.owner_id))
+       and (species_filter is null
+            or exists (select 1 from public.pets p where p.owner_id = s.owner_id and p.species = species_filter))
+     order by dist, s.owner_id
+     limit max_owners
+  )
+  select p.id, n.owner_id, p.name, o.display_name, p.species, p.breed, n.lat, n.lng,
+         round(n.dist::numeric, 1)::double precision
+    from nearest n
+    join public.profiles o on o.id = n.owner_id
+    join public.pets p on p.owner_id = n.owner_id
+   where species_filter is null or p.species = species_filter
+   order by n.dist, n.owner_id, p.created_at, p.id;
+end $$;
+
+------------------------------------------------------------------------------
+-- 6. Account deletion (D6). Deletes the auth user; profile, pets, blocks,
+--    shared area and preferences cascade. Verify on the hosted project; if
+--    the postgres role cannot delete auth.users there, move to an Edge Function.
+------------------------------------------------------------------------------
+create or replace function public.delete_my_account() returns void
+language plpgsql security definer set search_path = '' as $$
+declare u uuid := auth.uid();
+begin
+  if u is null then raise exception 'Authentication required / Perlu masuk akun'; end if;
+  delete from private.rate_events where user_id = u;
+  delete from auth.users where id = u;
+end $$;
+
+------------------------------------------------------------------------------
+-- 7. Privileges
+------------------------------------------------------------------------------
+revoke all on function
+  public.publish_discovery(double precision, double precision),
+  public.hide_discovery(),
+  public.nearby_pets(double precision, text),
+  public.my_discovery_status(),
+  public.block_user(uuid),
+  public.report_user(uuid, text),
+  public.delete_my_account()
+from public, anon;
+grant execute on function
+  public.publish_discovery(double precision, double precision),
+  public.hide_discovery(),
+  public.nearby_pets(double precision, text),
+  public.my_discovery_status(),
+  public.block_user(uuid),
+  public.report_user(uuid, text),
+  public.delete_my_account()
+to authenticated;
+revoke all on all functions in schema private from public;
+do $$ begin
+  execute 'revoke all on all functions in schema private from anon, authenticated';
+  execute 'revoke all on all tables in schema private from anon, authenticated';
+end $$;
+
+-- Scheduled cleanup every 15 minutes when pg_cron is enabled (Dashboard >
+-- Database > Extensions). Without it, cleanup still runs on every publish.
+do $$ begin
+  if exists (select 1 from pg_extension where extname = 'pg_cron') then
+    execute $q$select cron.schedule('purge_expired_discovery', '*/15 * * * *', 'select private.purge_expired()')$q$;
+  end if;
+end $$;
+
+commit;
+
+-- ===== supabase/migrations/004_social.sql =====
+-- 004_social.sql — Version 0.4.0-dev: owner profile, pet showcase with photos,
+-- friend requests and 1:1 chat between accepted friends.
+-- Run once AFTER 001, 002 and 003. Written to be safely re-runnable.
+-- Privacy rules: a profile, its pets and photos are visible only to the owner,
+-- accepted/pending friends, or signed-in users who currently share an area
+-- within 50 km of the owner's shared area; never to blocked users. Chat only
+-- between accepted friends. No location data in any of these objects.
+begin;
+
+insert into private.settings(key, value, note) values
+  ('max_connection_requests_per_day', 30, 'Friend requests per account per 24 h.'),
+  ('max_messages_per_hour', 300, 'Chat messages per account per hour.'),
+  ('profile_view_radius_km', 50, 'Max distance between shared areas for viewing a non-friend profile.')
+on conflict (key) do nothing;
+
+------------------------------------------------------------------------------
+-- 1. Profile and pet showcase fields
+------------------------------------------------------------------------------
+alter table public.profiles add column if not exists bio text;
+alter table public.profiles add column if not exists avatar_path text;
+alter table public.pets add column if not exists bio text;
+alter table public.pets add column if not exists photo_path text;
+alter table public.messages add column if not exists read_at timestamptz;
+do $$ begin
+  if not exists (select 1 from pg_constraint where conname = 'profiles_bio_len') then
+    alter table public.profiles add constraint profiles_bio_len check (bio is null or char_length(bio) <= 300);
+  end if;
+  if not exists (select 1 from pg_constraint where conname = 'pets_bio_len') then
+    alter table public.pets add constraint pets_bio_len check (bio is null or char_length(bio) <= 500);
+  end if;
+  -- Media paths must live in the owner's own folder: <owner_id>/...
+  if not exists (select 1 from pg_constraint where conname = 'profiles_avatar_own_folder') then
+    alter table public.profiles add constraint profiles_avatar_own_folder
+      check (avatar_path is null or avatar_path like id::text || '/%');
+  end if;
+  if not exists (select 1 from pg_constraint where conname = 'pets_photo_own_folder') then
+    alter table public.pets add constraint pets_photo_own_folder
+      check (photo_path is null or photo_path like owner_id::text || '/%');
+  end if;
+end $$;
+create index if not exists messages_pair on public.messages(least(sender, receiver), greatest(sender, receiver), created_at desc);
+
+------------------------------------------------------------------------------
+-- 2. Relationship helpers
+------------------------------------------------------------------------------
+create or replace function private.are_blocked(a uuid, b uuid) returns boolean
+language sql stable set search_path = '' as $$
+  select exists (select 1 from public.blocks x
+                  where (x.blocker = a and x.blocked = b) or (x.blocker = b and x.blocked = a))
+$$;
+
+create or replace function private.connection_status(a uuid, b uuid) returns text
+language sql stable set search_path = '' as $$
+  select c.status from public.connections c
+   where (c.sender = a and c.receiver = b) or (c.sender = b and c.receiver = a)
+$$;
+
+create or replace function private.can_view(viewer uuid, target uuid) returns boolean
+language plpgsql stable security definer set search_path = '' as $$
+declare st text;
+begin
+  if viewer is null or target is null then return false; end if;
+  if viewer = target then return true; end if;
+  if private.are_blocked(viewer, target) then return false; end if;
+  st := private.connection_status(viewer, target);
+  if st in ('accepted', 'pending') then return true; end if;
+  return exists (
+    select 1
+      from public.discovery_cells mine
+      join public.location_preferences mv on mv.owner_id = mine.owner_id
+      join public.discovery_cells theirs on theirs.owner_id = target
+      join public.location_preferences tv on tv.owner_id = theirs.owner_id
+     where mine.owner_id = viewer
+       and mine.expires_at > now() and mv.visibility = 'approximate'
+       and theirs.expires_at > now() and tv.visibility = 'approximate'
+       and extensions.st_dwithin(mine.cell_center, theirs.cell_center,
+                                 private.setting('profile_view_radius_km') * 1000));
+end $$;
+
+-- Boolean wrapper used by storage policies (they run as the signed-in user).
+create or replace function public.can_view_owner(target uuid) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select not coalesce((auth.jwt() ->> 'is_anonymous')::boolean, false)
+     and private.can_view(auth.uid(), target)
+$$;
+
+------------------------------------------------------------------------------
+-- 3. Owner profile + pet showcase (read)
+------------------------------------------------------------------------------
+create or replace function public.owner_profile(target uuid)
+returns table(owner_id uuid, display_name text, bio text, avatar_path text,
+              connection text, pets jsonb)
+language plpgsql stable security definer set search_path = '' as $$
+#variable_conflict use_column
+declare u uuid := private.require_user();
+begin
+  if not private.can_view(u, target) then
+    raise exception 'Profile not available / Profil tidak tersedia';
+  end if;
+  return query
+  select o.id, o.display_name, o.bio, o.avatar_path,
+         case when o.id = u then 'self'
+              else coalesce((select case when c.status = 'pending' and c.sender = u then 'pending_sent'
+                                         when c.status = 'pending' then 'pending_received'
+                                         else c.status end
+                               from public.connections c
+                              where (c.sender = u and c.receiver = o.id) or (c.sender = o.id and c.receiver = u)), 'none')
+         end,
+         coalesce((select jsonb_agg(jsonb_build_object('id', p.id, 'name', p.name, 'species', p.species,
+                                                       'breed', p.breed, 'age_years', p.age_years,
+                                                       'bio', p.bio, 'photo_path', p.photo_path)
+                                    order by p.created_at)
+                     from public.pets p where p.owner_id = o.id), '[]'::jsonb)
+    from public.profiles o where o.id = target;
+end $$;
+
+------------------------------------------------------------------------------
+-- 4. Friend requests
+------------------------------------------------------------------------------
+create or replace function public.request_connection(target uuid) returns text
+language plpgsql security definer set search_path = '' as $$
+declare u uuid := private.require_user(); st text;
+begin
+  if target is null or target = u then raise exception 'Invalid target / Target tidak valid'; end if;
+  if not private.can_view(u, target) then raise exception 'Profile not available / Profil tidak tersedia'; end if;
+  perform private.consume('connect', private.setting('max_connection_requests_per_day'), interval '1 day');
+  -- A pending request from the other side becomes an accepted friendship.
+  update public.connections set status = 'accepted'
+   where sender = target and receiver = u and status = 'pending';
+  if found then return 'accepted'; end if;
+  st := private.connection_status(u, target);
+  if st is not null then
+    if st = 'declined' then return 'pending'; end if;  -- do not reveal a decline
+    return st;
+  end if;
+  insert into public.connections(sender, receiver, status) values (u, target, 'pending')
+    on conflict do nothing;
+  return 'pending';
+end $$;
+
+create or replace function public.respond_connection(requester uuid, accept boolean) returns void
+language plpgsql security definer set search_path = '' as $$
+declare u uuid := private.require_user();
+begin
+  update public.connections
+     set status = case when accept then 'accepted' else 'declined' end
+   where sender = requester and receiver = u and status = 'pending';
+  if not found then raise exception 'No pending request / Tidak ada permintaan'; end if;
+end $$;
+
+create or replace function public.remove_connection(other uuid) returns void
+language plpgsql security definer set search_path = '' as $$
+declare u uuid := private.require_user();
+begin
+  delete from public.connections
+   where (sender = u and receiver = other) or (sender = other and receiver = u);
+end $$;
+
+create or replace function public.my_connections()
+returns table(other_id uuid, display_name text, avatar_path text, status text, unread bigint)
+language sql stable security definer set search_path = '' as $$
+  select o.id, o.display_name, o.avatar_path,
+         case when c.status = 'pending' and c.sender = me.u then 'pending_sent'
+              when c.status = 'pending' then 'pending_received'
+              else c.status end,
+         (select count(*) from public.messages m
+           where m.sender = o.id and m.receiver = me.u and m.read_at is null)
+    from (select auth.uid() as u) me
+    join public.connections c on me.u in (c.sender, c.receiver)
+    join public.profiles o on o.id = case when c.sender = me.u then c.receiver else c.sender end
+   where me.u is not null
+     and c.status in ('pending', 'accepted')
+     and not private.are_blocked(me.u, o.id)
+   order by 4, 2
+$$;
+
+-- Blocking also ends any friendship or pending request (replaces 003 version).
+create or replace function public.block_user(target uuid) returns void
+language plpgsql security definer set search_path = '' as $$
+declare u uuid := private.require_user();
+begin
+  if target is null or target = u then raise exception 'Invalid target / Target tidak valid'; end if;
+  perform private.consume('block', private.setting('max_block_per_day'), interval '1 day');
+  insert into public.blocks(blocker, blocked)
+    select u, target where exists (select 1 from public.profiles p where p.id = target)
+    on conflict do nothing;
+  delete from public.connections
+   where (sender = u and receiver = target) or (sender = target and receiver = u);
+end $$;
+
+------------------------------------------------------------------------------
+-- 5. Chat (accepted friends only). History stays readable by both parties
+--    after a block (evidence for reports); sending stops immediately.
+------------------------------------------------------------------------------
+revoke all on public.messages from authenticated;
+grant select on public.messages to authenticated;   -- writes only via RPCs
+drop policy if exists own_messages on public.messages;
+create policy own_messages on public.messages for select to authenticated
+  using (sender = auth.uid() or receiver = auth.uid());
+drop policy if exists no_anonymous_users on public.messages;
+create policy no_anonymous_users on public.messages as restrictive for all to authenticated
+  using (not coalesce((auth.jwt() ->> 'is_anonymous')::boolean, false));
+
+create or replace function public.send_message(receiver uuid, body text) returns uuid
+language plpgsql security definer set search_path = '' as $$
+#variable_conflict use_variable
+declare u uuid := private.require_user(); new_id uuid;
+begin
+  if receiver is null or receiver = u then raise exception 'Invalid target / Target tidak valid'; end if;
+  if body is null or char_length(btrim(body)) not between 1 and 4000 then
+    raise exception 'Message must be 1-4000 characters / Pesan 1-4000 karakter';
+  end if;
+  if private.are_blocked(u, receiver) or coalesce(private.connection_status(u, receiver), '') <> 'accepted' then
+    raise exception 'Chat available only between friends / Chat hanya antar teman';
+  end if;
+  perform private.consume('message', private.setting('max_messages_per_hour'), interval '1 hour');
+  insert into public.messages(sender, receiver, body) values (u, receiver, btrim(body))
+    returning id into new_id;
+  return new_id;
+end $$;
+
+create or replace function public.mark_read(other uuid) returns void
+language plpgsql security definer set search_path = '' as $$
+declare u uuid := private.require_user();
+begin
+  update public.messages set read_at = now()
+   where sender = other and receiver = u and read_at is null;
+end $$;
+
+-- Live updates through Supabase Realtime (RLS applies to subscribers).
+do $$ begin
+  if exists (select 1 from pg_publication where pubname = 'supabase_realtime')
+     and not exists (select 1 from pg_publication_tables
+                      where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'messages') then
+    execute 'alter publication supabase_realtime add table public.messages';
+  end if;
+end $$;
+
+------------------------------------------------------------------------------
+-- 6. Photo storage: private bucket, owner-only writes in <owner_id>/...,
+--    reads only for users allowed to view that owner. JPEG/PNG/WebP, 5 MB.
+--    The app strips EXIF (including GPS) before upload.
+------------------------------------------------------------------------------
+insert into storage.buckets(id, name, public, file_size_limit, allowed_mime_types)
+values ('pet-media', 'pet-media', false, 5242880, array['image/jpeg', 'image/png', 'image/webp'])
+on conflict (id) do update set public = false, file_size_limit = excluded.file_size_limit,
+  allowed_mime_types = excluded.allowed_mime_types;
+
+drop policy if exists pet_media_read on storage.objects;
+drop policy if exists pet_media_insert on storage.objects;
+drop policy if exists pet_media_update on storage.objects;
+drop policy if exists pet_media_delete on storage.objects;
+create policy pet_media_read on storage.objects for select to authenticated
+  using (bucket_id = 'pet-media' and public.can_view_owner(((storage.foldername(name))[1])::uuid));
+create policy pet_media_insert on storage.objects for insert to authenticated
+  with check (bucket_id = 'pet-media' and (storage.foldername(name))[1] = auth.uid()::text
+              and not coalesce((auth.jwt() ->> 'is_anonymous')::boolean, false));
+create policy pet_media_update on storage.objects for update to authenticated
+  using (bucket_id = 'pet-media' and (storage.foldername(name))[1] = auth.uid()::text)
+  with check (bucket_id = 'pet-media' and (storage.foldername(name))[1] = auth.uid()::text);
+create policy pet_media_delete on storage.objects for delete to authenticated
+  using (bucket_id = 'pet-media' and (storage.foldername(name))[1] = auth.uid()::text);
+
+------------------------------------------------------------------------------
+-- 7. Privileges
+------------------------------------------------------------------------------
+revoke all on function
+  public.can_view_owner(uuid), public.owner_profile(uuid), public.request_connection(uuid),
+  public.respond_connection(uuid, boolean), public.remove_connection(uuid), public.my_connections(),
+  public.block_user(uuid), public.send_message(uuid, text), public.mark_read(uuid)
+from public, anon;
+grant execute on function
+  public.can_view_owner(uuid), public.owner_profile(uuid), public.request_connection(uuid),
+  public.respond_connection(uuid, boolean), public.remove_connection(uuid), public.my_connections(),
+  public.block_user(uuid), public.send_message(uuid, text), public.mark_read(uuid)
+to authenticated;
+revoke all on all functions in schema private from public;
+do $$ begin
+  execute 'revoke all on all functions in schema private from anon, authenticated';
+end $$;
+
+commit;
+
+-- ===== supabase/migrations/005_pet_details.sql =====
+-- 005_pet_details.sql — detailed pet profile (pedigree/stamboom, identity, health basics).
+-- Run once AFTER 004. Re-runnable. All new fields are optional.
+-- Privacy: microchip and registration numbers are hidden from other users
+-- unless the owner explicitly turns on *_public for that pet.
+begin;
+
+alter table public.pets add column if not exists registered_name text;      -- nama stamboom
+alter table public.pets add column if not exists registry text;             -- e.g. PERKIN, FCI, ICA, CFA
+alter table public.pets add column if not exists registration_number text;
+alter table public.pets add column if not exists registration_public boolean not null default false;
+alter table public.pets add column if not exists sex text;
+alter table public.pets add column if not exists birth_date date;
+alter table public.pets add column if not exists color_markings text;
+alter table public.pets add column if not exists microchip_number text;
+alter table public.pets add column if not exists microchip_public boolean not null default false;
+alter table public.pets add column if not exists sire_name text;            -- father
+alter table public.pets add column if not exists dam_name text;             -- mother
+alter table public.pets add column if not exists neutered boolean;
+alter table public.pets add column if not exists weight_kg numeric(5,2);
+alter table public.pets add column if not exists temperament text;
+alter table public.pets add column if not exists titles text;               -- titles/achievements
+
+do $$
+declare c record;
+begin
+  for c in select * from (values
+    ('pets_registered_name_len', 'registered_name is null or (char_length(registered_name) between 1 and 100 and registered_name !~ ''[[:cntrl:]]'')'),
+    ('pets_registry_len',        'registry is null or (char_length(registry) between 1 and 50 and registry !~ ''[[:cntrl:]]'')'),
+    ('pets_registration_len',    'registration_number is null or (char_length(registration_number) between 1 and 50 and registration_number !~ ''[[:cntrl:]]'')'),
+    ('pets_sex_known',           'sex is null or sex in (''male'',''female'',''unknown'')'),
+    ('pets_birth_date_range',    'birth_date is null or birth_date between date ''1950-01-01'' and current_date'),
+    ('pets_color_len',           'color_markings is null or char_length(color_markings) <= 100'),
+    ('pets_microchip_format',    'microchip_number is null or microchip_number ~ ''^[0-9A-Za-z]{9,23}$'''),
+    ('pets_parents_len',         '(sire_name is null or char_length(sire_name) <= 100) and (dam_name is null or char_length(dam_name) <= 100)'),
+    ('pets_weight_range',        'weight_kg is null or (weight_kg > 0 and weight_kg <= 200)'),
+    ('pets_temperament_len',     'temperament is null or char_length(temperament) <= 200'),
+    ('pets_titles_len',          'titles is null or char_length(titles) <= 300')
+  ) as t(name, expr) loop
+    if not exists (select 1 from pg_constraint where conname = c.name) then
+      execute format('alter table public.pets add constraint %I check (%s)', c.name, c.expr);
+    end if;
+  end loop;
+end $$;
+
+-- Showcase now includes details; private identifiers only when made public.
+create or replace function public.owner_profile(target uuid)
+returns table(owner_id uuid, display_name text, bio text, avatar_path text,
+              connection text, pets jsonb)
+language plpgsql stable security definer set search_path = '' as $$
+#variable_conflict use_column
+declare u uuid := private.require_user();
+begin
+  if not private.can_view(u, target) then
+    raise exception 'Profile not available / Profil tidak tersedia';
+  end if;
+  return query
+  select o.id, o.display_name, o.bio, o.avatar_path,
+         case when o.id = u then 'self'
+              else coalesce((select case when c.status = 'pending' and c.sender = u then 'pending_sent'
+                                         when c.status = 'pending' then 'pending_received'
+                                         else c.status end
+                               from public.connections c
+                              where (c.sender = u and c.receiver = o.id) or (c.sender = o.id and c.receiver = u)), 'none')
+         end,
+         coalesce((select jsonb_agg(jsonb_strip_nulls(jsonb_build_object(
+                     'id', p.id, 'name', p.name, 'species', p.species, 'breed', p.breed,
+                     'age_years', p.age_years, 'bio', p.bio, 'photo_path', p.photo_path,
+                     'registered_name', p.registered_name, 'registry', p.registry,
+                     'registration_number', case when p.registration_public or o.id = u then p.registration_number end,
+                     'sex', p.sex, 'birth_date', p.birth_date, 'color_markings', p.color_markings,
+                     'microchip_number', case when p.microchip_public or o.id = u then p.microchip_number end,
+                     'sire_name', p.sire_name, 'dam_name', p.dam_name, 'neutered', p.neutered,
+                     'weight_kg', p.weight_kg, 'temperament', p.temperament, 'titles', p.titles))
+                   order by p.created_at)
+                     from public.pets p where p.owner_id = o.id), '[]'::jsonb)
+    from public.profiles o where o.id = target;
+end $$;
+
+revoke all on function public.owner_profile(uuid) from public, anon;
+grant execute on function public.owner_profile(uuid) to authenticated;
+
+commit;
+
+-- ===== supabase/migrations/006_merchants_monetisation.sql =====
+-- 006_merchants_monetisation.sql — foundations for monetisation stages M1–M5.
+-- Run once AFTER 005. Re-runnable.
+-- What clients can do: register/edit their own business, request bookings,
+-- confirm bookings for their own business, opt in/out of nearby promos,
+-- read verified merchants, active campaigns and partners.
+-- What ONLY an administrator or a future verified payment webhook (service
+-- role / SQL) can do: verify merchants, set featured placement, change
+-- payment status, grant premium, manage campaigns and affiliate partners.
+-- No payment provider is integrated; no keys are stored here.
+begin;
+
+insert into private.settings(key, value, note) values
+  ('max_merchant_search_per_hour', 120, 'nearby_merchants calls per account per hour.'),
+  ('max_booking_requests_per_day', 10,  'Booking requests per account per 24 h.'),
+  ('max_promo_radius_km',          10,  'Maximum promo reach.'),
+  ('commission_rate_default',      0.10,'Commission on confirmed bookings (10-15% approved range).'),
+  ('max_active_promos_per_merchant', 3, 'Active promos per merchant.')
+on conflict (key) do nothing;
+
+------------------------------------------------------------------------------
+-- M1. Merchants (business profiles are public business information)
+------------------------------------------------------------------------------
+create table if not exists public.merchants(
+  id uuid primary key default gen_random_uuid(),
+  owner_id uuid not null references public.profiles(id) on delete cascade,
+  name text not null check (char_length(btrim(name)) between 2 and 80 and name !~ '[[:cntrl:]]'),
+  category text not null check (category in ('vet','grooming','pet_shop','cafe','hotel','trainer','other')),
+  description text check (description is null or char_length(description) <= 1000),
+  phone text check (phone is null or phone ~ '^\+?[0-9 ()-]{6,20}$'),
+  website text check (website is null or website ~ '^https://[^ ]{4,200}$'),
+  address_text text check (address_text is null or char_length(address_text) <= 300),
+  city text check (city is null or char_length(city) <= 80),
+  location extensions.geography(Point, 4326) not null,
+  verification_status text not null default 'pending'
+    check (verification_status in ('pending','verified','rejected','suspended')),
+  featured_until timestamptz,
+  created_at timestamptz not null default now()
+);
+create index if not exists merchants_location on public.merchants using gist(location);
+create index if not exists merchants_owner on public.merchants(owner_id);
+alter table public.merchants enable row level security;
+revoke all on public.merchants from anon, authenticated;
+grant select on public.merchants to authenticated;
+-- Owners may edit descriptive fields only (not status, featuring or location).
+grant update (name, category, description, phone, website, address_text, city) on public.merchants to authenticated;
+drop policy if exists merchants_owner_read on public.merchants;
+drop policy if exists merchants_owner_update on public.merchants;
+create policy merchants_owner_read on public.merchants for select to authenticated using (owner_id = auth.uid());
+create policy merchants_owner_update on public.merchants for update to authenticated
+  using (owner_id = auth.uid()) with check (owner_id = auth.uid());
+
+create or replace function public.register_merchant(
+  name text, category text, lat double precision, lng double precision,
+  description text default null, phone text default null, website text default null,
+  address_text text default null, city text default null) returns uuid
+language plpgsql security definer set search_path = '' as $$
+declare u uuid := private.require_user(); new_id uuid;
+begin
+  if not exists (select 1 from public.profiles where id = u) then raise exception 'Save profile first / Simpan profil terlebih dahulu'; end if;
+  if (select count(*) from public.merchants m where m.owner_id = u) >= 3 then
+    raise exception 'Maximum 3 businesses per account / Maksimal 3 bisnis per akun';
+  end if;
+  if lat is null or lng is null or not (lat between -90 and 90 and lng between -180 and 180) then
+    raise exception 'Invalid coordinates / Koordinat tidak valid';
+  end if;
+  insert into public.merchants(owner_id, name, category, description, phone, website, address_text, city, location)
+  values (u, btrim(name), category, nullif(btrim(description), ''), nullif(btrim(phone), ''),
+          nullif(btrim(website), ''), nullif(btrim(address_text), ''), nullif(btrim(city), ''),
+          private.point(lat, lng))
+  returning id into new_id;
+  return new_id;
+end $$;
+
+-- Verified merchants near a point. The point is the user's snapped
+-- position (sent by the app) and is not stored. Featured listings are
+-- flagged so the app labels them "Bersponsor / Sponsored".
+create or replace function public.nearby_merchants(lat double precision, lng double precision,
+                                                   radius_km double precision, category_filter text default null)
+returns table(id uuid, name text, category text, description text, phone text, website text,
+              address_text text, city text, latitude double precision, longitude double precision,
+              distance_km double precision, is_featured boolean)
+language plpgsql security definer set search_path = '' as $$
+#variable_conflict use_column
+declare u uuid := private.require_user(); here extensions.geography;
+begin
+  if lat is null or lng is null or radius_km is null
+     or not (lat between -90 and 90 and lng between -180 and 180 and radius_km between 1 and 50) then
+    raise exception 'Invalid search / Pencarian tidak valid';
+  end if;
+  perform private.consume('merchant_search', private.setting('max_merchant_search_per_hour'), interval '1 hour');
+  here := private.point(private.snap(lat, 0.01, 90), private.snap(lng, 0.01, 180));
+  return query
+  select m.id, m.name, m.category, m.description, m.phone, m.website, m.address_text, m.city,
+         extensions.st_y(m.location::extensions.geometry), extensions.st_x(m.location::extensions.geometry),
+         round((extensions.st_distance(m.location, here) / 1000)::numeric, 1)::double precision,
+         coalesce(m.featured_until > now(), false)
+    from public.merchants m
+   where m.verification_status = 'verified'
+     and (category_filter is null or m.category = category_filter)
+     and extensions.st_dwithin(m.location, here, radius_km * 1000)
+     and not private.are_blocked(u, m.owner_id)
+   order by coalesce(m.featured_until > now(), false) desc, extensions.st_distance(m.location, here)
+   limit 50;
+end $$;
+
+------------------------------------------------------------------------------
+-- M1. Promos — delivered only to users who opted in (UU PDP consent)
+------------------------------------------------------------------------------
+create table if not exists public.marketing_consents(
+  user_id uuid primary key references public.profiles(id) on delete cascade,
+  nearby_promos boolean not null default false,
+  consent_version text not null default '2026-12-draft',
+  updated_at timestamptz not null default now()
+);
+-- Audit trail of every consent change (evidence of consent).
+create table if not exists private.consent_log(
+  user_id uuid not null, purpose text not null, granted boolean not null,
+  consent_version text not null, at timestamptz not null default now()
+);
+alter table public.marketing_consents enable row level security;
+revoke all on public.marketing_consents from anon, authenticated;
+grant select on public.marketing_consents to authenticated;
+drop policy if exists own_consent on public.marketing_consents;
+create policy own_consent on public.marketing_consents for select to authenticated using (user_id = auth.uid());
+
+create or replace function public.set_promo_consent(granted boolean) returns void
+language plpgsql security definer set search_path = '' as $$
+declare u uuid := private.require_user();
+begin
+  if granted is null then raise exception 'Invalid value'; end if;
+  insert into public.marketing_consents(user_id, nearby_promos, updated_at) values (u, granted, now())
+    on conflict (user_id) do update set nearby_promos = excluded.nearby_promos, updated_at = now();
+  insert into private.consent_log(user_id, purpose, granted, consent_version)
+    values (u, 'nearby_promos', granted, '2026-12-draft');
+end $$;
+
+create table if not exists public.merchant_promos(
+  id uuid primary key default gen_random_uuid(),
+  merchant_id uuid not null references public.merchants(id) on delete cascade,
+  title text not null check (char_length(btrim(title)) between 3 and 80),
+  body text check (body is null or char_length(body) <= 500),
+  radius_km double precision not null default 3 check (radius_km between 0.5 and 10),
+  starts_at timestamptz not null default now(),
+  ends_at timestamptz not null,
+  active boolean not null default true,
+  created_at timestamptz not null default now(),
+  check (ends_at > starts_at and ends_at <= starts_at + interval '31 days')
+);
+alter table public.merchant_promos enable row level security;
+revoke all on public.merchant_promos from anon, authenticated;
+grant select on public.merchant_promos to authenticated;
+drop policy if exists promos_owner_read on public.merchant_promos;
+create policy promos_owner_read on public.merchant_promos for select to authenticated
+  using (exists (select 1 from public.merchants m where m.id = merchant_id and m.owner_id = auth.uid()));
+
+create or replace function public.create_promo(merchant uuid, title text, body text, radius_km double precision, days int)
+returns uuid language plpgsql security definer set search_path = '' as $$
+declare u uuid := private.require_user(); new_id uuid;
+begin
+  if not exists (select 1 from public.merchants m where m.id = merchant and m.owner_id = u and m.verification_status = 'verified') then
+    raise exception 'Only verified businesses can run promos / Hanya bisnis terverifikasi';
+  end if;
+  if days is null or days not between 1 and 31 then raise exception 'Promo length 1-31 days / Durasi 1-31 hari'; end if;
+  if radius_km > private.setting('max_promo_radius_km') then raise exception 'Radius too large / Radius terlalu besar'; end if;
+  if (select count(*) from public.merchant_promos p where p.merchant_id = merchant and p.active and p.ends_at > now())
+     >= private.setting('max_active_promos_per_merchant') then
+    raise exception 'Too many active promos / Terlalu banyak promo aktif';
+  end if;
+  insert into public.merchant_promos(merchant_id, title, body, radius_km, ends_at)
+    values (merchant, btrim(title), nullif(btrim(body), ''), radius_km, now() + make_interval(days => days))
+    returning id into new_id;
+  return new_id;
+end $$;
+
+-- Promos for the caller: requires opt-in AND an actively shared area; the
+-- merchant learns nothing about who received it.
+create or replace function public.promos_for_me()
+returns table(promo_id uuid, merchant_id uuid, merchant_name text, title text, body text,
+              ends_at timestamptz, distance_km double precision)
+language plpgsql stable security definer set search_path = '' as $$
+#variable_conflict use_column
+declare u uuid := private.require_user(); me extensions.geography;
+begin
+  if not coalesce((select c.nearby_promos from public.marketing_consents c where c.user_id = u), false) then
+    return;  -- no consent: nothing
+  end if;
+  select d.cell_center into me from public.discovery_cells d where d.owner_id = u and d.expires_at > now();
+  if me is null then return; end if;
+  return query
+  select p.id, m.id, m.name, p.title, p.body, p.ends_at,
+         round((extensions.st_distance(m.location, me) / 1000)::numeric, 1)::double precision
+    from public.merchant_promos p join public.merchants m on m.id = p.merchant_id
+   where p.active and p.starts_at <= now() and p.ends_at > now()
+     and m.verification_status = 'verified'
+     and extensions.st_dwithin(m.location, me, p.radius_km * 1000)
+     and not private.are_blocked(u, m.owner_id)
+   order by 7
+   limit 20;
+end $$;
+
+------------------------------------------------------------------------------
+-- M2. Bookings with commission (payment fields are server-only)
+------------------------------------------------------------------------------
+create table if not exists public.bookings(
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references public.profiles(id) on delete cascade,
+  merchant_id uuid not null references public.merchants(id) on delete cascade,
+  service text not null check (char_length(btrim(service)) between 2 and 80),
+  note text check (note is null or char_length(note) <= 500),
+  slot_at timestamptz not null,
+  status text not null default 'requested' check (status in ('requested','confirmed','declined','cancelled','completed')),
+  price_idr bigint check (price_idr is null or price_idr between 1000 and 100000000),
+  commission_rate numeric(4,3) not null check (commission_rate between 0 and 0.15),
+  commission_idr bigint generated always as (case when price_idr is null then null else round(price_idr * commission_rate)::bigint end) stored,
+  payment_status text not null default 'not_required' check (payment_status in ('not_required','unpaid','pending','paid','refunded','failed')),
+  payment_provider text check (payment_provider is null or payment_provider in ('midtrans','xendit')),
+  payment_ref text,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create index if not exists bookings_user on public.bookings(user_id, created_at desc);
+create index if not exists bookings_merchant on public.bookings(merchant_id, slot_at);
+alter table public.bookings enable row level security;
+revoke all on public.bookings from anon, authenticated;
+grant select on public.bookings to authenticated;
+drop policy if exists bookings_parties_read on public.bookings;
+create policy bookings_parties_read on public.bookings for select to authenticated
+  using (user_id = auth.uid()
+         or exists (select 1 from public.merchants m where m.id = merchant_id and m.owner_id = auth.uid()));
+
+create or replace function public.request_booking(merchant uuid, service text, slot_at timestamptz, note text default null)
+returns uuid language plpgsql security definer set search_path = '' as $$
+declare u uuid := private.require_user(); new_id uuid; owner uuid;
+begin
+  select m.owner_id into owner from public.merchants m where m.id = merchant and m.verification_status = 'verified';
+  if owner is null or private.are_blocked(u, owner) then raise exception 'Business not available / Bisnis tidak tersedia'; end if;
+  if owner = u then raise exception 'Cannot book your own business / Tidak bisa memesan bisnis sendiri'; end if;
+  if slot_at is null or slot_at < now() + interval '1 hour' or slot_at > now() + interval '90 days' then
+    raise exception 'Choose a time between 1 hour and 90 days ahead / Pilih waktu 1 jam - 90 hari ke depan';
+  end if;
+  perform private.consume('booking', private.setting('max_booking_requests_per_day'), interval '1 day');
+  insert into public.bookings(user_id, merchant_id, service, note, slot_at, commission_rate)
+    values (u, merchant, btrim(service), nullif(btrim(note), ''), slot_at, private.setting('commission_rate_default'))
+    returning id into new_id;
+  return new_id;
+end $$;
+
+-- Merchant confirms with a price (or declines). Payment becomes 'unpaid'
+-- but stays inactive until a gateway is integrated.
+create or replace function public.respond_booking(booking uuid, accept boolean, price_idr bigint default null)
+returns void language plpgsql security definer set search_path = '' as $$
+#variable_conflict use_variable
+declare u uuid := private.require_user();
+begin
+  if accept and (price_idr is null or price_idr not between 1000 and 100000000) then
+    raise exception 'Price required (Rp1.000 - Rp100.000.000) / Harga wajib';
+  end if;
+  update public.bookings b
+     set status = case when accept then 'confirmed' else 'declined' end,
+         price_idr = case when accept then respond_booking.price_idr else null end,
+         payment_status = case when accept then 'unpaid' else 'not_required' end,
+         updated_at = now()
+   where b.id = booking and b.status = 'requested'
+     and exists (select 1 from public.merchants m where m.id = b.merchant_id and m.owner_id = u);
+  if not found then raise exception 'Booking not found / Booking tidak ditemukan'; end if;
+end $$;
+
+create or replace function public.cancel_booking(booking uuid) returns void
+language plpgsql security definer set search_path = '' as $$
+declare u uuid := private.require_user();
+begin
+  update public.bookings b set status = 'cancelled', updated_at = now()
+   where b.id = booking and b.user_id = u and b.status in ('requested','confirmed')
+     and b.payment_status in ('not_required','unpaid','failed');
+  if not found then raise exception 'Cannot cancel this booking / Booking tidak dapat dibatalkan'; end if;
+end $$;
+
+------------------------------------------------------------------------------
+-- M3–M5. Campaigns, premium, affiliates (administrator-managed)
+------------------------------------------------------------------------------
+create table if not exists public.sponsored_campaigns(
+  id uuid primary key default gen_random_uuid(),
+  sponsor_name text not null check (char_length(sponsor_name) between 2 and 80),
+  kind text not null check (kind in ('contest','event','challenge')),
+  title text not null check (char_length(title) between 3 and 120),
+  description text check (description is null or char_length(description) <= 2000),
+  terms_url text check (terms_url is null or terms_url ~ '^https://'),
+  starts_at timestamptz not null, ends_at timestamptz not null check (ends_at > starts_at),
+  active boolean not null default false
+);
+create table if not exists public.subscriptions(
+  user_id uuid primary key references public.profiles(id) on delete cascade,
+  plan text not null check (plan in ('premium')),
+  status text not null check (status in ('active','cancelled','expired')),
+  current_period_end timestamptz not null,
+  provider text check (provider in ('midtrans','xendit','app_store','play_store')),
+  provider_ref text,
+  updated_at timestamptz not null default now()
+);
+create table if not exists public.affiliate_partners(
+  id uuid primary key default gen_random_uuid(),
+  name text not null, category text not null check (category in ('insurance','food','health','other')),
+  url text not null check (url ~ '^https://'),
+  disclosure text not null default 'Tautan afiliasi: kami dapat menerima komisi. / Affiliate link: we may earn a commission.',
+  active boolean not null default false
+);
+alter table public.sponsored_campaigns enable row level security;
+alter table public.subscriptions enable row level security;
+alter table public.affiliate_partners enable row level security;
+revoke all on public.sponsored_campaigns, public.subscriptions, public.affiliate_partners from anon, authenticated;
+grant select on public.sponsored_campaigns, public.subscriptions, public.affiliate_partners to authenticated;
+drop policy if exists campaigns_read on public.sponsored_campaigns;
+drop policy if exists own_subscription on public.subscriptions;
+drop policy if exists partners_read on public.affiliate_partners;
+create policy campaigns_read on public.sponsored_campaigns for select to authenticated using (active and ends_at > now());
+create policy own_subscription on public.subscriptions for select to authenticated using (user_id = auth.uid());
+create policy partners_read on public.affiliate_partners for select to authenticated using (active);
+
+-- Entitlement check for future premium-only features. Safety, chat and
+-- discovery must never call this.
+create or replace function public.is_premium() returns boolean
+language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from public.subscriptions s
+                  where s.user_id = auth.uid() and s.status = 'active' and s.current_period_end > now())
+$$;
+
+------------------------------------------------------------------------------
+-- Administrator helpers (private schema: SQL editor / service role only)
+------------------------------------------------------------------------------
+create or replace function private.admin_set_merchant_status(merchant uuid, new_status text) returns void
+language sql security definer set search_path = '' as $$
+  update public.merchants set verification_status = new_status where id = merchant
+$$;
+create or replace function private.admin_feature_merchant(merchant uuid, days int) returns void
+language sql security definer set search_path = '' as $$
+  update public.merchants set featured_until = greatest(coalesce(featured_until, now()), now()) + make_interval(days => days)
+   where id = merchant and verification_status = 'verified'
+$$;
+
+-- Anonymous-sign-in sessions get nothing from the new tables either.
+do $$
+declare t text;
+begin
+  foreach t in array array['merchants','marketing_consents','merchant_promos','bookings','sponsored_campaigns','subscriptions','affiliate_partners'] loop
+    execute format('drop policy if exists no_anonymous_users on public.%I', t);
+    execute format('create policy no_anonymous_users on public.%I as restrictive for all to authenticated
+                      using (not coalesce((auth.jwt() ->> ''is_anonymous'')::boolean, false))', t);
+  end loop;
+end $$;
+
+revoke all on function
+  public.register_merchant(text, text, double precision, double precision, text, text, text, text, text),
+  public.nearby_merchants(double precision, double precision, double precision, text),
+  public.set_promo_consent(boolean), public.create_promo(uuid, text, text, double precision, int),
+  public.promos_for_me(), public.request_booking(uuid, text, timestamptz, text),
+  public.respond_booking(uuid, boolean, bigint), public.cancel_booking(uuid), public.is_premium()
+from public, anon;
+grant execute on function
+  public.register_merchant(text, text, double precision, double precision, text, text, text, text, text),
+  public.nearby_merchants(double precision, double precision, double precision, text),
+  public.set_promo_consent(boolean), public.create_promo(uuid, text, text, double precision, int),
+  public.promos_for_me(), public.request_booking(uuid, text, timestamptz, text),
+  public.respond_booking(uuid, boolean, bigint), public.cancel_booking(uuid), public.is_premium()
+to authenticated;
+revoke all on all functions in schema private from public;
+do $$ begin
+  execute 'revoke all on all functions in schema private from anon, authenticated';
+  execute 'revoke all on all tables in schema private from anon, authenticated';
+end $$;
+
+commit;

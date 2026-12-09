@@ -61,7 +61,7 @@ class _HomeState extends State<Home> {
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
       title: const Row(
-        children: [Icon(Icons.pets), SizedBox(width: 10), Text('PetAround.')],
+        children: [Icon(Icons.pets), SizedBox(width: 10), Text('Kumpaw.')],
       ),
       actions: [
         TextButton(onPressed: s.language, child: Text(s.english ? 'ID' : 'EN')),

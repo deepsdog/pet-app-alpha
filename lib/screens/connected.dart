@@ -120,7 +120,7 @@ class _LoginState extends State<Login> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('PetAround • Connected Alpha')),
+    appBar: AppBar(title: const Text('Kumpaw • Alpha')),
     body: ListView(
       padding: const EdgeInsets.all(24),
       children: [
@@ -434,7 +434,7 @@ class _HomeTabState extends State<HomeTab> {
     final visible = discovery.visible;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('PetAround • Connected'),
+        title: const Text('Kumpaw'),
         actions: [
           IconButton(
             tooltip: 'Keluar / Sign out',

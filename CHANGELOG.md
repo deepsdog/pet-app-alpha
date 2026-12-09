@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.4.2-dev (2026-12-09) — Kumpaw display name, real-backend readiness
+- Display name changed to "Kumpaw" in the app (demo and connected), Android launcher label and iOS display name (set by scripts/bootstrap.sh/.ps1). Package name `petaround`, Android application ID and iOS bundle ID unchanged pending approval.
+- Connected mode now uses the same theme and Indonesian locale as demo mode.
+- `supabase/setup_all.sql`: migrations 001–006 in one file for the Supabase SQL Editor on a new, empty project.
+- `docs/SETUP_SUPABASE_ID.md`: step-by-step setup guide (Indonesian) for the product owner.
+- CI: fixed empty mode in the APK file name; passes optional `AUTH_REDIRECT_URL` secret.
+- Verified: flutter test 40/40, analyze 0 errors/warnings, setup_all.sql applied to an empty database then pgTAP 152/152.
+- Not verified: hosted Supabase, devices.
+
 ## 0.4.1-dev (2026-12-08) — monetisation foundations
 Approved model: users free, businesses pay (docs/ROADMAP.md M1–M5, docs/MONETISATION.md).
 
