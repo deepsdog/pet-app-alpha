@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.7-dev (2026-12-09) — Google sign-in switched on
+- `OAUTH_PROVIDERS=google` in config/connected.json: "Lanjutkan dengan Google" button on APK and web (Google provider enabled in Supabase by the product owner). Facebook stays hidden until configured; Apple deferred.
+- Cloudflare Pages web zip built with CanvasKit from Google's CDN (small upload).
+
 ## 0.4.6-dev (2026-12-09) — smaller APK
 - CI now publishes release-mode APKs split per CPU type (arm64 for most phones, arm32 for very old ones) instead of a ~169 MB universal debug APK.
 - Stable alpha test signing key (`android-signing/`, Android debug credentials, not for Play) so each build installs as an update. Builds up to build-6 were signed with a random key per run; one uninstall is needed when moving to this build.

@@ -13,7 +13,6 @@ import 'area_map.dart';
 import 'services_screens.dart';
 import 'social_screens.dart';
 
-
 /// Result of a GPS request: a position, or a user-facing error.
 typedef LocateResult = ({double? lat, double? lng, String? error});
 typedef Locator = Future<LocateResult> Function();
@@ -185,9 +184,7 @@ class _LoginState extends State<Login> {
               child: OutlinedButton(
                 key: ValueKey('oauth-${p.name}'),
                 onPressed: busy ? null : () => social(p),
-                child: Text(
-                  'Lanjutkan dengan ${providerLabel(p)} / Continue with ${providerLabel(p)}',
-                ),
+                child: Text('Masuk dengan ${providerLabel(p)}'),
               ),
             ),
         ],

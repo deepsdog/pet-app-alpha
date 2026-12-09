@@ -3,5 +3,5 @@
   "SUPABASE_KEY": "sb_publishable_9SLQe57Hj71FLWOZ9DBjQw_JDStnply",
   "MAPS_ENABLED": "true",
   "AUTH_REDIRECT_URL": "",
-  "OAUTH_PROVIDERS": ""
+  "OAUTH_PROVIDERS": "google"
 }
