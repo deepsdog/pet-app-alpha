@@ -1,12 +1,12 @@
 $ErrorActionPreference = 'Stop'
 Set-Location (Join-Path $PSScriptRoot '..')
 if (-not (Get-Command flutter -ErrorAction SilentlyContinue)) { throw 'Install Flutter SDK first.' }
-if (!(Test-Path android) -or !(Test-Path ios)) {
+if (!(Test-Path android) -or !(Test-Path ios) -or !(Test-Path web)) {
   $tmp = Join-Path ([System.IO.Path]::GetTempPath()) ([guid]::NewGuid().ToString())
   try {
-    flutter create --platforms=android,ios --org com.qodetech --project-name kumpaw (Join-Path $tmp 'kumpaw')
+    flutter create --platforms=android,ios,web --org com.qodetech --project-name kumpaw (Join-Path $tmp 'kumpaw')
     if ($LASTEXITCODE -ne 0) { throw 'flutter create failed' }
-    foreach ($platform in @('android','ios')) { if (!(Test-Path $platform)) { Copy-Item (Join-Path $tmp "kumpaw/$platform") -Destination . -Recurse } }
+    foreach ($platform in @('android','ios','web')) { if (!(Test-Path $platform)) { Copy-Item (Join-Path $tmp "kumpaw/$platform") -Destination . -Recurse } }
     if (!(Test-Path .metadata)) { Copy-Item (Join-Path $tmp 'kumpaw/.metadata') -Destination . }
   } finally { if (Test-Path $tmp) { Remove-Item $tmp -Recurse -Force } }
 }
@@ -40,6 +40,7 @@ if (Test-Path $xc) {
   New-Item -ItemType Directory -Force -Path "$xc/LaunchImage.imageset" | Out-Null
   Copy-Item 'branding/launch/LaunchImage*.png' -Destination "$xc/LaunchImage.imageset" -Force
 }
+if (Test-Path web) { Copy-Item 'branding/web/*' -Destination web -Recurse -Force }
 flutter pub get
 if ($LASTEXITCODE -ne 0) { throw 'pub get failed' }
 flutter doctor

@@ -4,9 +4,11 @@
 - New Kumpaw logo (steamed bun with a pug and a British Shorthair facing off; teal `#46BCC0`, red ribbon wordmark). Sources and exports in `branding/` (see branding/README.md).
 - Android: launcher icons mdpi–xxxhdpi (square, round, adaptive with monochrome) and a launch screen (teal background + logo). iOS: full AppIcon set (incl. 1024 App Store) and LaunchImage. Applied by `scripts/bootstrap.sh`/`.ps1` on every run, so they survive regenerating the native folders.
 - In-app: logo replaces the paw icon in the demo app bar, onboarding and the connected login screen (`assets/branding/kumpaw_logo.png`, 1x/2x/3x).
-- Google Play listing assets (icon 512, feature graphic 1024×500) and web favicon/PWA icons included for later use.
+- Web version: bootstrap now also generates `web/` and applies `branding/web/` (Kumpaw title, favicon, PWA icons/manifest, teal loading screen). New workflow `web-pages.yml` builds the web app on pull requests and deploys it to GitHub Pages (https://deepsdog.github.io/pet-app-alpha/) on push to main; connected mode via config/connected.json.
+- Google Play listing assets (icon 512, feature graphic 1024×500) included for manual upload.
 - CI: the Android APK workflow now also runs on pull requests to main (analyze, test, debug APK as an artifact; no release).
-- Verified with Flutter 3.50.2: bootstrap places icons/launch files correctly, flutter analyze 0 errors/warnings, flutter test 43/43. APK build not run locally (Android SDK unavailable in the sandbox); the PR workflow builds it.
+- Verified with Flutter 3.50.2: bootstrap places icons/launch files correctly, flutter analyze 0 errors/warnings, flutter test 43/43. APK build not run locally (Android SDK unavailable in the sandbox); the PR workflow builds it. `flutter build web` succeeds and the login screen renders with the new logo in Chromium.
+- Owner step for web login: add the Pages URL to Supabase Auth → URL Configuration (Site URL / Redirect URLs).
 
 ## 0.4.4-dev (2026-12-09) — map on Android and web (OpenStreetMap)
 - Replaced Google Maps (needed API key + billing) with flutter_map + OpenStreetMap tiles: no key, works on APK and web. Map is on by default (`MAPS_ENABLED`, default true).

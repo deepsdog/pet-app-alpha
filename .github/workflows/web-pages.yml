@@ -1,0 +1,63 @@
+# Builds the Flutter web app and publishes it to GitHub Pages
+# (https://deepsdog.github.io/pet-app-alpha/). Pull requests only build.
+# Connected mode when config/connected.json exists (public URL + publishable
+# key only) or the SUPABASE_URL/SUPABASE_KEY secrets are set; demo otherwise.
+name: Web (GitHub Pages)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.2'
+          channel: stable
+          cache: true
+      - name: Generate platform folders and apply branding
+        run: bash scripts/bootstrap.sh
+      - name: Build web
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
+        run: |
+          BASE="/${{ github.event.repository.name }}/"
+          if [ -n "$SUPABASE_URL" ] && [ -n "$SUPABASE_KEY" ]; then
+            flutter build web --release --base-href "$BASE" --dart-define=SUPABASE_URL="$SUPABASE_URL" --dart-define=SUPABASE_KEY="$SUPABASE_KEY"
+          elif [ -f config/connected.json ]; then
+            flutter build web --release --base-href "$BASE" --dart-define-from-file=config/connected.json
+          else
+            flutter build web --release --base-href "$BASE"
+          fi
+          cp build/web/index.html build/web/404.html
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: build/web
+
+  deploy:
+    if: github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

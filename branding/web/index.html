@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <!-- Replaced by the value of `flutter build web --base-href`. -->
+  <base href="$FLUTTER_BASE_HREF">
+
+  <meta charset="UTF-8">
+  <meta content="IE=Edge" http-equiv="X-UA-Compatible">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Kumpaw — dunia peliharaan, terhubung.">
+  <meta name="theme-color" content="#2FA7B0">
+
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-title" content="Kumpaw">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+
+  <link rel="icon" type="image/png" href="favicon.png"/>
+  <link rel="icon" href="favicon.ico" sizes="any"/>
+
+  <title>Kumpaw</title>
+  <link rel="manifest" href="manifest.json">
+  <style>
+    html, body { margin: 0; height: 100%; background: #46BCC0; }
+    #kumpaw-loading { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; }
+    #kumpaw-loading img { width: 160px; height: 160px; border-radius: 32px; animation: kp-pulse 1.2s ease-in-out infinite; }
+    @keyframes kp-pulse { 50% { transform: scale(0.92); } }
+  </style>
+</head>
+<body>
+  <!-- Shown until Flutter draws its first frame. -->
+  <div id="kumpaw-loading"><img src="icons/Icon-512.png" alt="Kumpaw"></div>
+  <script>
+    window.addEventListener('flutter-first-frame', function () {
+      var el = document.getElementById('kumpaw-loading');
+      if (el) el.remove();
+    });
+  </script>
+  <script src="flutter_bootstrap.js" async></script>
+</body>
+</html>

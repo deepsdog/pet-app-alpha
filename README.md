@@ -8,3 +8,5 @@ Start with [Connected setup](docs/CONNECTED_SETUP.md). See [CHANGELOG](CHANGELOG
 Validation on 2026-12-08: flutter analyze (0 errors/warnings), flutter test 40/40, migrations 001-006 plus 152 pgTAP database tests on PostgreSQL 16 + PostGIS (Supabase simulation). Not yet built for Android/iOS or tested against hosted Supabase. Closed alpha only.
 
 Branding (logo, app icons, launch screen, store assets): see [branding/README.md](branding/README.md).
+
+Web version: https://deepsdog.github.io/pet-app-alpha/ (built and deployed by `.github/workflows/web-pages.yml` on every push to main).

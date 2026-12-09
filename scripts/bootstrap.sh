@@ -3,11 +3,11 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 command -v flutter >/dev/null || { echo 'Install Flutter SDK first.'; exit 1; }
 # Generate native platform scaffolds only when missing, without replacing app source.
-if [[ ! -d android || ! -d ios ]]; then
+if [[ ! -d android || ! -d ios || ! -d web ]]; then
   tmp=$(mktemp -d)
   trap 'rm -rf "$tmp"' EXIT
-  flutter create --platforms=android,ios --org com.qodetech --project-name kumpaw "$tmp/kumpaw"
-  for platform in android ios; do
+  flutter create --platforms=android,ios,web --org com.qodetech --project-name kumpaw "$tmp/kumpaw"
+  for platform in android ios web; do
     if [[ ! -d "$platform" ]]; then cp -R "$tmp/kumpaw/$platform" .; fi
   done
   if [[ ! -f .metadata ]]; then cp "$tmp/kumpaw/.metadata" .; fi
@@ -60,6 +60,9 @@ if [[ -d ios/Runner/Assets.xcassets ]]; then
   cp -R branding/ios-AppIcon.appiconset ios/Runner/Assets.xcassets/AppIcon.appiconset
   mkdir -p ios/Runner/Assets.xcassets/LaunchImage.imageset
   cp branding/launch/LaunchImage*.png ios/Runner/Assets.xcassets/LaunchImage.imageset/
+fi
+if [[ -d web ]]; then
+  cp -R branding/web/. web/
 fi
 flutter pub get
 flutter doctor
