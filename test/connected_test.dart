@@ -2,14 +2,14 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:petaround/screens/connected.dart';
-import 'package:petaround/screens/social_screens.dart';
-import 'package:petaround/services/media.dart';
-import 'package:petaround/services/pet_details.dart';
-import 'package:petaround/services/backend.dart';
-import 'package:petaround/services/commerce.dart';
-import 'package:petaround/services/discovery_logic.dart';
-import 'package:petaround/services/social.dart';
+import 'package:kumpaw/screens/connected.dart';
+import 'package:kumpaw/screens/social_screens.dart';
+import 'package:kumpaw/services/media.dart';
+import 'package:kumpaw/services/pet_details.dart';
+import 'package:kumpaw/services/backend.dart';
+import 'package:kumpaw/services/commerce.dart';
+import 'package:kumpaw/services/discovery_logic.dart';
+import 'package:kumpaw/services/social.dart';
 import 'package:image/image.dart' as img;
 
 /// In-memory stand-in for Supabase that records every call.

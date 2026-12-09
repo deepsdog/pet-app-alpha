@@ -6,11 +6,11 @@ command -v flutter >/dev/null || { echo 'Install Flutter SDK first.'; exit 1; }
 if [[ ! -d android || ! -d ios ]]; then
   tmp=$(mktemp -d)
   trap 'rm -rf "$tmp"' EXIT
-  flutter create --platforms=android,ios --org com.qodetech --project-name petaround "$tmp/petaround"
+  flutter create --platforms=android,ios --org com.qodetech --project-name kumpaw "$tmp/kumpaw"
   for platform in android ios; do
-    if [[ ! -d "$platform" ]]; then cp -R "$tmp/petaround/$platform" .; fi
+    if [[ ! -d "$platform" ]]; then cp -R "$tmp/kumpaw/$platform" .; fi
   done
-  if [[ ! -f .metadata ]]; then cp "$tmp/petaround/.metadata" .; fi
+  if [[ ! -f .metadata ]]; then cp "$tmp/kumpaw/.metadata" .; fi
 fi
 # Display name shown to users (package/bundle IDs stay unchanged until approved).
 APP_NAME="Kumpaw"

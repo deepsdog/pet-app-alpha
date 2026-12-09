@@ -1,4 +1,4 @@
--- Kumpaw (code name petaround): complete database setup for a NEW, EMPTY Supabase project.
+-- Kumpaw: complete database setup for a NEW, EMPTY Supabase project.
 -- Paste everything into Supabase Dashboard > SQL Editor and press Run once. Generated from supabase/migrations/001-006.
 
 -- ===== supabase/migrations/001_foundation.sql =====

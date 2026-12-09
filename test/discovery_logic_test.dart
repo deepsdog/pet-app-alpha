@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:petaround/services/discovery_logic.dart';
+import 'package:kumpaw/services/discovery_logic.dart';
 
 void main() {
   test('GPS is snapped to the ~1 km cell centre before leaving the device', () {

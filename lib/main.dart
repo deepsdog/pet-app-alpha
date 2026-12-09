@@ -12,7 +12,7 @@ Future<void> main() async {
   const url = String.fromEnvironment('SUPABASE_URL');
   const key = String.fromEnvironment('SUPABASE_KEY');
   if (url.isEmpty && key.isEmpty) {
-    runApp(PetAroundApp(store: DemoStore()));
+    runApp(KumpawApp(store: DemoStore()));
     return;
   }
   try {
@@ -46,9 +46,9 @@ Future<void> main() async {
   }
 }
 
-class PetAroundApp extends StatelessWidget {
+class KumpawApp extends StatelessWidget {
   final DemoStore store;
-  const PetAroundApp({super.key, required this.store});
+  const KumpawApp({super.key, required this.store});
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: store,

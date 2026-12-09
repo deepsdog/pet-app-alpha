@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:petaround/config/legal.dart';
-import 'package:petaround/services/commerce.dart';
-import 'package:petaround/services/payments.dart';
+import 'package:kumpaw/config/legal.dart';
+import 'package:kumpaw/services/commerce.dart';
+import 'package:kumpaw/services/payments.dart';
 
 void main() {
   test('rupiah formatting', () {

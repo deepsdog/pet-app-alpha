@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:petaround/services/demo_store.dart';
-import 'package:petaround/models/pet.dart';
+import 'package:kumpaw/services/demo_store.dart';
+import 'package:kumpaw/models/pet.dart';
 
 void main() {
   test('species and radius are both enforced', () {

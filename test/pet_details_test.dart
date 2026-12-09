@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:petaround/services/pet_details.dart';
+import 'package:kumpaw/services/pet_details.dart';
 
 void main() {
   final today = DateTime(2026, 12, 8);

@@ -1,4 +1,4 @@
-project_id = "petaround-alpha"
+project_id = "kumpaw-alpha"
 [api]
 enabled = true
 port = 54321
