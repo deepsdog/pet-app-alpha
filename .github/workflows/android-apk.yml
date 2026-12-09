@@ -1,4 +1,4 @@
-# Builds a debug APK in the cloud and publishes it as a downloadable file.
+# Builds small release APKs (arm64 and arm32) in the cloud and publishes it as a downloadable file.
 # Demo mode by default (no Supabase/Maps keys). When the Supabase dev
 # project exists, add repository secrets SUPABASE_URL and SUPABASE_KEY, or
 # commit config/connected.json (public URL + publishable key only), and
@@ -37,37 +37,45 @@ jobs:
         run: |
           flutter analyze --no-fatal-infos
           flutter test
-      - name: Build debug APK
+      - name: Use the stable alpha signing key
+        # Same key every build, so new APKs install as updates. Test key only, not for Play.
+        run: |
+          mkdir -p ~/.android
+          cp android-signing/kumpaw-alpha.keystore ~/.android/debug.keystore
+      - name: Build release APKs (one per CPU type, small)
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
         run: |
           if [ -n "$SUPABASE_URL" ] && [ -n "$SUPABASE_KEY" ]; then
-            flutter build apk --debug --dart-define=SUPABASE_URL="$SUPABASE_URL" --dart-define=SUPABASE_KEY="$SUPABASE_KEY" --dart-define=MAPS_ENABLED=false --dart-define=AUTH_REDIRECT_URL="${{ secrets.AUTH_REDIRECT_URL }}"
+            DEFINES="--dart-define=SUPABASE_URL=$SUPABASE_URL --dart-define=SUPABASE_KEY=$SUPABASE_KEY"
             MODE=connected
           elif [ -f config/connected.json ]; then
             # Public values only (project URL + publishable key). Never put secret keys here.
-            flutter build apk --debug --dart-define-from-file=config/connected.json
+            DEFINES="--dart-define-from-file=config/connected.json"
             MODE=connected
           else
-            flutter build apk --debug
+            DEFINES=""
             MODE=demo
           fi
+          flutter build apk --release --split-per-abi --target-platform android-arm64,android-arm $DEFINES
           echo "MODE=$MODE" >> "$GITHUB_ENV"
           version=$(grep '^version:' pubspec.yaml | awk '{print $2}' | tr '+' '-')
-          cp build/app/outputs/flutter-apk/app-debug.apk "app-${version}-${MODE}-debug.apk"
-          echo "APK=app-${version}-${MODE}-debug.apk" >> "$GITHUB_ENV"
+          out=build/app/outputs/flutter-apk
+          cp "$out/app-arm64-v8a-release.apk" "kumpaw-${version}-${MODE}-arm64.apk"
+          cp "$out/app-armeabi-v7a-release.apk" "kumpaw-${version}-${MODE}-arm32-older-phones.apk"
+          ls -la kumpaw-*.apk
           echo "TAG=build-${GITHUB_RUN_NUMBER}" >> "$GITHUB_ENV"
       - uses: actions/upload-artifact@v4
         with:
           name: apk
-          path: ${{ env.APK }}
+          path: kumpaw-*.apk
           retention-days: 30
       - name: Publish as a release (download link)
         if: github.event_name != 'pull_request'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$TAG" "$APK" --prerelease \
-            --title "Kumpaw alpha build ${GITHUB_RUN_NUMBER} (${MODE}, debug)" \
-            --notes "Debug APK for internal testing only. Mode: ${MODE}. Not for public distribution."
+          gh release create "$TAG" kumpaw-*.apk --prerelease \
+            --title "Kumpaw alpha build ${GITHUB_RUN_NUMBER} (${MODE})" \
+            --notes "Internal testing only. Mode: ${MODE}. Most phones: the arm64 file. Very old phones: arm32-older-phones. Signed with the alpha test key (not for Play)."

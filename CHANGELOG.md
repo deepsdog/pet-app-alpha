@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.6-dev (2026-12-09) — smaller APK
+- CI now publishes release-mode APKs split per CPU type (arm64 for most phones, arm32 for very old ones) instead of a ~169 MB universal debug APK.
+- Stable alpha test signing key (`android-signing/`, Android debug credentials, not for Play) so each build installs as an update. Builds up to build-6 were signed with a random key per run; one uninstall is needed when moving to this build.
+
 ## 0.4.5-dev (2026-12-09) — Kumpaw logo, app icons and launch screen
 - New Kumpaw logo (steamed bun with a pug and a British Shorthair facing off; teal `#46BCC0`, red ribbon wordmark). Sources and exports in `branding/` (see branding/README.md).
 - Android: launcher icons mdpi–xxxhdpi (square, round, adaptive with monochrome) and a launch screen (teal background + logo). iOS: full AppIcon set (incl. 1024 App Store) and LaunchImage. Applied by `scripts/bootstrap.sh`/`.ps1` on every run, so they survive regenerating the native folders.
