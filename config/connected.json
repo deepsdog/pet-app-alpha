@@ -2,5 +2,6 @@
   "SUPABASE_URL": "https://betqztaxtkyzuxjurljy.supabase.co",
   "SUPABASE_KEY": "sb_publishable_9SLQe57Hj71FLWOZ9DBjQw_JDStnply",
   "MAPS_ENABLED": "false",
-  "AUTH_REDIRECT_URL": ""
+  "AUTH_REDIRECT_URL": "",
+  "OAUTH_PROVIDERS": ""
 }

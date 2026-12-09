@@ -20,5 +20,14 @@ fi
 if [[ -f ios/Runner/Info.plist ]]; then
   APP_NAME="$APP_NAME" perl -0pi -e 's#(<key>CFBundleDisplayName</key>\s*<string>)[^<]*(</string>)#${1}$ENV{APP_NAME}${2}#' ios/Runner/Info.plist
 fi
+# Deep link for Google/Facebook/Apple sign-in callback (com.qodetech.kumpaw://login-callback).
+MANIFEST=android/app/src/main/AndroidManifest.xml
+if [[ -f $MANIFEST ]] && ! grep -q 'android:host="login-callback"' $MANIFEST; then
+  perl -0pi -e 's#</activity>#    <intent-filter>\n                <action android:name="android.intent.action.VIEW"/>\n                <category android:name="android.intent.category.DEFAULT"/>\n                <category android:name="android.intent.category.BROWSABLE"/>\n                <data android:scheme="com.qodetech.kumpaw" android:host="login-callback"/>\n            </intent-filter>\n        </activity>#' $MANIFEST
+fi
+PLIST=ios/Runner/Info.plist
+if [[ -f $PLIST ]] && ! grep -q 'com.qodetech.kumpaw</string>' $PLIST; then
+  perl -0pi -e 's#</dict>\s*</plist>\s*$#\t<key>CFBundleURLTypes</key>\n\t<array>\n\t\t<dict>\n\t\t\t<key>CFBundleURLSchemes</key>\n\t\t\t<array>\n\t\t\t\t<string>com.qodetech.kumpaw</string>\n\t\t\t</array>\n\t\t</dict>\n\t</array>\n</dict>\n</plist>\n#' $PLIST
+fi
 flutter pub get
 flutter doctor

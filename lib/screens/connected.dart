@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
@@ -6,6 +7,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../services/backend.dart';
 import '../services/discovery_logic.dart';
 import '../services/social.dart';
+import '../services/social_login.dart';
 import 'services_screens.dart';
 import 'social_screens.dart';
 
@@ -118,6 +120,27 @@ class _LoginState extends State<Login> {
     }
   }
 
+  Future<void> social(OAuthProvider provider) async {
+    setState(() {
+      busy = true;
+      status = '';
+    });
+    try {
+      await Supabase.instance.client.auth.signInWithOAuth(
+        provider,
+        // Web returns to the current site; mobile returns via deep link.
+        redirectTo: kIsWeb ? null : mobileAuthCallback,
+        authScreenLaunchMode: kIsWeb
+            ? LaunchMode.platformDefault
+            : LaunchMode.externalApplication,
+      );
+    } catch (e) {
+      if (mounted) setState(() => status = friendlyError(e));
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('Kumpaw • Alpha')),
@@ -147,6 +170,22 @@ class _LoginState extends State<Login> {
           onPressed: busy ? null : () => submit(true),
           child: const Text('Daftar / Register'),
         ),
+        if (enabledSocialProviders().isNotEmpty) ...[
+          const SizedBox(height: 16),
+          const Text('atau / or', textAlign: TextAlign.center),
+          const SizedBox(height: 8),
+          for (final p in enabledSocialProviders())
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: OutlinedButton(
+                key: ValueKey('oauth-${p.name}'),
+                onPressed: busy ? null : () => social(p),
+                child: Text(
+                  'Lanjutkan dengan ${providerLabel(p)} / Continue with ${providerLabel(p)}',
+                ),
+              ),
+            ),
+        ],
         Text(status),
       ],
     ),
