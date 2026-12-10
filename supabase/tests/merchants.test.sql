@@ -3,6 +3,8 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 select no_plan();
+-- Demo merchants (migration 012) are removed inside this rolled-back transaction.
+delete from public.merchants where is_demo;
 create function pg_temp.act(uid uuid) returns void language plpgsql as $$
 begin
   perform set_config('request.jwt.claims', json_build_object('sub', uid, 'role', 'authenticated')::text, true);

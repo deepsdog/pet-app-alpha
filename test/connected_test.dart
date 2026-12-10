@@ -95,8 +95,11 @@ class FakeBackend implements Backend {
       name: 'Klinik Hewan Sehat',
       category: 'vet',
       city: 'Surabaya',
+      phone: '+62 21 0000 0101',
+      description: 'Buka setiap hari',
       latitude: -7.26,
       longitude: 112.75,
+      isDemo: true,
     ),
     Merchant(
       id: 'mg1',
@@ -266,8 +269,29 @@ class FakeBackend implements Backend {
   Future<List<Community>> communities(String search) async => communityList
       .where((c) => c.name.toLowerCase().contains(search.toLowerCase()))
       .toList();
+  String? communityError;
+  @override
+  Future<void> updateCommunity(
+    String id,
+    String name,
+    String description,
+  ) async {
+    calls.add('updateCommunity:$id:$name:$description');
+    final i = communityList.indexWhere((c) => c.id == id);
+    final c = communityList[i];
+    communityList[i] = Community(
+      id: c.id,
+      name: name,
+      description: description,
+      memberCount: c.memberCount,
+      isMember: c.isMember,
+      isOwner: c.isOwner,
+    );
+  }
+
   @override
   Future<String> createCommunity(String name, String description) async {
+    if (communityError != null) throw Exception(communityError);
     calls.add('createCommunity:$name');
     communityList.add(
       Community(

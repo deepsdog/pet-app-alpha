@@ -20,6 +20,9 @@ class Merchant {
 
   /// Map position (map_merchants only); null in list-only results.
   final double? latitude, longitude;
+
+  /// Example business (migration 012), shown with a "Contoh" badge.
+  final bool isDemo;
   const Merchant({
     required this.id,
     required this.name,
@@ -33,6 +36,7 @@ class Merchant {
     this.isFeatured = false,
     this.latitude,
     this.longitude,
+    this.isDemo = false,
   });
   factory Merchant.fromRow(Map<String, dynamic> r) => Merchant(
     id: '${r['id']}',
@@ -47,6 +51,7 @@ class Merchant {
     isFeatured: r['is_featured'] == true,
     latitude: (r['latitude'] as num?)?.toDouble(),
     longitude: (r['longitude'] as num?)?.toDouble(),
+    isDemo: r['is_demo'] == true,
   );
 }
 
