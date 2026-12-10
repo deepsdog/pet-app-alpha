@@ -349,7 +349,7 @@ class _CommunitiesTabState extends State<CommunitiesTab> with BusyMixin {
             TextField(
               controller: search,
               decoration: const InputDecoration(
-                hintText: 'Cari komunitas, mis. "Kucing Bekasi"',
+                hintText: 'Cari komunitas',
                 prefixIcon: Icon(Icons.search_rounded),
               ),
               onSubmitted: (_) => run(load),
@@ -395,8 +395,17 @@ class _CommunitiesTabState extends State<CommunitiesTab> with BusyMixin {
       ),
       trailing: c.isMember
           ? const Icon(Icons.chevron_right_rounded)
-          : FilledButton(
-              style: FilledButton.styleFrom(minimumSize: const Size(0, 40)),
+          : OutlinedButton(
+              // Outline: many rows on one screen; full coral stays for
+              // the main action ("Buat komunitas").
+              style: OutlinedButton.styleFrom(
+                minimumSize: const Size(0, 40),
+                foregroundColor: KumpawColors.coralDeep,
+                side: const BorderSide(
+                  color: KumpawColors.coralDeep,
+                  width: 1.5,
+                ),
+              ),
               onPressed: busy
                   ? null
                   : () => run(() async {

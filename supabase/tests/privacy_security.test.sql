@@ -5,6 +5,10 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 select no_plan();
+-- Tests in this file check the 100 m rule with 1-2 strangers and repeated shares;
+-- k-anonymity and the anti-teleport limit (013) are covered in map_privacy.test.sql.
+update private.settings set value = 1 where key = 'stranger_min_group';
+update private.settings set value = 100000 where key = 'max_jump_km';
 
 -- Helpers: act as a signed-in user (Supabase reads request.jwt.claims).
 create function pg_temp.act(uid uuid, anonymous boolean default false) returns void language plpgsql as $$

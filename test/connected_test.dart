@@ -443,6 +443,12 @@ class FakeBackend implements Backend {
       calls.add('deleteDoc:$path');
 
   @override
+  Future<int> cleanOrphanMerchantDocuments() async {
+    calls.add('cleanOrphans');
+    return 0;
+  }
+
+  @override
   Future<void> withdrawMerchantApplication(String id) async {
     calls.add('withdraw:$id');
     applicationList.removeWhere((a) => a.id == id);
