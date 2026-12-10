@@ -612,7 +612,10 @@ void main() {
       api.mapMerchantRows = const [];
       await tapVisible(tester, find.byKey(const Key('map-filter-hotel')));
       await tester.pumpAndSettle();
-      expect(find.textContaining('Merchant segera hadir'), findsOneWidget);
+      expect(
+        tester.widget<Text>(find.byKey(const Key('map-note'))).data,
+        contains('Merchant segera hadir'),
+      );
 
       // "Semua" brings back the group and friends.
       await tapVisible(tester, find.byKey(const Key('map-filter-all')));

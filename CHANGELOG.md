@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.6-dev (2026-12-10) — map fixes after the 0.5.5 live check
+- Map no longer stays a grey grid on first load: once the map is ready it nudges the camera and rebuilds; tiles that failed to load are requested again (up to 3 times).
+- The result of a map search ("Belum ada dokter hewan terverifikasi… Merchant segera hadir" or "N … ditemukan") now shows right under the search box instead of the top of the page.
+- No database change. Verified: flutter test 83/83, analyze clean; the local tile-server check could not reproduce the grey grid, so the fix is confirmed on the live site.
+
 ## 0.5.5-dev (2026-12-10) — map: strangers within 100 m, friends and merchants at any distance, map search
 - **Strangers only within ~100 m:** other users are detected only when they are within about 100 m, and are shown as one group around the viewer ("Kelompok di sekitar saya", one circle with a count) — never as individual points. Profiles/photos of strangers are viewable under the same 100 m rule. The 1-50 km radius slider is gone. Older app versions calling `nearby_pets` get the same 100 m group.
 - **Friends at any distance:** accepted friends who share their area appear on the map at a ~50 m approximate position, wherever they are (both must be sharing; blocks respected). Friends are not repeated in the stranger group.

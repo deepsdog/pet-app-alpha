@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
@@ -55,7 +57,7 @@ const mapMerchantIcons = <String, IconData>{
 ///  * friends at any distance: ~50 m approximate markers;
 ///  * verified merchants at any distance (business addresses are public);
 ///  * the viewer's own position: a 10 m area, device only.
-class AreaMap extends StatelessWidget {
+class AreaMap extends StatefulWidget {
   final List<NearbyPet> nearby;
   final List<FriendSpot> friends;
   final List<Merchant> merchants;
@@ -89,6 +91,73 @@ class AreaMap extends StatelessWidget {
   static const jakarta = LatLng(-6.2, 106.816);
 
   @override
+  State<AreaMap> createState() => _AreaMapState();
+}
+
+class _AreaMapState extends State<AreaMap> {
+  List<NearbyPet> get nearby => widget.nearby;
+  List<FriendSpot> get friends => widget.friends;
+  List<Merchant> get merchants => widget.merchants;
+  MapController get controller => widget.controller;
+  void Function(List<NearbyPet> pets) get onArea => widget.onArea;
+  void Function(FriendSpot friend)? get onFriend => widget.onFriend;
+  void Function(Merchant merchant)? get onMerchant => widget.onMerchant;
+  LatLng? get me => widget.me;
+  String get tileKey => widget.tileKey;
+  static const meRadiusMeters = AreaMap.meRadiusMeters;
+  static const groupRadiusMeters = AreaMap.groupRadiusMeters;
+  static const friendRadiusMeters = AreaMap.friendRadiusMeters;
+  static const jakarta = AreaMap.jakarta;
+
+  /// On the web the first tile request could happen before the map knew its
+  /// size, leaving a grey grid until the next rebuild (seen live on 0.5.5).
+  /// Once the map is ready, nudge the camera and rebuild so tiles load.
+  void _kick() {
+    if (!mounted) return;
+    try {
+      final cam = controller.camera;
+      controller.move(cam.center, cam.zoom + 0.000001);
+      controller.move(cam.center, cam.zoom);
+    } catch (_) {
+      // Controller not attached yet: the rebuild below still helps.
+    }
+    setState(() {});
+  }
+
+  void _onReady() {
+    WidgetsBinding.instance.addPostFrameCallback((_) => _kick());
+    _timer?.cancel();
+    _timer = Timer(const Duration(milliseconds: 600), _kick);
+  }
+
+  Timer? _timer;
+
+  /// Tiles that failed (slow first connection, etc.) stay grey in
+  /// flutter_map until the layer is rebuilt: rebuild the tile layer a few
+  /// times after an error so they are requested again.
+  int _tileGeneration = 0;
+  int _retries = 0;
+  Timer? _retryTimer;
+
+  void _onTileError(TileImage tile, Object error, StackTrace? stackTrace) {
+    if (_retries >= 3 || (_retryTimer?.isActive ?? false)) return;
+    _retryTimer = Timer(const Duration(milliseconds: 1500), () {
+      if (!mounted) return;
+      setState(() {
+        _retries++;
+        _tileGeneration++;
+      });
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    _retryTimer?.cancel();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final groups = groupByCell(nearby).values.toList();
     final scheme = Theme.of(context).colorScheme;
@@ -100,14 +169,17 @@ class AreaMap extends StatelessWidget {
       borderRadius: BorderRadius.circular(16),
       child: FlutterMap(
         mapController: controller,
-        options: const MapOptions(
+        options: MapOptions(
           initialCenter: jakarta,
           initialZoom: 11,
           minZoom: 5,
           maxZoom: 19,
+          onMapReady: _onReady,
         ),
         children: [
           TileLayer(
+            key: ValueKey('tiles-$_tileGeneration'),
+            errorTileCallback: _onTileError,
             urlTemplate: style.url,
             userAgentPackageName: appPackage,
             retinaMode: tileKey.isNotEmpty && RetinaMode.isHighDensity(context),

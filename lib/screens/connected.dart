@@ -571,6 +571,10 @@ class _HomeTabState extends State<HomeTab> {
   /// category such as 'vet' (then only that category is shown).
   String mapFilter = 'all';
   final mapSearch = TextEditingController();
+
+  /// Result line shown right under the map search (the general status line
+  /// is at the top of the page, out of sight).
+  String mapNote = '';
   List<Map<String, dynamic>> own = [];
   final map = MapController();
 
@@ -706,7 +710,10 @@ class _HomeTabState extends State<HomeTab> {
 
   /// Applies a map filter chip or a typed search such as "dokter hewan".
   Future<void> applyMapFilter(String filter, {String? query}) async {
-    setState(() => mapFilter = filter);
+    setState(() {
+      mapFilter = filter;
+      mapNote = '';
+    });
     if (filter == 'all' || filter == 'friends') {
       if (filter == 'all') mapSearch.clear();
       if (filter == 'friends') {
@@ -725,7 +732,7 @@ class _HomeTabState extends State<HomeTab> {
         : (mapCategoryLabels[category] ?? category).toLowerCase();
     setState(() {
       merchants = rows;
-      status = rows.isEmpty
+      mapNote = rows.isEmpty
           ? 'Belum ada $label terverifikasi di Kumpaw. Merchant segera hadir.'
           : '${rows.length} $label ditemukan';
     });
@@ -1204,6 +1211,16 @@ class _HomeTabState extends State<HomeTab> {
               ],
             ),
           ),
+          if (mapNote.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 6),
+              child: Text(
+                mapNote,
+                key: const Key('map-note'),
+                style: Theme.of(context).textTheme.bodyMedium
+                    ?.copyWith(fontWeight: FontWeight.w700),
+              ),
+            ),
           if (widget.mapsEnabled) ...[
             SwitchListTile(
               key: const Key('show-my-location'),
