@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.9-dev (2026-12-10) — simpler map controls, "ke lokasi saya", faster tiles
+- The "Bagikan area & cari", "Perbarui area", "Sembunyikan" and "Cari ulang" buttons are replaced by one switch, "Terlihat oleh orang sekitar & teman" (same consent dialog; off = hide). The map refreshes by itself when the switch is turned on, when the app reopens while sharing, and when the animal filter changes.
+- Round "Ke lokasi saya" button on the map: centres on your own 10 m area (asks for location first if it is not shown yet). Showing your own location stays device-only and separate from sharing.
+- Faster map: on the web the map loads normal-resolution CARTO tiles instead of @2x (a quarter of the data) and loads only visible tiles first.
+- No database change. Verified: flutter test 88/88, analyze clean.
+
 ## 0.5.8-dev (2026-12-10) — invite card, community form on tablets, edit communities, demo merchants
 - **Undang teman card:** the text no longer turns vertical. The theme's full-width button was placed in the ListTile trailing slot and squeezed the title; the button now sits under the text.
 - **Create community on tablets:** the form is a full page (centred, max 560 px, scrolls with the keyboard open) instead of a dialog, and server errors such as the daily limit (3 new communities per 24 h) appear inside the form instead of the top of the list.

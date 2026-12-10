@@ -633,7 +633,13 @@ class _HomeTabState extends State<HomeTab> {
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => run(load));
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => run(() async {
+        await load();
+        // Already sharing (e.g. reopened the app): refresh the map at once.
+        if (discovery.visible) await search();
+      }),
+    );
   }
 
   @override
@@ -691,6 +697,18 @@ class _HomeTabState extends State<HomeTab> {
         friends = [];
       }
     });
+  }
+
+  /// "Ke lokasi saya" button on the map: centre on the own 10 m area,
+  /// asking for the location first when it is not shown yet.
+  Future<void> goToMyLocation() async {
+    if (me == null) {
+      await toggleMyLocation(true);
+      return; // toggleMyLocation moves the map once the position is known
+    }
+    try {
+      map.move(me!, 18);
+    } catch (_) {}
   }
 
   /// Strangers within ~100 m (one group) + friends at any distance.
@@ -911,7 +929,7 @@ class _HomeTabState extends State<HomeTab> {
     final yes = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
-        title: const Text('Bagikan area perkiraan? / Share approximate area?'),
+        title: const Text('Terlihat oleh orang sekitar & teman?'),
         content: const Text(
           'Selama 24 jam:\n'
           '• Orang lain dalam radius sekitar 100 m dapat melihat nama dan hewan Anda '
@@ -1246,46 +1264,43 @@ class _HomeTabState extends State<HomeTab> {
             ),
           ),
           const Divider(),
-          Text(
-            'Jelajahi / Explore',
-            style: Theme.of(context).textTheme.titleMedium,
-          ),
+          Text('Peta', style: Theme.of(context).textTheme.titleMedium),
           Text(statusLabel(discovery), key: const Key('visibility-status')),
-          const Text(
-            'Orang lain hanya terdeteksi dalam radius sekitar 100 m dari Anda dan '
-            'tampil sebagai satu kelompok. Teman dan merchant terlihat tanpa batas jarak. '
-            'Untuk itu Anda membagikan area perkiraan selama 24 jam.',
-          ),
-          FilledButton(
-            onPressed: busy ? null : shareAndSearch,
-            child: Text(
-              visible
-                  ? 'Perbarui area / Update area'
-                  : 'Bagikan area & cari / Share area & search',
+          // 0.5.9: one switch instead of the share/update/hide/refresh
+          // buttons. Sharing is a separate consent from showing your own
+          // location (that one never leaves the device).
+          SwitchListTile(
+            key: const Key('share-switch'),
+            contentPadding: EdgeInsets.zero,
+            secondary: const Icon(Icons.people_alt_rounded),
+            title: const Text('Terlihat oleh orang sekitar & teman'),
+            subtitle: const Text(
+              'Orang dalam ±100 m melihat Anda sebagai kelompok; teman melihat '
+              'perkiraan lokasi Anda (±50 m). Otomatis mati setelah 24 jam.',
             ),
+            value: visible,
+            onChanged: busy ? null : (on) => on ? shareAndSearch() : run(hide),
           ),
-          OutlinedButton(
-            onPressed: busy || !visible ? null : () => run(hide),
-            child: const Text('Sembunyikan / Hide'),
-          ),
-          DropdownButton<String?>(
-            isExpanded: true,
-            value: speciesFilter,
-            items: [
-              const DropdownMenuItem<String?>(
-                value: null,
-                child: Text('Semua hewan / All'),
-              ),
-              ...backendSpecies.map(
-                (s) => DropdownMenuItem<String?>(value: s, child: Text(s)),
-              ),
-            ],
-            onChanged: busy ? null : (s) => setState(() => speciesFilter = s),
-          ),
-          OutlinedButton(
-            onPressed: busy || !visible ? null : () => run(search),
-            child: const Text('Cari ulang / Refresh'),
-          ),
+          if (visible)
+            DropdownButton<String?>(
+              isExpanded: true,
+              value: speciesFilter,
+              items: [
+                const DropdownMenuItem<String?>(
+                  value: null,
+                  child: Text('Semua hewan di sekitar'),
+                ),
+                ...backendSpecies.map(
+                  (s) => DropdownMenuItem<String?>(value: s, child: Text(s)),
+                ),
+              ],
+              onChanged: busy
+                  ? null
+                  : (s) {
+                      setState(() => speciesFilter = s);
+                      run(search);
+                    },
+            ),
           TextField(
             key: const Key('map-search'),
             controller: mapSearch,
@@ -1359,6 +1374,7 @@ class _HomeTabState extends State<HomeTab> {
                 onArea: showArea,
                 onFriend: (f) => openOwner(f.ownerId),
                 onMerchant: showMerchant,
+                onLocate: busy ? null : goToMyLocation,
                 me: me,
               ),
             ),
