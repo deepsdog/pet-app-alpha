@@ -567,7 +567,7 @@ void main() {
   ) async {
     final api = await pumpHome(tester);
     expect(find.textContaining('Tidak terlihat'), findsOneWidget);
-    await tester.tap(find.text('Bagikan area & cari / Share area & search'));
+    await tapVisible(tester, find.byKey(const Key('share-switch')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Batal / Cancel'));
     await tester.pumpAndSettle();
@@ -578,7 +578,7 @@ void main() {
     tester,
   ) async {
     final api = await pumpHome(tester);
-    await tester.tap(find.text('Bagikan area & cari / Share area & search'));
+    await tapVisible(tester, find.byKey(const Key('share-switch')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Bagikan / Share'));
     await tester.pumpAndSettle();
@@ -595,7 +595,7 @@ void main() {
     'map: strangers as one group, friends listed, search by category',
     (tester) async {
       final api = await pumpHome(tester);
-      await tester.tap(find.text('Bagikan area & cari / Share area & search'));
+      await tapVisible(tester, find.byKey(const Key('share-switch')));
       await tester.pumpAndSettle();
       expect(find.textContaining('sekitar 100 m'), findsWidgets);
       await tester.tap(find.text('Bagikan / Share'));
@@ -648,11 +648,36 @@ void main() {
     },
   );
 
+  testWidgets('share switch: on asks consent and searches, off hides', (
+    tester,
+  ) async {
+    final api = await pumpHome(tester);
+    expect(
+      find.text('Bagikan area & cari / Share area & search'),
+      findsNothing,
+    );
+    expect(find.text('Cari ulang / Refresh'), findsNothing);
+    await tapVisible(tester, find.byKey(const Key('share-switch')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Bagikan / Share'));
+    await tester.pumpAndSettle();
+    expect(api.calls, containsAllInOrder(['publish', 'nearbyGroup']));
+    expect(
+      tester
+          .widget<SwitchListTile>(find.byKey(const Key('share-switch')))
+          .value,
+      isTrue,
+    );
+    await tapVisible(tester, find.byKey(const Key('share-switch')));
+    await tester.pumpAndSettle();
+    expect(api.calls.last, 'hide');
+  });
+
   testWidgets('GPS denial shows a message and publishes nothing', (
     tester,
   ) async {
     final api = await pumpHome(tester, locator: deniedGps);
-    await tester.tap(find.text('Bagikan area & cari / Share area & search'));
+    await tapVisible(tester, find.byKey(const Key('share-switch')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Bagikan / Share'));
     await tester.pumpAndSettle();
@@ -671,7 +696,7 @@ void main() {
 
   testWidgets('block and report call the server RPCs', (tester) async {
     final api = await pumpHome(tester);
-    await tester.tap(find.text('Bagikan area & cari / Share area & search'));
+    await tapVisible(tester, find.byKey(const Key('share-switch')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Bagikan / Share'));
     await tester.pumpAndSettle();
@@ -713,7 +738,7 @@ void main() {
     tester,
   ) async {
     final api = await pumpHome(tester);
-    await tester.tap(find.text('Bagikan area & cari / Share area & search'));
+    await tapVisible(tester, find.byKey(const Key('share-switch')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Bagikan / Share'));
     await tester.pumpAndSettle();
@@ -792,7 +817,7 @@ void main() {
 
   testWidgets('owner profile shows pedigree details', (tester) async {
     final api = await pumpHome(tester);
-    await tester.tap(find.text('Bagikan area & cari / Share area & search'));
+    await tapVisible(tester, find.byKey(const Key('share-switch')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Bagikan / Share'));
     await tester.pumpAndSettle();

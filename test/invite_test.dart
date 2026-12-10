@@ -33,7 +33,10 @@ void main() {
     );
     final title = tester.getSize(find.text('Ajak teman ke Kumpaw'));
     expect(title.width, greaterThan(150));
-    expect(title.height, lessThan(60)); // at most two lines, not stacked letters
+    expect(
+      title.height,
+      lessThan(60),
+    ); // at most two lines, not stacked letters
     expect(tester.takeException(), isNull);
   });
 

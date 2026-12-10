@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
@@ -66,6 +67,9 @@ class AreaMap extends StatefulWidget {
   final void Function(FriendSpot friend)? onFriend;
   final void Function(Merchant merchant)? onMerchant;
 
+  /// "Ke lokasi saya" button (top right); null hides it.
+  final VoidCallback? onLocate;
+
   /// Own approximate position (opt-in), already rounded; null = not shown.
   final LatLng? me;
   final String tileKey;
@@ -78,6 +82,7 @@ class AreaMap extends StatefulWidget {
     this.merchants = const [],
     this.onFriend,
     this.onMerchant,
+    this.onLocate,
     this.me,
     this.tileKey = mapTileKey,
   });
@@ -176,7 +181,7 @@ class _AreaMapState extends State<AreaMap> {
     final shownMerchants = merchants
         .where((m) => m.latitude != null && m.longitude != null)
         .toList();
-    return Padding(
+    final map = Padding(
       padding: EdgeInsets.only(bottom: _jiggle ? 0.01 : 0),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(16),
@@ -195,8 +200,15 @@ class _AreaMapState extends State<AreaMap> {
               errorTileCallback: _onTileError,
               urlTemplate: style.url,
               userAgentPackageName: appPackage,
+              // 0.5.9 speed: high-resolution (@2x) tiles are 4x the bytes;
+              // use them only in the phone apps, not on the web.
               retinaMode:
-                  tileKey.isNotEmpty && RetinaMode.isHighDensity(context),
+                  !kIsWeb &&
+                  tileKey.isNotEmpty &&
+                  RetinaMode.isHighDensity(context),
+              // Load only the visible tiles first (default also loads a ring
+              // around them), so the first screen appears sooner.
+              panBuffer: 0,
               // Fade-in never completed on the web build (tiles stayed
               // invisible over the grey placeholder grid): show at once.
               tileDisplay: const TileDisplay.instantaneous(),
@@ -309,6 +321,23 @@ class _AreaMapState extends State<AreaMap> {
           ],
         ),
       ),
+    );
+    if (widget.onLocate == null) return map;
+    return Stack(
+      children: [
+        Positioned.fill(child: map),
+        Positioned(
+          top: 10,
+          right: 10,
+          child: FloatingActionButton.small(
+            key: const Key('go-to-my-location'),
+            heroTag: null,
+            tooltip: 'Ke lokasi saya',
+            onPressed: widget.onLocate,
+            child: const Icon(Icons.my_location_rounded),
+          ),
+        ),
+      ],
     );
   }
 }

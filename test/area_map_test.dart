@@ -135,4 +135,30 @@ void main() {
     await tester.pump();
     expect(find.byKey(const Key('my-approx-location')), findsOneWidget);
   });
+
+  testWidgets('go-to-my-location button only when a handler is given', (
+    tester,
+  ) async {
+    var taps = 0;
+    Future<void> pump(VoidCallback? onLocate) => tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SizedBox(
+            height: 320,
+            child: AreaMap(
+              nearby: const [],
+              controller: MapController(),
+              onArea: (_) {},
+              onLocate: onLocate,
+            ),
+          ),
+        ),
+      ),
+    );
+    await pump(null);
+    expect(find.byKey(const Key('go-to-my-location')), findsNothing);
+    await pump(() => taps++);
+    await tester.tap(find.byKey(const Key('go-to-my-location')));
+    expect(taps, 1);
+  });
 }
