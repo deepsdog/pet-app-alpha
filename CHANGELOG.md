@@ -6,7 +6,7 @@
 - **Merchant form:** applicant type (Perorangan / Badan usaha) and a required identity document: KTP for individuals, akta pendirian for companies (JPG/PNG/PDF, max 5 MB; photos re-encoded without EXIF/GPS). Upload goes to the private bucket `merchant-docs` (own folder only, no swapping); the application is rejected unless the file exists in the applicant's folder. Withdrawal and account deletion remove the file. Privacy notice, consent text and Privacy Policy updated.
 - Migration `010_merchant_documents.sql` (also in `setup_all.sql`): bucket + storage policies, new columns, new `submit_merchant_application` signature (old one dropped), `withdraw_merchant_application` returns the file path, `private.merchant_docs_orphans` for the monthly admin cleanup (docs/ADMIN_MERCHANT_APPLICATIONS.md).
 - New dependency `file_picker` (documents incl. PDF).
-- Owner steps: run `010_merchant_documents.sql` in the SQL Editor; create a CARTO basemaps key and put it in `MAP_TILE_KEY`.
+- CARTO key (free commercial tier, account goodsamaritanscompany@gmail.com) set in `config/connected.json`. Owner step: run `010_merchant_documents.sql` in the SQL Editor together with the web deploy.
 - Verified: pgTAP 304/304, flutter test 76/76, flutter analyze 0 errors/warnings.
 
 ## 0.5.2-dev (2026-12-10) — merchants "coming soon" and merchant pre-registration
