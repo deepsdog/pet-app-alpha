@@ -109,25 +109,36 @@ class _AreaMapState extends State<AreaMap> {
   static const friendRadiusMeters = AreaMap.friendRadiusMeters;
   static const jakarta = AreaMap.jakarta;
 
-  /// On the web the first tile request could happen before the map knew its
-  /// size, leaving a grey grid until the next rebuild (seen live on 0.5.5).
-  /// Once the map is ready, nudge the camera and rebuild so tiles load.
+  /// Live on the web (0.5.5/0.5.6) tiles were downloaded (HTTP 200) but not
+  /// painted until something above the map changed the page layout (e.g. a
+  /// search result line). Until then the map stayed a grey grid. As a
+  /// workaround, for the first seconds after the map is ready, re-lay out the
+  /// map every second (a 0.01 px padding toggle, invisible) and nudge the
+  /// camera, which is what made the tiles appear in the live check.
+  bool _jiggle = false;
+  int _ticks = 0;
+
   void _kick() {
     if (!mounted) return;
     try {
       final cam = controller.camera;
-      controller.move(cam.center, cam.zoom + 0.000001);
       controller.move(cam.center, cam.zoom);
     } catch (_) {
-      // Controller not attached yet: the rebuild below still helps.
+      // Controller not attached yet: the re-layout below still helps.
     }
-    setState(() {});
+    setState(() => _jiggle = !_jiggle);
   }
 
   void _onReady() {
-    WidgetsBinding.instance.addPostFrameCallback((_) => _kick());
     _timer?.cancel();
-    _timer = Timer(const Duration(milliseconds: 600), _kick);
+    _ticks = 0;
+    _timer = Timer.periodic(const Duration(seconds: 1), (t) {
+      if (!mounted || ++_ticks > 15) {
+        t.cancel();
+        return;
+      }
+      _kick();
+    });
   }
 
   Timer? _timer;
@@ -165,134 +176,138 @@ class _AreaMapState extends State<AreaMap> {
     final shownMerchants = merchants
         .where((m) => m.latitude != null && m.longitude != null)
         .toList();
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(16),
-      child: FlutterMap(
-        mapController: controller,
-        options: MapOptions(
-          initialCenter: jakarta,
-          initialZoom: 11,
-          minZoom: 5,
-          maxZoom: 19,
-          onMapReady: _onReady,
-        ),
-        children: [
-          TileLayer(
-            key: ValueKey('tiles-$_tileGeneration'),
-            errorTileCallback: _onTileError,
-            urlTemplate: style.url,
-            userAgentPackageName: appPackage,
-            retinaMode: tileKey.isNotEmpty && RetinaMode.isHighDensity(context),
-            // Fade-in never completed on the web build (tiles stayed
-            // invisible over the grey placeholder grid): show at once.
-            tileDisplay: const TileDisplay.instantaneous(),
+    return Padding(
+      padding: EdgeInsets.only(bottom: _jiggle ? 0.01 : 0),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(16),
+        child: FlutterMap(
+          mapController: controller,
+          options: MapOptions(
+            initialCenter: jakarta,
+            initialZoom: 11,
+            minZoom: 5,
+            maxZoom: 19,
+            onMapReady: _onReady,
           ),
-          CircleLayer(
-            circles: [
-              for (final pets in groups)
-                CircleMarker(
-                  point: LatLng(pets.first.latitude, pets.first.longitude),
-                  radius: groupRadiusMeters,
-                  useRadiusInMeter: true,
-                  color: scheme.primary.withValues(alpha: 0.16),
-                  borderColor: scheme.primary,
-                  borderStrokeWidth: 1.5,
-                ),
-              for (final f in friends)
-                CircleMarker(
-                  point: LatLng(f.latitude, f.longitude),
-                  radius: friendRadiusMeters,
-                  useRadiusInMeter: true,
-                  color: scheme.tertiary.withValues(alpha: 0.18),
-                  borderColor: scheme.tertiary,
-                  borderStrokeWidth: 1,
-                ),
-            ],
-          ),
-          if (me != null)
+          children: [
+            TileLayer(
+              key: ValueKey('tiles-$_tileGeneration'),
+              errorTileCallback: _onTileError,
+              urlTemplate: style.url,
+              userAgentPackageName: appPackage,
+              retinaMode:
+                  tileKey.isNotEmpty && RetinaMode.isHighDensity(context),
+              // Fade-in never completed on the web build (tiles stayed
+              // invisible over the grey placeholder grid): show at once.
+              tileDisplay: const TileDisplay.instantaneous(),
+            ),
             CircleLayer(
-              key: const Key('my-approx-location'),
               circles: [
-                CircleMarker(
-                  point: me!,
-                  radius: meRadiusMeters,
-                  useRadiusInMeter: true,
-                  color: const Color(0x404285F4),
-                  borderColor: const Color(0xff4285F4),
-                  borderStrokeWidth: 2,
-                ),
+                for (final pets in groups)
+                  CircleMarker(
+                    point: LatLng(pets.first.latitude, pets.first.longitude),
+                    radius: groupRadiusMeters,
+                    useRadiusInMeter: true,
+                    color: scheme.primary.withValues(alpha: 0.16),
+                    borderColor: scheme.primary,
+                    borderStrokeWidth: 1.5,
+                  ),
+                for (final f in friends)
+                  CircleMarker(
+                    point: LatLng(f.latitude, f.longitude),
+                    radius: friendRadiusMeters,
+                    useRadiusInMeter: true,
+                    color: scheme.tertiary.withValues(alpha: 0.18),
+                    borderColor: scheme.tertiary,
+                    borderStrokeWidth: 1,
+                  ),
               ],
             ),
-          MarkerLayer(
-            markers: [
-              for (final m in shownMerchants)
-                Marker(
-                  point: LatLng(m.latitude!, m.longitude!),
-                  width: 40,
-                  height: 40,
-                  child: Semantics(
-                    button: true,
-                    label:
-                        '${mapCategoryLabels[m.category] ?? m.category}: ${m.name}',
-                    child: GestureDetector(
-                      key: Key('map-merchant-${m.id}'),
-                      onTap: onMerchant == null ? null : () => onMerchant!(m),
-                      child: CircleAvatar(
-                        backgroundColor: Colors.white,
-                        foregroundColor: scheme.secondary,
-                        child: Icon(
-                          mapMerchantIcons[m.category] ?? Icons.pets_rounded,
-                          size: 22,
+            if (me != null)
+              CircleLayer(
+                key: const Key('my-approx-location'),
+                circles: [
+                  CircleMarker(
+                    point: me!,
+                    radius: meRadiusMeters,
+                    useRadiusInMeter: true,
+                    color: const Color(0x404285F4),
+                    borderColor: const Color(0xff4285F4),
+                    borderStrokeWidth: 2,
+                  ),
+                ],
+              ),
+            MarkerLayer(
+              markers: [
+                for (final m in shownMerchants)
+                  Marker(
+                    point: LatLng(m.latitude!, m.longitude!),
+                    width: 40,
+                    height: 40,
+                    child: Semantics(
+                      button: true,
+                      label:
+                          '${mapCategoryLabels[m.category] ?? m.category}: ${m.name}',
+                      child: GestureDetector(
+                        key: Key('map-merchant-${m.id}'),
+                        onTap: onMerchant == null ? null : () => onMerchant!(m),
+                        child: CircleAvatar(
+                          backgroundColor: Colors.white,
+                          foregroundColor: scheme.secondary,
+                          child: Icon(
+                            mapMerchantIcons[m.category] ?? Icons.pets_rounded,
+                            size: 22,
+                          ),
                         ),
                       ),
                     ),
                   ),
-                ),
-              for (final f in friends)
-                Marker(
-                  point: LatLng(f.latitude, f.longitude),
-                  width: 40,
-                  height: 40,
-                  child: Semantics(
-                    button: true,
-                    label: 'Teman: ${f.name} (perkiraan)',
-                    child: GestureDetector(
-                      key: Key('map-friend-${f.ownerId}'),
-                      onTap: onFriend == null ? null : () => onFriend!(f),
-                      child: CircleAvatar(
-                        backgroundColor: scheme.tertiary,
-                        foregroundColor: scheme.onTertiary,
-                        child: Text(
-                          f.name.isEmpty ? '?' : f.name[0].toUpperCase(),
+                for (final f in friends)
+                  Marker(
+                    point: LatLng(f.latitude, f.longitude),
+                    width: 40,
+                    height: 40,
+                    child: Semantics(
+                      button: true,
+                      label: 'Teman: ${f.name} (perkiraan)',
+                      child: GestureDetector(
+                        key: Key('map-friend-${f.ownerId}'),
+                        onTap: onFriend == null ? null : () => onFriend!(f),
+                        child: CircleAvatar(
+                          backgroundColor: scheme.tertiary,
+                          foregroundColor: scheme.onTertiary,
+                          child: Text(
+                            f.name.isEmpty ? '?' : f.name[0].toUpperCase(),
+                          ),
                         ),
                       ),
                     ),
                   ),
-                ),
-              for (final pets in groups)
-                Marker(
-                  point: LatLng(pets.first.latitude, pets.first.longitude),
-                  width: 44,
-                  height: 44,
-                  child: Semantics(
-                    button: true,
-                    label:
-                        '${pets.length} peliharaan di sekitar Anda (radius 100 m)',
-                    child: GestureDetector(
-                      key: const Key('map-group'),
-                      onTap: () => onArea(pets),
-                      child: CircleAvatar(
-                        backgroundColor: scheme.primary,
-                        foregroundColor: scheme.onPrimary,
-                        child: Text('${pets.length}'),
+                for (final pets in groups)
+                  Marker(
+                    point: LatLng(pets.first.latitude, pets.first.longitude),
+                    width: 44,
+                    height: 44,
+                    child: Semantics(
+                      button: true,
+                      label:
+                          '${pets.length} peliharaan di sekitar Anda (radius 100 m)',
+                      child: GestureDetector(
+                        key: const Key('map-group'),
+                        onTap: () => onArea(pets),
+                        child: CircleAvatar(
+                          backgroundColor: scheme.primary,
+                          foregroundColor: scheme.onPrimary,
+                          child: Text('${pets.length}'),
+                        ),
                       ),
                     ),
                   ),
-                ),
-            ],
-          ),
-          SimpleAttributionWidget(source: Text(style.attribution)),
-        ],
+              ],
+            ),
+            SimpleAttributionWidget(source: Text(style.attribution)),
+          ],
+        ),
       ),
     );
   }

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.7-dev (2026-12-10) — grey map on first load, second attempt
+- Live check of 0.5.6: all CARTO tiles returned HTTP 200 but were not painted until the page layout above the map changed (e.g. after a search). The map now re-lays itself out (invisible 0.01 px change) and nudges the camera once a second for the first 15 seconds after it is ready.
+- Not reproducible with the local tile server (sandbox cannot reach CARTO); confirmed on the live site instead. Verified: flutter test 83/83, analyze clean.
+
 ## 0.5.6-dev (2026-12-10) — map fixes after the 0.5.5 live check
 - Map no longer stays a grey grid on first load: once the map is ready it nudges the camera and rebuilds; tiles that failed to load are requested again (up to 3 times).
 - The result of a map search ("Belum ada dokter hewan terverifikasi… Merchant segera hadir" or "N … ditemukan") now shows right under the search box instead of the top of the page.
