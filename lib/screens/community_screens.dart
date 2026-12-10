@@ -1,3 +1,5 @@
+import 'invite.dart';
+
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -242,6 +244,15 @@ class _FindFriendsCardState extends State<FindFriendsCard> with BusyMixin {
 }
 
 /// Communities: browse, search, create, join.
+/// Share sheet (WhatsApp / email / copy) inviting people to [c].
+Future<void> shareCommunity(BuildContext context, Community c) =>
+    showInviteSheet(
+      context,
+      title: 'Bagikan komunitas',
+      subject: 'Gabung komunitas ${c.name} di Kumpaw',
+      message: communityInviteMessage(c.name),
+    );
+
 class CommunitiesTab extends StatefulWidget {
   final Backend backend;
   const CommunitiesTab({super.key, required this.backend});
@@ -277,13 +288,37 @@ class _CommunitiesTabState extends State<CommunitiesTab> with BusyMixin {
       builder: (_) => const CreateCommunityDialog(),
     );
     if (result == null) return;
+    String? id;
     await run(() async {
-      final id = await api.createCommunity(result.$1, result.$2);
+      id = await api.createCommunity(result.$1, result.$2);
       await load();
-      if (!mounted) return;
-      final c = items.where((x) => x.id == id).firstOrNull;
-      if (c != null) await open(c);
     });
+    if (!mounted || id == null) return;
+    final c = items.where((x) => x.id == id).firstOrNull;
+    if (c == null) return;
+    final share = await showDialog<bool>(
+      context: context,
+      builder: (d) => AlertDialog(
+        title: const Text('Komunitas dibuat! 🎉'),
+        content: Text(
+          'Ajak teman bergabung ke "${c.name}" lewat WhatsApp atau email.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(d, false),
+            child: const Text('Nanti saja'),
+          ),
+          FilledButton.icon(
+            key: const ValueKey('share-new-community'),
+            onPressed: () => Navigator.pop(d, true),
+            icon: const Icon(Icons.share_rounded),
+            label: const Text('Bagikan'),
+          ),
+        ],
+      ),
+    );
+    if (share == true && mounted) await shareCommunity(context, c);
+    if (mounted) await open(c);
   }
 
   Future<void> open(Community c) async {
@@ -538,6 +573,12 @@ class _CommunityChatScreenState extends State<CommunityChatScreen>
     appBar: AppBar(
       title: Text(c.name),
       actions: [
+        IconButton(
+          key: const ValueKey('community-share'),
+          tooltip: 'Bagikan komunitas',
+          onPressed: () => shareCommunity(context, c),
+          icon: const Icon(Icons.share_rounded),
+        ),
         IconButton(
           key: const ValueKey('community-info'),
           tooltip: 'Info komunitas',

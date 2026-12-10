@@ -1,3 +1,5 @@
+import 'invite.dart';
+
 import 'dart:async';
 import 'dart:typed_data';
 
@@ -556,7 +558,13 @@ class _OwnerProfileScreenState extends State<OwnerProfileScreen>
 class FriendsTab extends StatefulWidget {
   final Backend backend;
   final PhotoPicker picker;
-  const FriendsTab({super.key, required this.backend, required this.picker});
+  final UrlOpener openUrl;
+  const FriendsTab({
+    super.key,
+    required this.backend,
+    required this.picker,
+    this.openUrl = openExternal,
+  });
   @override
   State<FriendsTab> createState() => _FriendsTabState();
 }
@@ -605,6 +613,8 @@ class _FriendsTabState extends State<FriendsTab> with BusyMixin {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
+          InviteCard(open: widget.openUrl),
+          const SizedBox(height: 8),
           FindFriendsCard(backend: api, onRequested: () => run(load)),
           const SizedBox(height: 12),
           if (busy) const LinearProgressIndicator(),

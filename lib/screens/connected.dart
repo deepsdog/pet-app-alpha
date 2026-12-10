@@ -12,6 +12,7 @@ import '../services/discovery_logic.dart';
 import '../services/social.dart';
 import '../services/social_login.dart';
 import 'area_map.dart';
+import 'invite.dart';
 import 'community_screens.dart';
 import 'legal_screens.dart';
 import 'services_screens.dart';
@@ -825,9 +826,17 @@ class _HomeTabState extends State<HomeTab> {
             onSelected: (v) => switch (v) {
               'policies' => openPolicies(context),
               'password' => changePassword(context),
+              'invite' => showInviteSheet(context),
               _ => run(signOut),
             },
             itemBuilder: (_) => const [
+              PopupMenuItem(
+                value: 'invite',
+                child: ListTile(
+                  leading: Icon(Icons.card_giftcard_rounded),
+                  title: Text('Undang teman'),
+                ),
+              ),
               PopupMenuItem(
                 value: 'policies',
                 child: ListTile(

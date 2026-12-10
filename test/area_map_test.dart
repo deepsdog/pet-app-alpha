@@ -43,7 +43,7 @@ void main() {
     await tester.pump();
     expect(find.text('2'), findsOneWidget);
     expect(find.text('1'), findsOneWidget);
-    expect(find.text('© OpenStreetMap contributors'), findsOneWidget);
+    expect(find.textContaining('OpenStreetMap contributors'), findsOneWidget);
     await tester.tap(find.text('2'));
     expect(tapped?.length, 2);
   });

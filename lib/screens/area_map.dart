@@ -16,13 +16,18 @@ const appPackage = 'com.qodetech.kumpaw';
 const mapTileKey = String.fromEnvironment('MAP_TILE_KEY');
 
 /// Tile URL and attribution for the configured map style.
+/// Optional full tile URL template (testing or a self-hosted tile server).
+const mapTileUrl = String.fromEnvironment('MAP_TILE_URL');
+
 ({String url, String attribution}) mapStyle([String key = mapTileKey]) =>
-    key.isEmpty
-    ? (url: osmTiles, attribution: '© OpenStreetMap contributors')
+    mapTileUrl.isNotEmpty
+    ? (url: mapTileUrl, attribution: 'OpenStreetMap contributors')
+    : key.isEmpty
+    ? (url: osmTiles, attribution: 'OpenStreetMap contributors')
     : (
         url:
             'https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png?key=$key',
-        attribution: '© OpenStreetMap contributors © CARTO',
+        attribution: 'OpenStreetMap contributors, © CARTO',
       );
 
 /// The user's own approximate position, shown only on their own device.
@@ -77,6 +82,9 @@ class AreaMap extends StatelessWidget {
             urlTemplate: style.url,
             userAgentPackageName: appPackage,
             retinaMode: tileKey.isNotEmpty && RetinaMode.isHighDensity(context),
+            // Fade-in never completed on the web build (tiles stayed
+            // invisible over the grey placeholder grid): show at once.
+            tileDisplay: const TileDisplay.instantaneous(),
           ),
           CircleLayer(
             circles: [

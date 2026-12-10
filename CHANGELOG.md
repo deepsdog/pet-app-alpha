@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.4-dev (2026-12-10) — invite friends, share communities, map fix
+- **Undang teman:** card on the Teman tab and "Undang teman" in the Home menu open a share sheet: WhatsApp (wa.me link with the invitation text), email (mailto with subject and body) or copy the message. The sender picks the recipient in their own app; Kumpaw reads no contacts. If WhatsApp/email cannot open, the message is copied instead. Link: `INVITE_URL` (default https://kumpaw.pages.dev).
+- **Share a community:** after creating a community a "Komunitas dibuat!" dialog offers "Bagikan"; the community chat header has a share button. The message names the community and tells the friend to search it in the Komunitas tab.
+- **Map fix (web):** tiles were downloaded but stayed invisible over the grey placeholder grid because the tile fade-in never finished; tiles now show instantly. Attribution no longer shows "©" twice. Optional `MAP_TILE_URL` for a custom tile server.
+- New dependency `url_launcher`.
+- Verified: pgTAP 304/304 (no SQL change), flutter test 79/79, flutter analyze 0 errors/warnings; map rendering checked in headless Chrome with a local tile server.
+
 ## 0.5.3-dev (2026-12-10) — simple map, own location opt-in, KTP/akta on the merchant form
 - **Simple map style:** CARTO Voyager tiles (OpenStreetMap data; roads, street names and landmarks, no terrain), sharper on high-density screens, zoom up to 16. Needs a free CARTO key in `config/connected.json` as `MAP_TILE_KEY`; without a key the app falls back to standard OSM tiles.
 - **"Tampilkan lokasi saya (perkiraan)":** opt-in switch above the map (default off, confirmation dialog). The position is read on the device, rounded to ~100 m (0.001°) and drawn as a 100 m circle on the user's own map only. It is never sent to the server. What other users see is unchanged (shared area ~1 km, k-anonymity).

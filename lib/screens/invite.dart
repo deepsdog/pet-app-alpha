@@ -1,0 +1,159 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+import '../theme.dart';
+
+/// Public link shared in invitations. Override with INVITE_URL when the app
+/// gets a store listing or custom domain.
+const inviteUrl = String.fromEnvironment(
+  'INVITE_URL',
+  defaultValue: 'https://kumpaw.pages.dev',
+);
+
+/// Invitation text. Contains no personal data: the sender chooses the
+/// recipient in WhatsApp or their email app; Kumpaw never sees who.
+String inviteMessage([String url = inviteUrl]) =>
+    'Halo! Yuk gabung di Kumpaw, aplikasi komunitas pemilik hewan '
+    'peliharaan. Cari teman sesama pecinta hewan, ikut komunitas, dan '
+    'pamerkan anabulmu. Daftar gratis di sini: $url';
+
+const inviteSubject = 'Ayo gabung di Kumpaw';
+
+/// Invitation to a specific community: the community is found by name in
+/// the Komunitas tab after signing in.
+String communityInviteMessage(String name, [String url = inviteUrl]) =>
+    'Ayo gabung di komunitas "$name" di Kumpaw, aplikasi komunitas pemilik '
+    'hewan peliharaan! Buka $url, daftar atau masuk, lalu cari "$name" di '
+    'tab Komunitas.';
+
+Uri whatsappInviteUri([String? message]) =>
+    Uri.https('wa.me', '/', {'text': message ?? inviteMessage()});
+
+Uri emailInviteUri([String? message, String subject = inviteSubject]) => Uri(
+  scheme: 'mailto',
+  // Uri.encodeComponent keeps spaces as %20 (mail apps show "+" otherwise).
+  query:
+      'subject=${Uri.encodeComponent(subject)}'
+      '&body=${Uri.encodeComponent(message ?? inviteMessage())}',
+);
+
+typedef UrlOpener = Future<bool> Function(Uri uri);
+
+Future<bool> openExternal(Uri uri) =>
+    launchUrl(uri, mode: LaunchMode.externalApplication);
+
+/// Bottom sheet: share an invitation via WhatsApp, email, or copy the link.
+Future<void> showInviteSheet(
+  BuildContext context, {
+  UrlOpener open = openExternal,
+  String? message,
+  String subject = inviteSubject,
+  String title = 'Undang teman ke Kumpaw',
+}) => showModalBottomSheet<void>(
+  context: context,
+  showDragHandle: true,
+  isScrollControlled: true,
+  builder: (sheet) {
+    final text = message ?? inviteMessage();
+    Future<void> go(Uri uri, String failed) async {
+      Navigator.pop(sheet);
+      var ok = false;
+      try {
+        ok = await open(uri);
+      } catch (_) {}
+      if (!ok && context.mounted) {
+        try {
+          await Clipboard.setData(ClipboardData(text: text));
+        } catch (_) {}
+        if (!context.mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('$failed Pesan undangan sudah disalin.')),
+        );
+      }
+    }
+
+    return SafeArea(
+      child: SingleChildScrollView(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(title, style: Theme.of(sheet).textTheme.titleLarge),
+              const SizedBox(height: 4),
+              const Text(
+                'Pilih cara berbagi. Anda sendiri yang memilih penerimanya; '
+                'Kumpaw tidak membaca kontak Anda.',
+              ),
+              const SizedBox(height: 8),
+              ListTile(
+                key: const Key('invite-whatsapp'),
+                leading: const CircleAvatar(
+                  backgroundColor: Color(0xff25D366),
+                  foregroundColor: Colors.white,
+                  child: Icon(Icons.chat_rounded),
+                ),
+                title: const Text('WhatsApp'),
+                onTap: () =>
+                    go(whatsappInviteUri(text), 'WhatsApp tidak bisa dibuka.'),
+              ),
+              ListTile(
+                key: const Key('invite-email'),
+                leading: const CircleAvatar(
+                  backgroundColor: KumpawColors.peach,
+                  foregroundColor: KumpawColors.coral,
+                  child: Icon(Icons.email_rounded),
+                ),
+                title: const Text('Email'),
+                onTap: () => go(
+                  emailInviteUri(text, subject),
+                  'Aplikasi email tidak bisa dibuka.',
+                ),
+              ),
+              ListTile(
+                key: const Key('invite-copy'),
+                leading: const CircleAvatar(
+                  backgroundColor: KumpawColors.mint,
+                  foregroundColor: KumpawColors.tealDark,
+                  child: Icon(Icons.link_rounded),
+                ),
+                title: const Text('Salin pesan undangan'),
+                subtitle: const Text(inviteUrl),
+                onTap: () async {
+                  Navigator.pop(sheet);
+                  await Clipboard.setData(ClipboardData(text: text));
+                  if (!context.mounted) return;
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Link undangan disalin.')),
+                  );
+                },
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  },
+);
+
+/// Friendly card with the "Undang teman" button (Teman tab).
+class InviteCard extends StatelessWidget {
+  final UrlOpener open;
+  const InviteCard({super.key, this.open = openExternal});
+  @override
+  Widget build(BuildContext context) => Card(
+    color: KumpawColors.butter,
+    child: ListTile(
+      leading: const Icon(Icons.card_giftcard_rounded),
+      title: const Text('Ajak teman ke Kumpaw'),
+      subtitle: const Text('Bagikan lewat WhatsApp atau email.'),
+      trailing: FilledButton(
+        key: const Key('invite-friends'),
+        onPressed: () => showInviteSheet(context, open: open),
+        child: const Text('Undang'),
+      ),
+    ),
+  );
+}
