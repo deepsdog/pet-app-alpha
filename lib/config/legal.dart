@@ -8,6 +8,7 @@ const legalDocuments = <(String slug, String title)>[
   ('merchant', 'Ketentuan Merchant'),
   ('promotions', 'Kebijakan Promo & Sponsor'),
   ('payments', 'Pembayaran, Pembatalan & Refund'),
+  ('delete-account', 'Hapus Akun'),
 ];
 
 /// Web copies live next to the web app. Override with LEGAL_BASE_URL when the

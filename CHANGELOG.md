@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.6.0 (2026-12-10) — Google Play testing build
+- New workflow "Android AAB (Google Play)" (manual run) builds a signed app bundle with the Play upload key from repository secrets (PLAY_UPLOAD_KEYSTORE_B64, PLAY_UPLOAD_STORE_PASSWORD, PLAY_UPLOAD_KEY_PASSWORD, PLAY_UPLOAD_KEY_ALIAS); fails if the key is missing or debug. Pull requests build it unsigned as a check.
+- bootstrap.sh: release signing from android/key.properties (CI only, never committed), compile/target SDK at least 36 for Play.
+- New public page "Hapus Akun" (legal/delete-account.md, ID + EN) for Play's account deletion URL: https://kumpaw.pages.dev/legal/delete-account.html
+- branding/play-store: listing text (ID + EN), data safety and content rating answers (LISTING.md), six 1080x1920 screenshots.
+- Version 0.6.0+23 (Play version code 23). No database change.
+
 ## 0.5.9-dev (2026-12-10) — simpler map controls, "ke lokasi saya", faster tiles
 - The "Bagikan area & cari", "Perbarui area", "Sembunyikan" and "Cari ulang" buttons are replaced by one switch, "Terlihat oleh orang sekitar & teman" (same consent dialog; off = hide). The map refreshes by itself when the switch is turned on, when the app reopens while sharing, and when the animal filter changes.
 - Round "Ke lokasi saya" button on the map: centres on your own 10 m area (asks for location first if it is not shown yet). Showing your own location stays device-only and separate from sharing.

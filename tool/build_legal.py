@@ -28,6 +28,7 @@ DOCS = [
     ("merchant", "Ketentuan Merchant"),
     ("promotions", "Kebijakan Promo & Sponsor"),
     ("payments", "Pembayaran, Pembatalan & Refund"),
+    ("delete-account", "Hapus Akun"),
 ]
 MISSING = "[belum diisi]"
 
