@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.5.5-dev (2026-12-10) — map: strangers within 100 m, friends and merchants at any distance, map search
+- **Strangers only within ~100 m:** other users are detected only when they are within about 100 m, and are shown as one group around the viewer ("Kelompok di sekitar saya", one circle with a count) — never as individual points. Profiles/photos of strangers are viewable under the same 100 m rule. The 1-50 km radius slider is gone. Older app versions calling `nearby_pets` get the same 100 m group.
+- **Friends at any distance:** accepted friends who share their area appear on the map at a ~50 m approximate position, wherever they are (both must be sharing; blocks respected). Friends are not repeated in the stranger group.
+- **Merchants at any distance + search:** search box "Cari di peta, mis. dokter hewan" and chips (Semua, Teman saya, Dokter hewan, Grooming, Pet shop, Pet hotel, Pelatihan, Kafe, Lainnya). Picking or typing a category shows only that category on the map (e.g. "dokter hewan" shows vets only); other text searches merchant name or city. Only verified merchants are shown; while none are verified the app says "Merchant segera hadir".
+- **Own location:** shown as an area with a 10 m radius (no exact point), device only, zooms to street level.
+- Sharing now sends a ~55 m grid centre (was ~1 km); it is stored in a private table and never shown to strangers. Share dialog and Privacy Policy updated.
+- Migration `011_map_radius.sql` (also in `setup_all.sql`): `private.discovery_positions`, `publish_discovery` stores the fine position, new RPCs `nearby_group`, `friends_on_map`, `map_merchants`, `nearby_pets` limited to the group, `private.can_view` uses the 100 m rule; settings `stranger_radius_m` (100), `max_map_merchants`, `max_friends_on_map`. Users who shared before the update must share again to be detected.
+- Verified: pgTAP 344/344 (35 new in `map_radius.test.sql`, old discovery tests rewritten for the 100 m rule), flutter test 83/83, flutter analyze 0 errors/warnings.
+
 ## 0.5.4-dev (2026-12-10) — invite friends, share communities, map fix
 - **Undang teman:** card on the Teman tab and "Undang teman" in the Home menu open a share sheet: WhatsApp (wa.me link with the invitation text), email (mailto with subject and body) or copy the message. The sender picks the recipient in their own app; Kumpaw reads no contacts. If WhatsApp/email cannot open, the message is copied instead. Link: `INVITE_URL` (default https://kumpaw.pages.dev).
 - **Share a community:** after creating a community a "Komunitas dibuat!" dialog offers "Bagikan"; the community chat header has a share button. The message names the community and tells the friend to search it in the Komunitas tab.

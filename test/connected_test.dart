@@ -39,7 +39,7 @@ class FakeBackend implements Backend {
   @override
   Future<void> publish(double lat, double lng) async {
     calls.add('publish');
-    published = snapPosition(lat, lng);
+    published = snapFinePosition(lat, lng);
     visible = true;
   }
 
@@ -65,6 +65,59 @@ class FakeBackend implements Backend {
         distanceKm: 1.2,
       ),
     ];
+  }
+
+  @override
+  Future<List<NearbyPet>> nearbyGroup(String? s) async {
+    final rows = await nearby(1, s);
+    calls
+      ..removeLast() // recorded by nearby(); this test double reuses its rows
+      ..add('nearbyGroup');
+    return rows;
+  }
+
+  @override
+  Future<List<FriendSpot>> friendsOnMap() async {
+    calls.add('friendsOnMap');
+    return const [
+      FriendSpot(
+        ownerId: 'f1',
+        name: 'Citra',
+        latitude: -7.25725,
+        longitude: 112.75225,
+      ),
+    ];
+  }
+
+  List<Merchant> mapMerchantRows = const [
+    Merchant(
+      id: 'mv1',
+      name: 'Klinik Hewan Sehat',
+      category: 'vet',
+      city: 'Surabaya',
+      latitude: -7.26,
+      longitude: 112.75,
+    ),
+    Merchant(
+      id: 'mg1',
+      name: 'Salon Bulu',
+      category: 'grooming',
+      city: 'Jakarta',
+      latitude: -6.21,
+      longitude: 106.82,
+    ),
+  ];
+  @override
+  Future<List<Merchant>> mapMerchants(String? category, String? query) async {
+    calls.add('mapMerchants:$category:$query');
+    return mapMerchantRows
+        .where((m) => category == null || m.category == category)
+        .where(
+          (m) =>
+              query == null ||
+              m.name.toLowerCase().contains(query.toLowerCase()),
+        )
+        .toList();
   }
 
   @override
@@ -497,7 +550,7 @@ void main() {
     expect(api.calls, isNot(contains('publish')));
   });
 
-  testWidgets('sharing sends only the snapped cell centre and shows expiry', (
+  testWidgets('sharing sends only the ~55 m grid centre and shows expiry', (
     tester,
   ) async {
     final api = await pumpHome(tester);
@@ -505,13 +558,68 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Bagikan / Share'));
     await tester.pumpAndSettle();
-    expect(api.published, (lat: -6.205, lng: 106.845));
+    // ~55 m grid centre; the precise reading never leaves the device.
+    expect(api.published, (lat: -6.20875, lng: 106.84575));
     expect(
       find.textContaining('Terlihat (area perkiraan) sampai'),
       findsOneWidget,
     );
     expect(find.text('Luna • Cat'), findsOneWidget);
   });
+
+  testWidgets(
+    'map: strangers as one group, friends listed, search by category',
+    (tester) async {
+      final api = await pumpHome(tester);
+      await tester.tap(find.text('Bagikan area & cari / Share area & search'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('sekitar 100 m'), findsWidgets);
+      await tester.tap(find.text('Bagikan / Share'));
+      await tester.pumpAndSettle();
+      expect(
+        api.calls,
+        containsAllInOrder(['publish', 'nearbyGroup', 'friendsOnMap']),
+      );
+      expect(api.calls, isNot(contains('nearby')));
+      expect(
+        find.textContaining('1 orang di sekitar Anda (±100 m)'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('di sekitar Anda (±100 m)'), findsWidgets);
+      await tapVisible(tester, find.byKey(const Key('friend-row-f1')));
+      await tester.pumpAndSettle();
+      Navigator.of(tester.element(find.byType(Scaffold).last)).pop();
+      await tester.pumpAndSettle();
+
+      // Typing "dokter hewan" shows vets only (any distance).
+      await enterVisible(tester, 'map-search', 'dokter hewan');
+      await tester.testTextInput.receiveAction(TextInputAction.search);
+      await tester.pumpAndSettle();
+      expect(api.calls, contains('mapMerchants:vet:null'));
+      expect(find.byKey(const Key('merchant-row-mv1')), findsOneWidget);
+      expect(find.byKey(const Key('merchant-row-mg1')), findsNothing);
+      expect(find.byKey(const Key('friend-row-f1')), findsNothing);
+      expect(find.text('Luna • Cat'), findsNothing);
+
+      // Text without a category keyword searches merchant name/city.
+      await enterVisible(tester, 'map-search', 'bulu');
+      await tester.testTextInput.receiveAction(TextInputAction.search);
+      await tester.pumpAndSettle();
+      expect(api.calls, contains('mapMerchants:null:bulu'));
+      expect(find.byKey(const Key('merchant-row-mg1')), findsOneWidget);
+
+      // Empty category explains merchants are coming soon.
+      api.mapMerchantRows = const [];
+      await tapVisible(tester, find.byKey(const Key('map-filter-hotel')));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Merchant segera hadir'), findsOneWidget);
+
+      // "Semua" brings back the group and friends.
+      await tapVisible(tester, find.byKey(const Key('map-filter-all')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('friend-row-f1')), findsOneWidget);
+    },
+  );
 
   testWidgets('GPS denial shows a message and publishes nothing', (
     tester,

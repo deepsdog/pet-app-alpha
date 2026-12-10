@@ -22,6 +22,15 @@ abstract class Backend {
   Future<void> publish(double lat, double lng);
   Future<void> hide();
   Future<List<NearbyPet>> nearby(double radiusKm, String? species);
+
+  /// Strangers within ~100 m, as one group around the caller (0.5.5).
+  Future<List<NearbyPet>> nearbyGroup(String? species);
+
+  /// Friends sharing their area, any distance (~50 m approximate).
+  Future<List<FriendSpot>> friendsOnMap();
+
+  /// Verified merchants at any distance, by category and/or name.
+  Future<List<Merchant>> mapMerchants(String? category, String? query);
   Future<void> block(String ownerId);
   Future<void> report(String ownerId, String reason);
   Future<void> deleteAccount();
@@ -167,7 +176,8 @@ class SupabaseBackend implements Backend {
 
   @override
   Future<void> publish(double lat, double lng) {
-    final cell = snapPosition(lat, lng); // precise GPS never leaves the device
+    // Precise GPS never leaves the device: only the ~55 m grid centre.
+    final cell = snapFinePosition(lat, lng);
     return db.rpc(
       'publish_discovery',
       params: {'lat': cell.lat, 'lng': cell.lng},
@@ -185,6 +195,36 @@ class SupabaseBackend implements Backend {
     );
     return (rows as List)
         .map((r) => NearbyPet.fromRow(Map<String, dynamic>.from(r as Map)))
+        .toList();
+  }
+
+  @override
+  Future<List<NearbyPet>> nearbyGroup(String? species) async {
+    final rows = await db.rpc(
+      'nearby_group',
+      params: {'species_filter': species},
+    );
+    return (rows as List)
+        .map((r) => NearbyPet.fromRow(Map<String, dynamic>.from(r as Map)))
+        .toList();
+  }
+
+  @override
+  Future<List<FriendSpot>> friendsOnMap() async {
+    final rows = await db.rpc('friends_on_map');
+    return (rows as List)
+        .map((r) => FriendSpot.fromRow(Map<String, dynamic>.from(r as Map)))
+        .toList();
+  }
+
+  @override
+  Future<List<Merchant>> mapMerchants(String? category, String? query) async {
+    final rows = await db.rpc(
+      'map_merchants',
+      params: {'category_filter': category, 'search': query},
+    );
+    return (rows as List)
+        .map((r) => Merchant.fromRow(Map<String, dynamic>.from(r as Map)))
         .toList();
   }
 

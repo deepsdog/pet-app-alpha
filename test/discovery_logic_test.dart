@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kumpaw/services/commerce.dart';
 import 'package:kumpaw/services/discovery_logic.dart';
 
 void main() {
@@ -6,6 +7,24 @@ void main() {
     final c = snapPosition(-6.20881, 106.84561);
     expect(c.lat, -6.205);
     expect(c.lng, 106.845);
+  });
+
+  test('area sharing uses the ~55 m grid (0.5.5)', () {
+    final c = snapFinePosition(-6.20881, 106.84561);
+    expect(c.lat, -6.20875);
+    expect(c.lng, 106.84575);
+    expect(snapFinePosition(-6.20851, 106.84551), c);
+  });
+
+  test('map search text maps to a merchant category', () {
+    expect(mapCategoryForQuery('dokter hewan'), 'vet');
+    expect(mapCategoryForQuery('Klinik 24 jam'), 'vet');
+    expect(mapCategoryForQuery('grooming kucing'), 'grooming');
+    expect(mapCategoryForQuery('penitipan anjing'), 'hotel');
+    expect(mapCategoryForQuery('Toko Pakan'), 'pet_shop');
+    expect(mapCategoryForQuery('Salon'), 'grooming');
+    expect(mapCategoryForQuery('Budi Jaya'), isNull);
+    expect(mapCategoryForQuery('  '), isNull);
   });
 
   test('two points in the same cell snap identically', () {

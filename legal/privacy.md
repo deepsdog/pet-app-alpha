@@ -20,9 +20,9 @@ Kumpaw saat ini berstatus **alpha tertutup**: fitur dapat berubah, dan kebijakan
 
 **Data yang diproses saat Anda memakai fitur tertentu:**
 
-- **Area perkiraan.** Saat Anda memilih "Bagikan area", lokasi GPS dibaca di perangkat Anda dengan akurasi rendah, lalu dibulatkan menjadi pusat sel sekitar 1 km **sebelum** dikirim. Koordinat presisi tidak pernah dikirim. Area hanya terlihat oleh pengguna yang masuk akun, selama 24 jam, dan hanya bila cukup banyak pengguna di area itu (k-anonymity).
+- **Area perkiraan.** Saat Anda memilih "Bagikan area", lokasi GPS dibaca di perangkat Anda, lalu dibulatkan menjadi pusat kotak sekitar 50 m **sebelum** dikirim. Koordinat presisi tidak pernah dikirim. Selama 24 jam: (a) pengguna lain hanya dapat mendeteksi Anda bila mereka berada dalam radius sekitar 100 m dari Anda; mereka melihat nama dan hewan Anda sebagai "kelompok di sekitar", tanpa titik lokasi Anda; (b) teman Anda (yang permintaan pertemanannya Anda terima) dapat melihat perkiraan lokasi Anda (sekitar 50 m) di peta tanpa batas jarak, selama mereka juga membagikan area. Anda dapat menyembunyikannya kapan saja.
 - **Kontak telepon.** Hanya jika Anda menekan "Sambungkan kontak" dan menyetujuinya. Email dan nomor telepon di kontak Anda disandikan (hash SHA-256) di perangkat; nama kontak tidak dikirim. Server hanya mencocokkan sandi tersebut dengan pengguna yang mengizinkan dirinya ditemukan, lalu membuangnya. Yang disimpan hanya catatan "A cocok dengan B" selama 24 jam.
-- **Lokasi saya di peta.** Jika Anda menyalakan "Tampilkan lokasi saya (perkiraan)", lokasi dibaca di perangkat, dibulatkan menjadi sekitar 100 m, dan hanya ditampilkan di peta Anda sendiri. Lokasi ini tidak dikirim ke server.
+- **Lokasi saya di peta.** Jika Anda menyalakan "Tampilkan lokasi saya (area 10 m)", lokasi dibaca di perangkat dan ditampilkan sebagai area dengan radius 10 m (bukan titik tepat), hanya di peta Anda sendiri. Lokasi ini tidak dikirim ke server.
 - **Data teknis.** Alamat IP, jenis perangkat dan browser, serta log akses yang dicatat oleh penyedia infrastruktur Kami untuk keamanan dan pemecahan masalah.
 
 Kami tidak mengumpulkan lokasi di latar belakang, tidak membaca isi buku alamat selain email dan nomor telepon, dan tidak menjual data pribadi.

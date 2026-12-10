@@ -17,6 +17,9 @@ class Merchant {
   final String? description, phone, website, addressText, city;
   final double distanceKm;
   final bool isFeatured;
+
+  /// Map position (map_merchants only); null in list-only results.
+  final double? latitude, longitude;
   const Merchant({
     required this.id,
     required this.name,
@@ -28,6 +31,8 @@ class Merchant {
     this.city,
     this.distanceKm = 0,
     this.isFeatured = false,
+    this.latitude,
+    this.longitude,
   });
   factory Merchant.fromRow(Map<String, dynamic> r) => Merchant(
     id: '${r['id']}',
@@ -40,6 +45,8 @@ class Merchant {
     city: r['city'] as String?,
     distanceKm: (r['distance_km'] as num?)?.toDouble() ?? 0,
     isFeatured: r['is_featured'] == true,
+    latitude: (r['latitude'] as num?)?.toDouble(),
+    longitude: (r['longitude'] as num?)?.toDouble(),
   );
 }
 
@@ -304,3 +311,45 @@ const applicationStatusLabels = {
   'approved': 'Disetujui, siap tampil saat peluncuran',
   'rejected': 'Belum dapat diterima',
 };
+
+/// Merchant categories that can appear on the map (public.merchants).
+const mapMerchantCategories = [
+  'vet',
+  'grooming',
+  'pet_shop',
+  'hotel',
+  'trainer',
+  'cafe',
+  'other',
+];
+
+/// Short chip labels for the map filter.
+const mapCategoryLabels = {
+  'vet': 'Dokter hewan',
+  'grooming': 'Grooming',
+  'pet_shop': 'Pet shop',
+  'hotel': 'Pet hotel',
+  'trainer': 'Pelatihan',
+  'cafe': 'Kafe',
+  'other': 'Lainnya',
+};
+
+const _categoryKeywords = {
+  'vet': ['dokter', 'vet', 'klinik', 'drh', 'rumah sakit hewan', 'vaksin'],
+  'grooming': ['groom', 'salon', 'mandi', 'potong bulu', 'cukur'],
+  'pet_shop': ['pet shop', 'petshop', 'toko', 'makanan', 'pakan', 'aksesori'],
+  'hotel': ['hotel', 'penitipan', 'titip', 'boarding'],
+  'trainer': ['latih', 'trainer', 'training', 'kelas'],
+  'cafe': ['kafe', 'cafe', 'kopi', 'coffee', 'resto'],
+};
+
+/// Maps a free-text map search such as "dokter hewan" to a merchant
+/// category, or null when the text is a name to search for instead.
+String? mapCategoryForQuery(String query) {
+  final q = query.trim().toLowerCase();
+  if (q.isEmpty) return null;
+  for (final e in _categoryKeywords.entries) {
+    if (e.value.any(q.contains)) return e.key;
+  }
+  return null;
+}

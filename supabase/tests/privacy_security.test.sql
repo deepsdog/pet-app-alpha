@@ -69,9 +69,10 @@ reset role;
 
 -- 4. Coarse location only ---------------------------------------------------
 select pg_temp.act('a0000000-0000-0000-0000-00000000000a'); select public.publish_discovery(-6.17541, 106.82719);
-select pg_temp.act('b0000000-0000-0000-0000-00000000000b'); select public.publish_discovery(-6.2088, 106.8456);
-select results_eq($$select round(latitude::numeric, 3), round(longitude::numeric, 3) from public.nearby_pets(10) where pet_name = 'Milo'$$,
-  $$values (-6.175::numeric, 106.825::numeric)$$, 'only the ~1 km cell centre is returned');
+select pg_temp.act('b0000000-0000-0000-0000-00000000000b'); select public.publish_discovery(-6.1758, 106.8275);  -- ~80 m from A
+select results_eq($$select round(latitude::numeric, 5), round(longitude::numeric, 5) from public.nearby_pets(10) where pet_name = 'Milo'$$,
+  $$values (-6.17575::numeric, 106.82775::numeric)$$, 'stranger rows carry only the viewer''s own approximate position (group)');
+select is((select count(*) from public.nearby_group() where round(latitude::numeric, 4) = -6.1753), 0::bigint, 'the other owner''s position is never returned');
 select is((select visible from public.my_discovery_status()), true, 'status shows visible after sharing');
 select ok((select expires_at from public.my_discovery_status()) between now() + interval '23 hours' and now() + interval '25 hours', 'status shows expiry ~24 h');
 
@@ -96,8 +97,8 @@ select throws_like($$insert into public.pets(owner_id, name, species) values (au
   'Pet limit reached%', 'pet cap of 10 per owner enforced');
 reset role;
 select pg_temp.act('b0000000-0000-0000-0000-00000000000b');
-select is((select owner_name from public.nearby_pets(50) limit 1), 'Owner A', 'nearest owner listed first, not crowded out');
-select is((select count(distinct owner_id) from public.nearby_pets(50)), 2::bigint, 'both nearby owners returned');
+select is((select count(*) from public.nearby_pets(50) where owner_name = 'Owner D'), 0::bigint, 'owner ~45 km away not detected (strangers only within ~100 m)');
+select is((select count(distinct owner_id) from public.nearby_pets(50)), 1::bigint, 'only the owner within ~100 m returned');
 reset role;
 
 -- 7. Validation (D8) --------------------------------------------------------
@@ -140,25 +141,21 @@ select private.purge_expired();
 select is((select count(*) from public.discovery_cells where expires_at <= now()), 0::bigint, 'expired areas are deleted');
 select is((select visibility from public.location_preferences where owner_id = 'd0000000-0000-0000-0000-00000000000d'), 'invisible', 'expired owner reset to invisible');
 
--- 11. k-anonymity (D2) ------------------------------------------------------
-update private.settings set value = 3 where key = 'k_min_owners_per_cell';
+-- 11. Stranger radius ~100 m (0.5.5) ----------------------------------------
 select pg_temp.act('a0000000-0000-0000-0000-00000000000a'); select public.publish_discovery(-6.1754, 106.8272);
+select pg_temp.act('e0000000-0000-0000-0000-00000000000e'); select public.publish_discovery(-6.1752, 106.8279);   -- ~60 m from B
+select pg_temp.act('f0000000-0000-0000-0000-00000000000f'); select public.publish_discovery(-6.1790, 106.8310);   -- ~450 m from B
 select pg_temp.act('b0000000-0000-0000-0000-00000000000b');
-select is((select count(*) from public.nearby_pets(50) where owner_name = 'Owner A'), 0::bigint, 'k=3: lone owner in a cell is hidden');
+select is((select count(distinct owner_id) from public.nearby_group()), 2::bigint, 'two strangers within ~100 m detected');
+select is((select count(*) from public.nearby_group() where owner_name = 'Owner F'), 0::bigint, 'stranger ~450 m away not detected');
+select is((select count(distinct (latitude, longitude)) from public.nearby_group()), 1::bigint, 'all strangers shown as one group');
+select throws_like($$select * from public.owner_profile('f0000000-0000-0000-0000-00000000000f')$$, 'Profile not available%', 'profile of a stranger beyond ~100 m not viewable');
+select lives_ok($$select * from public.owner_profile('e0000000-0000-0000-0000-00000000000e')$$, 'profile of a stranger within ~100 m viewable');
 reset role;
-select pg_temp.act('e0000000-0000-0000-0000-00000000000e'); select public.publish_discovery(-6.1752, 106.8279);
-select pg_temp.act('f0000000-0000-0000-0000-00000000000f'); select public.publish_discovery(-6.1759, 106.8261);
-select pg_temp.act('b0000000-0000-0000-0000-00000000000b');
-select is((select count(distinct owner_id) from public.nearby_pets(50) where latitude between -6.18 and -6.17), 3::bigint, 'k=3: cell with 3 owners shown');
+select is((select count(*) from private.discovery_positions where owner_id = 'f0000000-0000-0000-0000-00000000000f'), 1::bigint, 'fine position stored privately');
+select pg_temp.act('f0000000-0000-0000-0000-00000000000f'); select public.hide_discovery();
 reset role;
--- Three owners in different ~1 km cells of the same ~5.5 km parent: shown at the parent centre only.
-select pg_temp.act('e0000000-0000-0000-0000-00000000000e'); select public.publish_discovery(-6.1654, 106.8172);
-select pg_temp.act('f0000000-0000-0000-0000-00000000000f'); select public.publish_discovery(-6.1554, 106.8072);
-select pg_temp.act('b0000000-0000-0000-0000-00000000000b');
-select results_eq($$select distinct round(latitude::numeric, 3), round(longitude::numeric, 3) from public.nearby_pets(50) where owner_name in ('Owner A','Owner E','Owner F')$$,
-  $$values (-6.175::numeric, 106.825::numeric)$$, 'k=3: sparse owners shown only at the ~5.5 km parent centre');
-reset role;
-update private.settings set value = 1 where key = 'k_min_owners_per_cell';
+select is((select count(*) from private.discovery_positions where owner_id = 'f0000000-0000-0000-0000-00000000000f'), 0::bigint, 'hide removes the fine position');
 
 -- 12. Rate limits (D4) ------------------------------------------------------
 update private.settings set value = 2 where key = 'max_publish_per_day';

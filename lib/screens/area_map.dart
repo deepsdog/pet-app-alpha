@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 
+import '../services/commerce.dart' show Merchant, mapCategoryLabels;
 import '../services/discovery_logic.dart';
 
 /// OpenStreetMap standard tiles: fallback when no CARTO key is configured.
@@ -30,20 +31,38 @@ const mapTileUrl = String.fromEnvironment('MAP_TILE_URL');
         attribution: 'OpenStreetMap contributors, © CARTO',
       );
 
-/// The user's own approximate position, shown only on their own device.
-/// Rounded to a ~100 m grid (0.001°) and drawn as a 100 m circle, so the
-/// map never shows an exact point. Never sent to the server.
+/// The user's own position, shown only on their own device (0.5.5: drawn as
+/// an area with a 10 m radius, never as an exact point). Rounded to ~5 m
+/// (0.00005°) first. Never sent to the server.
 LatLng approximateOwnPosition(double lat, double lng) => LatLng(
-  (lat * 1000).roundToDouble() / 1000,
-  (lng * 1000).roundToDouble() / 1000,
+  (lat * 20000).roundToDouble() / 20000,
+  (lng * 20000).roundToDouble() / 20000,
 );
 
-/// Shows only approximate shared areas (grid cell centres from the server),
-/// never exact positions. Zoom is capped so the map never implies precision.
+/// Icons for merchant categories on the map.
+const mapMerchantIcons = <String, IconData>{
+  'vet': Icons.local_hospital_rounded,
+  'grooming': Icons.content_cut_rounded,
+  'pet_shop': Icons.storefront_rounded,
+  'hotel': Icons.hotel_rounded,
+  'trainer': Icons.school_rounded,
+  'cafe': Icons.local_cafe_rounded,
+  'other': Icons.pets_rounded,
+};
+
+/// Map of approximate positions only (0.5.5 rules):
+///  * strangers within ~100 m: one group circle around the viewer;
+///  * friends at any distance: ~50 m approximate markers;
+///  * verified merchants at any distance (business addresses are public);
+///  * the viewer's own position: a 10 m area, device only.
 class AreaMap extends StatelessWidget {
   final List<NearbyPet> nearby;
+  final List<FriendSpot> friends;
+  final List<Merchant> merchants;
   final MapController controller;
   final void Function(List<NearbyPet> pets) onArea;
+  final void Function(FriendSpot friend)? onFriend;
+  final void Function(Merchant merchant)? onMerchant;
 
   /// Own approximate position (opt-in), already rounded; null = not shown.
   final LatLng? me;
@@ -53,20 +72,30 @@ class AreaMap extends StatelessWidget {
     required this.nearby,
     required this.controller,
     required this.onArea,
+    this.friends = const [],
+    this.merchants = const [],
+    this.onFriend,
+    this.onMerchant,
     this.me,
     this.tileKey = mapTileKey,
   });
 
-  static const meRadiusMeters = 100.0;
+  static const meRadiusMeters = 10.0;
+
+  /// Strangers are detectable only within this distance (server rule).
+  static const groupRadiusMeters = 100.0;
+  static const friendRadiusMeters = 50.0;
 
   static const jakarta = LatLng(-6.2, 106.816);
-  static const cellRadiusMeters = 700.0;
 
   @override
   Widget build(BuildContext context) {
-    final cells = groupByCell(nearby).values.toList();
+    final groups = groupByCell(nearby).values.toList();
     final scheme = Theme.of(context).colorScheme;
     final style = mapStyle(tileKey);
+    final shownMerchants = merchants
+        .where((m) => m.latitude != null && m.longitude != null)
+        .toList();
     return ClipRRect(
       borderRadius: BorderRadius.circular(16),
       child: FlutterMap(
@@ -75,7 +104,7 @@ class AreaMap extends StatelessWidget {
           initialCenter: jakarta,
           initialZoom: 11,
           minZoom: 5,
-          maxZoom: 16,
+          maxZoom: 19,
         ),
         children: [
           TileLayer(
@@ -88,28 +117,97 @@ class AreaMap extends StatelessWidget {
           ),
           CircleLayer(
             circles: [
-              for (final pets in cells)
+              for (final pets in groups)
                 CircleMarker(
                   point: LatLng(pets.first.latitude, pets.first.longitude),
-                  radius: cellRadiusMeters,
+                  radius: groupRadiusMeters,
                   useRadiusInMeter: true,
-                  color: scheme.primary.withValues(alpha: 0.18),
+                  color: scheme.primary.withValues(alpha: 0.16),
                   borderColor: scheme.primary,
                   borderStrokeWidth: 1.5,
                 ),
+              for (final f in friends)
+                CircleMarker(
+                  point: LatLng(f.latitude, f.longitude),
+                  radius: friendRadiusMeters,
+                  useRadiusInMeter: true,
+                  color: scheme.tertiary.withValues(alpha: 0.18),
+                  borderColor: scheme.tertiary,
+                  borderStrokeWidth: 1,
+                ),
             ],
           ),
+          if (me != null)
+            CircleLayer(
+              key: const Key('my-approx-location'),
+              circles: [
+                CircleMarker(
+                  point: me!,
+                  radius: meRadiusMeters,
+                  useRadiusInMeter: true,
+                  color: const Color(0x404285F4),
+                  borderColor: const Color(0xff4285F4),
+                  borderStrokeWidth: 2,
+                ),
+              ],
+            ),
           MarkerLayer(
             markers: [
-              for (final pets in cells)
+              for (final m in shownMerchants)
+                Marker(
+                  point: LatLng(m.latitude!, m.longitude!),
+                  width: 40,
+                  height: 40,
+                  child: Semantics(
+                    button: true,
+                    label:
+                        '${mapCategoryLabels[m.category] ?? m.category}: ${m.name}',
+                    child: GestureDetector(
+                      key: Key('map-merchant-${m.id}'),
+                      onTap: onMerchant == null ? null : () => onMerchant!(m),
+                      child: CircleAvatar(
+                        backgroundColor: Colors.white,
+                        foregroundColor: scheme.secondary,
+                        child: Icon(
+                          mapMerchantIcons[m.category] ?? Icons.pets_rounded,
+                          size: 22,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              for (final f in friends)
+                Marker(
+                  point: LatLng(f.latitude, f.longitude),
+                  width: 40,
+                  height: 40,
+                  child: Semantics(
+                    button: true,
+                    label: 'Teman: ${f.name} (perkiraan)',
+                    child: GestureDetector(
+                      key: Key('map-friend-${f.ownerId}'),
+                      onTap: onFriend == null ? null : () => onFriend!(f),
+                      child: CircleAvatar(
+                        backgroundColor: scheme.tertiary,
+                        foregroundColor: scheme.onTertiary,
+                        child: Text(
+                          f.name.isEmpty ? '?' : f.name[0].toUpperCase(),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              for (final pets in groups)
                 Marker(
                   point: LatLng(pets.first.latitude, pets.first.longitude),
                   width: 44,
                   height: 44,
                   child: Semantics(
                     button: true,
-                    label: '${pets.length} peliharaan di area ini',
+                    label:
+                        '${pets.length} peliharaan di sekitar Anda (radius 100 m)',
                     child: GestureDetector(
+                      key: const Key('map-group'),
                       onTap: () => onArea(pets),
                       child: CircleAvatar(
                         backgroundColor: scheme.primary,
@@ -121,40 +219,6 @@ class AreaMap extends StatelessWidget {
                 ),
             ],
           ),
-          if (me != null) ...[
-            CircleLayer(
-              circles: [
-                CircleMarker(
-                  point: me!,
-                  radius: meRadiusMeters,
-                  useRadiusInMeter: true,
-                  color: const Color(0x334285F4),
-                  borderColor: const Color(0xff4285F4),
-                  borderStrokeWidth: 2,
-                ),
-              ],
-            ),
-            MarkerLayer(
-              markers: [
-                Marker(
-                  point: me!,
-                  width: 22,
-                  height: 22,
-                  child: Semantics(
-                    label: 'Perkiraan lokasi Anda (sekitar 100 m)',
-                    child: Container(
-                      key: const Key('my-approx-location'),
-                      decoration: BoxDecoration(
-                        color: const Color(0xff4285F4),
-                        shape: BoxShape.circle,
-                        border: Border.all(color: Colors.white, width: 3),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ],
           SimpleAttributionWidget(source: Text(style.attribution)),
         ],
       ),

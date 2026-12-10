@@ -27,6 +27,44 @@ double snapToGrid(double value, double max) {
 ({double lat, double lng}) snapPosition(double lat, double lng) =>
     (lat: snapToGrid(lat, 90), lng: snapToGrid(lng, 180));
 
+/// Fine grid (0.5.5, ~55 m) used when sharing the area: strangers are
+/// detected only within ~100 m, so the server needs this precision. It is
+/// stored privately and never shown to strangers. The server snaps again.
+const fineGridDegrees = 0.0005;
+
+double snapToFineGrid(double value, double max) {
+  final snapped =
+      (value / fineGridDegrees).floorToDouble() * fineGridDegrees +
+      fineGridDegrees / 2;
+  final limit = max - fineGridDegrees / 2;
+  final clamped = snapped > limit ? limit : snapped;
+  return double.parse(clamped.toStringAsFixed(5));
+}
+
+({double lat, double lng}) snapFinePosition(double lat, double lng) =>
+    (lat: snapToFineGrid(lat, 90), lng: snapToFineGrid(lng, 180));
+
+/// A friend sharing their area (any distance, ~50 m approximate).
+class FriendSpot {
+  final String ownerId, name;
+  final String? avatarPath;
+  final double latitude, longitude;
+  const FriendSpot({
+    required this.ownerId,
+    required this.name,
+    required this.latitude,
+    required this.longitude,
+    this.avatarPath,
+  });
+  factory FriendSpot.fromRow(Map<String, dynamic> r) => FriendSpot(
+    ownerId: '${r['owner_id']}',
+    name: '${r['display_name']}',
+    avatarPath: r['avatar_path'] as String?,
+    latitude: (r['latitude'] as num).toDouble(),
+    longitude: (r['longitude'] as num).toDouble(),
+  );
+}
+
 class NearbyPet {
   final String petId, ownerId, petName, ownerName, species;
   final String? breed;
