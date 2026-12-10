@@ -559,6 +559,57 @@ class _HomeTabState extends State<HomeTab> {
   List<NearbyPet> nearby = [];
   List<Map<String, dynamic>> own = [];
   final map = MapController();
+
+  /// Own approximate position for the map (opt-in, device only).
+  LatLng? me;
+
+  Future<void> toggleMyLocation(bool on) async {
+    if (!on) {
+      setState(() => me = null);
+      return;
+    }
+    final yes = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('Tampilkan lokasi saya?'),
+        content: const Text(
+          'Lokasi Anda dibaca di perangkat ini lalu dibulatkan menjadi '
+          'perkiraan sekitar 50-100 m, dan hanya tampil di peta Anda sendiri. '
+          'Lokasi ini tidak dikirim ke server dan tidak terlihat oleh pengguna lain. '
+          'Dapat dimatikan kapan saja.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(c, false),
+            child: const Text('Batal'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(c, true),
+            child: const Text('Izinkan'),
+          ),
+        ],
+      ),
+    );
+    if (yes != true || !mounted) return;
+    await run(() async {
+      final pos = await widget.locator();
+      if (pos.lat == null || pos.lng == null) {
+        if (mounted) {
+          setState(() => status = pos.error ?? 'Lokasi tidak tersedia');
+        }
+        return;
+      }
+      final p = approximateOwnPosition(pos.lat!, pos.lng!);
+      if (!mounted) return;
+      setState(() => me = p);
+      try {
+        map.move(p, 15);
+      } catch (_) {
+        // Map not built yet; it will show the circle once on screen.
+      }
+    });
+  }
+
   double radius = 5;
 
   Backend get api => widget.backend;
@@ -1012,12 +1063,28 @@ class _HomeTabState extends State<HomeTab> {
             onPressed: busy || !visible ? null : () => run(search),
             child: const Text('Cari ulang / Refresh'),
           ),
-          if (widget.mapsEnabled)
+          if (widget.mapsEnabled) ...[
+            SwitchListTile(
+              key: const Key('show-my-location'),
+              contentPadding: EdgeInsets.zero,
+              secondary: const Icon(Icons.my_location_rounded),
+              title: const Text('Tampilkan lokasi saya (perkiraan)'),
+              subtitle: const Text(
+                'Hanya di peta Anda, dibulatkan sekitar 50-100 m. Tidak dikirim.',
+              ),
+              value: me != null,
+              onChanged: busy ? null : toggleMyLocation,
+            ),
             SizedBox(
               height: 320,
-              child: AreaMap(nearby: nearby, controller: map, onArea: showArea),
-            )
-          else
+              child: AreaMap(
+                nearby: nearby,
+                controller: map,
+                onArea: showArea,
+                me: me,
+              ),
+            ),
+          ] else
             const Text(
               'Peta nonaktif; daftar tetap tersedia. / Map disabled; list remains available.',
             ),

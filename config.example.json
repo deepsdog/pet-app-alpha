@@ -1,1 +1,8 @@
-{"SUPABASE_URL": "", "SUPABASE_KEY": "", "MAPS_ENABLED": "false", "AUTH_REDIRECT_URL": "", "OAUTH_PROVIDERS": ""}
+{
+  "SUPABASE_URL": "",
+  "SUPABASE_KEY": "",
+  "MAPS_ENABLED": "false",
+  "AUTH_REDIRECT_URL": "",
+  "OAUTH_PROVIDERS": "",
+  "MAP_TILE_KEY": ""
+}

@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 // Data classes for merchants, promos and bookings (0.4.1).
 
 const merchantCategories = {
@@ -184,11 +186,55 @@ String merchantCategoryTitle(String key) => merchantApplicationCategories
 
 /// Version of the consent text on the form; stored with each application
 /// (evidence of consent, UU PDP Pasal 22-24). Change it when the text changes.
-const merchantFormConsentVersion = 'merchant-form-2026-12-10';
+const merchantFormConsentVersion = 'merchant-form-2026-12-10b';
+
+/// Applicant types and the identity document each must upload.
+const applicantTypes = {
+  'individual': (label: 'Perorangan', document: 'KTP pemilik usaha'),
+  'company': (label: 'Badan usaha (PT/CV)', document: 'Akta pendirian'),
+};
+
+/// Maximum identity document size (matches the merchant-docs bucket).
+const maxDocumentBytes = 5 * 1024 * 1024;
+
+/// A KTP photo or akta file chosen on the device, ready to upload.
+class PickedDocument {
+  final Uint8List bytes;
+  final String name;
+  final String extension; // jpg, png or pdf
+  const PickedDocument(this.bytes, this.name, this.extension);
+
+  String get contentType => switch (extension) {
+    'pdf' => 'application/pdf',
+    'png' => 'image/png',
+    _ => 'image/jpeg',
+  };
+
+  /// Indonesian error, or null when the file can be uploaded.
+  String? validate() {
+    if (!const ['jpg', 'png', 'pdf'].contains(extension)) {
+      return 'Format dokumen harus JPG, PNG, atau PDF.';
+    }
+    if (bytes.isEmpty) return 'File dokumen kosong.';
+    if (bytes.length > maxDocumentBytes) {
+      return 'Ukuran dokumen maksimal 5 MB.';
+    }
+    if (extension == 'pdf' &&
+        !(bytes.length > 4 &&
+            bytes[0] == 0x25 &&
+            bytes[1] == 0x50 &&
+            bytes[2] == 0x44 &&
+            bytes[3] == 0x46)) {
+      return 'File PDF tidak valid.';
+    }
+    return null;
+  }
+}
 
 /// Data entered on the merchant pre-registration form.
 class MerchantApplicationForm {
   final String businessName, contactName, phone, city, area;
+  final String? applicantType; // 'individual' or 'company'
   final List<String> categories;
   final String? email, address, social, description;
   const MerchantApplicationForm({
@@ -198,6 +244,7 @@ class MerchantApplicationForm {
     required this.phone,
     required this.city,
     required this.area,
+    this.applicantType,
     this.email,
     this.address,
     this.social,
@@ -219,6 +266,9 @@ class MerchantApplicationForm {
     }
     if (city.trim().length < 2) return 'Isi kota/kabupaten.';
     if (area.trim().length < 2) return 'Isi kecamatan/area layanan.';
+    if (!applicantTypes.containsKey(applicantType)) {
+      return 'Pilih jenis pendaftar: perorangan atau badan usaha.';
+    }
     return null;
   }
 }

@@ -296,7 +296,11 @@ void main() {
       ),
       '10_merchant_form_consent',
       then: () async {
-        await tester.drag(find.byType(ListView), const Offset(0, -900));
+        await tester.drag(find.byType(ListView), const Offset(0, -1100));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey('apply-type-individual')));
+        await tester.pumpAndSettle();
+        await tester.drag(find.byType(ListView), const Offset(0, -150));
       },
     );
   });

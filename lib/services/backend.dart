@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' show Random;
 import 'dart:typed_data';
 
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -98,9 +99,16 @@ abstract class Backend {
   Future<bool> isPremium();
 
   // 0.5.2: merchant pre-registration (directory "coming soon")
-  Future<String> submitMerchantApplication(MerchantApplicationForm form);
+  Future<String> submitMerchantApplication(
+    MerchantApplicationForm form,
+    String documentPath,
+  );
   Future<List<OwnApplication>> myMerchantApplications();
   Future<void> withdrawMerchantApplication(String id);
+
+  // 0.5.3: identity document (KTP / akta) in the private merchant-docs bucket
+  Future<String> uploadMerchantDocument(PickedDocument doc);
+  Future<void> deleteMerchantDocument(String path);
 }
 
 class SupabaseBackend implements Backend {
@@ -204,6 +212,16 @@ class SupabaseBackend implements Backend {
         if (files.isEmpty) break;
         await bucket.remove(files.map((f) => '$folder/${f.name}').toList());
       }
+    }
+    // Merchant identity documents (KTP / akta), if any.
+    final docs = db.storage.from(merchantDocsBucket);
+    for (var round = 0; round < 20; round++) {
+      final files = await docs.list(
+        path: uid,
+        searchOptions: const SearchOptions(limit: 100),
+      );
+      if (files.isEmpty) break;
+      await docs.remove(files.map((f) => '$uid/${f.name}').toList());
     }
     await db.rpc('delete_my_account');
   }
@@ -588,8 +606,11 @@ class SupabaseBackend implements Backend {
   String? _opt(String? v) => v == null || v.trim().isEmpty ? null : v.trim();
 
   @override
-  Future<String> submitMerchantApplication(MerchantApplicationForm f) async =>
-      '${await db.rpc('submit_merchant_application', params: {'business_name': f.businessName.trim(), 'categories': f.categories, 'contact_name': f.contactName.trim(), 'phone': f.phone.trim(), 'city': f.city.trim(), 'area': f.area.trim(), 'email': _opt(f.email), 'address': _opt(f.address), 'social': _opt(f.social), 'description': _opt(f.description), 'consent_version': merchantFormConsentVersion})}';
+  Future<String> submitMerchantApplication(
+    MerchantApplicationForm f,
+    String documentPath,
+  ) async =>
+      '${await db.rpc('submit_merchant_application', params: {'applicant_type': f.applicantType, 'document_path': documentPath, 'business_name': f.businessName.trim(), 'categories': f.categories, 'contact_name': f.contactName.trim(), 'phone': f.phone.trim(), 'city': f.city.trim(), 'area': f.area.trim(), 'email': _opt(f.email), 'address': _opt(f.address), 'social': _opt(f.social), 'description': _opt(f.description), 'consent_version': merchantFormConsentVersion})}';
 
   @override
   Future<List<OwnApplication>> myMerchantApplications() async =>
@@ -602,8 +623,38 @@ class SupabaseBackend implements Backend {
           .toList();
 
   @override
-  Future<void> withdrawMerchantApplication(String id) =>
-      db.rpc('withdraw_merchant_application', params: {'application': id});
+  Future<void> withdrawMerchantApplication(String id) async {
+    final path = await db.rpc(
+      'withdraw_merchant_application',
+      params: {'application': id},
+    );
+    if (path is String && path.isNotEmpty) await deleteMerchantDocument(path);
+  }
+
+  static const merchantDocsBucket = 'merchant-docs';
+
+  @override
+  Future<String> uploadMerchantDocument(PickedDocument doc) async {
+    final rand = Random.secure();
+    final id = List.generate(
+      16,
+      (_) => rand.nextInt(16).toRadixString(16),
+    ).join();
+    final path =
+        '$uid/${DateTime.now().millisecondsSinceEpoch}-$id.${doc.extension}';
+    await db.storage
+        .from(merchantDocsBucket)
+        .uploadBinary(
+          path,
+          doc.bytes,
+          fileOptions: FileOptions(contentType: doc.contentType, upsert: false),
+        );
+    return path;
+  }
+
+  @override
+  Future<void> deleteMerchantDocument(String path) =>
+      db.storage.from(merchantDocsBucket).remove([path]);
 }
 
 /// Maps server errors to safe user messages (audit D16). Only messages raised

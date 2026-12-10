@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.5.3-dev (2026-12-10) — simple map, own location opt-in, KTP/akta on the merchant form
+- **Simple map style:** CARTO Voyager tiles (OpenStreetMap data; roads, street names and landmarks, no terrain), sharper on high-density screens, zoom up to 16. Needs a free CARTO key in `config/connected.json` as `MAP_TILE_KEY`; without a key the app falls back to standard OSM tiles.
+- **"Tampilkan lokasi saya (perkiraan)":** opt-in switch above the map (default off, confirmation dialog). The position is read on the device, rounded to ~100 m (0.001°) and drawn as a 100 m circle on the user's own map only. It is never sent to the server. What other users see is unchanged (shared area ~1 km, k-anonymity).
+- **Merchant form:** applicant type (Perorangan / Badan usaha) and a required identity document: KTP for individuals, akta pendirian for companies (JPG/PNG/PDF, max 5 MB; photos re-encoded without EXIF/GPS). Upload goes to the private bucket `merchant-docs` (own folder only, no swapping); the application is rejected unless the file exists in the applicant's folder. Withdrawal and account deletion remove the file. Privacy notice, consent text and Privacy Policy updated.
+- Migration `010_merchant_documents.sql` (also in `setup_all.sql`): bucket + storage policies, new columns, new `submit_merchant_application` signature (old one dropped), `withdraw_merchant_application` returns the file path, `private.merchant_docs_orphans` for the monthly admin cleanup (docs/ADMIN_MERCHANT_APPLICATIONS.md).
+- New dependency `file_picker` (documents incl. PDF).
+- Owner steps: run `010_merchant_documents.sql` in the SQL Editor; create a CARTO basemaps key and put it in `MAP_TILE_KEY`.
+- Verified: pgTAP 304/304, flutter test 76/76, flutter analyze 0 errors/warnings.
+
 ## 0.5.2-dev (2026-12-10) — merchants "coming soon" and merchant pre-registration
 - **Layanan tab:** while the merchant directory is closed, the tab shows "Merchant Kumpaw segera hadir" and nine categories, each marked "Segera hadir": Dokter hewan & klinik, Grooming, Pet shop, Pet hotel & penitipan, Pet sitter & dog walker, Pelatihan, Kafe ramah hewan, Pet taxi & transportasi, Layanan lainnya. Search, promos and booking are hidden (code kept; build with `--dart-define=MERCHANTS_LIVE=true` to open them).
 - **Merchant form ("Daftarkan usaha Anda"):** business name, categories (several allowed), short description, Instagram/website, city, kecamatan/area, address, contact person, WhatsApp/phone, email. Validated on the phone and on the server. Short privacy notice (controller, data, purpose, access, 12-month retention, rights) and two unticked boxes (authorised to represent the business; consent per UU PDP). "Pendaftaran usaha saya" shows the status and lets the applicant withdraw (deletes the data).
