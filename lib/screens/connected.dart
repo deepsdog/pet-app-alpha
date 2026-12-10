@@ -21,6 +21,7 @@ import 'area_map.dart';
 import 'invite.dart';
 import 'community_screens.dart';
 import 'legal_screens.dart';
+import 'pet_posts_screens.dart';
 import 'services_screens.dart';
 import 'social_screens.dart';
 
@@ -489,52 +490,67 @@ class ConnectedHome extends StatefulWidget {
 class _ConnectedHomeState extends State<ConnectedHome> {
   int tab = 0;
   @override
-  Widget build(BuildContext context) => Scaffold(
-    body: IndexedStack(
-      index: tab,
-      children: [
-        HomeTab(
-          backend: widget.backend,
-          locator: widget.locator,
-          picker: widget.picker,
-          mapsEnabled: widget.mapsEnabled,
-        ),
-        FriendsTab(backend: widget.backend, picker: widget.picker),
-        CommunitiesTab(backend: widget.backend),
-        ServicesTab(
-          backend: widget.backend,
-          locator: widget.locator,
-          merchantsLive: widget.merchantsLive,
-        ),
-      ],
-    ),
-    bottomNavigationBar: NavigationBar(
-      selectedIndex: tab,
-      onDestinationSelected: (v) => setState(() => tab = v),
-      destinations: const [
-        NavigationDestination(
-          icon: Icon(Icons.pets_outlined),
-          selectedIcon: Icon(Icons.pets),
-          label: 'Beranda',
-        ),
-        NavigationDestination(
-          icon: Icon(Icons.chat_bubble_outline_rounded),
-          selectedIcon: Icon(Icons.chat_bubble_rounded),
-          label: 'Teman',
-        ),
-        NavigationDestination(
-          icon: Icon(Icons.groups_outlined),
-          selectedIcon: Icon(Icons.groups_rounded),
-          label: 'Komunitas',
-        ),
-        NavigationDestination(
-          icon: Icon(Icons.storefront_outlined),
-          selectedIcon: Icon(Icons.storefront_rounded),
-          label: 'Layanan',
-        ),
-      ],
-    ),
-  );
+  Widget build(BuildContext context) {
+    final posts = widget.backend.posts;
+    return Scaffold(
+      body: IndexedStack(
+        index: tab,
+        children: [
+          HomeTab(
+            backend: widget.backend,
+            locator: widget.locator,
+            picker: widget.picker,
+            mapsEnabled: widget.mapsEnabled,
+          ),
+          if (posts != null)
+            PetPostsTab(
+              backend: widget.backend,
+              posts: posts,
+              photoPicker: widget.picker,
+            ),
+          FriendsTab(backend: widget.backend, picker: widget.picker),
+          CommunitiesTab(backend: widget.backend),
+          ServicesTab(
+            backend: widget.backend,
+            locator: widget.locator,
+            merchantsLive: widget.merchantsLive,
+          ),
+        ],
+      ),
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: tab,
+        onDestinationSelected: (v) => setState(() => tab = v),
+        destinations: [
+          const NavigationDestination(
+            icon: Icon(Icons.pets_outlined),
+            selectedIcon: Icon(Icons.pets),
+            label: 'Beranda',
+          ),
+          if (posts != null)
+            const NavigationDestination(
+              icon: Icon(Icons.photo_library_outlined),
+              selectedIcon: Icon(Icons.photo_library_rounded),
+              label: 'Anabul',
+            ),
+          const NavigationDestination(
+            icon: Icon(Icons.chat_bubble_outline_rounded),
+            selectedIcon: Icon(Icons.chat_bubble_rounded),
+            label: 'Teman',
+          ),
+          const NavigationDestination(
+            icon: Icon(Icons.groups_outlined),
+            selectedIcon: Icon(Icons.groups_rounded),
+            label: 'Komunitas',
+          ),
+          const NavigationDestination(
+            icon: Icon(Icons.storefront_outlined),
+            selectedIcon: Icon(Icons.storefront_rounded),
+            label: 'Layanan',
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class HomeTab extends StatefulWidget {

@@ -23,6 +23,7 @@ Kumpaw saat ini berstatus **alpha tertutup**: fitur dapat berubah, dan kebijakan
 - **Area perkiraan.** Saat Anda menyalakan "Terlihat oleh orang sekitar & teman", lokasi GPS dibaca di perangkat Anda, lalu dibulatkan menjadi pusat kotak sekitar 50 m **sebelum** dikirim. Koordinat presisi tidak pernah dikirim. Selama 24 jam: (a) pengguna lain hanya dapat mendeteksi Anda bila mereka berada dalam radius sekitar 100 m dari Anda; mereka melihat nama dan hewan Anda sebagai "kelompok di sekitar", tanpa titik lokasi Anda, dan kelompok hanya ditampilkan bila minimal 3 orang berbagi dalam radius tersebut; (b) teman Anda (yang permintaan pertemanannya Anda terima) dapat melihat perkiraan lokasi Anda (sekitar 50 m) di peta tanpa batas jarak, selama mereka juga membagikan area. Anda dapat menyembunyikannya kapan saja. Untuk mencegah pemalsuan lokasi, posisi terakhir yang Anda bagikan disimpan secara privat (tidak terlihat siapa pun) agar perpindahan lebih dari 5 km dalam 1 jam dapat ditolak; data ini terhapus bersama akun Anda.
 - **Kontak telepon.** Hanya jika Anda menekan "Sambungkan kontak" dan menyetujuinya. Email dan nomor telepon di kontak Anda disandikan (hash SHA-256) di perangkat; nama kontak tidak dikirim. Server hanya mencocokkan sandi tersebut dengan pengguna yang mengizinkan dirinya ditemukan, lalu membuangnya. Yang disimpan hanya catatan "A cocok dengan B" selama 24 jam.
 - **Lokasi saya di peta.** Jika Anda menyalakan "Tampilkan lokasi saya (area 10 m)", lokasi dibaca di perangkat dan ditampilkan sebagai area dengan radius 10 m (bukan titik tepat), hanya di peta Anda sendiri. Lokasi ini tidak dikirim ke server.
+- **Foto & video anabul.** Foto dan video hewan peliharaan yang Anda unggah ke profil, keterangannya, hewan yang ditandai, serta suka, komentar, dan laporan terkait. Sebelum diunggah, aplikasi menghapus data lokasi (GPS), model kamera/ponsel, dan tanggal rekam dari berkas; foto diperkecil (maks. 1280 px) dan video di Android/iOS dikompres (maks. 30 detik dan 20 MB).
 - **Data teknis.** Alamat IP, jenis perangkat dan browser, serta log akses yang dicatat oleh penyedia infrastruktur Kami untuk keamanan dan pemecahan masalah.
 
 Kami tidak mengumpulkan lokasi di latar belakang, tidak membaca isi buku alamat selain email dan nomor telepon, dan tidak menjual data pribadi.
@@ -43,6 +44,7 @@ Kami tidak mengumpulkan lokasi di latar belakang, tidak membaca isi buku alamat 
 ## 3. Siapa yang dapat melihat data Anda
 
 - **Pengguna lain** yang masuk akun dapat melihat nama tampilan, bio, foto, dan hewan Anda bila Anda membagikan area atau berteman dengan mereka. Anggota komunitas dapat melihat nama dan pesan Anda di komunitas itu. Pengguna yang Anda blokir tidak dapat melihat Anda.
+- **Foto & video anabul** di profil Anda dapat dilihat, disukai, dan dikomentari oleh pengguna yang boleh melihat profil Anda (teman, permintaan pertemanan, dan pengguna dalam radius sekitar 100 m sesuai aturan di atas), tidak oleh pengguna yang Anda blokir dan tidak oleh publik di luar aplikasi. Unggahan yang dilaporkan beberapa pengguna disembunyikan otomatis dan ditinjau tim admin Kumpaw.
 - **Tim admin Kumpaw** saja yang dapat melihat isi formulir pendaftaran merchant beserta KTP/akta. KTP/akta disimpan di penyimpanan privat yang tidak dapat dibuka pengguna lain, dan isi formulir tidak ditampilkan ke publik.
 - **Merchant** yang Anda booking menerima nama tampilan, jadwal, layanan, dan catatan booking.
 - **Prosesor Data** yang bekerja atas nama Kami:
@@ -62,6 +64,7 @@ Server penyedia di atas dapat berada di luar wilayah Indonesia. Kami hanya mentr
 - Hasil pencocokan kontak: 24 jam.
 - Catatan pesan komunitas yang dihapus: 7 hari.
 - Formulir pendaftaran merchant: paling lama 12 bulan sejak pembaruan terakhir, atau sampai Anda menarik pendaftaran di "Pendaftaran usaha saya" (data dan KTP/akta langsung dihapus).
+- Foto & video anabul beserta suka dan komentarnya: sampai Anda menghapus unggahan itu atau akun Anda. Berkas sisa unggahan yang gagal/dibatalkan dihapus otomatis.
 - Data akun, profil, hewan, pesan, dan foto: selama akun aktif. Saat Anda menekan **Hapus akun**, data tersebut dihapus, kecuali yang wajib Kami simpan menurut hukum (misalnya catatan transaksi) atau laporan pelanggaran yang sedang ditangani.
 - Komunitas milik Anda dialihkan ke anggota terlama saat akun Anda dihapus, agar percakapan anggota lain tidak hilang. Pesan Anda di komunitas ikut terhapus.
 

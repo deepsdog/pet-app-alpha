@@ -7,12 +7,15 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'commerce.dart';
 import 'discovery_logic.dart';
 import 'pet_details.dart';
+import 'pet_posts.dart';
 import 'community.dart';
 import 'social.dart';
 
 /// Everything the connected screens need from the server. An interface so
 /// the screens can be tested without a live Supabase project.
 abstract class Backend {
+  /// Pet photo/video posts (0.6.1); null where not available (tests, demo).
+  PostsBackend? get posts;
   Future<String?> displayName();
   Future<void> saveProfile(String name);
   Future<List<Map<String, dynamic>>> myPets();
@@ -129,6 +132,9 @@ class SupabaseBackend implements Backend {
   final SupabaseClient db;
   final String uid;
   SupabaseBackend(this.db, this.uid);
+
+  @override
+  late final PostsBackend posts = SupabasePosts(db, uid);
 
   @override
   Future<String?> displayName() async {
@@ -256,6 +262,18 @@ class SupabaseBackend implements Backend {
         );
         if (files.isEmpty) break;
         await bucket.remove(files.map((f) => '$folder/${f.name}').toList());
+      }
+    }
+    // Pet photo/video posts (rows are deleted with the account).
+    final postFiles = db.storage.from(postsBucket);
+    for (final folder in ['$uid/p', '$uid/t']) {
+      for (var round = 0; round < 50; round++) {
+        final files = await postFiles.list(
+          path: folder,
+          searchOptions: const SearchOptions(limit: 100),
+        );
+        if (files.isEmpty) break;
+        await postFiles.remove(files.map((f) => '$folder/${f.name}').toList());
       }
     }
     // Merchant identity documents (KTP / akta), if any.

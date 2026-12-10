@@ -16,6 +16,7 @@ import '../services/community.dart' show chatTime;
 import '../services/media.dart';
 import '../services/pet_details.dart';
 import '../services/social.dart';
+import 'pet_posts_screens.dart' show ProfilePostsSection;
 
 /// Returns raw image bytes chosen by the user, or null if cancelled.
 typedef PhotoPicker = Future<Uint8List?> Function();
@@ -504,6 +505,19 @@ class _OwnerProfileScreenState extends State<OwnerProfileScreen>
                 child: Text(p.bio!),
               ),
             action(p),
+            if (api.posts != null) ...[
+              const Divider(),
+              Text(
+                'Foto & video anabul',
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+              const SizedBox(height: 8),
+              ProfilePostsSection(
+                posts: api.posts!,
+                backend: api,
+                ownerId: p.ownerId,
+              ),
+            ],
             const Divider(),
             Text(
               'Peliharaan / Pets',

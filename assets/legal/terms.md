@@ -1,6 +1,6 @@
 # Syarat & Ketentuan Kumpaw
 
-Versi 1.0, berlaku sejak 10 Desember 2026.
+Versi 1.1, berlaku sejak 11 Desember 2026.
 
 Syarat & Ketentuan ini ("**Syarat**") adalah perjanjian antara Anda dan PT Qode Tech Indonesia ("**Kami**") mengenai penggunaan aplikasi dan situs Kumpaw ("**Kumpaw**"). Dengan mendaftar atau memakai Kumpaw, Anda menyetujui Syarat ini, [Kebijakan Privasi](privacy), dan [Pedoman Komunitas](community).
 

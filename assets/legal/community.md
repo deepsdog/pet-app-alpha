@@ -1,6 +1,6 @@
 # Pedoman Komunitas Kumpaw
 
-Versi 1.0, berlaku sejak 10 Desember 2026.
+Versi 1.1, berlaku sejak 11 Desember 2026.
 
 Kumpaw adalah tempat pencinta hewan saling kenal, berbagi, dan bertemu. Pedoman ini berlaku untuk profil, pesan pribadi, komunitas, foto, dan semua interaksi di Kumpaw.
 
@@ -10,6 +10,12 @@ Kumpaw adalah tempat pencinta hewan saling kenal, berbagi, dan bertemu. Pedoman 
 - **Utamakan kesejahteraan hewan.** Bagikan perawatan yang baik, vaksinasi, dan adopsi yang bertanggung jawab.
 - **Jaga privasi.** Jangan membagikan alamat, nomor HP, atau foto orang lain tanpa izin.
 - **Aman saat bertemu.** Pilih tempat umum, beri tahu teman atau keluarga, dan pastikan hewan sehat dan divaksin.
+
+## Foto & video anabul
+
+- Unggahan di profil **khusus foto dan video hewan peliharaan**. Setiap unggahan wajib menandai salah satu hewan Anda. Foto/video yang bukan hewan peliharaan (misalnya swafoto, iklan, meme, barang) akan disembunyikan dan dapat dihapus.
+- Unggah hanya foto/video milik Anda sendiri atau yang Anda berhak bagikan.
+- Hindari memperlihatkan alamat rumah, plat nomor, atau wajah orang lain tanpa izin.
 
 ## Yang dilarang
 
@@ -30,6 +36,7 @@ Kumpaw adalah tempat pencinta hewan saling kenal, berbagi, dan bertemu. Pedoman 
 ## Melapor dan memblokir
 
 - Ketuk pesan lalu pilih **Laporkan pesan**, atau laporkan pengguna dari profilnya, dan pilih alasannya.
+- Untuk foto/video, buka unggahan lalu pilih **Laporkan** dan alasannya (mis. **Bukan hewan peliharaan**). Unggahan yang dilaporkan 3 pengguna berbeda (2 untuk penyiksaan hewan atau pornografi) disembunyikan otomatis sampai ditinjau.
 - Blokir menyembunyikan Anda dan pengguna tersebut satu sama lain, termasuk di komunitas.
 - Laporan ditinjau oleh tim Kami. Bila ada bahaya nyata bagi orang atau hewan, hubungi juga pihak berwenang.
 
