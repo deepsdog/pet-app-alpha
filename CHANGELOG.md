@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.5.8-dev (2026-12-10) — invite card, community form on tablets, edit communities, demo merchants
+- **Undang teman card:** the text no longer turns vertical. The theme's full-width button was placed in the ListTile trailing slot and squeezed the title; the button now sits under the text.
+- **Create community on tablets:** the form is a full page (centred, max 560 px, scrolls with the keyboard open) instead of a dialog, and server errors such as the daily limit (3 new communities per 24 h) appear inside the form instead of the top of the list.
+- **Edit communities:** the owner can change the name and description from "Info komunitas" > "Ubah nama & deskripsi"; the chat header updates. New RPC `update_community` (owner only, same rules as create, unique name, 20 edits/day).
+- **Demo merchants:** 15 fictional businesses (5 dokter hewan, 5 pet shop, 5 grooming) around Jakarta, verified, on the map and in category search. Tapping opens a business card (category, description, address, distance, phone, "Rute" to Google Maps; "Telepon" for real merchants). Demo rows carry `is_demo`, show a "Contoh (data demo)" badge, cannot be called or booked, and are removed with `delete from public.merchants where is_demo;`. Merchants now also load on the map without sharing your area.
+- Migration `012_demo_merchants_community_edit.sql` (also in `setup_all.sql`): `merchants.is_demo`, owner optional only for demo rows, `map_merchants` returns `is_demo` and also searches the address.
+- Verified: pgTAP 365/365 (21 new), flutter test 86/86, flutter analyze 0 errors/warnings.
+
 ## 0.5.7-dev (2026-12-10) — grey map on first load, second attempt
 - Live check of 0.5.6: all CARTO tiles returned HTTP 200 but were not painted until the page layout above the map changed (e.g. after a search). The map now re-lays itself out (invisible 0.01 px change) and nudges the camera once a second for the first 15 seconds after it is ready.
 - Not reproducible with the local tile server (sandbox cannot reach CARTO); confirmed on the live site instead. Verified: flutter test 83/83, analyze clean.

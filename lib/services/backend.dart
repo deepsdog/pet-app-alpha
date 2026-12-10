@@ -63,6 +63,7 @@ abstract class Backend {
   Future<List<ContactMatch>> findContact(List<String> hashes);
   Future<List<Community>> communities(String search);
   Future<String> createCommunity(String name, String description);
+  Future<void> updateCommunity(String id, String name, String description);
   Future<void> joinCommunity(String id);
   Future<void> leaveCommunity(String id);
   Future<void> deleteCommunity(String id);
@@ -442,6 +443,17 @@ class SupabaseBackend implements Backend {
   @override
   Future<String> createCommunity(String name, String description) async =>
       '${await db.rpc('create_community', params: {'name': name.trim(), 'description': description.trim()})}';
+
+  @override
+  Future<void> updateCommunity(String id, String name, String description) =>
+      db.rpc(
+        'update_community',
+        params: {
+          'community': id,
+          'name': name.trim(),
+          'description': description.trim(),
+        },
+      );
 
   @override
   Future<void> joinCommunity(String id) =>

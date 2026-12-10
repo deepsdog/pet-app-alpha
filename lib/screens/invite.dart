@@ -143,16 +143,41 @@ class InviteCard extends StatelessWidget {
   final UrlOpener open;
   const InviteCard({super.key, this.open = openExternal});
   @override
+  // 0.5.8: the button sits under the text. As a ListTile trailing widget the
+  // theme's full-width buttons squeezed the title into a vertical column.
   Widget build(BuildContext context) => Card(
     color: KumpawColors.butter,
-    child: ListTile(
-      leading: const Icon(Icons.card_giftcard_rounded),
-      title: const Text('Ajak teman ke Kumpaw'),
-      subtitle: const Text('Bagikan lewat WhatsApp atau email.'),
-      trailing: FilledButton(
-        key: const Key('invite-friends'),
-        onPressed: () => showInviteSheet(context, open: open),
-        child: const Text('Undang'),
+    child: Padding(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.card_giftcard_rounded),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Ajak teman ke Kumpaw',
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                    const Text('Bagikan lewat WhatsApp atau email.'),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          FilledButton.icon(
+            key: const Key('invite-friends'),
+            onPressed: () => showInviteSheet(context, open: open),
+            icon: const Icon(Icons.share_rounded),
+            label: const Text('Undang teman'),
+          ),
+        ],
       ),
     ),
   );

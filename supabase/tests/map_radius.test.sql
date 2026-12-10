@@ -84,18 +84,18 @@ insert into public.merchants(owner_id, name, category, city, location, verificat
   ('d1000000-0000-0000-0000-00000000000d', 'Salon Bulu', 'grooming', 'Jakarta', private.point(-6.21, 106.82), 'verified'),
   ('d1000000-0000-0000-0000-00000000000d', 'Klinik Belum Verifikasi', 'vet', 'Jakarta', private.point(-6.18, 106.83), 'pending');
 select pg_temp.act('a1000000-0000-0000-0000-00000000000a');
-select is((select count(*) from public.map_merchants('vet')), 2::bigint, 'category filter shows verified vets only, any distance');
+select is((select count(*) from public.map_merchants('vet') where not is_demo), 2::bigint, 'category filter shows verified vets only, any distance');
 select is((select count(*) from public.map_merchants('vet') where category <> 'vet'), 0::bigint, 'no other categories when filtering vets');
-select is((select name from public.map_merchants('vet') limit 1), 'Vet 100% Care', 'nearest vet first');
-select is((select count(*) from public.map_merchants(null, 'salon')), 1::bigint, 'name search');
-select is((select count(*) from public.map_merchants(null, 'surabaya')), 1::bigint, 'city search');
-select is((select count(*) from public.map_merchants(null, '%')), 1::bigint, 'wildcards are treated literally');
-select is((select count(*) from public.map_merchants()), 3::bigint, 'all verified merchants without filter');
+select is((select name from public.map_merchants('vet') where not is_demo limit 1), 'Vet 100% Care', 'nearest vet first');
+select is((select count(*) from public.map_merchants(null, 'salon') where not is_demo), 1::bigint, 'name search');
+select is((select count(*) from public.map_merchants(null, 'surabaya') where not is_demo), 1::bigint, 'city search');
+select is((select count(*) from public.map_merchants(null, '%') where not is_demo), 1::bigint, 'wildcards are treated literally');
+select is((select count(*) from public.map_merchants() where not is_demo), 3::bigint, 'all verified merchants without filter');
 select throws_like($$select * from public.map_merchants('spaceship')$$, 'Invalid search%', 'unknown category rejected');
 select throws_like($$select * from public.map_merchants(null, repeat('x', 61))$$, 'Invalid search%', 'over-long search rejected');
 reset role;
 select pg_temp.act('d1000000-0000-0000-0000-00000000000d');
-select is((select count(*) from public.map_merchants('vet') where distance_km is null), 2::bigint, 'merchant search works without sharing (no distance)');
+select is((select count(*) from public.map_merchants('vet') where distance_km is null and not is_demo), 2::bigint, 'merchant search works without sharing (no distance)');
 reset role;
 
 select * from finish();

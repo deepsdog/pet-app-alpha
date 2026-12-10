@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kumpaw/screens/invite.dart';
+import 'package:kumpaw/theme.dart';
 
 void main() {
   test('invite links: WhatsApp and email carry the message and link', () {
@@ -16,6 +17,24 @@ void main() {
       communityInviteMessage('Anabul Jaksel'),
       allOf(contains('"Anabul Jaksel"'), contains('tab Komunitas')),
     );
+  });
+
+  testWidgets('invite card text stays horizontal with the app theme', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(720, 1600); // narrow phone
+    tester.view.devicePixelRatio = 2;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: kumpawTheme(),
+        home: const Scaffold(body: InviteCard()),
+      ),
+    );
+    final title = tester.getSize(find.text('Ajak teman ke Kumpaw'));
+    expect(title.width, greaterThan(150));
+    expect(title.height, lessThan(60)); // at most two lines, not stacked letters
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('Undang opens the sheet and WhatsApp gets the message', (

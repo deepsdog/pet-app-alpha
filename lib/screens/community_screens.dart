@@ -283,17 +283,15 @@ class _CommunitiesTabState extends State<CommunitiesTab> with BusyMixin {
   }
 
   Future<void> create() async {
-    final result = await showDialog<(String, String)>(
-      context: context,
-      builder: (_) => const CreateCommunityDialog(),
+    // 0.5.8: a full page instead of a dialog, so the form and the "Buat"
+    // button stay reachable with the keyboard open (tablets in landscape)
+    // and server errors (e.g. daily limit) show inside the form.
+    final id = await Navigator.of(context).push<String>(
+      MaterialPageRoute(builder: (_) => CommunityFormScreen(backend: api)),
     );
-    if (result == null) return;
-    String? id;
-    await run(() async {
-      id = await api.createCommunity(result.$1, result.$2);
-      await load();
-    });
-    if (!mounted || id == null) return;
+    if (id == null) return;
+    await run(load);
+    if (!mounted) return;
     final c = items.where((x) => x.id == id).firstOrNull;
     if (c == null) return;
     final share = await showDialog<bool>(
@@ -412,15 +410,24 @@ class _CommunitiesTabState extends State<CommunitiesTab> with BusyMixin {
   );
 }
 
-class CreateCommunityDialog extends StatefulWidget {
-  const CreateCommunityDialog({super.key});
+/// Create a community, or edit the name and description of one you own.
+/// Create returns the new id; edit returns the updated [Community].
+class CommunityFormScreen extends StatefulWidget {
+  final Backend backend;
+  final Community? existing;
+  const CommunityFormScreen({super.key, required this.backend, this.existing});
   @override
-  State<CreateCommunityDialog> createState() => _CreateCommunityDialogState();
+  State<CommunityFormScreen> createState() => _CommunityFormScreenState();
 }
 
-class _CreateCommunityDialogState extends State<CreateCommunityDialog> {
-  final name = TextEditingController(), description = TextEditingController();
-  String? error;
+class _CommunityFormScreenState extends State<CommunityFormScreen> {
+  late final name = TextEditingController(text: widget.existing?.name ?? '');
+  late final description = TextEditingController(
+    text: widget.existing?.description ?? '',
+  );
+  String? error, serverError;
+  bool busy = false;
+  bool get editing => widget.existing != null;
 
   @override
   void dispose() {
@@ -429,45 +436,103 @@ class _CreateCommunityDialogState extends State<CreateCommunityDialog> {
     super.dispose();
   }
 
+  Future<void> save() async {
+    final e = validateCommunityName(name.text);
+    setState(() {
+      error = e;
+      serverError = null;
+    });
+    if (e != null || busy) return;
+    setState(() => busy = true);
+    try {
+      final n = name.text.trim(), d = description.text.trim();
+      if (editing) {
+        final c = widget.existing!;
+        await widget.backend.updateCommunity(c.id, n, d);
+        if (!mounted) return;
+        Navigator.pop(
+          context,
+          Community(
+            id: c.id,
+            name: n.replaceAll(RegExp(r'\s+'), ' '),
+            description: d.isEmpty ? null : d,
+            memberCount: c.memberCount,
+            isMember: c.isMember,
+            isOwner: c.isOwner,
+          ),
+        );
+      } else {
+        final id = await widget.backend.createCommunity(n, d);
+        if (mounted) Navigator.pop(context, id);
+      }
+    } catch (err) {
+      if (mounted) setState(() => serverError = friendlyError(err));
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
   @override
-  Widget build(BuildContext context) => AlertDialog(
-    title: const Text('Buat komunitas'),
-    content: Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        TextField(
-          key: const ValueKey('community-name'),
-          controller: name,
-          maxLength: 60,
-          decoration: InputDecoration(labelText: 'Nama', errorText: error),
-        ),
-        TextField(
-          controller: description,
-          maxLength: 500,
-          maxLines: 3,
-          decoration: const InputDecoration(labelText: 'Deskripsi (opsional)'),
-        ),
-      ],
-    ),
-    actions: [
-      TextButton(
-        onPressed: () => Navigator.pop(context),
-        child: const Text('Batal'),
+  Widget build(BuildContext context) {
+    final label = editing ? 'Simpan' : 'Buat';
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(editing ? 'Ubah info komunitas' : 'Buat komunitas'),
       ),
-      FilledButton(
-        style: FilledButton.styleFrom(minimumSize: const Size(0, 44)),
-        onPressed: () {
-          final e = validateCommunityName(name.text);
-          if (e != null) {
-            setState(() => error = e);
-            return;
-          }
-          Navigator.pop(context, (name.text.trim(), description.text.trim()));
-        },
-        child: const Text('Buat'),
+      body: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 560),
+            child: ListView(
+              padding: const EdgeInsets.all(16),
+              children: [
+                TextField(
+                  key: const ValueKey('community-name'),
+                  controller: name,
+                  maxLength: 60,
+                  textInputAction: TextInputAction.next,
+                  decoration: InputDecoration(
+                    labelText: 'Nama komunitas',
+                    hintText: 'mis. Kucing Bekasi',
+                    errorText: error,
+                  ),
+                ),
+                TextField(
+                  key: const ValueKey('community-description'),
+                  controller: description,
+                  maxLength: 500,
+                  maxLines: 4,
+                  decoration: const InputDecoration(
+                    labelText: 'Deskripsi (opsional)',
+                    hintText: 'Untuk siapa komunitas ini, jadwal kumpul, dll.',
+                  ),
+                ),
+                if (serverError != null)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    child: Text(
+                      serverError!,
+                      key: const ValueKey('community-form-error'),
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.error,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                if (busy) const LinearProgressIndicator(),
+                const SizedBox(height: 12),
+                FilledButton(
+                  key: const ValueKey('community-save'),
+                  onPressed: busy ? null : save,
+                  child: Text(label),
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
-    ],
-  );
+    );
+  }
 }
 
 /// Group chat inside a community. Long-press a message to report or delete.
@@ -489,7 +554,7 @@ class _CommunityChatScreenState extends State<CommunityChatScreen>
   List<CommunityMessage> messages = [];
   StreamSubscription<void>? sub;
   Backend get api => widget.backend;
-  Community get c => widget.community;
+  late Community c = widget.community;
 
   @override
   void initState() {
@@ -562,7 +627,13 @@ class _CommunityChatScreenState extends State<CommunityChatScreen>
   Future<void> openInfo() async {
     final left = await Navigator.of(context).push<bool>(
       MaterialPageRoute(
-        builder: (_) => CommunityInfoScreen(backend: api, community: c),
+        builder: (_) => CommunityInfoScreen(
+          backend: api,
+          community: c,
+          onChanged: (updated) {
+            if (mounted) setState(() => c = updated);
+          },
+        ),
       ),
     );
     if (left == true && mounted) Navigator.of(context).pop();
@@ -717,10 +788,12 @@ Future<String?> pickReportReason(BuildContext context) =>
 class CommunityInfoScreen extends StatefulWidget {
   final Backend backend;
   final Community community;
+  final ValueChanged<Community>? onChanged;
   const CommunityInfoScreen({
     super.key,
     required this.backend,
     required this.community,
+    this.onChanged,
   });
   @override
   State<CommunityInfoScreen> createState() => _CommunityInfoScreenState();
@@ -730,7 +803,21 @@ class _CommunityInfoScreenState extends State<CommunityInfoScreen>
     with BusyMixin {
   List<CommunityMember> members = [];
   Backend get api => widget.backend;
-  Community get c => widget.community;
+  late Community c = widget.community;
+
+  Future<void> edit() async {
+    final updated = await Navigator.of(context).push<Community>(
+      MaterialPageRoute(
+        builder: (_) => CommunityFormScreen(backend: api, existing: c),
+      ),
+    );
+    if (updated == null || !mounted) return;
+    setState(() {
+      c = updated;
+      status = 'Info komunitas disimpan.';
+    });
+    widget.onChanged?.call(updated);
+  }
 
   @override
   void initState() {
@@ -821,6 +908,15 @@ class _CommunityInfoScreenState extends State<CommunityInfoScreen>
           if ((c.description ?? '').isNotEmpty) ...[
             const SizedBox(height: 4),
             Text(c.description!),
+          ],
+          if (c.isOwner) ...[
+            const SizedBox(height: 8),
+            OutlinedButton.icon(
+              key: const ValueKey('edit-community'),
+              onPressed: busy ? null : edit,
+              icon: const Icon(Icons.edit_rounded),
+              label: const Text('Ubah nama & deskripsi'),
+            ),
           ],
           const SizedBox(height: 16),
           if (busy) const LinearProgressIndicator(),
