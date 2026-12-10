@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.5.2-dev (2026-12-10) — merchants "coming soon" and merchant pre-registration
+- **Layanan tab:** while the merchant directory is closed, the tab shows "Merchant Kumpaw segera hadir" and nine categories, each marked "Segera hadir": Dokter hewan & klinik, Grooming, Pet shop, Pet hotel & penitipan, Pet sitter & dog walker, Pelatihan, Kafe ramah hewan, Pet taxi & transportasi, Layanan lainnya. Search, promos and booking are hidden (code kept; build with `--dart-define=MERCHANTS_LIVE=true` to open them).
+- **Merchant form ("Daftarkan usaha Anda"):** business name, categories (several allowed), short description, Instagram/website, city, kecamatan/area, address, contact person, WhatsApp/phone, email. Validated on the phone and on the server. Short privacy notice (controller, data, purpose, access, 12-month retention, rights) and two unticked boxes (authorised to represent the business; consent per UU PDP). "Pendaftaran usaha saya" shows the status and lets the applicant withdraw (deletes the data).
+- Migration `009_merchant_applications.sql` (also appended to `setup_all.sql`): table `merchant_applications` with RLS. Only `submit_merchant_application` can insert (signed-in users, 3 per day, 5 open per account, consent version logged in `private.consent_log`); applicants read only status columns of their own rows; administrators read everything in the Supabase Table Editor and set status with `private.admin_set_application_status(id, status, note)`. Rows are purged 12 months after the last update and deleted with the account.
+- Privacy policy: merchant form data, purpose, access and retention added.
+- Owner step: run `009_merchant_applications.sql` in the Supabase SQL Editor **before** this version reaches users.
+- Verified: pgTAP 286/286 (30 new), flutter test 71/71 (7 new), flutter analyze 0 errors/warnings, previews `tool/preview/8-10_*.png`.
+
 ## 0.5.1-dev (2026-12-10) — QA fixes and published policies
 Fixes every finding of the QA report of 2026-12-10.
 

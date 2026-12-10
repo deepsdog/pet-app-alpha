@@ -323,6 +323,36 @@ class FakeBackend implements Backend {
 
   @override
   Future<List<OwnMerchant>> myMerchants() async => const [];
+
+  final applicationList = <OwnApplication>[];
+  MerchantApplicationForm? lastApplication;
+  @override
+  Future<String> submitMerchantApplication(MerchantApplicationForm f) async {
+    lastApplication = f;
+    calls.add('apply:${f.businessName}:${f.categories.join(',')}');
+    applicationList.add(
+      OwnApplication(
+        id: 'app${applicationList.length + 1}',
+        businessName: f.businessName,
+        categories: f.categories,
+        city: f.city,
+        area: f.area,
+        status: 'new',
+        createdAt: DateTime(2026, 12, 10),
+      ),
+    );
+    return 'app${applicationList.length}';
+  }
+
+  @override
+  Future<List<OwnApplication>> myMerchantApplications() async =>
+      List.of(applicationList);
+  @override
+  Future<void> withdrawMerchantApplication(String id) async {
+    calls.add('withdraw:$id');
+    applicationList.removeWhere((a) => a.id == id);
+  }
+
   @override
   Future<bool> promoConsent() async => consent;
   @override
@@ -374,10 +404,20 @@ Future<Uint8List?> fakePicker() async {
   return img.encodeJpg(image);
 }
 
+Future<void> tapVisible(WidgetTester tester, Finder f) async {
+  await tester.ensureVisible(f);
+  await tester.pumpAndSettle();
+  await tester.tap(f);
+  await tester.pumpAndSettle();
+}
+
 Future<FakeBackend> pumpHome(
   WidgetTester tester, {
   Locator locator = fakeGps,
   FakeBackend? backend,
+  // Most service tests exercise the full directory; the default build shows
+  // "coming soon" (see the merchant pre-registration tests).
+  bool merchantsLive = true,
 }) async {
   final api = backend ?? FakeBackend();
   tester.view.physicalSize = const Size(1200, 9000);
@@ -389,6 +429,7 @@ Future<FakeBackend> pumpHome(
         locator: locator,
         picker: fakePicker,
         mapsEnabled: false,
+        merchantsLive: merchantsLive,
       ),
     ),
   );
@@ -721,6 +762,116 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(api.calls, contains('registerMerchant:Klinik Baru:vet'));
+  });
+
+  testWidgets('merchant section shows categories as coming soon', (
+    tester,
+  ) async {
+    final api = await pumpHome(tester, merchantsLive: false);
+    await openServices(tester);
+    expect(find.text('Merchant Kumpaw segera hadir'), findsOneWidget);
+    for (final c in merchantApplicationCategories) {
+      expect(find.byKey(ValueKey('category-${c.key}')), findsOneWidget);
+    }
+    expect(find.text('Dokter hewan & klinik'), findsOneWidget);
+    expect(find.text('Grooming'), findsOneWidget);
+    expect(find.text('Segera hadir'), findsAtLeastNWidgets(9));
+    // No live directory: no search, promos or bookings.
+    expect(find.byKey(const Key('promo-consent')), findsNothing);
+    expect(find.text('Cari layanan / Find services'), findsNothing);
+    expect(api.calls.where((c) => c.startsWith('consent')), isEmpty);
+  });
+
+  testWidgets('merchant form validates, needs consent, then submits', (
+    tester,
+  ) async {
+    final api = await pumpHome(tester, merchantsLive: false);
+    await openServices(tester);
+    await tapVisible(tester, find.byKey(const Key('open-merchant-form')));
+    Future<void> send() =>
+        tapVisible(tester, find.byKey(const Key('apply-submit')));
+
+    await send();
+    expect(find.text('Isi nama usaha.'), findsOneWidget);
+    await tester.enterText(
+      find.byKey(const Key('apply-business')),
+      'Groom Ceria',
+    );
+    await send();
+    expect(find.text('Pilih minimal satu kategori.'), findsOneWidget);
+    await tapVisible(tester, find.byKey(const ValueKey('apply-cat-grooming')));
+    await tapVisible(tester, find.byKey(const ValueKey('apply-cat-vet')));
+    await tester.enterText(find.byKey(const Key('apply-contact')), 'Budi');
+    await tester.enterText(find.byKey(const Key('apply-phone')), 'abc');
+    await tester.enterText(
+      find.byKey(const Key('apply-city')),
+      'Jakarta Selatan',
+    );
+    await tester.enterText(find.byKey(const Key('apply-area')), 'Cilandak');
+    await send();
+    expect(
+      find.textContaining('Nomor WhatsApp/telepon tidak valid'),
+      findsOneWidget,
+    );
+    await tester.enterText(
+      find.byKey(const Key('apply-phone')),
+      '0812 3456 7890',
+    );
+    await tester.enterText(find.byKey(const Key('apply-email')), 'bukan-email');
+    await send();
+    expect(find.text('Alamat email tidak valid.'), findsOneWidget);
+    await tester.enterText(
+      find.byKey(const Key('apply-email')),
+      'halo@groom.id',
+    );
+    await send();
+    // Consent boxes start unticked; nothing is sent without both.
+    expect(find.textContaining('Centang kedua pernyataan'), findsOneWidget);
+    await tapVisible(tester, find.byKey(const Key('apply-authorised')));
+    await send();
+    expect(api.calls.where((c) => c.startsWith('apply:')), isEmpty);
+    expect(find.text('Pemberitahuan pelindungan data pribadi'), findsOneWidget);
+    await tapVisible(tester, find.byKey(const Key('apply-consent')));
+    await send();
+    // Category order follows the list, not the tap order.
+    expect(api.calls, contains('apply:Groom Ceria:vet,grooming'));
+    expect(api.lastApplication!.email, 'halo@groom.id');
+    expect(find.text('Terima kasih!'), findsOneWidget);
+    await tester.tap(find.text('Oke'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.textContaining('menunggu dihubungi'),
+      300,
+      scrollable: find.byType(Scrollable).last,
+    );
+    expect(find.text('Pendaftaran usaha saya'), findsOneWidget);
+  });
+
+  testWidgets('applicant can withdraw a merchant application', (tester) async {
+    final api = FakeBackend()
+      ..applicationList.add(
+        OwnApplication(
+          id: 'a1',
+          businessName: 'Hotel Meong',
+          categories: const ['hotel'],
+          city: 'Depok',
+          area: 'Beji',
+          status: 'contacted',
+          createdAt: DateTime(2026, 12, 10),
+        ),
+      );
+    await pumpHome(tester, backend: api, merchantsLive: false);
+    await openServices(tester);
+    await tester.scrollUntilVisible(
+      find.textContaining('Sudah dihubungi'),
+      300,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tapVisible(tester, find.byTooltip('Tarik pendaftaran'));
+    await tester.tap(find.text('Tarik & hapus'));
+    await tester.pumpAndSettle();
+    expect(api.calls, contains('withdraw:a1'));
+    expect(find.text('Hotel Meong'), findsNothing);
   });
 
   testWidgets('all six policies open inside the app from Layanan', (

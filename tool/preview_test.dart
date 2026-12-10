@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:kumpaw/screens/community_screens.dart';
 import 'package:kumpaw/screens/connected.dart';
 import 'package:kumpaw/screens/legal_screens.dart';
+import 'package:kumpaw/screens/services_screens.dart';
 import 'package:kumpaw/services/community.dart';
 import 'package:kumpaw/theme.dart';
 
@@ -171,7 +172,8 @@ void main() {
           id: '1',
           authorId: 'r',
           authorName: 'Rina',
-          body: 'Halo semua! Ada yang mau jalan pagi bareng di GBK hari Minggu?',
+          body:
+              'Halo semua! Ada yang mau jalan pagi bareng di GBK hari Minggu?',
           createdAt: now,
           mine: false,
         ),
@@ -254,6 +256,48 @@ void main() {
         home: const PolicyScreen(slug: 'privacy'),
       ),
       '7_policy',
+    );
+  });
+
+  testWidgets('merchant coming soon', (tester) async {
+    await shoot(
+      tester,
+      MaterialApp(
+        debugShowCheckedModeBanner: false,
+        theme: kumpawTheme(),
+        home: ServicesTab(
+          backend: FakeBackend(),
+          locator: () async => (lat: null, lng: null, error: null),
+        ),
+      ),
+      '8_merchant_coming_soon',
+    );
+  });
+
+  testWidgets('merchant form', (tester) async {
+    await shoot(
+      tester,
+      MaterialApp(
+        debugShowCheckedModeBanner: false,
+        theme: kumpawTheme(),
+        home: MerchantApplicationScreen(backend: FakeBackend()),
+      ),
+      '9_merchant_form',
+    );
+  });
+
+  testWidgets('merchant form consent', (tester) async {
+    await shoot(
+      tester,
+      MaterialApp(
+        debugShowCheckedModeBanner: false,
+        theme: kumpawTheme(),
+        home: MerchantApplicationScreen(backend: FakeBackend()),
+      ),
+      '10_merchant_form_consent',
+      then: () async {
+        await tester.drag(find.byType(ListView), const Offset(0, -900));
+      },
     );
   });
 }

@@ -6,6 +6,7 @@ import 'package:latlong2/latlong.dart' show LatLng;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../services/backend.dart';
+import '../services/commerce.dart' show merchantsLiveDefault;
 import '../theme.dart';
 import '../services/discovery_logic.dart';
 import '../services/social.dart';
@@ -462,6 +463,7 @@ class ConnectedHome extends StatefulWidget {
   final Locator locator;
   final PhotoPicker picker;
   final bool mapsEnabled;
+  final bool merchantsLive;
   const ConnectedHome({
     super.key,
     required this.backend,
@@ -471,6 +473,7 @@ class ConnectedHome extends StatefulWidget {
       'MAPS_ENABLED',
       defaultValue: true,
     ),
+    this.merchantsLive = merchantsLiveDefault,
   });
   @override
   State<ConnectedHome> createState() => _ConnectedHomeState();
@@ -491,7 +494,11 @@ class _ConnectedHomeState extends State<ConnectedHome> {
         ),
         FriendsTab(backend: widget.backend, picker: widget.picker),
         CommunitiesTab(backend: widget.backend),
-        ServicesTab(backend: widget.backend, locator: widget.locator),
+        ServicesTab(
+          backend: widget.backend,
+          locator: widget.locator,
+          merchantsLive: widget.merchantsLive,
+        ),
       ],
     ),
     bottomNavigationBar: NavigationBar(
