@@ -1,5 +1,6 @@
 // Tests for the fixes from the QA report of 2026-12-10.
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -30,6 +31,21 @@ class CountingBackend extends FakeBackend {
 }
 
 void main() {
+  group('colours (QA 2026-12-10)', () {
+    test('button coral passes WCAG AA with white text, on white and cream', () {
+      final p = kumpawTheme().colorScheme.primary;
+      expect(p, KumpawColors.coralDeep);
+      expect(contrast(Colors.white, p), greaterThanOrEqualTo(4.5));
+      expect(contrast(p, KumpawColors.cream), greaterThanOrEqualTo(4.5));
+    });
+    test('"Segera hadir" label is neutral and readable', () {
+      expect(
+        contrast(KumpawColors.labelText, KumpawColors.labelBg),
+        greaterThanOrEqualTo(4.5),
+      );
+    });
+  });
+
   group('chat time', () {
     final now = DateTime(2026, 12, 10, 9, 30);
     test('today, yesterday, older, other year', () {
@@ -264,4 +280,16 @@ void main() {
       expect(File('branding/web/legal/$slug.html').existsSync(), isTrue);
     }
   });
+}
+
+// QA round 2026-12-10 (second pass): colours and labels.
+double _lum(Color c) {
+  double ch(double v) =>
+      v <= 0.03928 ? v / 12.92 : math.pow((v + 0.055) / 1.055, 2.4).toDouble();
+  return 0.2126 * ch(c.r) + 0.7152 * ch(c.g) + 0.0722 * ch(c.b);
+}
+
+double contrast(Color a, Color b) {
+  final x = _lum(a), y = _lum(b);
+  return (math.max(x, y) + 0.05) / (math.min(x, y) + 0.05);
 }

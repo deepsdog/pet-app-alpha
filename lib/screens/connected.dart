@@ -721,9 +721,12 @@ class _HomeTabState extends State<HomeTab> {
       nearby = rows;
       friends = f;
       if (m != null) merchants = m;
-      status =
-          '${groupByCell(rows).isEmpty ? 0 : rows.map((p) => p.ownerId).toSet().length} '
-          'orang di sekitar Anda (±100 m) • ${f.length} teman di peta';
+      status = rows.isEmpty
+          ? 'Belum ada kelompok di sekitar: demi privasi, orang sekitar baru '
+                'tampil bila minimal 3 orang berbagi dalam ±100 m • '
+                '${f.length} teman di peta'
+          : '${rows.map((p) => p.ownerId).toSet().length} '
+                'orang di sekitar Anda (±100 m) • ${f.length} teman di peta';
     });
     final first = rows.isEmpty ? null : rows.first;
     if (first != null) {
@@ -930,14 +933,50 @@ class _HomeTabState extends State<HomeTab> {
       context: context,
       builder: (c) => AlertDialog(
         title: const Text('Terlihat oleh orang sekitar & teman?'),
-        content: const Text(
-          'Selama 24 jam:\n'
-          '• Orang lain dalam radius sekitar 100 m dapat melihat nama dan hewan Anda '
-          'sebagai "kelompok di sekitar", tanpa titik lokasi Anda.\n'
-          '• Teman Anda dapat melihat perkiraan lokasi Anda (sekitar 50 m) di mana pun mereka berada.\n'
-          'Lokasi GPS presisi tidak dikirim. Sebaiknya jangan berbagi dari rumah.\n\n'
-          'For 24 hours, people within about 100 m see your name and pets as a nearby group '
-          '(no point); friends see your approximate location (about 50 m) at any distance.',
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                key: const ValueKey('share-home-warning'),
+                padding: const EdgeInsets.all(10),
+                margin: const EdgeInsets.only(bottom: 12),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFFF1E6),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: const Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(Icons.home_outlined, color: Color(0xFF8C4A2F)),
+                    SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        'Jangan berbagi dari rumah. Bagikan saat di taman, '
+                        'tempat jalan-jalan hewan, atau acara komunitas.',
+                        style: TextStyle(
+                          color: Color(0xFF8C4A2F),
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const Text(
+                'Selama 24 jam:\n'
+                '• Orang lain dalam radius sekitar 100 m dapat melihat nama dan hewan Anda '
+                'sebagai "kelompok di sekitar", tanpa titik lokasi Anda, dan hanya bila '
+                'minimal 3 orang berbagi di sekitar situ.\n'
+                '• Teman Anda dapat melihat perkiraan lokasi Anda (sekitar 50 m) di mana pun mereka berada.\n'
+                'Lokasi GPS presisi tidak dikirim.\n\n'
+                'For 24 hours, people within about 100 m see your name and pets as a nearby group '
+                '(no point, only when at least 3 people share there); friends see your approximate '
+                'location (about 50 m) at any distance. Do not share from home.',
+              ),
+            ],
+          ),
         ),
         actions: [
           TextButton(

@@ -4,6 +4,12 @@ import 'package:flutter/material.dart';
 /// rounded type (Fredoka for titles, Nunito for text) and soft rounded shapes.
 class KumpawColors {
   static const coral = Color(0xffef6f5e);
+  // Coral for buttons and text: white on it 5.1:1, on cream 4.8:1 (WCAG AA).
+  // The light coral stays for illustrations, accents and the logo.
+  static const coralDeep = Color(0xffbf4434);
+  // "Segera hadir" label: neutral, not button-like (6:1).
+  static const labelBg = Color(0xfffff1e6);
+  static const labelText = Color(0xff8c4a2f);
   static const teal = Color(0xff3fb8af);
   // Teal for text and links on light backgrounds (5.5:1 on white).
   static const tealDark = Color(0xff23756f);
@@ -25,7 +31,7 @@ const _display = 'Fredoka';
 ThemeData kumpawTheme() {
   final scheme = ColorScheme.fromSeed(
     seedColor: KumpawColors.coral,
-    primary: KumpawColors.coral,
+    primary: KumpawColors.coralDeep,
     onPrimary: Colors.white,
     secondary: KumpawColors.teal,
     onSecondary: Colors.white,
@@ -65,7 +71,10 @@ ThemeData kumpawTheme() {
         fontSize: 15,
         fontWeight: FontWeight.w600,
       ),
-      bodySmall: text.bodySmall?.copyWith(fontWeight: FontWeight.w600),
+      bodySmall: text.bodySmall?.copyWith(
+        fontSize: 13,
+        fontWeight: FontWeight.w600,
+      ),
       labelLarge: text.labelLarge?.copyWith(
         fontWeight: FontWeight.w700,
         fontSize: 15,
@@ -119,7 +128,7 @@ ThemeData kumpawTheme() {
     ),
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
-        foregroundColor: KumpawColors.coral,
+        foregroundColor: KumpawColors.coralDeep,
         textStyle: const TextStyle(
           fontFamily: _body,
           fontWeight: FontWeight.w700,
@@ -140,7 +149,7 @@ ThemeData kumpawTheme() {
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(22),
-        borderSide: const BorderSide(color: KumpawColors.coral, width: 2),
+        borderSide: const BorderSide(color: KumpawColors.coralDeep, width: 2),
       ),
     ),
     chipTheme: base.chipTheme.copyWith(
@@ -179,7 +188,7 @@ ThemeData kumpawTheme() {
       ),
     ),
     floatingActionButtonTheme: const FloatingActionButtonThemeData(
-      backgroundColor: KumpawColors.coral,
+      backgroundColor: KumpawColors.coralDeep,
       foregroundColor: Colors.white,
       elevation: 2,
       shape: StadiumBorder(),
