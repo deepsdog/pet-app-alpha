@@ -12,7 +12,7 @@ begin
 end $$;
 grant execute on all functions in schema pg_temp to anon, authenticated;
 
--- A, B, E share nearby in Jakarta; C shares in Surabaya; D does not share.
+-- A, B, E share within ~100 m in Jakarta (0.5.5 stranger radius); C shares in Surabaya; D does not share.
 insert into auth.users(id, email) values
   ('a0000000-0000-0000-0000-00000000000a', 'a@example.test'), ('b0000000-0000-0000-0000-00000000000b', 'b@example.test'),
   ('c0000000-0000-0000-0000-00000000000c', 'c@example.test'), ('d0000000-0000-0000-0000-00000000000d', 'd@example.test'),
@@ -27,8 +27,8 @@ insert into storage.objects(bucket_id, name, owner) values
   ('pet-media', 'a0000000-0000-0000-0000-00000000000a/pets/milo.jpg', 'a0000000-0000-0000-0000-00000000000a');
 update private.settings set value = 1 where key = 'k_min_owners_per_cell';
 select pg_temp.act('a0000000-0000-0000-0000-00000000000a'); select public.publish_discovery(-6.1754, 106.8272);
-select pg_temp.act('b0000000-0000-0000-0000-00000000000b'); select public.publish_discovery(-6.2088, 106.8456);
-select pg_temp.act('e0000000-0000-0000-0000-00000000000e'); select public.publish_discovery(-6.2250, 106.8000);
+select pg_temp.act('b0000000-0000-0000-0000-00000000000b'); select public.publish_discovery(-6.1758, 106.8275);
+select pg_temp.act('e0000000-0000-0000-0000-00000000000e'); select public.publish_discovery(-6.1751, 106.8269);
 select pg_temp.act('c0000000-0000-0000-0000-00000000000c'); select public.publish_discovery(-7.2575, 112.7521);
 reset role;
 

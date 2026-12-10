@@ -1,5 +1,39 @@
 # Changelog
 
+## 0.5.7-dev (2026-12-10) — grey map on first load, second attempt
+- Live check of 0.5.6: all CARTO tiles returned HTTP 200 but were not painted until the page layout above the map changed (e.g. after a search). The map now re-lays itself out (invisible 0.01 px change) and nudges the camera once a second for the first 15 seconds after it is ready.
+- Not reproducible with the local tile server (sandbox cannot reach CARTO); confirmed on the live site instead. Verified: flutter test 83/83, analyze clean.
+
+## 0.5.6-dev (2026-12-10) — map fixes after the 0.5.5 live check
+- Map no longer stays a grey grid on first load: once the map is ready it nudges the camera and rebuilds; tiles that failed to load are requested again (up to 3 times).
+- The result of a map search ("Belum ada dokter hewan terverifikasi… Merchant segera hadir" or "N … ditemukan") now shows right under the search box instead of the top of the page.
+- No database change. Verified: flutter test 83/83, analyze clean; the local tile-server check could not reproduce the grey grid, so the fix is confirmed on the live site.
+
+## 0.5.5-dev (2026-12-10) — map: strangers within 100 m, friends and merchants at any distance, map search
+- **Strangers only within ~100 m:** other users are detected only when they are within about 100 m, and are shown as one group around the viewer ("Kelompok di sekitar saya", one circle with a count) — never as individual points. Profiles/photos of strangers are viewable under the same 100 m rule. The 1-50 km radius slider is gone. Older app versions calling `nearby_pets` get the same 100 m group.
+- **Friends at any distance:** accepted friends who share their area appear on the map at a ~50 m approximate position, wherever they are (both must be sharing; blocks respected). Friends are not repeated in the stranger group.
+- **Merchants at any distance + search:** search box "Cari di peta, mis. dokter hewan" and chips (Semua, Teman saya, Dokter hewan, Grooming, Pet shop, Pet hotel, Pelatihan, Kafe, Lainnya). Picking or typing a category shows only that category on the map (e.g. "dokter hewan" shows vets only); other text searches merchant name or city. Only verified merchants are shown; while none are verified the app says "Merchant segera hadir".
+- **Own location:** shown as an area with a 10 m radius (no exact point), device only, zooms to street level.
+- Sharing now sends a ~55 m grid centre (was ~1 km); it is stored in a private table and never shown to strangers. Share dialog and Privacy Policy updated.
+- Migration `011_map_radius.sql` (also in `setup_all.sql`): `private.discovery_positions`, `publish_discovery` stores the fine position, new RPCs `nearby_group`, `friends_on_map`, `map_merchants`, `nearby_pets` limited to the group, `private.can_view` uses the 100 m rule; settings `stranger_radius_m` (100), `max_map_merchants`, `max_friends_on_map`. Users who shared before the update must share again to be detected.
+- Verified: pgTAP 344/344 (35 new in `map_radius.test.sql`, old discovery tests rewritten for the 100 m rule), flutter test 83/83, flutter analyze 0 errors/warnings.
+
+## 0.5.4-dev (2026-12-10) — invite friends, share communities, map fix
+- **Undang teman:** card on the Teman tab and "Undang teman" in the Home menu open a share sheet: WhatsApp (wa.me link with the invitation text), email (mailto with subject and body) or copy the message. The sender picks the recipient in their own app; Kumpaw reads no contacts. If WhatsApp/email cannot open, the message is copied instead. Link: `INVITE_URL` (default https://kumpaw.pages.dev).
+- **Share a community:** after creating a community a "Komunitas dibuat!" dialog offers "Bagikan"; the community chat header has a share button. The message names the community and tells the friend to search it in the Komunitas tab.
+- **Map fix (web):** tiles were downloaded but stayed invisible over the grey placeholder grid because the tile fade-in never finished; tiles now show instantly. Attribution no longer shows "©" twice. Optional `MAP_TILE_URL` for a custom tile server.
+- New dependency `url_launcher`.
+- Verified: pgTAP 304/304 (no SQL change), flutter test 79/79, flutter analyze 0 errors/warnings; map rendering checked in headless Chrome with a local tile server.
+
+## 0.5.3-dev (2026-12-10) — simple map, own location opt-in, KTP/akta on the merchant form
+- **Simple map style:** CARTO Voyager tiles (OpenStreetMap data; roads, street names and landmarks, no terrain), sharper on high-density screens, zoom up to 16. Needs a free CARTO key in `config/connected.json` as `MAP_TILE_KEY`; without a key the app falls back to standard OSM tiles.
+- **"Tampilkan lokasi saya (perkiraan)":** opt-in switch above the map (default off, confirmation dialog). The position is read on the device, rounded to ~100 m (0.001°) and drawn as a 100 m circle on the user's own map only. It is never sent to the server. What other users see is unchanged (shared area ~1 km, k-anonymity).
+- **Merchant form:** applicant type (Perorangan / Badan usaha) and a required identity document: KTP for individuals, akta pendirian for companies (JPG/PNG/PDF, max 5 MB; photos re-encoded without EXIF/GPS). Upload goes to the private bucket `merchant-docs` (own folder only, no swapping); the application is rejected unless the file exists in the applicant's folder. Withdrawal and account deletion remove the file. Privacy notice, consent text and Privacy Policy updated.
+- Migration `010_merchant_documents.sql` (also in `setup_all.sql`): bucket + storage policies, new columns, new `submit_merchant_application` signature (old one dropped), `withdraw_merchant_application` returns the file path, `private.merchant_docs_orphans` for the monthly admin cleanup (docs/ADMIN_MERCHANT_APPLICATIONS.md).
+- New dependency `file_picker` (documents incl. PDF).
+- CARTO key (free commercial tier, account goodsamaritanscompany@gmail.com) set in `config/connected.json`. Owner step: run `010_merchant_documents.sql` in the SQL Editor together with the web deploy.
+- Verified: pgTAP 304/304, flutter test 76/76, flutter analyze 0 errors/warnings.
+
 ## 0.5.2-dev (2026-12-10) — merchants "coming soon" and merchant pre-registration
 - **Layanan tab:** while the merchant directory is closed, the tab shows "Merchant Kumpaw segera hadir" and nine categories, each marked "Segera hadir": Dokter hewan & klinik, Grooming, Pet shop, Pet hotel & penitipan, Pet sitter & dog walker, Pelatihan, Kafe ramah hewan, Pet taxi & transportasi, Layanan lainnya. Search, promos and booking are hidden (code kept; build with `--dart-define=MERCHANTS_LIVE=true` to open them).
 - **Merchant form ("Daftarkan usaha Anda"):** business name, categories (several allowed), short description, Instagram/website, city, kecamatan/area, address, contact person, WhatsApp/phone, email. Validated on the phone and on the server. Short privacy notice (controller, data, purpose, access, 12-month retention, rights) and two unticked boxes (authorised to represent the business; consent per UU PDP). "Pendaftaran usaha saya" shows the status and lets the applicant withdraw (deletes the data).

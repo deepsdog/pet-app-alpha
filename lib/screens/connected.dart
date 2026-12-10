@@ -6,12 +6,19 @@ import 'package:latlong2/latlong.dart' show LatLng;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../services/backend.dart';
-import '../services/commerce.dart' show merchantsLiveDefault;
+import '../services/commerce.dart'
+    show
+        Merchant,
+        mapCategoryForQuery,
+        mapCategoryLabels,
+        mapMerchantCategories,
+        merchantsLiveDefault;
 import '../theme.dart';
 import '../services/discovery_logic.dart';
 import '../services/social.dart';
 import '../services/social_login.dart';
 import 'area_map.dart';
+import 'invite.dart';
 import 'community_screens.dart';
 import 'legal_screens.dart';
 import 'services_screens.dart';
@@ -557,9 +564,69 @@ class _HomeTabState extends State<HomeTab> {
   bool busy = false;
   DiscoveryStatus discovery = DiscoveryStatus.hidden;
   List<NearbyPet> nearby = [];
+  List<FriendSpot> friends = [];
+  List<Merchant> merchants = [];
+
+  /// Map filter: 'all', 'friends', 'search' (merchant name) or a merchant
+  /// category such as 'vet' (then only that category is shown).
+  String mapFilter = 'all';
+  final mapSearch = TextEditingController();
+
+  /// Result line shown right under the map search (the general status line
+  /// is at the top of the page, out of sight).
+  String mapNote = '';
   List<Map<String, dynamic>> own = [];
   final map = MapController();
-  double radius = 5;
+
+  /// Own approximate position for the map (opt-in, device only).
+  LatLng? me;
+
+  Future<void> toggleMyLocation(bool on) async {
+    if (!on) {
+      setState(() => me = null);
+      return;
+    }
+    final yes = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('Tampilkan lokasi saya?'),
+        content: const Text(
+          'Lokasi Anda dibaca di perangkat ini dan ditampilkan sebagai area '
+          'dengan radius 10 m (bukan titik tepat), hanya di peta Anda sendiri. '
+          'Lokasi ini tidak dikirim ke server dan tidak terlihat oleh pengguna lain. '
+          'Dapat dimatikan kapan saja.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(c, false),
+            child: const Text('Batal'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(c, true),
+            child: const Text('Izinkan'),
+          ),
+        ],
+      ),
+    );
+    if (yes != true || !mounted) return;
+    await run(() async {
+      final pos = await widget.locator();
+      if (pos.lat == null || pos.lng == null) {
+        if (mounted) {
+          setState(() => status = pos.error ?? 'Lokasi tidak tersedia');
+        }
+        return;
+      }
+      final p = approximateOwnPosition(pos.lat!, pos.lng!);
+      if (!mounted) return;
+      setState(() => me = p);
+      try {
+        map.move(p, 18);
+      } catch (_) {
+        // Map not built yet; it will show the circle once on screen.
+      }
+    });
+  }
 
   Backend get api => widget.backend;
 
@@ -576,6 +643,7 @@ class _HomeTabState extends State<HomeTab> {
     pet.dispose();
     breed.dispose();
     map.dispose();
+    mapSearch.dispose();
     super.dispose();
   }
 
@@ -609,26 +677,114 @@ class _HomeTabState extends State<HomeTab> {
       avatarUrl = url;
       own = pets;
       discovery = s;
-      if (!s.visible) nearby = [];
+      if (!s.visible) {
+        nearby = [];
+        friends = [];
+      }
     });
   }
 
+  /// Strangers within ~100 m (one group) + friends at any distance.
   Future<void> search() async {
-    final rows = await api.nearby(radius, speciesFilter);
+    final rows = await api.nearbyGroup(speciesFilter);
+    final f = await api.friendsOnMap();
+    final m = mapFilter == 'all' ? await api.mapMerchants(null, null) : null;
     if (!mounted) return;
     setState(() {
       nearby = rows;
-      status = '${rows.length} peliharaan / pets';
+      friends = f;
+      if (m != null) merchants = m;
+      status =
+          '${groupByCell(rows).isEmpty ? 0 : rows.map((p) => p.ownerId).toSet().length} '
+          'orang di sekitar Anda (±100 m) • ${f.length} teman di peta';
     });
     final first = rows.isEmpty ? null : rows.first;
     if (first != null) {
       try {
-        map.move(LatLng(first.latitude, first.longitude), 12);
+        map.move(LatLng(first.latitude, first.longitude), 17);
       } catch (_) {
         // Map not on screen (e.g. maps disabled); the list still shows results.
       }
     }
   }
+
+  /// Applies a map filter chip or a typed search such as "dokter hewan".
+  Future<void> applyMapFilter(String filter, {String? query}) async {
+    setState(() {
+      mapFilter = filter;
+      mapNote = '';
+    });
+    if (filter == 'all' || filter == 'friends') {
+      if (filter == 'all') mapSearch.clear();
+      if (filter == 'friends') {
+        setState(() => merchants = []);
+        return;
+      }
+    }
+    final category = mapMerchantCategories.contains(filter) ? filter : null;
+    final rows = await api.mapMerchants(
+      category,
+      filter == 'search' ? query : null,
+    );
+    if (!mounted) return;
+    final label = category == null
+        ? 'merchant'
+        : (mapCategoryLabels[category] ?? category).toLowerCase();
+    setState(() {
+      merchants = rows;
+      mapNote = rows.isEmpty
+          ? 'Belum ada $label terverifikasi di Kumpaw. Merchant segera hadir.'
+          : '${rows.length} $label ditemukan';
+    });
+    final first = rows.where((m) => m.latitude != null).firstOrNull;
+    if (first != null && filter != 'all') {
+      try {
+        map.move(LatLng(first.latitude!, first.longitude!), 13);
+      } catch (_) {}
+    }
+  }
+
+  Future<void> submitMapSearch(String text) async {
+    final q = text.trim();
+    if (q.isEmpty) return run(() => applyMapFilter('all'));
+    final category = mapCategoryForQuery(q);
+    await run(
+      () => category != null
+          ? applyMapFilter(category)
+          : applyMapFilter('search', query: q),
+    );
+  }
+
+  void showMerchant(Merchant m) {
+    showModalBottomSheet<void>(
+      context: context,
+      builder: (_) => SafeArea(
+        child: ListView(
+          shrinkWrap: true,
+          padding: const EdgeInsets.all(16),
+          children: [
+            Text(m.name, style: Theme.of(context).textTheme.titleMedium),
+            Text(mapCategoryLabels[m.category] ?? m.category),
+            if (m.addressText != null || m.city != null)
+              Text([m.addressText, m.city].whereType<String>().join(', ')),
+            if (m.phone != null) Text('Telepon: ${m.phone}'),
+            if (m.website != null) Text(m.website!),
+            if (m.distanceKm > 0) Text('±${m.distanceKm} km dari Anda'),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> openOwner(String ownerId) => Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (_) => OwnerProfileScreen(
+        backend: api,
+        ownerId: ownerId,
+        picker: widget.picker,
+      ),
+    ),
+  );
 
   Future<void> shareAndSearch() async {
     if (validateName(name.text) != null) {
@@ -643,11 +799,13 @@ class _HomeTabState extends State<HomeTab> {
       builder: (c) => AlertDialog(
         title: const Text('Bagikan area perkiraan? / Share approximate area?'),
         content: const Text(
-          'Pengguna lain yang masuk akun dapat melihat nama Anda, hewan Anda, dan area sekitar 1 km '
-          '(atau 5 km jika area sepi) selama 24 jam. Lokasi GPS presisi tidak dikirim. '
-          'Sebaiknya jangan berbagi dari rumah.\n\n'
-          'Signed-in users can see your name, pets and an area of about 1 km (5 km in quiet areas) '
-          'for 24 hours. Precise GPS is not sent. Avoid sharing from home.',
+          'Selama 24 jam:\n'
+          '• Orang lain dalam radius sekitar 100 m dapat melihat nama dan hewan Anda '
+          'sebagai "kelompok di sekitar", tanpa titik lokasi Anda.\n'
+          '• Teman Anda dapat melihat perkiraan lokasi Anda (sekitar 50 m) di mana pun mereka berada.\n'
+          'Lokasi GPS presisi tidak dikirim. Sebaiknya jangan berbagi dari rumah.\n\n'
+          'For 24 hours, people within about 100 m see your name and pets as a nearby group '
+          '(no point); friends see your approximate location (about 50 m) at any distance.',
         ),
         actions: [
           TextButton(
@@ -686,6 +844,7 @@ class _HomeTabState extends State<HomeTab> {
     setState(() {
       discovery = DiscoveryStatus.hidden;
       nearby = [];
+      friends = [];
       status = 'Lokasi disembunyikan / Location hidden';
     });
   }
@@ -749,7 +908,7 @@ class _HomeTabState extends State<HomeTab> {
           padding: const EdgeInsets.all(16),
           children: [
             Text(
-              '${pets.length} peliharaan di area ini (perkiraan) / pets in this approximate area',
+              'Kelompok di sekitar saya: ${pets.length} peliharaan (radius ±100 m)',
               style: Theme.of(context).textTheme.titleMedium,
             ),
             for (final p in pets)
@@ -774,9 +933,17 @@ class _HomeTabState extends State<HomeTab> {
             onSelected: (v) => switch (v) {
               'policies' => openPolicies(context),
               'password' => changePassword(context),
+              'invite' => showInviteSheet(context),
               _ => run(signOut),
             },
             itemBuilder: (_) => const [
+              PopupMenuItem(
+                value: 'invite',
+                child: ListTile(
+                  leading: Icon(Icons.card_giftcard_rounded),
+                  title: Text('Undang teman'),
+                ),
+              ),
               PopupMenuItem(
                 value: 'policies',
                 child: ListTile(
@@ -971,8 +1138,9 @@ class _HomeTabState extends State<HomeTab> {
           ),
           Text(statusLabel(discovery), key: const Key('visibility-status')),
           const Text(
-            'Untuk melihat pengguna lain, Anda membagikan area perkiraan Anda selama 24 jam. '
-            'Area yang terlalu sepi disamarkan atau disembunyikan.',
+            'Orang lain hanya terdeteksi dalam radius sekitar 100 m dari Anda dan '
+            'tampil sebagai satu kelompok. Teman dan merchant terlihat tanpa batas jarak. '
+            'Untuk itu Anda membagikan area perkiraan selama 24 jam.',
           ),
           FilledButton(
             onPressed: busy ? null : shareAndSearch,
@@ -986,21 +1154,13 @@ class _HomeTabState extends State<HomeTab> {
             onPressed: busy || !visible ? null : () => run(hide),
             child: const Text('Sembunyikan / Hide'),
           ),
-          Text('Radius ${radius.round()} km'),
-          Slider(
-            min: 1,
-            max: 50,
-            divisions: 49,
-            value: radius,
-            onChanged: busy ? null : (v) => setState(() => radius = v),
-          ),
           DropdownButton<String?>(
             isExpanded: true,
             value: speciesFilter,
             items: [
               const DropdownMenuItem<String?>(
                 value: null,
-                child: Text('Semua / All'),
+                child: Text('Semua hewan / All'),
               ),
               ...backendSpecies.map(
                 (s) => DropdownMenuItem<String?>(value: s, child: Text(s)),
@@ -1012,54 +1172,156 @@ class _HomeTabState extends State<HomeTab> {
             onPressed: busy || !visible ? null : () => run(search),
             child: const Text('Cari ulang / Refresh'),
           ),
-          if (widget.mapsEnabled)
+          TextField(
+            key: const Key('map-search'),
+            controller: mapSearch,
+            textInputAction: TextInputAction.search,
+            decoration: InputDecoration(
+              prefixIcon: const Icon(Icons.search_rounded),
+              hintText: 'Cari di peta, mis. dokter hewan',
+              suffixIcon: IconButton(
+                tooltip: 'Cari',
+                icon: const Icon(Icons.arrow_forward_rounded),
+                onPressed: busy ? null : () => submitMapSearch(mapSearch.text),
+              ),
+            ),
+            onSubmitted: busy ? null : submitMapSearch,
+          ),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
+                for (final f in [
+                  ('all', 'Semua'),
+                  ('friends', 'Teman saya'),
+                  for (final c in mapMerchantCategories)
+                    (c, mapCategoryLabels[c] ?? c),
+                ])
+                  Padding(
+                    padding: const EdgeInsets.only(right: 6),
+                    child: ChoiceChip(
+                      key: Key('map-filter-${f.$1}'),
+                      label: Text(f.$2),
+                      selected: mapFilter == f.$1,
+                      onSelected: busy
+                          ? null
+                          : (_) => run(() => applyMapFilter(f.$1)),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          if (mapNote.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 6),
+              child: Text(
+                mapNote,
+                key: const Key('map-note'),
+                style: Theme.of(context).textTheme.bodyMedium
+                    ?.copyWith(fontWeight: FontWeight.w700),
+              ),
+            ),
+          if (widget.mapsEnabled) ...[
+            SwitchListTile(
+              key: const Key('show-my-location'),
+              contentPadding: EdgeInsets.zero,
+              secondary: const Icon(Icons.my_location_rounded),
+              title: const Text('Tampilkan lokasi saya (area 10 m)'),
+              subtitle: const Text(
+                'Hanya di peta Anda, berupa area radius 10 m, bukan titik tepat. Tidak dikirim.',
+              ),
+              value: me != null,
+              onChanged: busy ? null : toggleMyLocation,
+            ),
             SizedBox(
               height: 320,
-              child: AreaMap(nearby: nearby, controller: map, onArea: showArea),
-            )
-          else
+              child: AreaMap(
+                nearby: mapFilter == 'all' ? nearby : const [],
+                friends: mapFilter == 'all' || mapFilter == 'friends'
+                    ? friends
+                    : const [],
+                merchants: mapFilter == 'friends' ? const [] : merchants,
+                controller: map,
+                onArea: showArea,
+                onFriend: (f) => openOwner(f.ownerId),
+                onMerchant: showMerchant,
+                me: me,
+              ),
+            ),
+          ] else
             const Text(
               'Peta nonaktif; daftar tetap tersedia. / Map disabled; list remains available.',
             ),
-          ...nearby.map(
-            (p) => ListTile(
-              onTap: () async {
-                await Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => OwnerProfileScreen(
-                      backend: api,
-                      ownerId: p.ownerId,
-                      picker: widget.picker,
-                    ),
-                  ),
-                );
-              },
-              leading: const Icon(Icons.pets),
-              title: Text('${p.petName} • ${p.species}'),
-              subtitle: Text(
-                '${p.ownerName}${p.breed == null ? '' : ' • ${p.breed}'} • ±${p.distanceKm.toStringAsFixed(1)} km',
-              ),
-              trailing: Wrap(
-                children: [
-                  IconButton(
-                    tooltip: 'Laporkan / Report',
-                    onPressed: busy ? null : () => report(p),
-                    icon: const Icon(Icons.flag_outlined),
-                  ),
-                  IconButton(
-                    tooltip: 'Blokir / Block',
-                    onPressed: busy
-                        ? null
-                        : () => run(() async {
-                            await api.block(p.ownerId);
-                            await search();
-                          }),
-                    icon: const Icon(Icons.block),
-                  ),
-                ],
+          if (friends.isNotEmpty &&
+              mapFilter != 'search' &&
+              !mapMerchantCategories.contains(mapFilter))
+            ...friends.map(
+              (f) => ListTile(
+                key: Key('friend-row-${f.ownerId}'),
+                onTap: () => openOwner(f.ownerId),
+                leading: const Icon(Icons.people_alt_rounded),
+                title: Text(f.name),
+                subtitle: const Text('Teman • lokasi perkiraan (±50 m)'),
               ),
             ),
-          ),
+          if (mapFilter != 'all' && mapFilter != 'friends')
+            ...merchants.map(
+              (m) => ListTile(
+                key: Key('merchant-row-${m.id}'),
+                onTap: () => showMerchant(m),
+                leading: Icon(
+                  mapMerchantIcons[m.category] ?? Icons.storefront_rounded,
+                ),
+                title: Text(m.name),
+                subtitle: Text(
+                  [
+                    mapCategoryLabels[m.category] ?? m.category,
+                    if (m.city != null) m.city!,
+                    if (m.distanceKm > 0) '±${m.distanceKm} km',
+                  ].join(' • '),
+                ),
+              ),
+            ),
+          if (mapFilter == 'all')
+            ...nearby.map(
+              (p) => ListTile(
+                onTap: () async {
+                  await Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => OwnerProfileScreen(
+                        backend: api,
+                        ownerId: p.ownerId,
+                        picker: widget.picker,
+                      ),
+                    ),
+                  );
+                },
+                leading: const Icon(Icons.pets),
+                title: Text('${p.petName} • ${p.species}'),
+                subtitle: Text(
+                  '${p.ownerName}${p.breed == null ? '' : ' • ${p.breed}'} • di sekitar Anda (±100 m)',
+                ),
+                trailing: Wrap(
+                  children: [
+                    IconButton(
+                      tooltip: 'Laporkan / Report',
+                      onPressed: busy ? null : () => report(p),
+                      icon: const Icon(Icons.flag_outlined),
+                    ),
+                    IconButton(
+                      tooltip: 'Blokir / Block',
+                      onPressed: busy
+                          ? null
+                          : () => run(() async {
+                              await api.block(p.ownerId);
+                              await search();
+                            }),
+                      icon: const Icon(Icons.block),
+                    ),
+                  ],
+                ),
+              ),
+            ),
           const Divider(),
           TextButton(
             onPressed: busy ? null : deleteAccount,

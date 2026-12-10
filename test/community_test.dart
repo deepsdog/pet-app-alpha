@@ -173,7 +173,16 @@ void main() {
     await tester.tap(find.text('Buat').last);
     await tester.pumpAndSettle();
     expect(api.calls, contains('createCommunity:Anabul Jaksel'));
+    // After creating: offer to share the community.
+    expect(find.text('Komunitas dibuat! 🎉'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('share-new-community')));
+    await tester.pumpAndSettle();
+    expect(find.text('Bagikan komunitas'), findsOneWidget);
+    expect(find.byKey(const Key('invite-whatsapp')), findsOneWidget);
+    await tester.tapAt(const Offset(10, 10)); // close the sheet
+    await tester.pumpAndSettle();
     expect(find.byType(CommunityChatScreen), findsOneWidget);
+    expect(find.byKey(const ValueKey('community-share')), findsOneWidget);
     await tester.enterText(
       find.byKey(const ValueKey('community-input')),
       'Halo semua!',

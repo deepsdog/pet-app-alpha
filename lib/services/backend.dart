@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' show Random;
 import 'dart:typed_data';
 
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -21,6 +22,15 @@ abstract class Backend {
   Future<void> publish(double lat, double lng);
   Future<void> hide();
   Future<List<NearbyPet>> nearby(double radiusKm, String? species);
+
+  /// Strangers within ~100 m, as one group around the caller (0.5.5).
+  Future<List<NearbyPet>> nearbyGroup(String? species);
+
+  /// Friends sharing their area, any distance (~50 m approximate).
+  Future<List<FriendSpot>> friendsOnMap();
+
+  /// Verified merchants at any distance, by category and/or name.
+  Future<List<Merchant>> mapMerchants(String? category, String? query);
   Future<void> block(String ownerId);
   Future<void> report(String ownerId, String reason);
   Future<void> deleteAccount();
@@ -98,9 +108,16 @@ abstract class Backend {
   Future<bool> isPremium();
 
   // 0.5.2: merchant pre-registration (directory "coming soon")
-  Future<String> submitMerchantApplication(MerchantApplicationForm form);
+  Future<String> submitMerchantApplication(
+    MerchantApplicationForm form,
+    String documentPath,
+  );
   Future<List<OwnApplication>> myMerchantApplications();
   Future<void> withdrawMerchantApplication(String id);
+
+  // 0.5.3: identity document (KTP / akta) in the private merchant-docs bucket
+  Future<String> uploadMerchantDocument(PickedDocument doc);
+  Future<void> deleteMerchantDocument(String path);
 }
 
 class SupabaseBackend implements Backend {
@@ -159,7 +176,8 @@ class SupabaseBackend implements Backend {
 
   @override
   Future<void> publish(double lat, double lng) {
-    final cell = snapPosition(lat, lng); // precise GPS never leaves the device
+    // Precise GPS never leaves the device: only the ~55 m grid centre.
+    final cell = snapFinePosition(lat, lng);
     return db.rpc(
       'publish_discovery',
       params: {'lat': cell.lat, 'lng': cell.lng},
@@ -177,6 +195,36 @@ class SupabaseBackend implements Backend {
     );
     return (rows as List)
         .map((r) => NearbyPet.fromRow(Map<String, dynamic>.from(r as Map)))
+        .toList();
+  }
+
+  @override
+  Future<List<NearbyPet>> nearbyGroup(String? species) async {
+    final rows = await db.rpc(
+      'nearby_group',
+      params: {'species_filter': species},
+    );
+    return (rows as List)
+        .map((r) => NearbyPet.fromRow(Map<String, dynamic>.from(r as Map)))
+        .toList();
+  }
+
+  @override
+  Future<List<FriendSpot>> friendsOnMap() async {
+    final rows = await db.rpc('friends_on_map');
+    return (rows as List)
+        .map((r) => FriendSpot.fromRow(Map<String, dynamic>.from(r as Map)))
+        .toList();
+  }
+
+  @override
+  Future<List<Merchant>> mapMerchants(String? category, String? query) async {
+    final rows = await db.rpc(
+      'map_merchants',
+      params: {'category_filter': category, 'search': query},
+    );
+    return (rows as List)
+        .map((r) => Merchant.fromRow(Map<String, dynamic>.from(r as Map)))
         .toList();
   }
 
@@ -204,6 +252,16 @@ class SupabaseBackend implements Backend {
         if (files.isEmpty) break;
         await bucket.remove(files.map((f) => '$folder/${f.name}').toList());
       }
+    }
+    // Merchant identity documents (KTP / akta), if any.
+    final docs = db.storage.from(merchantDocsBucket);
+    for (var round = 0; round < 20; round++) {
+      final files = await docs.list(
+        path: uid,
+        searchOptions: const SearchOptions(limit: 100),
+      );
+      if (files.isEmpty) break;
+      await docs.remove(files.map((f) => '$uid/${f.name}').toList());
     }
     await db.rpc('delete_my_account');
   }
@@ -588,8 +646,11 @@ class SupabaseBackend implements Backend {
   String? _opt(String? v) => v == null || v.trim().isEmpty ? null : v.trim();
 
   @override
-  Future<String> submitMerchantApplication(MerchantApplicationForm f) async =>
-      '${await db.rpc('submit_merchant_application', params: {'business_name': f.businessName.trim(), 'categories': f.categories, 'contact_name': f.contactName.trim(), 'phone': f.phone.trim(), 'city': f.city.trim(), 'area': f.area.trim(), 'email': _opt(f.email), 'address': _opt(f.address), 'social': _opt(f.social), 'description': _opt(f.description), 'consent_version': merchantFormConsentVersion})}';
+  Future<String> submitMerchantApplication(
+    MerchantApplicationForm f,
+    String documentPath,
+  ) async =>
+      '${await db.rpc('submit_merchant_application', params: {'applicant_type': f.applicantType, 'document_path': documentPath, 'business_name': f.businessName.trim(), 'categories': f.categories, 'contact_name': f.contactName.trim(), 'phone': f.phone.trim(), 'city': f.city.trim(), 'area': f.area.trim(), 'email': _opt(f.email), 'address': _opt(f.address), 'social': _opt(f.social), 'description': _opt(f.description), 'consent_version': merchantFormConsentVersion})}';
 
   @override
   Future<List<OwnApplication>> myMerchantApplications() async =>
@@ -602,8 +663,38 @@ class SupabaseBackend implements Backend {
           .toList();
 
   @override
-  Future<void> withdrawMerchantApplication(String id) =>
-      db.rpc('withdraw_merchant_application', params: {'application': id});
+  Future<void> withdrawMerchantApplication(String id) async {
+    final path = await db.rpc(
+      'withdraw_merchant_application',
+      params: {'application': id},
+    );
+    if (path is String && path.isNotEmpty) await deleteMerchantDocument(path);
+  }
+
+  static const merchantDocsBucket = 'merchant-docs';
+
+  @override
+  Future<String> uploadMerchantDocument(PickedDocument doc) async {
+    final rand = Random.secure();
+    final id = List.generate(
+      16,
+      (_) => rand.nextInt(16).toRadixString(16),
+    ).join();
+    final path =
+        '$uid/${DateTime.now().millisecondsSinceEpoch}-$id.${doc.extension}';
+    await db.storage
+        .from(merchantDocsBucket)
+        .uploadBinary(
+          path,
+          doc.bytes,
+          fileOptions: FileOptions(contentType: doc.contentType, upsert: false),
+        );
+    return path;
+  }
+
+  @override
+  Future<void> deleteMerchantDocument(String path) =>
+      db.storage.from(merchantDocsBucket).remove([path]);
 }
 
 /// Maps server errors to safe user messages (audit D16). Only messages raised

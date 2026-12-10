@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kumpaw/screens/connected.dart';
 import 'package:kumpaw/screens/social_screens.dart';
+import 'package:kumpaw/screens/services_screens.dart';
 import 'package:kumpaw/services/media.dart';
 import 'package:kumpaw/services/pet_details.dart';
 import 'package:kumpaw/services/backend.dart';
@@ -38,7 +39,7 @@ class FakeBackend implements Backend {
   @override
   Future<void> publish(double lat, double lng) async {
     calls.add('publish');
-    published = snapPosition(lat, lng);
+    published = snapFinePosition(lat, lng);
     visible = true;
   }
 
@@ -64,6 +65,59 @@ class FakeBackend implements Backend {
         distanceKm: 1.2,
       ),
     ];
+  }
+
+  @override
+  Future<List<NearbyPet>> nearbyGroup(String? s) async {
+    final rows = await nearby(1, s);
+    calls
+      ..removeLast() // recorded by nearby(); this test double reuses its rows
+      ..add('nearbyGroup');
+    return rows;
+  }
+
+  @override
+  Future<List<FriendSpot>> friendsOnMap() async {
+    calls.add('friendsOnMap');
+    return const [
+      FriendSpot(
+        ownerId: 'f1',
+        name: 'Citra',
+        latitude: -7.25725,
+        longitude: 112.75225,
+      ),
+    ];
+  }
+
+  List<Merchant> mapMerchantRows = const [
+    Merchant(
+      id: 'mv1',
+      name: 'Klinik Hewan Sehat',
+      category: 'vet',
+      city: 'Surabaya',
+      latitude: -7.26,
+      longitude: 112.75,
+    ),
+    Merchant(
+      id: 'mg1',
+      name: 'Salon Bulu',
+      category: 'grooming',
+      city: 'Jakarta',
+      latitude: -6.21,
+      longitude: 106.82,
+    ),
+  ];
+  @override
+  Future<List<Merchant>> mapMerchants(String? category, String? query) async {
+    calls.add('mapMerchants:$category:$query');
+    return mapMerchantRows
+        .where((m) => category == null || m.category == category)
+        .where(
+          (m) =>
+              query == null ||
+              m.name.toLowerCase().contains(query.toLowerCase()),
+        )
+        .toList();
   }
 
   @override
@@ -327,9 +381,15 @@ class FakeBackend implements Backend {
   final applicationList = <OwnApplication>[];
   MerchantApplicationForm? lastApplication;
   @override
-  Future<String> submitMerchantApplication(MerchantApplicationForm f) async {
+  Future<String> submitMerchantApplication(
+    MerchantApplicationForm f,
+    String documentPath,
+  ) async {
     lastApplication = f;
-    calls.add('apply:${f.businessName}:${f.categories.join(',')}');
+    if (failSubmit) throw Exception('server down');
+    calls.add(
+      'apply:${f.businessName}:${f.categories.join(',')}:${f.applicantType}:$documentPath',
+    );
     applicationList.add(
       OwnApplication(
         id: 'app${applicationList.length + 1}',
@@ -347,6 +407,17 @@ class FakeBackend implements Backend {
   @override
   Future<List<OwnApplication>> myMerchantApplications() async =>
       List.of(applicationList);
+  bool failSubmit = false;
+  @override
+  Future<String> uploadMerchantDocument(PickedDocument doc) async {
+    calls.add('upload:${doc.extension}:${doc.bytes.length}');
+    return 'me/doc1.${doc.extension}';
+  }
+
+  @override
+  Future<void> deleteMerchantDocument(String path) async =>
+      calls.add('deleteDoc:$path');
+
   @override
   Future<void> withdrawMerchantApplication(String id) async {
     calls.add('withdraw:$id');
@@ -405,9 +476,38 @@ Future<Uint8List?> fakePicker() async {
 }
 
 Future<void> tapVisible(WidgetTester tester, Finder f) async {
+  // Lazy lists only build what is near the screen: scroll to it first.
+  if (f.evaluate().isEmpty) {
+    final list = find
+        .descendant(
+          of: find.byType(ListView).last,
+          matching: find.byType(Scrollable),
+        )
+        .first;
+    try {
+      await tester.scrollUntilVisible(f, 300, scrollable: list, maxScrolls: 30);
+    } on StateError {
+      await tester.scrollUntilVisible(
+        f,
+        -300,
+        scrollable: list,
+        maxScrolls: 30,
+      );
+    }
+  }
   await tester.ensureVisible(f);
   await tester.pumpAndSettle();
   await tester.tap(f);
+  await tester.pumpAndSettle();
+}
+
+Future<void> enterVisible(WidgetTester tester, String key, String text) async {
+  final f = find.byKey(Key(key));
+  if (f.evaluate().isEmpty) {
+    await tapVisible(tester, f);
+  }
+  await tester.ensureVisible(f);
+  await tester.enterText(f, text);
   await tester.pumpAndSettle();
 }
 
@@ -450,7 +550,7 @@ void main() {
     expect(api.calls, isNot(contains('publish')));
   });
 
-  testWidgets('sharing sends only the snapped cell centre and shows expiry', (
+  testWidgets('sharing sends only the ~55 m grid centre and shows expiry', (
     tester,
   ) async {
     final api = await pumpHome(tester);
@@ -458,13 +558,71 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Bagikan / Share'));
     await tester.pumpAndSettle();
-    expect(api.published, (lat: -6.205, lng: 106.845));
+    // ~55 m grid centre; the precise reading never leaves the device.
+    expect(api.published, (lat: -6.20875, lng: 106.84575));
     expect(
       find.textContaining('Terlihat (area perkiraan) sampai'),
       findsOneWidget,
     );
     expect(find.text('Luna • Cat'), findsOneWidget);
   });
+
+  testWidgets(
+    'map: strangers as one group, friends listed, search by category',
+    (tester) async {
+      final api = await pumpHome(tester);
+      await tester.tap(find.text('Bagikan area & cari / Share area & search'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('sekitar 100 m'), findsWidgets);
+      await tester.tap(find.text('Bagikan / Share'));
+      await tester.pumpAndSettle();
+      expect(
+        api.calls,
+        containsAllInOrder(['publish', 'nearbyGroup', 'friendsOnMap']),
+      );
+      expect(api.calls, isNot(contains('nearby')));
+      expect(
+        find.textContaining('1 orang di sekitar Anda (±100 m)'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('di sekitar Anda (±100 m)'), findsWidgets);
+      await tapVisible(tester, find.byKey(const Key('friend-row-f1')));
+      await tester.pumpAndSettle();
+      Navigator.of(tester.element(find.byType(Scaffold).last)).pop();
+      await tester.pumpAndSettle();
+
+      // Typing "dokter hewan" shows vets only (any distance).
+      await enterVisible(tester, 'map-search', 'dokter hewan');
+      await tester.testTextInput.receiveAction(TextInputAction.search);
+      await tester.pumpAndSettle();
+      expect(api.calls, contains('mapMerchants:vet:null'));
+      expect(find.byKey(const Key('merchant-row-mv1')), findsOneWidget);
+      expect(find.byKey(const Key('merchant-row-mg1')), findsNothing);
+      expect(find.byKey(const Key('friend-row-f1')), findsNothing);
+      expect(find.text('Luna • Cat'), findsNothing);
+
+      // Text without a category keyword searches merchant name/city.
+      await enterVisible(tester, 'map-search', 'bulu');
+      await tester.testTextInput.receiveAction(TextInputAction.search);
+      await tester.pumpAndSettle();
+      expect(api.calls, contains('mapMerchants:null:bulu'));
+      expect(find.byKey(const Key('merchant-row-mg1')), findsOneWidget);
+
+      // Empty category explains merchants are coming soon.
+      api.mapMerchantRows = const [];
+      await tapVisible(tester, find.byKey(const Key('map-filter-hotel')));
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<Text>(find.byKey(const Key('map-note'))).data,
+        contains('Merchant segera hadir'),
+      );
+
+      // "Semua" brings back the group and friends.
+      await tapVisible(tester, find.byKey(const Key('map-filter-all')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('friend-row-f1')), findsOneWidget);
+    },
+  );
 
   testWidgets('GPS denial shows a message and publishes nothing', (
     tester,
@@ -782,59 +940,91 @@ void main() {
     expect(api.calls.where((c) => c.startsWith('consent')), isEmpty);
   });
 
-  testWidgets('merchant form validates, needs consent, then submits', (
+  Future<FakeBackend> pumpServices(
+    WidgetTester tester, {
+    FakeBackend? backend,
+    DocumentPicker? picker,
+  }) async {
+    final api = backend ?? FakeBackend();
+    tester.view.physicalSize = const Size(1200, 9000);
+    addTearDown(tester.view.resetPhysicalSize);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ServicesTab(
+          backend: api,
+          locator: fakeGps,
+          merchantsLive: false,
+          pickDocument:
+              picker ??
+              () async => PickedDocument(
+                Uint8List.fromList([0x25, 0x50, 0x44, 0x46, 0x2d, 0x31]),
+                'akta.pdf',
+                'pdf',
+              ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    return api;
+  }
+
+  Future<void> fillValidForm(WidgetTester tester) async {
+    await enterVisible(tester, 'apply-business', 'Groom Ceria');
+    await tapVisible(tester, find.byKey(const ValueKey('apply-cat-grooming')));
+    await tapVisible(tester, find.byKey(const ValueKey('apply-cat-vet')));
+    await enterVisible(tester, 'apply-contact', 'Budi');
+    await enterVisible(tester, 'apply-phone', '0812 3456 7890');
+    await enterVisible(tester, 'apply-city', 'Jakarta Selatan');
+    await enterVisible(tester, 'apply-area', 'Cilandak');
+  }
+
+  testWidgets('merchant form validates, needs document and consent', (
     tester,
   ) async {
-    final api = await pumpHome(tester, merchantsLive: false);
-    await openServices(tester);
+    final api = await pumpServices(tester);
     await tapVisible(tester, find.byKey(const Key('open-merchant-form')));
     Future<void> send() =>
         tapVisible(tester, find.byKey(const Key('apply-submit')));
 
     await send();
     expect(find.text('Isi nama usaha.'), findsOneWidget);
-    await tester.enterText(
-      find.byKey(const Key('apply-business')),
-      'Groom Ceria',
-    );
+    await enterVisible(tester, 'apply-business', 'Groom Ceria');
     await send();
     expect(find.text('Pilih minimal satu kategori.'), findsOneWidget);
-    await tapVisible(tester, find.byKey(const ValueKey('apply-cat-grooming')));
-    await tapVisible(tester, find.byKey(const ValueKey('apply-cat-vet')));
-    await tester.enterText(find.byKey(const Key('apply-contact')), 'Budi');
-    await tester.enterText(find.byKey(const Key('apply-phone')), 'abc');
-    await tester.enterText(
-      find.byKey(const Key('apply-city')),
-      'Jakarta Selatan',
-    );
-    await tester.enterText(find.byKey(const Key('apply-area')), 'Cilandak');
+    await fillValidForm(tester);
+    await enterVisible(tester, 'apply-phone', 'abc');
     await send();
     expect(
       find.textContaining('Nomor WhatsApp/telepon tidak valid'),
       findsOneWidget,
     );
-    await tester.enterText(
-      find.byKey(const Key('apply-phone')),
-      '0812 3456 7890',
-    );
-    await tester.enterText(find.byKey(const Key('apply-email')), 'bukan-email');
+    await enterVisible(tester, 'apply-phone', '0812 3456 7890');
+    await enterVisible(tester, 'apply-email', 'bukan-email');
     await send();
     expect(find.text('Alamat email tidak valid.'), findsOneWidget);
-    await tester.enterText(
-      find.byKey(const Key('apply-email')),
-      'halo@groom.id',
-    );
+    await enterVisible(tester, 'apply-email', 'halo@groom.id');
     await send();
-    // Consent boxes start unticked; nothing is sent without both.
+    expect(find.textContaining('Pilih jenis pendaftar'), findsWidgets);
+    await tapVisible(tester, find.byKey(const ValueKey('apply-type-company')));
+    await send();
+    expect(find.text('Unggah Akta pendirian terlebih dahulu.'), findsOneWidget);
+    await tapVisible(tester, find.byKey(const Key('apply-document')));
+    expect(find.textContaining('akta.pdf'), findsOneWidget);
+    await send();
+    // Consent boxes start unticked; nothing is uploaded without both.
     expect(find.textContaining('Centang kedua pernyataan'), findsOneWidget);
     await tapVisible(tester, find.byKey(const Key('apply-authorised')));
     await send();
-    expect(api.calls.where((c) => c.startsWith('apply:')), isEmpty);
+    expect(api.calls.where((c) => c.startsWith('upload')), isEmpty);
     expect(find.text('Pemberitahuan pelindungan data pribadi'), findsOneWidget);
     await tapVisible(tester, find.byKey(const Key('apply-consent')));
     await send();
     // Category order follows the list, not the tap order.
-    expect(api.calls, contains('apply:Groom Ceria:vet,grooming'));
+    expect(api.calls, contains('upload:pdf:6'));
+    expect(
+      api.calls,
+      contains('apply:Groom Ceria:vet,grooming:company:me/doc1.pdf'),
+    );
     expect(api.lastApplication!.email, 'halo@groom.id');
     expect(find.text('Terima kasih!'), findsOneWidget);
     await tester.tap(find.text('Oke'));
@@ -845,6 +1035,34 @@ void main() {
       scrollable: find.byType(Scrollable).last,
     );
     expect(find.text('Pendaftaran usaha saya'), findsOneWidget);
+  });
+
+  testWidgets('invalid documents are refused; failed submit removes upload', (
+    tester,
+  ) async {
+    var file = PickedDocument(Uint8List(6 * 1024 * 1024), 'besar.jpg', 'jpg');
+    final api = FakeBackend()..failSubmit = true;
+    await pumpServices(tester, backend: api, picker: () async => file);
+    await tapVisible(tester, find.byKey(const Key('open-merchant-form')));
+    await fillValidForm(tester);
+    await tapVisible(
+      tester,
+      find.byKey(const ValueKey('apply-type-individual')),
+    );
+    await tapVisible(tester, find.byKey(const Key('apply-document')));
+    expect(find.text('Ukuran dokumen maksimal 5 MB.'), findsOneWidget);
+    file = PickedDocument(Uint8List.fromList([1, 2, 3, 4, 5]), 'x.pdf', 'pdf');
+    await tapVisible(tester, find.byKey(const Key('apply-document')));
+    expect(find.text('File PDF tidak valid.'), findsOneWidget);
+    file = PickedDocument(Uint8List.fromList([1, 2, 3]), 'ktp.jpg', 'jpg');
+    await tapVisible(tester, find.byKey(const Key('apply-document')));
+    await tapVisible(tester, find.byKey(const Key('apply-authorised')));
+    await tapVisible(tester, find.byKey(const Key('apply-consent')));
+    await tapVisible(tester, find.byKey(const Key('apply-submit')));
+    expect(api.calls, contains('upload:jpg:3'));
+    expect(api.calls, contains('deleteDoc:me/doc1.jpg'));
+    expect(api.lastApplication!.applicantType, 'individual');
+    expect(find.text('Terima kasih!'), findsNothing);
   });
 
   testWidgets('applicant can withdraw a merchant application', (tester) async {

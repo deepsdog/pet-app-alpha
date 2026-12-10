@@ -9,14 +9,14 @@ const maxPhotoEdge = 1280;
 /// to [maxPhotoEdge], and removes ALL metadata (EXIF, including GPS
 /// coordinates that could reveal a home address). Returns null if the bytes
 /// are not a supported image.
-Uint8List? preparePhoto(Uint8List bytes) {
+Uint8List? preparePhoto(Uint8List bytes, {int maxEdge = maxPhotoEdge}) {
   final decoded = img.decodeImage(bytes);
   if (decoded == null) return null;
   var out = img.bakeOrientation(decoded);
-  if (out.width > maxPhotoEdge || out.height > maxPhotoEdge) {
+  if (out.width > maxEdge || out.height > maxEdge) {
     out = out.width >= out.height
-        ? img.copyResize(out, width: maxPhotoEdge)
-        : img.copyResize(out, height: maxPhotoEdge);
+        ? img.copyResize(out, width: maxEdge)
+        : img.copyResize(out, height: maxEdge);
   }
   out.exif = img.ExifData();
   out.iccProfile = null;

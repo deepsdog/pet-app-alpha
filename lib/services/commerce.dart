@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 // Data classes for merchants, promos and bookings (0.4.1).
 
 const merchantCategories = {
@@ -15,6 +17,9 @@ class Merchant {
   final String? description, phone, website, addressText, city;
   final double distanceKm;
   final bool isFeatured;
+
+  /// Map position (map_merchants only); null in list-only results.
+  final double? latitude, longitude;
   const Merchant({
     required this.id,
     required this.name,
@@ -26,6 +31,8 @@ class Merchant {
     this.city,
     this.distanceKm = 0,
     this.isFeatured = false,
+    this.latitude,
+    this.longitude,
   });
   factory Merchant.fromRow(Map<String, dynamic> r) => Merchant(
     id: '${r['id']}',
@@ -38,6 +45,8 @@ class Merchant {
     city: r['city'] as String?,
     distanceKm: (r['distance_km'] as num?)?.toDouble() ?? 0,
     isFeatured: r['is_featured'] == true,
+    latitude: (r['latitude'] as num?)?.toDouble(),
+    longitude: (r['longitude'] as num?)?.toDouble(),
   );
 }
 
@@ -184,11 +193,55 @@ String merchantCategoryTitle(String key) => merchantApplicationCategories
 
 /// Version of the consent text on the form; stored with each application
 /// (evidence of consent, UU PDP Pasal 22-24). Change it when the text changes.
-const merchantFormConsentVersion = 'merchant-form-2026-12-10';
+const merchantFormConsentVersion = 'merchant-form-2026-12-10b';
+
+/// Applicant types and the identity document each must upload.
+const applicantTypes = {
+  'individual': (label: 'Perorangan', document: 'KTP pemilik usaha'),
+  'company': (label: 'Badan usaha (PT/CV)', document: 'Akta pendirian'),
+};
+
+/// Maximum identity document size (matches the merchant-docs bucket).
+const maxDocumentBytes = 5 * 1024 * 1024;
+
+/// A KTP photo or akta file chosen on the device, ready to upload.
+class PickedDocument {
+  final Uint8List bytes;
+  final String name;
+  final String extension; // jpg, png or pdf
+  const PickedDocument(this.bytes, this.name, this.extension);
+
+  String get contentType => switch (extension) {
+    'pdf' => 'application/pdf',
+    'png' => 'image/png',
+    _ => 'image/jpeg',
+  };
+
+  /// Indonesian error, or null when the file can be uploaded.
+  String? validate() {
+    if (!const ['jpg', 'png', 'pdf'].contains(extension)) {
+      return 'Format dokumen harus JPG, PNG, atau PDF.';
+    }
+    if (bytes.isEmpty) return 'File dokumen kosong.';
+    if (bytes.length > maxDocumentBytes) {
+      return 'Ukuran dokumen maksimal 5 MB.';
+    }
+    if (extension == 'pdf' &&
+        !(bytes.length > 4 &&
+            bytes[0] == 0x25 &&
+            bytes[1] == 0x50 &&
+            bytes[2] == 0x44 &&
+            bytes[3] == 0x46)) {
+      return 'File PDF tidak valid.';
+    }
+    return null;
+  }
+}
 
 /// Data entered on the merchant pre-registration form.
 class MerchantApplicationForm {
   final String businessName, contactName, phone, city, area;
+  final String? applicantType; // 'individual' or 'company'
   final List<String> categories;
   final String? email, address, social, description;
   const MerchantApplicationForm({
@@ -198,6 +251,7 @@ class MerchantApplicationForm {
     required this.phone,
     required this.city,
     required this.area,
+    this.applicantType,
     this.email,
     this.address,
     this.social,
@@ -219,6 +273,9 @@ class MerchantApplicationForm {
     }
     if (city.trim().length < 2) return 'Isi kota/kabupaten.';
     if (area.trim().length < 2) return 'Isi kecamatan/area layanan.';
+    if (!applicantTypes.containsKey(applicantType)) {
+      return 'Pilih jenis pendaftar: perorangan atau badan usaha.';
+    }
     return null;
   }
 }
@@ -254,3 +311,45 @@ const applicationStatusLabels = {
   'approved': 'Disetujui, siap tampil saat peluncuran',
   'rejected': 'Belum dapat diterima',
 };
+
+/// Merchant categories that can appear on the map (public.merchants).
+const mapMerchantCategories = [
+  'vet',
+  'grooming',
+  'pet_shop',
+  'hotel',
+  'trainer',
+  'cafe',
+  'other',
+];
+
+/// Short chip labels for the map filter.
+const mapCategoryLabels = {
+  'vet': 'Dokter hewan',
+  'grooming': 'Grooming',
+  'pet_shop': 'Pet shop',
+  'hotel': 'Pet hotel',
+  'trainer': 'Pelatihan',
+  'cafe': 'Kafe',
+  'other': 'Lainnya',
+};
+
+const _categoryKeywords = {
+  'vet': ['dokter', 'vet', 'klinik', 'drh', 'rumah sakit hewan', 'vaksin'],
+  'grooming': ['groom', 'salon', 'mandi', 'potong bulu', 'cukur'],
+  'pet_shop': ['pet shop', 'petshop', 'toko', 'makanan', 'pakan', 'aksesori'],
+  'hotel': ['hotel', 'penitipan', 'titip', 'boarding'],
+  'trainer': ['latih', 'trainer', 'training', 'kelas'],
+  'cafe': ['kafe', 'cafe', 'kopi', 'coffee', 'resto'],
+};
+
+/// Maps a free-text map search such as "dokter hewan" to a merchant
+/// category, or null when the text is a name to search for instead.
+String? mapCategoryForQuery(String query) {
+  final q = query.trim().toLowerCase();
+  if (q.isEmpty) return null;
+  for (final e in _categoryKeywords.entries) {
+    if (e.value.any(q.contains)) return e.key;
+  }
+  return null;
+}

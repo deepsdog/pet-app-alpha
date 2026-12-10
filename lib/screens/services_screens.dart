@@ -1,9 +1,11 @@
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
 import '../config/legal.dart';
 import 'legal_screens.dart' show openPolicy;
 import '../services/backend.dart';
 import '../services/commerce.dart';
+import '../services/media.dart' show preparePhoto;
 import '../services/payments.dart';
 import '../theme.dart';
 import 'connected.dart' show Locator;
@@ -19,12 +21,14 @@ class ServicesTab extends StatefulWidget {
   final Locator locator;
   final PaymentGateway payments;
   final bool merchantsLive;
+  final DocumentPicker pickDocument;
   const ServicesTab({
     super.key,
     required this.backend,
     required this.locator,
     this.payments = const PaymentsNotEnabled(),
     this.merchantsLive = merchantsLiveDefault,
+    this.pickDocument = pickDocumentFile,
   });
   @override
   State<ServicesTab> createState() => _ServicesTabState();
@@ -157,7 +161,10 @@ class _ServicesTabState extends State<ServicesTab> with BusyMixin {
   Future<void> openApplicationForm() async {
     final sent = await Navigator.of(context).push<bool>(
       MaterialPageRoute(
-        builder: (_) => MerchantApplicationScreen(backend: api),
+        builder: (_) => MerchantApplicationScreen(
+          backend: api,
+          pickDocument: widget.pickDocument,
+        ),
       ),
     );
     if (sent == true && mounted) {
@@ -842,9 +849,33 @@ class _RegisterMerchantScreenState extends State<RegisterMerchantScreen>
 /// Merchant pre-registration form (0.5.2). Saves to merchant_applications,
 /// readable only by Kumpaw administrators. Consent per UU PDP is explicit,
 /// unticked by default and recorded with [merchantFormConsentVersion].
+typedef DocumentPicker = Future<PickedDocument?> Function();
+
+/// Picks a KTP photo or akta (JPG/PNG/PDF). Photos are re-encoded as JPEG
+/// with all metadata removed (no GPS/EXIF); PDFs are uploaded as they are.
+Future<PickedDocument?> pickDocumentFile() async {
+  final f = await FilePicker.pickFile(
+    type: FileType.custom,
+    allowedExtensions: const ['jpg', 'jpeg', 'png', 'pdf'],
+  );
+  if (f == null) return null;
+  final raw = await f.readAsBytes();
+  final ext = (f.extension ?? '').toLowerCase();
+  if (ext == 'pdf') return PickedDocument(raw, f.name, 'pdf');
+  final jpg = preparePhoto(raw, maxEdge: 2000);
+  return jpg == null
+      ? PickedDocument(raw, f.name, 'unknown')
+      : PickedDocument(jpg, f.name, 'jpg');
+}
+
 class MerchantApplicationScreen extends StatefulWidget {
   final Backend backend;
-  const MerchantApplicationScreen({super.key, required this.backend});
+  final DocumentPicker pickDocument;
+  const MerchantApplicationScreen({
+    super.key,
+    required this.backend,
+    this.pickDocument = pickDocumentFile,
+  });
   @override
   State<MerchantApplicationScreen> createState() =>
       _MerchantApplicationScreenState();
@@ -868,6 +899,18 @@ class _MerchantApplicationScreenState extends State<MerchantApplicationScreen>
   };
   final categories = <String>{};
   bool authorised = false, consent = false;
+  String? applicantType;
+  PickedDocument? document;
+
+  Future<void> chooseDocument() async {
+    final d = await widget.pickDocument();
+    if (d == null || !mounted) return;
+    final error = d.validate();
+    setState(() {
+      document = error == null ? d : null;
+      status = error ?? '';
+    });
+  }
 
   @override
   void dispose() {
@@ -890,6 +933,7 @@ class _MerchantApplicationScreenState extends State<MerchantApplicationScreen>
       phone: t('phone'),
       city: t('city'),
       area: t('area'),
+      applicantType: applicantType,
       email: t('email'),
       address: t('address'),
       social: t('social'),
@@ -900,6 +944,14 @@ class _MerchantApplicationScreenState extends State<MerchantApplicationScreen>
       setState(() => status = error);
       return;
     }
+    final doc = document;
+    if (doc == null) {
+      setState(
+        () => status =
+            'Unggah ${applicantTypes[applicantType]!.document} terlebih dahulu.',
+      );
+      return;
+    }
     if (!authorised || !consent) {
       setState(
         () => status =
@@ -908,7 +960,16 @@ class _MerchantApplicationScreenState extends State<MerchantApplicationScreen>
       return;
     }
     await run(() async {
-      await widget.backend.submitMerchantApplication(form);
+      final path = await widget.backend.uploadMerchantDocument(doc);
+      try {
+        await widget.backend.submitMerchantApplication(form, path);
+      } catch (_) {
+        // Do not leave an unattached identity document behind.
+        try {
+          await widget.backend.deleteMerchantDocument(path);
+        } catch (_) {}
+        rethrow;
+      }
       if (mounted) Navigator.of(context).pop(true);
     });
   }
@@ -1016,6 +1077,48 @@ class _MerchantApplicationScreenState extends State<MerchantApplicationScreen>
             keyboard: TextInputType.emailAddress,
           ),
           const SizedBox(height: 6),
+          Text('Dokumen identitas *', style: text.titleMedium),
+          const SizedBox(height: 6),
+          Wrap(
+            spacing: 8,
+            children: [
+              for (final e in applicantTypes.entries)
+                ChoiceChip(
+                  key: ValueKey('apply-type-${e.key}'),
+                  label: Text(e.value.label),
+                  selected: applicantType == e.key,
+                  onSelected: (_) => setState(() {
+                    applicantType = e.key;
+                    document = null;
+                  }),
+                ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(
+            applicantType == null
+                ? 'Pilih jenis pendaftar untuk mengunggah dokumen.'
+                : 'Unggah ${applicantTypes[applicantType]!.document} '
+                      '(foto JPG/PNG atau PDF, maks. 5 MB). '
+                      '${applicantType == 'individual' ? 'Anda boleh menutupi data yang tidak diperlukan, seperti agama dan status perkawinan, asalkan nama dan NIK terbaca.' : 'Cukup halaman yang memuat nama badan usaha, nomor akta, dan pengesahan.'}',
+          ),
+          const SizedBox(height: 6),
+          OutlinedButton.icon(
+            key: const Key('apply-document'),
+            onPressed: busy || applicantType == null ? null : chooseDocument,
+            icon: Icon(
+              document == null
+                  ? Icons.upload_file_rounded
+                  : Icons.check_circle_rounded,
+            ),
+            label: Text(
+              document == null
+                  ? 'Pilih file ${applicantType == null ? 'dokumen' : applicantTypes[applicantType]!.document}'
+                  : '${document!.name} (${(document!.bytes.length / 1024).ceil()} KB) - ganti',
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+          const SizedBox(height: 12),
           const PrivacyNoticeCard(),
           CheckboxListTile(
             key: const Key('apply-authorised'),
@@ -1034,8 +1137,9 @@ class _MerchantApplicationScreenState extends State<MerchantApplicationScreen>
             value: consent,
             onChanged: (v) => setState(() => consent = v ?? false),
             title: const Text(
-              'Saya menyetujui pemrosesan data pada formulir ini untuk tujuan '
-              'yang dijelaskan di atas, sesuai Kebijakan Privasi Kumpaw.',
+              'Saya menyetujui pemrosesan data pada formulir ini, termasuk '
+              'KTP/akta yang saya unggah, untuk tujuan yang dijelaskan di '
+              'atas, sesuai Kebijakan Privasi Kumpaw.',
             ),
           ),
           Wrap(
@@ -1091,15 +1195,18 @@ class PrivacyNoticeCard extends StatelessWidget {
           const Text(
             '• Pengendali data: PT Qode Tech Indonesia (Kumpaw).\n'
             '• Data: isi formulir ini (nama usaha, kategori, lokasi, nama '
-            'penanggung jawab, WhatsApp/telepon, email, akun media sosial) '
+            'penanggung jawab, WhatsApp/telepon, email, akun media sosial), '
+            'salinan KTP (perorangan) atau akta pendirian (badan usaha), '
             'beserta akun Kumpaw Anda.\n'
-            '• Tujuan: memverifikasi usaha dan menghubungi Anda tentang '
-            'kemitraan merchant Kumpaw. Tidak untuk iklan pihak lain dan tidak '
-            'dijual.\n'
-            '• Akses: hanya tim admin Kumpaw. Data tidak ditampilkan ke publik; '
-            'profil merchant baru tampil setelah Anda menyetujuinya.\n'
+            '• Tujuan: memverifikasi identitas pemilik atau badan usaha dan '
+            'menghubungi Anda tentang kemitraan merchant Kumpaw. Tidak untuk '
+            'iklan pihak lain dan tidak dijual.\n'
+            '• Akses: hanya tim admin Kumpaw. KTP/akta disimpan di penyimpanan '
+            'privat yang tidak dapat dibuka pengguna lain. Data tidak '
+            'ditampilkan ke publik; profil merchant baru tampil setelah Anda '
+            'menyetujuinya.\n'
             '• Masa simpan: paling lama 12 bulan sejak pembaruan terakhir, '
-            'atau sampai Anda menarik pendaftaran.\n'
+            'atau sampai Anda menarik pendaftaran (KTP/akta ikut dihapus).\n'
             '• Hak Anda (UU No. 27 Tahun 2022 tentang Pelindungan Data '
             'Pribadi): Anda dapat menarik persetujuan dan menghapus '
             'pendaftaran kapan saja di "Pendaftaran usaha saya", atau '

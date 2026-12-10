@@ -1,5 +1,5 @@
 -- Kumpaw: complete database setup for a NEW, EMPTY Supabase project.
--- Paste everything into Supabase Dashboard > SQL Editor and press Run once. Generated from supabase/migrations/001-009.
+-- Paste everything into Supabase Dashboard > SQL Editor and press Run once. Generated from supabase/migrations/001-010.
 
 -- ===== supabase/migrations/001_foundation.sql =====
 -- Proposed development schema. Not connected to the demo client.
@@ -2027,3 +2027,365 @@ do $$ begin
 end $$;
 
 commit;
+
+-- ===== supabase/migrations/010_merchant_documents.sql =====
+-- 010_merchant_documents.sql — Version 0.5.3-dev: identity document on the
+-- merchant pre-registration form. Run once AFTER 001-009. Re-runnable.
+--
+-- Individuals upload their KTP; companies upload their akta pendirian.
+--   * Private bucket "merchant-docs" (JPEG/PNG/PDF, max 5 MB), path
+--     <user_id>/<file>. Applicants may upload, view and delete ONLY files in
+--     their own folder. Nobody else can read them except administrators
+--     (Supabase Dashboard > Storage > merchant-docs bypasses RLS).
+--   * submit_merchant_application now REQUIRES applicant_type and a document
+--     already uploaded to the applicant's own folder. The old 11-argument
+--     version is removed, so an outdated app cannot skip the document.
+--   * Withdraw returns the document path so the app deletes the file through
+--     the Storage API (Supabase does not allow deleting storage files from
+--     SQL). Account deletion removes the whole folder from the app.
+--   * Retention: after 12 months the application row is purged; the file
+--     then shows up in private.merchant_docs_orphans for the administrator
+--     to delete in the dashboard (see docs/ADMIN_MERCHANT_APPLICATIONS.md).
+begin;
+
+insert into storage.buckets(id, name, public, file_size_limit, allowed_mime_types)
+values ('merchant-docs', 'merchant-docs', false, 5242880, array['image/jpeg', 'image/png', 'application/pdf'])
+on conflict (id) do update set public = false, file_size_limit = excluded.file_size_limit,
+  allowed_mime_types = excluded.allowed_mime_types;
+
+drop policy if exists merchant_docs_own_read on storage.objects;
+drop policy if exists merchant_docs_own_insert on storage.objects;
+drop policy if exists merchant_docs_own_delete on storage.objects;
+create policy merchant_docs_own_read on storage.objects for select to authenticated
+  using (bucket_id = 'merchant-docs' and (storage.foldername(name))[1] = auth.uid()::text);
+create policy merchant_docs_own_insert on storage.objects for insert to authenticated
+  with check (bucket_id = 'merchant-docs' and (storage.foldername(name))[1] = auth.uid()::text
+              and not coalesce((auth.jwt() ->> 'is_anonymous')::boolean, false));
+create policy merchant_docs_own_delete on storage.objects for delete to authenticated
+  using (bucket_id = 'merchant-docs' and (storage.foldername(name))[1] = auth.uid()::text);
+-- No UPDATE policy: a document cannot be swapped after submission.
+
+alter table public.merchant_applications
+  add column if not exists applicant_type text check (applicant_type in ('individual','company')),
+  add column if not exists document_type text check (document_type in ('ktp','akta')),
+  add column if not exists document_path text check (document_path is null or char_length(document_path) <= 300);
+do $$ begin
+  if not exists (select 1 from pg_constraint where conname = 'merchant_applications_doc_matches_type') then
+    alter table public.merchant_applications add constraint merchant_applications_doc_matches_type
+      check (document_type is null or (applicant_type = 'individual' and document_type = 'ktp')
+                                   or (applicant_type = 'company' and document_type = 'akta'));
+  end if;
+end $$;
+create unique index if not exists merchant_applications_document on public.merchant_applications(document_path)
+  where document_path is not null;
+grant select (applicant_type, document_type) on public.merchant_applications to authenticated;
+
+drop function if exists public.submit_merchant_application(text, text[], text, text, text, text, text, text, text, text, text);
+create or replace function public.submit_merchant_application(
+  business_name text, categories text[], contact_name text, phone text, city text, area text,
+  applicant_type text, document_path text,
+  email text default null, address text default null, social text default null,
+  description text default null, consent_version text default null) returns uuid
+language plpgsql security definer set search_path = '' as $$
+declare u uuid := private.require_user(); new_id uuid; cats text[]; doc text := btrim(document_path);
+begin
+  if consent_version is null or btrim(consent_version) = '' or char_length(consent_version) > 40 then
+    raise exception 'Consent required / Persetujuan wajib diberikan';
+  end if;
+  if applicant_type is null or applicant_type not in ('individual','company') then
+    raise exception 'Choose individual or company / Pilih perorangan atau badan usaha';
+  end if;
+  if doc is null or doc = '' or split_part(doc, '/', 1) <> u::text
+     or not exists (select 1 from storage.objects o where o.bucket_id = 'merchant-docs' and o.name = doc) then
+    raise exception 'Identity document required / Dokumen identitas (KTP atau akta) wajib diunggah';
+  end if;
+  if exists (select 1 from public.merchant_applications a where a.document_path = doc) then
+    raise exception 'Document already used / Dokumen sudah dipakai, unggah ulang';
+  end if;
+  select coalesce(array_agg(distinct c order by c), '{}') into cats from unnest(categories) c;
+  if cardinality(cats) = 0 then
+    raise exception 'Choose at least one category / Pilih minimal satu kategori';
+  end if;
+  if (select count(*) from public.merchant_applications a
+       where a.user_id = u and a.status in ('new','contacted'))
+     >= private.setting('max_open_merchant_applications') then
+    raise exception 'Too many open applications / Terlalu banyak pendaftaran yang sedang diproses';
+  end if;
+  perform private.consume('merchant_application', private.setting('max_merchant_applications_per_day'), interval '1 day');
+  perform private.purge_merchant_applications();
+  insert into public.merchant_applications(user_id, business_name, categories, contact_name, phone, email,
+                                           city, area, address, social, description, consent_version,
+                                           applicant_type, document_type, document_path)
+  values (u, btrim(business_name), cats, btrim(contact_name), btrim(phone), nullif(lower(btrim(email)), ''),
+          btrim(city), btrim(area), nullif(btrim(address), ''), nullif(btrim(social), ''),
+          nullif(btrim(description), ''), btrim(consent_version),
+          applicant_type, case applicant_type when 'individual' then 'ktp' else 'akta' end, doc)
+  returning id into new_id;
+  insert into private.consent_log(user_id, purpose, granted, consent_version)
+    values (u, 'merchant_application', true, btrim(consent_version));
+  return new_id;
+end $$;
+
+-- Withdraw: deletes the application and returns the document path, which
+-- the app then removes from storage.
+drop function if exists public.withdraw_merchant_application(uuid);
+create or replace function public.withdraw_merchant_application(application uuid) returns text
+language plpgsql security definer set search_path = '' as $$
+declare u uuid := private.require_user(); v text; doc text;
+begin
+  delete from public.merchant_applications a where a.id = application and a.user_id = u
+    returning a.consent_version, a.document_path into v, doc;
+  if v is null then raise exception 'Application not found / Pendaftaran tidak ditemukan'; end if;
+  insert into private.consent_log(user_id, purpose, granted, consent_version)
+    values (u, 'merchant_application', false, v);
+  return doc;
+end $$;
+
+-- Administrator: documents no longer attached to an application (withdrawn
+-- without file removal, purged after 12 months, or uploaded but never
+-- submitted for 24 h). Delete them in Dashboard > Storage > merchant-docs.
+create or replace view private.merchant_docs_orphans as
+  select o.name as path, o.created_at
+    from storage.objects o
+   where o.bucket_id = 'merchant-docs'
+     and o.created_at < now() - interval '24 hours'
+     and not exists (select 1 from public.merchant_applications a where a.document_path = o.name);
+
+------------------------------------------------------------------------------
+-- Privileges
+------------------------------------------------------------------------------
+revoke all on function
+  public.submit_merchant_application(text, text[], text, text, text, text, text, text, text, text, text, text, text),
+  public.withdraw_merchant_application(uuid)
+from public, anon;
+grant execute on function
+  public.submit_merchant_application(text, text[], text, text, text, text, text, text, text, text, text, text, text),
+  public.withdraw_merchant_application(uuid)
+to authenticated;
+revoke all on all functions in schema private from public;
+do $$ begin
+  execute 'revoke all on all functions in schema private from anon, authenticated';
+  execute 'revoke all on all tables in schema private from anon, authenticated';
+end $$;
+
+commit;
+
+-- ===== supabase/migrations/011_map_radius.sql =====
+-- 011 (0.5.5): map visibility rules set by the product owner on 2026-12-10.
+--  * Strangers are detectable only within ~100 m of each other and are shown
+--    as one group around the viewer's own position (no per-person points).
+--  * Friends (accepted connections) are shown at any distance, at a ~50 m
+--    approximate position, while both share their area.
+--  * Verified merchants are shown at any distance and can be searched by
+--    category or name (e.g. "dokter hewan" shows vets only).
+-- The ~1 km cells and k-anonymity of 003 still feed merchant promos; stranger
+-- discovery no longer uses them.
+
+insert into private.settings(key, value, note) values
+  ('stranger_radius_m',        100, 'Strangers are detectable only within this distance (metres) of each other.'),
+  ('max_map_merchants',        200, 'Merchants returned per map search.'),
+  ('max_friends_on_map',       200, 'Friends returned per map refresh.')
+on conflict (key) do nothing;
+update private.settings set note = 'Unused since 011 (stranger discovery is limited to stranger_radius_m).'
+ where key in ('k_min_owners_per_cell', 'profile_view_radius_km');
+
+------------------------------------------------------------------------------
+-- 1. Fine (~50 m) position, private. Never returned to anyone except as the
+--    caller's own group centre or a friend's approximate position.
+--    Cascades with the shared area, so hide/expiry/account deletion remove it.
+------------------------------------------------------------------------------
+create table if not exists private.discovery_positions(
+  owner_id uuid primary key references public.discovery_cells(owner_id) on delete cascade,
+  pos extensions.geography(Point, 4326) not null
+);
+create index if not exists discovery_positions_geo on private.discovery_positions using gist(pos);
+revoke all on private.discovery_positions from public, anon, authenticated;
+
+create or replace function public.publish_discovery(lat double precision, lng double precision) returns void
+language plpgsql security definer set search_path = '' as $$
+declare u uuid := private.require_user();
+begin
+  if not exists (select 1 from public.profiles where id = u) then raise exception 'Save profile first / Simpan profil terlebih dahulu'; end if;
+  if lat is null or lng is null or not (lat between -90 and 90 and lng between -180 and 180) then
+    raise exception 'Invalid coordinates / Koordinat tidak valid';
+  end if;
+  perform private.consume('publish', private.setting('max_publish_per_day'), interval '1 day');
+  perform private.purge_expired();
+  insert into public.location_preferences(owner_id, visibility) values (u, 'approximate')
+    on conflict (owner_id) do update set visibility = 'approximate';
+  insert into public.discovery_cells(owner_id, cell_center, expires_at)
+    values (u,
+            private.point(private.snap(lat, 0.01, 90), private.snap(lng, 0.01, 180)),
+            now() + make_interval(hours => private.setting('discovery_hours')::int))
+    on conflict (owner_id) do update set cell_center = excluded.cell_center, expires_at = excluded.expires_at;
+  -- ~55 m grid (0.0005°): the app already sends this grid; the server snaps again.
+  insert into private.discovery_positions(owner_id, pos)
+    values (u, private.point(private.snap(lat, 0.0005, 90), private.snap(lng, 0.0005, 180)))
+    on conflict (owner_id) do update set pos = excluded.pos;
+end $$;
+
+-- Caller's own active fine position, or null.
+create or replace function private.my_position(u uuid) returns extensions.geography
+language sql stable security definer set search_path = '' as $$
+  select p.pos
+    from private.discovery_positions p
+    join public.discovery_cells d on d.owner_id = p.owner_id
+    join public.location_preferences v on v.owner_id = p.owner_id
+   where p.owner_id = u and d.expires_at > now() and v.visibility = 'approximate'
+$$;
+
+------------------------------------------------------------------------------
+-- 2. Strangers within ~100 m, as one group around the caller.
+--    latitude/longitude are the caller's OWN approximate position, so the
+--    result never reveals where another person is beyond "within ~100 m".
+------------------------------------------------------------------------------
+create or replace function public.nearby_group(species_filter text default null)
+returns table(pet_id uuid, owner_id uuid, pet_name text, owner_name text, species text, breed text,
+              latitude double precision, longitude double precision, distance_km double precision)
+language plpgsql security definer set search_path = '' as $$
+#variable_conflict use_column
+declare
+  u uuid := private.require_user();
+  me extensions.geography;
+  max_owners int := private.setting('max_owners_returned')::int;
+  r double precision := private.setting('stranger_radius_m');
+begin
+  if species_filter is not null and species_filter not in ('Dog','Cat','Bird','Rabbit','Fish','Reptile','Other') then
+    raise exception 'Invalid search / Pencarian tidak valid';
+  end if;
+  me := private.my_position(u);
+  if me is null then
+    raise exception 'Share your approximate area first / Bagikan area perkiraan Anda terlebih dahulu';
+  end if;
+  perform private.consume('search', private.setting('max_search_per_hour'), interval '1 hour');
+
+  return query
+  with near as (
+    select p.owner_id
+      from private.discovery_positions p
+      join public.discovery_cells d on d.owner_id = p.owner_id
+      join public.location_preferences v on v.owner_id = p.owner_id
+     where p.owner_id <> u
+       and d.expires_at > now() and v.visibility = 'approximate'
+       and extensions.st_dwithin(me, p.pos, r)
+       and not private.are_blocked(u, p.owner_id)
+       and private.connection_status(u, p.owner_id) is distinct from 'accepted'  -- friends shown separately
+       and (species_filter is null
+            or exists (select 1 from public.pets x where x.owner_id = p.owner_id and x.species = species_filter))
+     order by p.owner_id
+     limit max_owners
+  )
+  select x.id, n.owner_id, x.name, o.display_name, x.species, x.breed,
+         extensions.st_y(me::extensions.geometry), extensions.st_x(me::extensions.geometry),
+         round((r / 1000)::numeric, 1)::double precision
+    from near n
+    join public.profiles o on o.id = n.owner_id
+    join public.pets x on x.owner_id = n.owner_id
+   where species_filter is null or x.species = species_filter
+   order by o.display_name, n.owner_id, x.created_at, x.id;
+end $$;
+revoke all on function public.nearby_group(text) from public, anon;
+grant execute on function public.nearby_group(text) to authenticated;
+
+-- Older app versions call nearby_pets(radius_km, species). Same signature and
+-- validation, but now limited to the ~100 m group (radius is ignored).
+create or replace function public.nearby_pets(radius_km double precision, species_filter text default null)
+returns table(pet_id uuid, owner_id uuid, pet_name text, owner_name text, species text, breed text,
+              latitude double precision, longitude double precision, distance_km double precision)
+language plpgsql security definer set search_path = '' as $$
+begin
+  if radius_km is null or not (radius_km between 1 and 50) then raise exception 'Invalid search / Pencarian tidak valid'; end if;
+  return query select * from public.nearby_group(species_filter);
+end $$;
+
+------------------------------------------------------------------------------
+-- 3. Friends at any distance (both must be sharing; ~50 m approximate).
+------------------------------------------------------------------------------
+create or replace function public.friends_on_map()
+returns table(owner_id uuid, display_name text, avatar_path text,
+              latitude double precision, longitude double precision, expires_at timestamptz)
+language plpgsql security definer set search_path = '' as $$
+#variable_conflict use_column
+declare u uuid := private.require_user();
+begin
+  if private.my_position(u) is null then
+    raise exception 'Share your approximate area first / Bagikan area perkiraan Anda terlebih dahulu';
+  end if;
+  perform private.consume('search', private.setting('max_search_per_hour'), interval '1 hour');
+  return query
+  select o.id, o.display_name, o.avatar_path,
+         extensions.st_y(p.pos::extensions.geometry), extensions.st_x(p.pos::extensions.geometry), d.expires_at
+    from private.discovery_positions p
+    join public.discovery_cells d on d.owner_id = p.owner_id
+    join public.location_preferences v on v.owner_id = p.owner_id
+    join public.profiles o on o.id = p.owner_id
+   where p.owner_id <> u
+     and d.expires_at > now() and v.visibility = 'approximate'
+     and private.connection_status(u, p.owner_id) = 'accepted'
+     and not private.are_blocked(u, p.owner_id)
+   order by o.display_name, o.id
+   limit private.setting('max_friends_on_map')::int;
+end $$;
+revoke all on function public.friends_on_map() from public, anon;
+grant execute on function public.friends_on_map() to authenticated;
+
+------------------------------------------------------------------------------
+-- 4. Merchants on the map: any distance, verified only, by category or name.
+------------------------------------------------------------------------------
+create or replace function public.map_merchants(category_filter text default null, search text default null)
+returns table(id uuid, name text, category text, description text, phone text, website text,
+              address_text text, city text, latitude double precision, longitude double precision,
+              distance_km double precision, is_featured boolean)
+language plpgsql security definer set search_path = '' as $$
+#variable_conflict use_column
+declare
+  u uuid := private.require_user();
+  me extensions.geography := private.my_position(u);
+  q text := nullif(btrim(coalesce(search, '')), '');
+begin
+  if category_filter is not null and category_filter not in ('vet','grooming','pet_shop','cafe','hotel','trainer','other') then
+    raise exception 'Invalid search / Pencarian tidak valid';
+  end if;
+  if q is not null and (char_length(q) > 60 or q ~ '[[:cntrl:]]') then
+    raise exception 'Invalid search / Pencarian tidak valid';
+  end if;
+  perform private.consume('merchant_search', private.setting('max_merchant_search_per_hour'), interval '1 hour');
+  q := replace(replace(replace(q, '\', '\\'), '%', '\%'), '_', '\_');
+  return query
+  select m.id, m.name, m.category, m.description, m.phone, m.website, m.address_text, m.city,
+         extensions.st_y(m.location::extensions.geometry), extensions.st_x(m.location::extensions.geometry),
+         case when me is null then null
+              else round((extensions.st_distance(m.location, me) / 1000)::numeric, 1)::double precision end,
+         coalesce(m.featured_until > now(), false)
+    from public.merchants m
+   where m.verification_status = 'verified'
+     and (category_filter is null or m.category = category_filter)
+     and (q is null or m.name ilike '%' || q || '%' or m.city ilike '%' || q || '%')
+     and not private.are_blocked(u, m.owner_id)
+   order by coalesce(m.featured_until > now(), false) desc,
+            case when me is null then 0 else extensions.st_distance(m.location, me) end,
+            m.name, m.id
+   limit private.setting('max_map_merchants')::int;
+end $$;
+revoke all on function public.map_merchants(text, text) from public, anon;
+grant execute on function public.map_merchants(text, text) to authenticated;
+
+------------------------------------------------------------------------------
+-- 5. Viewing a stranger's profile/photos follows the same ~100 m rule.
+------------------------------------------------------------------------------
+create or replace function private.can_view(viewer uuid, target uuid) returns boolean
+language plpgsql stable security definer set search_path = '' as $$
+declare st text; a extensions.geography; b extensions.geography;
+begin
+  if viewer is null or target is null then return false; end if;
+  if viewer = target then return true; end if;
+  if private.are_blocked(viewer, target) then return false; end if;
+  st := private.connection_status(viewer, target);
+  if st in ('accepted', 'pending') then return true; end if;
+  a := private.my_position(viewer);
+  b := private.my_position(target);
+  return a is not null and b is not null
+     and extensions.st_dwithin(a, b, private.setting('stranger_radius_m'));
+end $$;
+
+revoke all on function private.my_position(uuid) from public, anon, authenticated;
