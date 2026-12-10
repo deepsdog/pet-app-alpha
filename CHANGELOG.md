@@ -6,6 +6,7 @@
 - New public page "Hapus Akun" (legal/delete-account.md, ID + EN) for Play's account deletion URL: https://kumpaw.pages.dev/legal/delete-account.html
 - branding/play-store: listing text (ID + EN), data safety and content rating answers (LISTING.md), six 1080x1920 screenshots.
 - Version 0.6.0+24 (Play version code 24). No database change.
+
 ## 0.5.10-dev (2026-12-11) — map privacy, document cleanup, colours (QA 2026-12-10)
 - **Fake locations can no longer pinpoint one person (QA High).** The stranger group ("Kelompok di sekitar") is shown only when at least 3 other people share within ~100 m; with fewer, nobody is listed and stranger profiles stay closed. A new share more than 5 km from the previous one is refused for 60 minutes, also after hiding (the last position is kept privately and deleted with the account). A refused share does not use up the daily quota. The app explains an empty group, and the share dialog now shows a prominent "Jangan berbagi dari rumah" warning. Privacy Policy updated.
 - **Leftover merchant documents removed automatically (QA Medium).** Opening the Layanan tab removes the user's own KTP/akta files that are no longer attached to an application (uploaded but not submitted, failed delete, purged after 12 months). The admin view `private.merchant_docs_orphans` remains for users who never return.
