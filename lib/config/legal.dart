@@ -1,20 +1,27 @@
-/// In-app policy links. PLACEHOLDERS: the policies are being drafted
-/// separately. Set LEGAL_BASE_URL (dart-define) once they are published;
-/// until then the app shows "segera tersedia / coming soon".
-const legalBaseUrl = String.fromEnvironment('LEGAL_BASE_URL');
-
+/// Kumpaw's policies. Source: legal/*.md, built by tool/build_legal.py into
+/// `assets/legal/<slug>.md` (shown in the app, offline) and
+/// `branding/web/legal/<slug>.html` (published with the web app).
 const legalDocuments = <(String slug, String title)>[
-  ('privacy', 'Kebijakan Privasi / Privacy Policy'),
-  ('terms', 'Syarat & Ketentuan / Terms of Service'),
-  ('community', 'Pedoman Komunitas / Community Guidelines'),
-  ('merchant', 'Ketentuan Merchant / Merchant Terms'),
-  ('promotions', 'Kebijakan Promo & Sponsor / Promotions & Sponsorship Policy'),
-  (
-    'payments',
-    'Pembayaran, Pembatalan & Refund / Payments, Cancellation & Refunds',
-  ),
+  ('privacy', 'Kebijakan Privasi'),
+  ('terms', 'Syarat & Ketentuan'),
+  ('community', 'Pedoman Komunitas'),
+  ('merchant', 'Ketentuan Merchant'),
+  ('promotions', 'Kebijakan Promo & Sponsor'),
+  ('payments', 'Pembayaran, Pembatalan & Refund'),
 ];
 
-/// Returns the URL of a policy, or null while it is not yet published.
-Uri? legalUrl(String slug) =>
-    legalBaseUrl.isEmpty ? null : Uri.parse('$legalBaseUrl/$slug');
+/// Web copies live next to the web app. Override with LEGAL_BASE_URL when the
+/// site moves (e.g. to a custom domain).
+const legalBaseUrl = String.fromEnvironment(
+  'LEGAL_BASE_URL',
+  defaultValue: 'https://deepsdog.github.io/pet-app-alpha/legal',
+);
+
+String legalTitle(String slug) => legalDocuments
+    .firstWhere((d) => d.$1 == slug, orElse: () => (slug, slug))
+    .$2;
+
+String legalAsset(String slug) => 'assets/legal/$slug.md';
+
+/// Public web address of a policy.
+Uri legalUrl(String slug) => Uri.parse('$legalBaseUrl/$slug.html');

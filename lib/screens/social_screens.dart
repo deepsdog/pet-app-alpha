@@ -10,6 +10,7 @@ import '../theme.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../services/backend.dart';
+import '../services/community.dart' show chatTime;
 import '../services/media.dart';
 import '../services/pet_details.dart';
 import '../services/social.dart';
@@ -55,7 +56,29 @@ mixin BusyMixin<T extends StatefulWidget> on State<T> {
   }
 }
 
-class PhotoBox extends StatelessWidget {
+/// Signed photo URLs, reused until shortly before they expire so photos are
+/// not downloaded again on every rebuild.
+class PhotoUrlCache {
+  static final _urls = <String, ({String url, DateTime until})>{};
+  static Future<String?> get(Backend backend, String? path) async {
+    if (path == null) return null;
+    final hit = _urls[path];
+    if (hit != null && hit.until.isAfter(DateTime.now())) return hit.url;
+    final url = await backend.photoUrl(path);
+    if (url != null) {
+      // Signed for 60 minutes; refresh after 50.
+      _urls[path] = (
+        url: url,
+        until: DateTime.now().add(const Duration(minutes: 50)),
+      );
+    }
+    return url;
+  }
+
+  static void clear() => _urls.clear();
+}
+
+class PhotoBox extends StatefulWidget {
   final Backend backend;
   final String? path;
   final double size;
@@ -66,19 +89,45 @@ class PhotoBox extends StatelessWidget {
     this.size = 96,
   });
   @override
+  State<PhotoBox> createState() => _PhotoBoxState();
+}
+
+class _PhotoBoxState extends State<PhotoBox> {
+  late Future<String?> url;
+
+  @override
+  void initState() {
+    super.initState();
+    url = PhotoUrlCache.get(widget.backend, widget.path);
+  }
+
+  @override
+  void didUpdateWidget(PhotoBox old) {
+    super.didUpdateWidget(old);
+    if (old.path != widget.path) {
+      url = PhotoUrlCache.get(widget.backend, widget.path);
+    }
+  }
+
+  @override
   Widget build(BuildContext context) => FutureBuilder<String?>(
-    future: backend.photoUrl(path),
+    future: url,
     builder: (context, snap) => ClipRRect(
       borderRadius: BorderRadius.circular(12),
       child: SizedBox(
-        width: size,
-        height: size,
+        width: widget.size,
+        height: widget.size,
         child: snap.data == null
             ? const ColoredBox(
                 color: KumpawColors.mint,
                 child: Icon(Icons.pets),
               )
-            : Image.network(snap.data!, fit: BoxFit.cover),
+            : Image.network(
+                snap.data!,
+                fit: BoxFit.cover,
+                gaplessPlayback: true,
+                semanticLabel: 'Foto',
+              ),
       ),
     ),
   );
@@ -712,8 +761,11 @@ class _ChatScreenState extends State<ChatScreen> with BusyMixin {
           if (status.isNotEmpty) Text(status),
           Expanded(
             child: ListView(
+              key: const ValueKey('dm-messages'),
+              // Newest at the bottom and on screen when the chat opens.
+              reverse: true,
               padding: const EdgeInsets.all(12),
-              children: messages
+              children: messages.reversed
                   .map(
                     (m) => Align(
                       alignment: m.mine
@@ -725,7 +777,20 @@ class _ChatScreenState extends State<ChatScreen> with BusyMixin {
                             : KumpawColors.theirBubble,
                         child: Padding(
                           padding: const EdgeInsets.all(10),
-                          child: Text(m.body),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(m.body),
+                              const SizedBox(height: 2),
+                              Text(
+                                m.mine && m.read
+                                    ? '${chatTime(m.createdAt)} · Dibaca'
+                                    : chatTime(m.createdAt),
+                                style: Theme.of(context).textTheme.labelSmall
+                                    ?.copyWith(color: KumpawColors.inkSoft),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     ),

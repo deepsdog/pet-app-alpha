@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kebijakan Privasi · Kumpaw</title>
+<link rel="icon" href="../favicon.png">
+<style>
+:root { --ink:#4a3b35; --soft:#6f5d55; --coral:#ef6f5e; --teal:#2f8f88; --cream:#fff7ec; --line:#f3d9cc; }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--cream); color:var(--ink);
+  font:17px/1.65 Nunito, "Segoe UI", Roboto, system-ui, -apple-system, sans-serif; }
+header { background:#fff; border-bottom:1px solid var(--line); }
+header .w { display:flex; align-items:center; gap:12px; padding:12px 20px; }
+header img { width:40px; height:40px; border-radius:12px; }
+header a { color:var(--ink); text-decoration:none; font-weight:800; font-size:20px; }
+.w { max-width:760px; margin:0 auto; padding:24px 20px 64px; }
+h1 { font-size:30px; line-height:1.25; margin:8px 0 4px; }
+h2 { font-size:21px; margin:32px 0 8px; }
+h3 { font-size:18px; margin:24px 0 6px; }
+a { color:var(--teal); }
+.t { overflow-x:auto; }
+table { border-collapse:collapse; width:100%; background:#fff; border-radius:12px; font-size:15px; }
+th, td { border:1px solid var(--line); padding:8px 10px; text-align:left; vertical-align:top; }
+th { background:#ffe9e2; }
+nav.docs { margin-top:40px; padding-top:16px; border-top:1px solid var(--line); font-size:15px; color:var(--soft); }
+nav.docs a { margin-right:14px; white-space:nowrap; }
+ul.list { list-style:none; padding:0; }
+ul.list li { background:#fff; border:1px solid var(--line); border-radius:16px; margin:10px 0; }
+ul.list a { display:block; padding:14px 18px; color:var(--ink); text-decoration:none; font-weight:700; }
+</style>
+</head>
+<body>
+<header><div class="w" style="padding-top:12px;padding-bottom:12px"><img src="../icons/Icon-192.png" alt=""><a href="../">Kumpaw</a></div></header>
+<main class="w">
+<h1>Kebijakan Privasi Kumpaw</h1>
+<p>Versi 1.0, berlaku sejak 10 Desember 2026.</p>
+<p>Kebijakan ini menjelaskan bagaimana PT Qode Tech Indonesia ("<strong>Kami</strong>"), selaku Pengendali Data Pribadi aplikasi dan situs Kumpaw ("<strong>Kumpaw</strong>"), memproses data pribadi Anda sesuai Undang-Undang Nomor 27 Tahun 2022 tentang Pelindungan Data Pribadi ("<strong>UU PDP</strong>") dan peraturan pelaksananya.</p>
+<p>Kumpaw saat ini berstatus <strong>alpha tertutup</strong>: fitur dapat berubah, dan kebijakan ini akan diperbarui mengikuti perubahan tersebut.</p>
+<h2>1. Data yang Kami proses</h2>
+<p><strong>Data yang Anda berikan:</strong></p>
+<ul><li>Akun: alamat email dan kata sandi (disimpan dalam bentuk hash), atau identitas dari Google/Facebook jika Anda masuk dengan akun tersebut (nama, email, foto profil sesuai izin yang Anda berikan).</li><li>Profil: nama tampilan, bio, foto profil, bahasa.</li><li>Data hewan: nama, jenis, ras, jenis kelamin, tanggal lahir, berat, warna, temperamen, foto, serta data stamboom dan nomor microchip. Nomor microchip dan nomor registrasi bersifat privat kecuali Anda memilih untuk menampilkannya.</li><li>Komunikasi: pesan pribadi, pesan komunitas, permintaan pertemanan, laporan, dan daftar blokir.</li><li>Layanan dan merchant: permintaan booking, catatan booking, serta data usaha jika Anda mendaftar sebagai merchant (nama usaha, kategori, lokasi usaha, nomor telepon, situs web, alamat).</li><li>Persetujuan: pilihan Anda untuk menerima promo, untuk dapat ditemukan teman, dan untuk membagikan area.</li></ul>
+<p><strong>Data yang diproses saat Anda memakai fitur tertentu:</strong></p>
+<ul><li><strong>Area perkiraan.</strong> Saat Anda memilih "Bagikan area", lokasi GPS dibaca di perangkat Anda dengan akurasi rendah, lalu dibulatkan menjadi pusat sel sekitar 1 km <strong>sebelum</strong> dikirim. Koordinat presisi tidak pernah dikirim. Area hanya terlihat oleh pengguna yang masuk akun, selama 24 jam, dan hanya bila cukup banyak pengguna di area itu (k-anonymity).</li><li><strong>Kontak telepon.</strong> Hanya jika Anda menekan "Sambungkan kontak" dan menyetujuinya. Email dan nomor telepon di kontak Anda disandikan (hash SHA-256) di perangkat; nama kontak tidak dikirim. Server hanya mencocokkan sandi tersebut dengan pengguna yang mengizinkan dirinya ditemukan, lalu membuangnya. Yang disimpan hanya catatan "A cocok dengan B" selama 24 jam.</li><li><strong>Data teknis.</strong> Alamat IP, jenis perangkat dan browser, serta log akses yang dicatat oleh penyedia infrastruktur Kami untuk keamanan dan pemecahan masalah.</li></ul>
+<p>Kami tidak mengumpulkan lokasi di latar belakang, tidak membaca isi buku alamat selain email dan nomor telepon, dan tidak menjual data pribadi.</p>
+<h2>2. Tujuan dan dasar pemrosesan</h2>
+<div class="t"><table><thead><tr><th>Tujuan</th><th>Dasar pemrosesan (Pasal 20 UU PDP)</th></tr></thead><tbody><tr><td>Membuat dan mengelola akun, profil, dan data hewan</td><td>Pelaksanaan perjanjian (Syarat &amp; Ketentuan)</td></tr><tr><td>Menampilkan hewan di sekitar berdasarkan area perkiraan</td><td>Persetujuan Anda, dapat ditarik kapan saja dengan "Sembunyikan"</td></tr><tr><td>Mencocokkan kontak untuk mencari teman</td><td>Persetujuan Anda</td></tr><tr><td>Pesan, komunitas, pertemanan, booking</td><td>Pelaksanaan perjanjian</td></tr><tr><td>Promo dari merchant</td><td>Persetujuan Anda (bawaan: mati)</td></tr><tr><td>Keamanan, pencegahan penyalahgunaan, moderasi laporan</td><td>Kepentingan sah Kami dan pengguna lain</td></tr><tr><td>Memenuhi kewajiban hukum dan permintaan aparat yang sah</td><td>Kewajiban hukum</td></tr></tbody></table></div>
+<h2>3. Siapa yang dapat melihat data Anda</h2>
+<ul><li><strong>Pengguna lain</strong> yang masuk akun dapat melihat nama tampilan, bio, foto, dan hewan Anda bila Anda membagikan area atau berteman dengan mereka. Anggota komunitas dapat melihat nama dan pesan Anda di komunitas itu. Pengguna yang Anda blokir tidak dapat melihat Anda.</li><li><strong>Merchant</strong> yang Anda booking menerima nama tampilan, jadwal, layanan, dan catatan booking.</li><li><strong>Prosesor Data</strong> yang bekerja atas nama Kami:</li><li>Supabase (basis data, autentikasi, penyimpanan foto, realtime);</li><li>GitHub Pages (hosting versi web);</li><li>Google dan Meta (Facebook), hanya jika Anda memilih masuk dengan akun mereka;</li><li>OpenStreetMap (gambar peta; server peta menerima alamat IP Anda saat peta dimuat).</li><li><strong>Aparat penegak hukum</strong> bila diwajibkan oleh peraturan perundang-undangan.</li></ul>
+<h2>4. Transfer ke luar negeri</h2>
+<p>Server penyedia di atas dapat berada di luar wilayah Indonesia. Kami hanya mentransfer data ke penyedia yang menerapkan pelindungan setara atau lebih tinggi, termasuk enkripsi saat transit dan kontrol akses, sesuai Pasal 56 UU PDP.</p>
+<h2>5. Masa simpan</h2>
+<ul><li>Area yang dibagikan: otomatis kedaluwarsa setelah 24 jam.</li><li>Hasil pencocokan kontak: 24 jam.</li><li>Catatan pesan komunitas yang dihapus: 7 hari.</li><li>Data akun, profil, hewan, pesan, dan foto: selama akun aktif. Saat Anda menekan <strong>Hapus akun</strong>, data tersebut dihapus, kecuali yang wajib Kami simpan menurut hukum (misalnya catatan transaksi) atau laporan pelanggaran yang sedang ditangani.</li><li>Komunitas milik Anda dialihkan ke anggota terlama saat akun Anda dihapus, agar percakapan anggota lain tidak hilang. Pesan Anda di komunitas ikut terhapus.</li></ul>
+<h2>6. Hak Anda (Pasal 5 sampai 13 UU PDP)</h2>
+<p>Anda berhak untuk:</p>
+<ul><li>mendapatkan informasi tentang pemrosesan data Anda;</li><li>mengakses dan memperoleh salinan data Anda;</li><li>memperbaiki data yang tidak akurat (sebagian besar dapat dilakukan langsung di app);</li><li>menghapus data dan mengakhiri pemrosesan (tombol <strong>Hapus akun</strong> di Beranda);</li><li>menarik persetujuan (mis. mematikan "Teman bisa menemukan saya", "Sembunyikan" area, atau mematikan promo);</li><li>menunda atau membatasi pemrosesan;</li><li>mengajukan keberatan atas keputusan yang semata-mata otomatis;</li><li>memperoleh data dalam format yang umum dipakai; dan</li><li>menggugat dan menerima ganti rugi atas pelanggaran pemrosesan data pribadi.</li></ul>
+<p>Ajukan permintaan ke <strong>goodsamaritanscompany@gmail.com</strong>. Kami menanggapi paling lambat 3 x 24 jam sejak permintaan diterima, sesuai UU PDP.</p>
+<h2>7. Keamanan</h2>
+<p>Kami menerapkan Row Level Security pada basis data, enkripsi saat transit (HTTPS), pembatasan laju permintaan, dan prinsip data seminimal mungkin. Jika terjadi kegagalan pelindungan data pribadi, Kami memberi tahu Anda dan lembaga yang berwenang paling lambat 3 x 24 jam sesuai Pasal 46 UU PDP.</p>
+<h2>8. Anak</h2>
+<p>Kumpaw ditujukan untuk pengguna berusia 18 tahun ke atas. Pengguna di bawah 18 tahun hanya boleh memakai Kumpaw dengan persetujuan dan pendampingan orang tua atau wali (Pasal 25 UU PDP). Jika Kami mengetahui ada akun anak tanpa persetujuan tersebut, Kami akan menghapusnya.</p>
+<h2>9. Perubahan kebijakan</h2>
+<p>Perubahan penting akan diberitahukan di dalam app sebelum berlaku. Versi dan tanggal berlaku tercantum di bagian atas.</p>
+<h2>10. Kontak</h2>
+<p>PT Qode Tech Indonesia<br>Jl. Mutiara Gading City No. 99, Kp. Pulo Kendal Indah RT 002/RW 003, Tarumajaya, Bekasi Utara 17215, Indonesia<br>Email: goodsamaritanscompany@gmail.com</p>
+<nav class="docs"><a href="privacy.html">Kebijakan Privasi</a> <a href="terms.html">Syarat &amp; Ketentuan</a> <a href="community.html">Pedoman Komunitas</a> <a href="merchant.html">Ketentuan Merchant</a> <a href="promotions.html">Kebijakan Promo &amp; Sponsor</a> <a href="payments.html">Pembayaran, Pembatalan &amp; Refund</a></nav>
+</main>
+</body>
+</html>

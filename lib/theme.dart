@@ -5,12 +5,16 @@ import 'package:flutter/material.dart';
 class KumpawColors {
   static const coral = Color(0xffef6f5e);
   static const teal = Color(0xff3fb8af);
+  // Teal for text and links on light backgrounds (5.5:1 on white).
+  static const tealDark = Color(0xff23756f);
   static const cream = Color(0xfffff7ec);
   static const butter = Color(0xffffe9b8);
   static const peach = Color(0xffffe1d8);
   static const mint = Color(0xffd7f2ee);
   static const ink = Color(0xff4a3b35);
   static const muted = Color(0xff8c7a72);
+  // Secondary text on white/cream with >= 4.5:1 contrast (WCAG AA).
+  static const inkSoft = Color(0xff6f5d55);
   static const myBubble = Color(0xffffd9cf);
   static const theirBubble = Colors.white;
 }

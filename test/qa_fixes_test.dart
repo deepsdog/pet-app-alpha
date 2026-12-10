@@ -1,0 +1,267 @@
+// Tests for the fixes from the QA report of 2026-12-10.
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:kumpaw/screens/community_screens.dart';
+import 'package:kumpaw/screens/connected.dart';
+import 'package:kumpaw/screens/legal_screens.dart';
+import 'package:kumpaw/screens/social_screens.dart';
+import 'package:kumpaw/services/community.dart';
+import 'package:kumpaw/theme.dart';
+
+import 'connected_test.dart' show FakeBackend;
+
+Future<void> pumpApp(WidgetTester tester, Widget home) async {
+  tester.view.physicalSize = const Size(1200, 2600);
+  tester.view.devicePixelRatio = 2;
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(MaterialApp(theme: kumpawTheme(), home: home));
+  await tester.pumpAndSettle();
+}
+
+class CountingBackend extends FakeBackend {
+  int urlCalls = 0;
+  @override
+  Future<String?> photoUrl(String? path) async {
+    urlCalls++;
+    return null;
+  }
+}
+
+void main() {
+  group('chat time', () {
+    final now = DateTime(2026, 12, 10, 9, 30);
+    test('today, yesterday, older, other year', () {
+      expect(chatTime(DateTime(2026, 12, 10, 8, 5), now: now), '08.05');
+      expect(chatTime(DateTime(2026, 12, 9, 21, 0), now: now), 'Kemarin 21.00');
+      expect(chatTime(DateTime(2026, 12, 1, 7, 0), now: now), '1 Des 07.00');
+      expect(
+        chatTime(DateTime(2025, 6, 3, 7, 0), now: now),
+        '3 Jun 2025 07.00',
+      );
+    });
+  });
+
+  test('community names collapse repeated spaces like the database', () {
+    expect(validateCommunityName('  a     '), isNotNull);
+    expect(validateCommunityName('  Anabul   Bekasi '), isNull);
+  });
+
+  testWidgets('owner removes (and bans) a member from community info', (
+    tester,
+  ) async {
+    final api = FakeBackend();
+    await pumpApp(
+      tester,
+      CommunityInfoScreen(
+        backend: api,
+        community: const Community(
+          id: 'c1',
+          name: 'Anabul Jaksel',
+          isMember: true,
+          isOwner: true,
+        ),
+      ),
+    );
+    expect(find.text('Anggota (2)'), findsOneWidget);
+    expect(find.byKey(const ValueKey('remove-me')), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('remove-u2')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('confirm-remove')));
+    await tester.pumpAndSettle();
+    expect(api.calls, contains('remove:u2:true'));
+    expect(find.text('Anggota (1)'), findsOneWidget);
+  });
+
+  testWidgets('members see no remove buttons and can leave', (tester) async {
+    final api = FakeBackend();
+    await pumpApp(
+      tester,
+      CommunityInfoScreen(
+        backend: api,
+        community: const Community(id: 'c1', name: 'Anabul', isMember: true),
+      ),
+    );
+    expect(find.byIcon(Icons.person_remove_outlined), findsNothing);
+    expect(find.text('Keluar dari komunitas'), findsOneWidget);
+  });
+
+  testWidgets('chat opens at the newest message and shows times', (
+    tester,
+  ) async {
+    final api = FakeBackend()
+      ..communityPosts = [
+        for (var i = 0; i < 60; i++)
+          CommunityMessage(
+            id: 'm$i',
+            authorId: 'u2',
+            authorName: 'Rina',
+            body: 'Pesan $i',
+            createdAt: DateTime(2026, 12, 10, 8, i % 60),
+            mine: false,
+          ),
+      ];
+    await pumpApp(
+      tester,
+      CommunityChatScreen(
+        backend: api,
+        community: const Community(id: 'c1', name: 'Anabul', isMember: true),
+      ),
+    );
+    expect(find.text('Pesan 59'), findsOneWidget);
+    expect(find.text('Pesan 0'), findsNothing);
+  });
+
+  testWidgets('reporting a message asks for a reason', (tester) async {
+    final api = FakeBackend()
+      ..communityPosts = [
+        CommunityMessage(
+          id: 'm1',
+          authorId: 'u2',
+          authorName: 'Troll',
+          body: 'beli followers',
+          createdAt: DateTime(2026, 12, 10),
+          mine: false,
+        ),
+      ];
+    await pumpApp(
+      tester,
+      CommunityChatScreen(
+        backend: api,
+        community: const Community(id: 'c1', name: 'Anabul', isMember: true),
+      ),
+    );
+    await tester.tap(find.text('beli followers'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Laporkan pesan'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Spam atau promosi'));
+    await tester.pumpAndSettle();
+    expect(api.calls, contains('reportPost:m1:Spam atau promosi'));
+  });
+
+  testWidgets('searching one friend uses the separate search limit', (
+    tester,
+  ) async {
+    final api = FakeBackend();
+    await pumpApp(
+      tester,
+      Scaffold(body: FindFriendsCard(backend: api, contactsSupported: false)),
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('friend-query')),
+      'teman@example.com',
+    );
+    await tester.tap(find.byTooltip('Cari'));
+    await tester.pumpAndSettle();
+    expect(api.calls, contains('findContact'));
+    expect(api.calls, isNot(contains('matchContacts')));
+  });
+
+  testWidgets('photo URLs are signed once and reused across rebuilds', (
+    tester,
+  ) async {
+    PhotoUrlCache.clear();
+    final api = CountingBackend();
+    for (var i = 0; i < 3; i++) {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: PhotoBox(backend: api, path: 'me/pets/1.jpg', size: 40 + i * 1),
+        ),
+      );
+    }
+    // photoUrl returned null here (no cache entry), so each distinct mount
+    // asks again, but rebuilds of the same widget do not.
+    await tester.pumpWidget(
+      MaterialApp(
+        home: PhotoBox(backend: api, path: 'me/pets/1.jpg'),
+      ),
+    );
+    final before = api.urlCalls;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: PhotoBox(backend: api, path: 'me/pets/1.jpg'),
+      ),
+    );
+    expect(api.urlCalls, before);
+  });
+
+  testWidgets('login: show password, forgot password, terms required', (
+    tester,
+  ) async {
+    await pumpApp(tester, const Login());
+    final field = find.descendant(
+      of: find.byKey(const ValueKey('password')),
+      matching: find.byType(EditableText),
+    );
+    expect(tester.widget<EditableText>(field).obscureText, isTrue);
+    await tester.tap(find.byKey(const ValueKey('toggle-password')));
+    await tester.pump();
+    expect(tester.widget<EditableText>(field).obscureText, isFalse);
+
+    await tester.tap(find.text('Daftar / Register'));
+    await tester.pump();
+    expect(find.textContaining('Centang persetujuan'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('forgot-password')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const ValueKey('reset-email')), 'bukan');
+    await tester.tap(find.byKey(const ValueKey('send-reset')));
+    await tester.pump();
+    expect(find.text('Email tidak valid'), findsOneWidget);
+
+    await tester.tap(find.text('Batal'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('footer-privacy')));
+    await tester.pumpAndSettle();
+    expect(find.byType(PolicyScreen), findsOneWidget);
+  });
+
+  testWidgets('new password must be 10+ characters and match', (tester) async {
+    String? saved;
+    await pumpApp(tester, NewPasswordScreen(save: (p) async => saved = p));
+    await tester.enterText(
+      find.byKey(const ValueKey('new-password')),
+      'pendek',
+    );
+    await tester.tap(find.byKey(const ValueKey('save-password')));
+    await tester.pump();
+    expect(find.textContaining('minimal 10'), findsOneWidget);
+    await tester.enterText(
+      find.byKey(const ValueKey('new-password')),
+      'kucingoren123',
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('repeat-password')),
+      'kucingoren124',
+    );
+    await tester.tap(find.byKey(const ValueKey('save-password')));
+    await tester.pump();
+    expect(find.textContaining('tidak sama'), findsOneWidget);
+    await tester.enterText(
+      find.byKey(const ValueKey('repeat-password')),
+      'kucingoren123',
+    );
+    await tester.tap(find.byKey(const ValueKey('save-password')));
+    await tester.pumpAndSettle();
+    expect(saved, 'kucingoren123');
+    expect(find.text('Kata sandi baru tersimpan.'), findsOneWidget);
+  });
+
+  test('policy files are built from legal/ and up to date', () {
+    final r = Process.runSync('python3', ['tool/build_legal.py', '--check']);
+    expect(r.exitCode, 0, reason: '${r.stdout}${r.stderr}');
+    for (final slug in [
+      'privacy',
+      'terms',
+      'community',
+      'merchant',
+      'promotions',
+      'payments',
+    ]) {
+      expect(File('assets/legal/$slug.md').existsSync(), isTrue);
+      expect(File('branding/web/legal/$slug.html').existsSync(), isTrue);
+    }
+  });
+}

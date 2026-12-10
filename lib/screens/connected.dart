@@ -6,11 +6,13 @@ import 'package:latlong2/latlong.dart' show LatLng;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../services/backend.dart';
+import '../theme.dart';
 import '../services/discovery_logic.dart';
 import '../services/social.dart';
 import '../services/social_login.dart';
 import 'area_map.dart';
 import 'community_screens.dart';
+import 'legal_screens.dart';
 import 'services_screens.dart';
 import 'social_screens.dart';
 
@@ -55,9 +57,15 @@ class ConnectedGate extends StatelessWidget {
     final db = Supabase.instance.client;
     return StreamBuilder<AuthState>(
       stream: db.auth.onAuthStateChange,
-      builder: (context, _) {
+      builder: (context, snap) {
         final user = db.auth.currentUser;
         if (user == null) return const Login();
+        // Opened from a "reset password" email: ask for the new password first.
+        if (snap.data?.event == AuthChangeEvent.passwordRecovery) {
+          return NewPasswordScreen(
+            save: (p) => db.auth.updateUser(UserAttributes(password: p)),
+          );
+        }
         return ConnectedHome(
           key: ValueKey(user.id),
           backend: SupabaseBackend(db, user.id),
@@ -77,7 +85,7 @@ class Login extends StatefulWidget {
 class _LoginState extends State<Login> {
   static const redirect = String.fromEnvironment('AUTH_REDIRECT_URL');
   final email = TextEditingController(), password = TextEditingController();
-  bool busy = false;
+  bool busy = false, showPassword = false, agreed = false;
   String status = '';
 
   @override
@@ -87,7 +95,39 @@ class _LoginState extends State<Login> {
     super.dispose();
   }
 
+  Future<void> forgotPassword() async {
+    final address = await showDialog<String>(
+      context: context,
+      builder: (_) => ForgotPasswordDialog(initialEmail: email.text.trim()),
+    );
+    if (address == null || address.isEmpty) return;
+    setState(() => busy = true);
+    try {
+      await Supabase.instance.client.auth.resetPasswordForEmail(
+        address,
+        redirectTo: kIsWeb ? null : mobileAuthCallback,
+      );
+      if (mounted) {
+        setState(
+          () => status =
+              'Jika $address terdaftar, tautan untuk membuat kata sandi baru '
+              'sudah dikirim. Periksa juga folder spam.',
+        );
+      }
+    } catch (e) {
+      if (mounted) setState(() => status = friendlyError(e));
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
   Future<void> submit(bool signup) async {
+    if (signup && !agreed) {
+      setState(
+        () => status = 'Centang persetujuan Syarat & Ketentuan dan Kebijakan Privasi untuk mendaftar.',
+      );
+      return;
+    }
     if (signup && password.text.length < 10) {
       setState(
         () => status = 'Kata sandi minimal 10 karakter / Password must be at least 10 characters',
@@ -159,14 +199,49 @@ class _LoginState extends State<Login> {
           autofillHints: const [AutofillHints.email],
           decoration: const InputDecoration(labelText: 'Email'),
         ),
+        const SizedBox(height: 8),
         TextField(
+          key: const ValueKey('password'),
           controller: password,
-          obscureText: true,
-          decoration: const InputDecoration(
-            labelText: 'Kata sandi / Password (min. 10)',
+          obscureText: !showPassword,
+          autofillHints: const [AutofillHints.password],
+          decoration: InputDecoration(
+            labelText: 'Kata sandi (min. 10 karakter)',
+            suffixIcon: IconButton(
+              key: const ValueKey('toggle-password'),
+              tooltip: showPassword
+                  ? 'Sembunyikan kata sandi'
+                  : 'Tampilkan kata sandi',
+              onPressed: () => setState(() => showPassword = !showPassword),
+              icon: Icon(
+                showPassword
+                    ? Icons.visibility_off_outlined
+                    : Icons.visibility_outlined,
+              ),
+            ),
           ),
         ),
-        const SizedBox(height: 12),
+        Align(
+          alignment: Alignment.centerRight,
+          child: TextButton(
+            key: const ValueKey('forgot-password'),
+            onPressed: busy ? null : forgotPassword,
+            child: const Text('Lupa kata sandi?'),
+          ),
+        ),
+        CheckboxListTile(
+          key: const ValueKey('agree-terms'),
+          contentPadding: EdgeInsets.zero,
+          controlAffinity: ListTileControlAffinity.leading,
+          value: agreed,
+          onChanged: (v) => setState(() => agreed = v ?? false),
+          title: Text(
+            'Untuk mendaftar, saya menyetujui Syarat & Ketentuan dan '
+            'Kebijakan Privasi Kumpaw.',
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+        ),
+        const SizedBox(height: 4),
         FilledButton(
           onPressed: busy ? null : () => submit(false),
           child: const Text('Masuk / Sign in'),
@@ -189,11 +264,197 @@ class _LoginState extends State<Login> {
               ),
             ),
         ],
-        Text(status),
+        if (status.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: Text(status, textAlign: TextAlign.center),
+          ),
+        const SizedBox(height: 16),
+        Text(
+          'Dengan masuk, Anda menyetujui:',
+          textAlign: TextAlign.center,
+          style: Theme.of(context).textTheme.bodySmall
+              ?.copyWith(color: KumpawColors.inkSoft),
+        ),
+        const PolicyFooter(slugs: ['terms', 'privacy']),
       ],
     ),
   );
 }
+
+/// Asks for the email address to send a password reset link to.
+class ForgotPasswordDialog extends StatefulWidget {
+  final String initialEmail;
+  const ForgotPasswordDialog({super.key, this.initialEmail = ''});
+  @override
+  State<ForgotPasswordDialog> createState() => _ForgotPasswordDialogState();
+}
+
+class _ForgotPasswordDialogState extends State<ForgotPasswordDialog> {
+  late final email = TextEditingController(text: widget.initialEmail);
+  String? error;
+  @override
+  void dispose() {
+    email.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: const Text('Lupa kata sandi'),
+    content: Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'Masukkan email akun Anda. Kami kirim tautan untuk membuat kata sandi baru.',
+        ),
+        const SizedBox(height: 12),
+        TextField(
+          key: const ValueKey('reset-email'),
+          controller: email,
+          keyboardType: TextInputType.emailAddress,
+          autofocus: true,
+          decoration: InputDecoration(labelText: 'Email', errorText: error),
+        ),
+      ],
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.pop(context),
+        child: const Text('Batal'),
+      ),
+      FilledButton(
+        key: const ValueKey('send-reset'),
+        onPressed: () {
+          final v = email.text.trim();
+          if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(v)) {
+            setState(() => error = 'Email tidak valid');
+            return;
+          }
+          Navigator.pop(context, v);
+        },
+        child: const Text('Kirim tautan'),
+      ),
+    ],
+  );
+}
+
+/// Sets a new password, after a reset link or from the menu.
+class NewPasswordScreen extends StatefulWidget {
+  final Future<void> Function(String password) save;
+  final VoidCallback? onDone;
+  const NewPasswordScreen({super.key, required this.save, this.onDone});
+  @override
+  State<NewPasswordScreen> createState() => _NewPasswordScreenState();
+}
+
+class _NewPasswordScreenState extends State<NewPasswordScreen> {
+  final first = TextEditingController(), second = TextEditingController();
+  bool busy = false, show = false, done = false;
+  String status = '';
+
+  @override
+  void dispose() {
+    first.dispose();
+    second.dispose();
+    super.dispose();
+  }
+
+  Future<void> submit() async {
+    if (first.text.length < 10) {
+      setState(() => status = 'Kata sandi minimal 10 karakter.');
+      return;
+    }
+    if (first.text != second.text) {
+      setState(() => status = 'Kedua kata sandi tidak sama.');
+      return;
+    }
+    setState(() => busy = true);
+    try {
+      await widget.save(first.text);
+      if (mounted) {
+        setState(() {
+          done = true;
+          status = 'Kata sandi baru tersimpan.';
+        });
+      }
+    } catch (e) {
+      if (mounted) setState(() => status = friendlyError(e));
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('Kata sandi baru')),
+    body: ListView(
+      padding: const EdgeInsets.all(24),
+      children: [
+        TextField(
+          key: const ValueKey('new-password'),
+          controller: first,
+          obscureText: !show,
+          autofillHints: const [AutofillHints.newPassword],
+          decoration: InputDecoration(
+            labelText: 'Kata sandi baru (min. 10 karakter)',
+            suffixIcon: IconButton(
+              tooltip: show ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi',
+              onPressed: () => setState(() => show = !show),
+              icon: Icon(
+                show
+                    ? Icons.visibility_off_outlined
+                    : Icons.visibility_outlined,
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 8),
+        TextField(
+          key: const ValueKey('repeat-password'),
+          controller: second,
+          obscureText: !show,
+          decoration: const InputDecoration(labelText: 'Ulangi kata sandi'),
+        ),
+        const SizedBox(height: 16),
+        if (done)
+          FilledButton(
+            key: const ValueKey('password-done'),
+            onPressed:
+                widget.onDone ??
+                () => Navigator.of(context).pushAndRemoveUntil(
+                  MaterialPageRoute(builder: (_) => const ConnectedGate()),
+                  (_) => false,
+                ),
+            child: const Text('Lanjut'),
+          )
+        else
+          FilledButton(
+            key: const ValueKey('save-password'),
+            onPressed: busy ? null : submit,
+            child: const Text('Simpan kata sandi'),
+          ),
+        if (status.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: Text(status, textAlign: TextAlign.center),
+          ),
+      ],
+    ),
+  );
+}
+
+/// Opens [NewPasswordScreen] for the signed-in user (menu "Ubah kata sandi").
+Future<void> changePassword(BuildContext context) => Navigator.of(context).push(
+  MaterialPageRoute(
+    builder: (c) => NewPasswordScreen(
+      save: (p) =>
+          Supabase.instance.client.auth.updateUser(UserAttributes(password: p)),
+      onDone: () => Navigator.of(c).pop(),
+    ),
+  ),
+);
 
 /// Signed-in shell: Home (profile, pets, discovery) and Friends (requests, chat).
 class ConnectedHome extends StatefulWidget {
@@ -499,10 +760,38 @@ class _HomeTabState extends State<HomeTab> {
       appBar: AppBar(
         title: const Text('Kumpaw'),
         actions: [
-          IconButton(
-            tooltip: 'Keluar / Sign out',
-            onPressed: busy ? null : () => run(signOut),
-            icon: const Icon(Icons.logout),
+          PopupMenuButton<String>(
+            key: const ValueKey('home-menu'),
+            tooltip: 'Menu',
+            enabled: !busy,
+            onSelected: (v) => switch (v) {
+              'policies' => openPolicies(context),
+              'password' => changePassword(context),
+              _ => run(signOut),
+            },
+            itemBuilder: (_) => const [
+              PopupMenuItem(
+                value: 'policies',
+                child: ListTile(
+                  leading: Icon(Icons.privacy_tip_outlined),
+                  title: Text('Kebijakan & privasi'),
+                ),
+              ),
+              PopupMenuItem(
+                value: 'password',
+                child: ListTile(
+                  leading: Icon(Icons.password_rounded),
+                  title: Text('Ubah kata sandi'),
+                ),
+              ),
+              PopupMenuItem(
+                value: 'signout',
+                child: ListTile(
+                  leading: Icon(Icons.logout),
+                  title: Text('Keluar'),
+                ),
+              ),
+            ],
           ),
         ],
       ),
@@ -772,6 +1061,8 @@ class _HomeTabState extends State<HomeTab> {
               style: TextStyle(color: Colors.red),
             ),
           ),
+          const SizedBox(height: 8),
+          const PolicyFooter(),
         ],
       ),
     );

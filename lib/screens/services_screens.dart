@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../config/legal.dart';
+import 'legal_screens.dart' show openPolicy;
 import '../services/backend.dart';
 import '../services/commerce.dart';
 import '../services/payments.dart';
@@ -288,20 +289,18 @@ class LegalLinks extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      Text(
-        'Kebijakan / Policies',
-        style: Theme.of(context).textTheme.titleMedium,
-      ),
-      ...legalDocuments.map((d) {
-        final url = legalUrl(d.$1);
-        return ListTile(
+      Text('Kebijakan', style: Theme.of(context).textTheme.titleMedium),
+      ...legalDocuments.map(
+        (d) => ListTile(
+          key: ValueKey('legal-${d.$1}'),
           dense: true,
           contentPadding: EdgeInsets.zero,
           leading: const Icon(Icons.description_outlined),
           title: Text(d.$2),
-          subtitle: Text(url?.toString() ?? 'Segera tersedia / Coming soon'),
-        );
-      }),
+          trailing: const Icon(Icons.chevron_right_rounded),
+          onTap: () => openPolicy(context, d.$1),
+        ),
+      ),
     ],
   );
 }
@@ -600,8 +599,14 @@ class _RegisterMerchantScreenState extends State<RegisterMerchantScreen>
           contentPadding: EdgeInsets.zero,
           value: agreed,
           onChanged: (x) => setState(() => agreed = x ?? false),
-          title: const Text(
-            'Saya menyetujui Ketentuan Merchant (segera tersedia) / I accept the Merchant Terms',
+          title: const Text('Saya menyetujui Ketentuan Merchant'),
+        ),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton(
+            key: const ValueKey('read-merchant-terms'),
+            onPressed: () => openPolicy(context, 'merchant'),
+            child: const Text('Baca Ketentuan Merchant'),
           ),
         ),
         FilledButton(

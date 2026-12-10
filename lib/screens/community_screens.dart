@@ -49,8 +49,14 @@ class _FindFriendsCardState extends State<FindFriendsCard> with BusyMixin {
     super.dispose();
   }
 
-  Future<void> search(List<String> hashes, String emptyText) async {
-    final rows = await api.matchContacts(hashes);
+  Future<void> search(
+    List<String> hashes,
+    String emptyText, {
+    bool single = false,
+  }) async {
+    final rows = single
+        ? await api.findContact(hashes)
+        : await api.matchContacts(hashes);
     if (!mounted) return;
     setState(() {
       matches = rows;
@@ -66,8 +72,10 @@ class _FindFriendsCardState extends State<FindFriendsCard> with BusyMixin {
         content: const Text(
           'Kumpaw akan mencocokkan email dan nomor HP di kontak Anda dengan '
           'pengguna Kumpaw yang mengizinkan dirinya ditemukan.\n\n'
-          '• Nomor dan email diubah menjadi kode acak (hash) di HP Anda.\n'
-          '• Buku alamat Anda tidak disimpan di server.\n'
+          '• Nomor dan email disandikan (hash SHA-256) di HP Anda sebelum '
+          'dikirim; nama kontak tidak pernah dikirim.\n'
+          '• Server hanya mencocokkan, lalu membuang data kontak. Yang '
+          'disimpan hanya daftar kecocokan selama 24 jam.\n'
           '• Anda bisa berhenti kapan saja.',
         ),
         actions: [
@@ -110,6 +118,7 @@ class _FindFriendsCardState extends State<FindFriendsCard> with BusyMixin {
       () => search(
         hashes,
         'Tidak ditemukan. Mungkin teman Anda belum mengizinkan dirinya ditemukan.',
+        single: true,
       ),
     );
   }
@@ -167,7 +176,7 @@ class _FindFriendsCardState extends State<FindFriendsCard> with BusyMixin {
                     controller: query,
                     keyboardType: TextInputType.emailAddress,
                     decoration: const InputDecoration(
-                      hintText: 'Email atau nomor HP teman',
+                      hintText: 'Email / no. HP teman',
                       prefixIcon: Icon(Icons.search_rounded),
                     ),
                     onSubmitted: (_) => searchOne(),
@@ -505,42 +514,23 @@ class _CommunityChatScreenState extends State<CommunityChatScreen>
         await load();
       });
     } else if (choice == 'report') {
+      if (!mounted) return;
+      final reason = await pickReportReason(context);
+      if (reason == null) return;
       await run(() async {
-        await api.reportCommunityMessage(m.id, 'Dilaporkan dari aplikasi');
+        await api.reportCommunityMessage(m.id, reason);
         if (mounted) setState(() => status = 'Terima kasih, laporan terkirim.');
       });
     }
   }
 
-  Future<void> leaveOrDelete() async {
-    final owner = c.isOwner;
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(owner ? 'Hapus komunitas?' : 'Keluar dari komunitas?'),
-        content: Text(
-          owner
-              ? 'Semua pesan di "${c.name}" akan terhapus untuk semua anggota.'
-              : 'Anda tidak akan melihat pesan "${c.name}" lagi.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Batal'),
-          ),
-          FilledButton(
-            style: FilledButton.styleFrom(minimumSize: const Size(0, 44)),
-            onPressed: () => Navigator.pop(context, true),
-            child: Text(owner ? 'Hapus' : 'Keluar'),
-          ),
-        ],
+  Future<void> openInfo() async {
+    final left = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => CommunityInfoScreen(backend: api, community: c),
       ),
     );
-    if (ok != true) return;
-    await run(() async {
-      owner ? await api.deleteCommunity(c.id) : await api.leaveCommunity(c.id);
-      if (mounted) Navigator.of(context).pop();
-    });
+    if (left == true && mounted) Navigator.of(context).pop();
   }
 
   @override
@@ -549,11 +539,10 @@ class _CommunityChatScreenState extends State<CommunityChatScreen>
       title: Text(c.name),
       actions: [
         IconButton(
-          tooltip: c.isOwner ? 'Hapus komunitas' : 'Keluar',
-          onPressed: busy ? null : leaveOrDelete,
-          icon: Icon(
-            c.isOwner ? Icons.delete_outline_rounded : Icons.logout_rounded,
-          ),
+          key: const ValueKey('community-info'),
+          tooltip: 'Info komunitas',
+          onPressed: busy ? null : openInfo,
+          icon: const Icon(Icons.info_outline_rounded),
         ),
       ],
     ),
@@ -574,15 +563,20 @@ class _CommunityChatScreenState extends State<CommunityChatScreen>
                   ),
                 )
               : ListView(
+                  key: const ValueKey('community-messages'),
+                  // Newest at the bottom and on screen when the chat opens.
+                  reverse: true,
                   padding: const EdgeInsets.all(12),
                   children: [
-                    for (final m in messages)
+                    for (final m in messages.reversed)
                       Align(
                         alignment: m.mine
                             ? Alignment.centerRight
                             : Alignment.centerLeft,
                         child: GestureDetector(
+                          onTap: () => actions(m),
                           onLongPress: () => actions(m),
+                          onSecondaryTap: () => actions(m),
                           child: Container(
                             constraints: const BoxConstraints(maxWidth: 300),
                             margin: const EdgeInsets.symmetric(vertical: 4),
@@ -604,10 +598,16 @@ class _CommunityChatScreenState extends State<CommunityChatScreen>
                                     m.authorName,
                                     style: const TextStyle(
                                       fontWeight: FontWeight.w800,
-                                      color: KumpawColors.teal,
+                                      color: KumpawColors.tealDark,
                                     ),
                                   ),
                                 Text(m.body),
+                                const SizedBox(height: 2),
+                                Text(
+                                  chatTime(m.createdAt),
+                                  style: Theme.of(context).textTheme.labelSmall
+                                      ?.copyWith(color: KumpawColors.inkSoft),
+                                ),
                               ],
                             ),
                           ),
@@ -648,4 +648,174 @@ class _CommunityChatScreenState extends State<CommunityChatScreen>
       ],
     ),
   );
+}
+
+/// Asks why a message or user is reported. Null when cancelled.
+Future<String?> pickReportReason(BuildContext context) =>
+    showModalBottomSheet<String>(
+      context: context,
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const ListTile(title: Text('Kenapa dilaporkan?')),
+            for (final r in reportReasons)
+              ListTile(
+                leading: const Icon(Icons.flag_outlined),
+                title: Text(r),
+                onTap: () => Navigator.pop(context, r),
+              ),
+          ],
+        ),
+      ),
+    );
+
+/// Community details: description, members, and owner tools (remove and ban
+/// members, delete community). Members can leave. Pops `true` when the user
+/// left or deleted the community.
+class CommunityInfoScreen extends StatefulWidget {
+  final Backend backend;
+  final Community community;
+  const CommunityInfoScreen({
+    super.key,
+    required this.backend,
+    required this.community,
+  });
+  @override
+  State<CommunityInfoScreen> createState() => _CommunityInfoScreenState();
+}
+
+class _CommunityInfoScreenState extends State<CommunityInfoScreen>
+    with BusyMixin {
+  List<CommunityMember> members = [];
+  Backend get api => widget.backend;
+  Community get c => widget.community;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => run(load));
+  }
+
+  Future<void> load() async {
+    final rows = await api.communityMembers(c.id);
+    if (mounted) setState(() => members = rows);
+  }
+
+  Future<void> remove(CommunityMember m) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text('Keluarkan ${m.displayName}?'),
+        content: const Text(
+          'Anggota ini dikeluarkan dan diblokir dari komunitas, sehingga tidak '
+          'bisa bergabung lagi atau membaca pesan.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Batal'),
+          ),
+          FilledButton(
+            key: const ValueKey('confirm-remove'),
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Keluarkan'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    await run(() async {
+      await api.removeCommunityMember(c.id, m.userId);
+      await load();
+      if (mounted) {
+        setState(() => status = '${m.displayName} dikeluarkan.');
+      }
+    });
+  }
+
+  Future<void> leaveOrDelete() async {
+    final owner = c.isOwner;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(owner ? 'Hapus komunitas?' : 'Keluar dari komunitas?'),
+        content: Text(
+          owner
+              ? 'Semua pesan di "${c.name}" akan terhapus untuk semua anggota.'
+              : 'Anda tidak akan melihat pesan "${c.name}" lagi.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Batal'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              minimumSize: const Size(0, 44),
+              backgroundColor: KumpawColors.coral,
+            ),
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(owner ? 'Hapus' : 'Keluar'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    await run(() async {
+      owner ? await api.deleteCommunity(c.id) : await api.leaveCommunity(c.id);
+      if (mounted) Navigator.of(context).pop(true);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    return Scaffold(
+      appBar: AppBar(title: const Text('Info komunitas')),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          Text(c.name, style: t.headlineSmall),
+          if ((c.description ?? '').isNotEmpty) ...[
+            const SizedBox(height: 4),
+            Text(c.description!),
+          ],
+          const SizedBox(height: 16),
+          if (busy) const LinearProgressIndicator(),
+          if (status.isNotEmpty) Text(status),
+          Text('Anggota (${members.length})', style: t.titleMedium),
+          for (final m in members)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: CircleAvatar(
+                backgroundColor: KumpawColors.peach,
+                child: Text(m.displayName.characters.first.toUpperCase()),
+              ),
+              title: Text(m.displayName),
+              subtitle: m.isOwner ? const Text('Pemilik') : null,
+              trailing: c.isOwner && !m.isOwner && m.userId != api.myId
+                  ? IconButton(
+                      key: ValueKey('remove-${m.userId}'),
+                      tooltip: 'Keluarkan ${m.displayName}',
+                      onPressed: busy ? null : () => remove(m),
+                      icon: const Icon(Icons.person_remove_outlined),
+                    )
+                  : null,
+            ),
+          const SizedBox(height: 24),
+          OutlinedButton.icon(
+            key: const ValueKey('leave-or-delete'),
+            onPressed: busy ? null : leaveOrDelete,
+            icon: Icon(
+              c.isOwner ? Icons.delete_outline_rounded : Icons.logout_rounded,
+            ),
+            label: Text(
+              c.isOwner ? 'Hapus komunitas' : 'Keluar dari komunitas',
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }

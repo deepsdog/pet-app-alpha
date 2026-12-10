@@ -4,11 +4,11 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kumpaw/screens/community_screens.dart';
 import 'package:kumpaw/screens/connected.dart';
+import 'package:kumpaw/screens/legal_screens.dart';
 import 'package:kumpaw/services/community.dart';
 import 'package:kumpaw/theme.dart';
 
@@ -33,6 +33,7 @@ Future<void> shoot(
   tester.view.physicalSize = const Size(1170, 2532);
   tester.view.devicePixelRatio = 3;
   debugDisableShadows = false;
+  addTearDown(() => debugDisableShadows = true);
   await tester.pumpWidget(app);
   await tester.pumpAndSettle();
   if (then != null) {
@@ -214,6 +215,45 @@ void main() {
         ),
       ),
       '5_community_chat',
+    );
+  });
+
+  testWidgets('community info', (tester) async {
+    final api = FakeBackend()
+      ..members = const [
+        CommunityMember(userId: 'me', displayName: 'Saya', role: 'owner'),
+        CommunityMember(userId: 'r', displayName: 'Rina', role: 'member'),
+        CommunityMember(userId: 'b', displayName: 'Budi', role: 'member'),
+      ];
+    await shoot(
+      tester,
+      MaterialApp(
+        debugShowCheckedModeBanner: false,
+        theme: kumpawTheme(),
+        home: CommunityInfoScreen(
+          backend: api,
+          community: const Community(
+            id: 'a',
+            name: 'Anabul Jaksel',
+            description: 'Pemilik hewan Jakarta Selatan',
+            isMember: true,
+            isOwner: true,
+          ),
+        ),
+      ),
+      '6_community_info',
+    );
+  });
+
+  testWidgets('policy', (tester) async {
+    await shoot(
+      tester,
+      MaterialApp(
+        debugShowCheckedModeBanner: false,
+        theme: kumpawTheme(),
+        home: const PolicyScreen(slug: 'privacy'),
+      ),
+      '7_policy',
     );
   });
 }
