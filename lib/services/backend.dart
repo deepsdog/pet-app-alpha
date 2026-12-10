@@ -96,6 +96,11 @@ abstract class Backend {
   Future<void> cancelBooking(String bookingId);
   Future<List<Booking>> bookings();
   Future<bool> isPremium();
+
+  // 0.5.2: merchant pre-registration (directory "coming soon")
+  Future<String> submitMerchantApplication(MerchantApplicationForm form);
+  Future<List<OwnApplication>> myMerchantApplications();
+  Future<void> withdrawMerchantApplication(String id);
 }
 
 class SupabaseBackend implements Backend {
@@ -579,6 +584,26 @@ class SupabaseBackend implements Backend {
 
   @override
   Future<bool> isPremium() async => (await db.rpc('is_premium')) == true;
+
+  String? _opt(String? v) => v == null || v.trim().isEmpty ? null : v.trim();
+
+  @override
+  Future<String> submitMerchantApplication(MerchantApplicationForm f) async =>
+      '${await db.rpc('submit_merchant_application', params: {'business_name': f.businessName.trim(), 'categories': f.categories, 'contact_name': f.contactName.trim(), 'phone': f.phone.trim(), 'city': f.city.trim(), 'area': f.area.trim(), 'email': _opt(f.email), 'address': _opt(f.address), 'social': _opt(f.social), 'description': _opt(f.description), 'consent_version': merchantFormConsentVersion})}';
+
+  @override
+  Future<List<OwnApplication>> myMerchantApplications() async =>
+      (await db
+              .from('merchant_applications')
+              .select('id,business_name,categories,city,area,status,created_at')
+              .order('created_at', ascending: false)
+              .limit(20))
+          .map(OwnApplication.fromRow)
+          .toList();
+
+  @override
+  Future<void> withdrawMerchantApplication(String id) =>
+      db.rpc('withdraw_merchant_application', params: {'application': id});
 }
 
 /// Maps server errors to safe user messages (audit D16). Only messages raised

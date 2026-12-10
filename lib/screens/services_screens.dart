@@ -5,20 +5,26 @@ import 'legal_screens.dart' show openPolicy;
 import '../services/backend.dart';
 import '../services/commerce.dart';
 import '../services/payments.dart';
+import '../theme.dart';
 import 'connected.dart' show Locator;
 import 'social_screens.dart' show BusyMixin;
 
-/// "Layanan" tab: pet services nearby, promos (opt-in), bookings, own
-/// business, premium (coming soon) and policy links.
+/// "Layanan" tab. While the merchant directory is closed ([merchantsLive]
+/// false, the default) it lists the coming categories as "Segera hadir" and
+/// offers businesses a pre-registration form. When open: pet services
+/// nearby, promos (opt-in), bookings, own business, premium (coming soon)
+/// and policy links.
 class ServicesTab extends StatefulWidget {
   final Backend backend;
   final Locator locator;
   final PaymentGateway payments;
+  final bool merchantsLive;
   const ServicesTab({
     super.key,
     required this.backend,
     required this.locator,
     this.payments = const PaymentsNotEnabled(),
+    this.merchantsLive = merchantsLiveDefault,
   });
   @override
   State<ServicesTab> createState() => _ServicesTabState();
@@ -30,6 +36,7 @@ class _ServicesTabState extends State<ServicesTab> with BusyMixin {
   List<Merchant> merchants = [];
   List<Booking> bookings = [];
   List<OwnMerchant> mine = [];
+  List<OwnApplication> applications = [];
   String? category;
   double radius = 10;
   Backend get api => widget.backend;
@@ -41,6 +48,11 @@ class _ServicesTabState extends State<ServicesTab> with BusyMixin {
   }
 
   Future<void> load() async {
+    if (!widget.merchantsLive) {
+      final a = await api.myMerchantApplications();
+      if (mounted) setState(() => applications = a);
+      return;
+    }
     final c = await api.promoConsent();
     final p = c ? await api.promosForMe() : <Promo>[];
     final b = await api.bookings();
@@ -142,8 +154,185 @@ class _ServicesTabState extends State<ServicesTab> with BusyMixin {
     });
   }
 
+  Future<void> openApplicationForm() async {
+    final sent = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => MerchantApplicationScreen(backend: api),
+      ),
+    );
+    if (sent == true && mounted) {
+      await showDialog<void>(
+        context: context,
+        builder: (c) => AlertDialog(
+          title: const Text('Terima kasih!'),
+          content: const Text(
+            'Pendaftaran usaha Anda sudah kami terima. Tim Kumpaw akan '
+            'menghubungi Anda sebelum fitur merchant dibuka. Status '
+            'pendaftaran dapat dilihat di bagian "Pendaftaran usaha saya".',
+          ),
+          actions: [
+            FilledButton(
+              onPressed: () => Navigator.pop(c),
+              child: const Text('Oke'),
+            ),
+          ],
+        ),
+      );
+    }
+    await run(load);
+  }
+
+  Future<void> withdraw(OwnApplication a) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('Tarik pendaftaran?'),
+        content: Text(
+          'Pendaftaran "${a.businessName}" dan data kontaknya akan dihapus '
+          'dari Kumpaw. Anda dapat mendaftar lagi kapan saja.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(c, false),
+            child: const Text('Batal'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(c, true),
+            child: const Text('Tarik & hapus'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    await run(() async {
+      await api.withdrawMerchantApplication(a.id);
+      await load();
+      if (mounted) setState(() => status = 'Pendaftaran ditarik dan dihapus.');
+    });
+  }
+
+  Widget comingSoon(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return Scaffold(
+      appBar: AppBar(title: const Text('Layanan')),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          if (busy) const LinearProgressIndicator(),
+          if (status.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Text(status, key: const Key('services-status')),
+            ),
+          Card(
+            color: KumpawColors.mint,
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Merchant Kumpaw segera hadir', style: text.titleLarge),
+                  const SizedBox(height: 6),
+                  const Text(
+                    'Sebentar lagi Anda dapat menemukan dan memesan layanan '
+                    'hewan terpercaya di sekitar Anda langsung dari Kumpaw. '
+                    'Saat ini kami sedang mengajak para pelaku usaha bergabung.',
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Text('Kategori merchant', style: text.titleMedium),
+          const SizedBox(height: 4),
+          ...merchantApplicationCategories.map(
+            (c) => Card(
+              key: ValueKey('category-${c.key}'),
+              child: ListTile(
+                leading: CircleAvatar(
+                  backgroundColor: KumpawColors.peach,
+                  foregroundColor: KumpawColors.coral,
+                  child: Icon(merchantCategoryIcons[c.key] ?? Icons.pets),
+                ),
+                title: Text(c.title),
+                subtitle: Text(c.subtitle),
+                trailing: const ComingSoonChip(),
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Card(
+            color: KumpawColors.butter,
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Punya usaha layanan hewan?', style: text.titleMedium),
+                  const SizedBox(height: 6),
+                  const Text(
+                    'Daftarkan usaha Anda sekarang, gratis. Tim Kumpaw akan '
+                    'menghubungi Anda dan usaha Anda dapat tampil sejak hari '
+                    'pertama fitur merchant dibuka.',
+                  ),
+                  const SizedBox(height: 10),
+                  FilledButton.icon(
+                    key: const Key('open-merchant-form'),
+                    onPressed: busy ? null : openApplicationForm,
+                    icon: const Icon(Icons.add_business_outlined),
+                    label: const Text('Daftarkan usaha Anda'),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          if (applications.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            Text('Pendaftaran usaha saya', style: text.titleMedium),
+            ...applications.map(
+              (a) => Card(
+                child: ListTile(
+                  leading: const Icon(Icons.store_outlined),
+                  title: Text(a.businessName),
+                  subtitle: Text(
+                    '${a.categories.map(merchantCategoryTitle).join(', ')}\n'
+                    '${a.area}, ${a.city}\n'
+                    '${applicationStatusLabels[a.status] ?? a.status}',
+                  ),
+                  isThreeLine: true,
+                  trailing: IconButton(
+                    tooltip: 'Tarik pendaftaran',
+                    onPressed: busy ? null : () => withdraw(a),
+                    icon: const Icon(Icons.delete_outline),
+                  ),
+                ),
+              ),
+            ),
+          ],
+          const SizedBox(height: 12),
+          const Card(
+            child: ListTile(
+              leading: Icon(Icons.workspace_premium_outlined),
+              title: Text('Premium'),
+              subtitle: Text(
+                'Diari tanpa batas, rekam kesehatan lengkap, lencana stamboom '
+                'terverifikasi, statistik. Fitur keamanan, chat, dan peta tetap gratis.',
+              ),
+              trailing: ComingSoonChip(),
+            ),
+          ),
+          const Divider(),
+          const LegalLinks(),
+        ],
+      ),
+    );
+  }
+
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) =>
+      widget.merchantsLive ? liveDirectory(context) : comingSoon(context);
+
+  Widget liveDirectory(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('Layanan / Services')),
     body: ListView(
       padding: const EdgeInsets.all(16),
@@ -279,6 +468,38 @@ class _ServicesTabState extends State<ServicesTab> with BusyMixin {
         const Divider(),
         const LegalLinks(),
       ],
+    ),
+  );
+}
+
+const merchantCategoryIcons = <String, IconData>{
+  'vet': Icons.medical_services_outlined,
+  'grooming': Icons.content_cut_rounded,
+  'pet_shop': Icons.storefront_outlined,
+  'hotel': Icons.hotel_outlined,
+  'sitter': Icons.directions_walk_rounded,
+  'trainer': Icons.school_outlined,
+  'cafe': Icons.local_cafe_outlined,
+  'transport': Icons.local_taxi_outlined,
+  'other': Icons.more_horiz_rounded,
+};
+
+class ComingSoonChip extends StatelessWidget {
+  const ComingSoonChip({super.key});
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+    decoration: BoxDecoration(
+      color: KumpawColors.coral,
+      borderRadius: BorderRadius.circular(20),
+    ),
+    child: const Text(
+      'Segera hadir',
+      style: TextStyle(
+        color: Colors.white,
+        fontSize: 12,
+        fontWeight: FontWeight.w700,
+      ),
     ),
   );
 }
@@ -614,6 +835,278 @@ class _RegisterMerchantScreenState extends State<RegisterMerchantScreen>
           child: const Text('Kirim untuk verifikasi / Submit for verification'),
         ),
       ],
+    ),
+  );
+}
+
+/// Merchant pre-registration form (0.5.2). Saves to merchant_applications,
+/// readable only by Kumpaw administrators. Consent per UU PDP is explicit,
+/// unticked by default and recorded with [merchantFormConsentVersion].
+class MerchantApplicationScreen extends StatefulWidget {
+  final Backend backend;
+  const MerchantApplicationScreen({super.key, required this.backend});
+  @override
+  State<MerchantApplicationScreen> createState() =>
+      _MerchantApplicationScreenState();
+}
+
+class _MerchantApplicationScreenState extends State<MerchantApplicationScreen>
+    with BusyMixin {
+  final fields = {
+    for (final k in [
+      'business',
+      'contact',
+      'phone',
+      'email',
+      'city',
+      'area',
+      'address',
+      'social',
+      'description',
+    ])
+      k: TextEditingController(),
+  };
+  final categories = <String>{};
+  bool authorised = false, consent = false;
+
+  @override
+  void dispose() {
+    for (final c in fields.values) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  String t(String k) => fields[k]!.text.trim();
+
+  Future<void> submit() async {
+    final form = MerchantApplicationForm(
+      businessName: t('business'),
+      categories: [
+        for (final c in merchantApplicationCategories)
+          if (categories.contains(c.key)) c.key,
+      ],
+      contactName: t('contact'),
+      phone: t('phone'),
+      city: t('city'),
+      area: t('area'),
+      email: t('email'),
+      address: t('address'),
+      social: t('social'),
+      description: t('description'),
+    );
+    final error = form.validate();
+    if (error != null) {
+      setState(() => status = error);
+      return;
+    }
+    if (!authorised || !consent) {
+      setState(
+        () => status =
+            'Centang kedua pernyataan di bawah untuk mengirim pendaftaran.',
+      );
+      return;
+    }
+    await run(() async {
+      await widget.backend.submitMerchantApplication(form);
+      if (mounted) Navigator.of(context).pop(true);
+    });
+  }
+
+  Widget field(
+    String k,
+    String label, {
+    String? hint,
+    int max = 100,
+    int lines = 1,
+    TextInputType? keyboard,
+  }) => Padding(
+    padding: const EdgeInsets.only(bottom: 10),
+    child: TextField(
+      key: Key('apply-$k'),
+      controller: fields[k],
+      maxLength: max,
+      maxLines: lines,
+      keyboardType: keyboard,
+      decoration: InputDecoration(
+        labelText: label,
+        hintText: hint,
+        counterText: '',
+      ),
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return Scaffold(
+      appBar: AppBar(title: const Text('Daftarkan usaha')),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          if (busy) const LinearProgressIndicator(),
+          const Text(
+            'Fitur merchant Kumpaw segera hadir. Isi formulir ini agar tim '
+            'Kumpaw dapat menghubungi Anda sebelum peluncuran. Gratis dan '
+            'tanpa pembayaran apa pun. Tanda * wajib diisi.',
+          ),
+          const SizedBox(height: 12),
+          Text('Tentang usaha', style: text.titleMedium),
+          const SizedBox(height: 6),
+          field('business', 'Nama usaha *', hint: 'mis. Klinik Hewan Sehat'),
+          const Text('Kategori layanan * (boleh lebih dari satu)'),
+          const SizedBox(height: 6),
+          Wrap(
+            spacing: 8,
+            runSpacing: 4,
+            children: [
+              for (final c in merchantApplicationCategories)
+                FilterChip(
+                  key: ValueKey('apply-cat-${c.key}'),
+                  label: Text(c.title),
+                  selected: categories.contains(c.key),
+                  onSelected: (v) => setState(
+                    () => v ? categories.add(c.key) : categories.remove(c.key),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          field(
+            'description',
+            'Ceritakan singkat usaha Anda',
+            hint: 'Layanan, jam buka, hewan yang dilayani',
+            max: 1000,
+            lines: 3,
+          ),
+          field(
+            'social',
+            'Instagram atau website',
+            hint: '@namausaha atau https://…',
+            max: 200,
+          ),
+          Text('Lokasi', style: text.titleMedium),
+          const SizedBox(height: 6),
+          field(
+            'city',
+            'Kota/kabupaten *',
+            hint: 'mis. Jakarta Selatan',
+            max: 80,
+          ),
+          field(
+            'area',
+            'Kecamatan / area layanan *',
+            hint: 'mis. Kebayoran Baru, Cilandak',
+          ),
+          field('address', 'Alamat usaha', max: 300, lines: 2),
+          Text('Kontak', style: text.titleMedium),
+          const SizedBox(height: 6),
+          field('contact', 'Nama penanggung jawab *'),
+          field(
+            'phone',
+            'Nomor WhatsApp/telepon *',
+            hint: '0812 3456 7890',
+            max: 20,
+            keyboard: TextInputType.phone,
+          ),
+          field(
+            'email',
+            'Email usaha',
+            max: 254,
+            keyboard: TextInputType.emailAddress,
+          ),
+          const SizedBox(height: 6),
+          const PrivacyNoticeCard(),
+          CheckboxListTile(
+            key: const Key('apply-authorised'),
+            contentPadding: EdgeInsets.zero,
+            controlAffinity: ListTileControlAffinity.leading,
+            value: authorised,
+            onChanged: (v) => setState(() => authorised = v ?? false),
+            title: const Text(
+              'Saya berwenang mewakili usaha ini, dan data yang saya isi benar.',
+            ),
+          ),
+          CheckboxListTile(
+            key: const Key('apply-consent'),
+            contentPadding: EdgeInsets.zero,
+            controlAffinity: ListTileControlAffinity.leading,
+            value: consent,
+            onChanged: (v) => setState(() => consent = v ?? false),
+            title: const Text(
+              'Saya menyetujui pemrosesan data pada formulir ini untuk tujuan '
+              'yang dijelaskan di atas, sesuai Kebijakan Privasi Kumpaw.',
+            ),
+          ),
+          Wrap(
+            children: [
+              TextButton(
+                onPressed: () => openPolicy(context, 'privacy'),
+                child: const Text('Baca Kebijakan Privasi'),
+              ),
+              TextButton(
+                onPressed: () => openPolicy(context, 'merchant'),
+                child: const Text('Baca Ketentuan Merchant'),
+              ),
+            ],
+          ),
+          if (status.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Text(
+                status,
+                key: const Key('apply-status'),
+                style: const TextStyle(color: KumpawColors.coral),
+              ),
+            ),
+          FilledButton(
+            key: const Key('apply-submit'),
+            onPressed: busy ? null : submit,
+            child: const Text('Kirim pendaftaran'),
+          ),
+          const SizedBox(height: 24),
+        ],
+      ),
+    );
+  }
+}
+
+/// Short privacy notice shown before consent (UU PDP Pasal 21: purpose,
+/// data, retention, controller, rights).
+class PrivacyNoticeCard extends StatelessWidget {
+  const PrivacyNoticeCard({super.key});
+  @override
+  Widget build(BuildContext context) => Card(
+    color: KumpawColors.cream,
+    child: Padding(
+      padding: const EdgeInsets.all(14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Pemberitahuan pelindungan data pribadi',
+            style: Theme.of(context).textTheme.titleSmall,
+          ),
+          const SizedBox(height: 6),
+          const Text(
+            '• Pengendali data: PT Qode Tech Indonesia (Kumpaw).\n'
+            '• Data: isi formulir ini (nama usaha, kategori, lokasi, nama '
+            'penanggung jawab, WhatsApp/telepon, email, akun media sosial) '
+            'beserta akun Kumpaw Anda.\n'
+            '• Tujuan: memverifikasi usaha dan menghubungi Anda tentang '
+            'kemitraan merchant Kumpaw. Tidak untuk iklan pihak lain dan tidak '
+            'dijual.\n'
+            '• Akses: hanya tim admin Kumpaw. Data tidak ditampilkan ke publik; '
+            'profil merchant baru tampil setelah Anda menyetujuinya.\n'
+            '• Masa simpan: paling lama 12 bulan sejak pembaruan terakhir, '
+            'atau sampai Anda menarik pendaftaran.\n'
+            '• Hak Anda (UU No. 27 Tahun 2022 tentang Pelindungan Data '
+            'Pribadi): Anda dapat menarik persetujuan dan menghapus '
+            'pendaftaran kapan saja di "Pendaftaran usaha saya", atau '
+            'menghubungi Kami melalui kontak di Kebijakan Privasi.',
+          ),
+        ],
+      ),
     ),
   );
 }

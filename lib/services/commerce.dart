@@ -113,3 +113,144 @@ String rupiah(int value) {
   }
   return 'Rp$b';
 }
+
+// ---------------------------------------------------------------------------
+// 0.5.2: merchant directory "coming soon" + pre-registration form.
+// ---------------------------------------------------------------------------
+
+/// Whether the merchant directory (search, booking, promos) is open. Until
+/// then the Layanan tab shows the categories as "Segera hadir" and a
+/// pre-registration form for businesses. Build with
+/// --dart-define=MERCHANTS_LIVE=true to open it.
+const merchantsLiveDefault = bool.fromEnvironment('MERCHANTS_LIVE');
+
+/// Business categories shown as "coming soon" and offered on the form.
+/// Keys must match the check constraint in 009_merchant_applications.sql.
+class MerchantCategoryInfo {
+  final String key, title, subtitle;
+  const MerchantCategoryInfo(this.key, this.title, this.subtitle);
+}
+
+const merchantApplicationCategories = [
+  MerchantCategoryInfo(
+    'vet',
+    'Dokter hewan & klinik',
+    'Periksa, vaksin, dan perawatan medis',
+  ),
+  MerchantCategoryInfo(
+    'grooming',
+    'Grooming',
+    'Mandi, potong bulu, dan perawatan',
+  ),
+  MerchantCategoryInfo(
+    'pet_shop',
+    'Pet shop',
+    'Makanan, aksesori, dan perlengkapan',
+  ),
+  MerchantCategoryInfo(
+    'hotel',
+    'Pet hotel & penitipan',
+    'Titip hewan saat Anda bepergian',
+  ),
+  MerchantCategoryInfo(
+    'sitter',
+    'Pet sitter & dog walker',
+    'Jaga dan ajak jalan hewan di rumah',
+  ),
+  MerchantCategoryInfo('trainer', 'Pelatihan', 'Kelas kepatuhan dan perilaku'),
+  MerchantCategoryInfo(
+    'cafe',
+    'Kafe ramah hewan',
+    'Tempat nongkrong bersama hewan',
+  ),
+  MerchantCategoryInfo(
+    'transport',
+    'Pet taxi & transportasi',
+    'Antar jemput hewan',
+  ),
+  MerchantCategoryInfo(
+    'other',
+    'Layanan lainnya',
+    'Foto hewan, asuransi, dan lainnya',
+  ),
+];
+
+String merchantCategoryTitle(String key) => merchantApplicationCategories
+    .firstWhere(
+      (c) => c.key == key,
+      orElse: () => MerchantCategoryInfo(key, key, ''),
+    )
+    .title;
+
+/// Version of the consent text on the form; stored with each application
+/// (evidence of consent, UU PDP Pasal 22-24). Change it when the text changes.
+const merchantFormConsentVersion = 'merchant-form-2026-12-10';
+
+/// Data entered on the merchant pre-registration form.
+class MerchantApplicationForm {
+  final String businessName, contactName, phone, city, area;
+  final List<String> categories;
+  final String? email, address, social, description;
+  const MerchantApplicationForm({
+    required this.businessName,
+    required this.categories,
+    required this.contactName,
+    required this.phone,
+    required this.city,
+    required this.area,
+    this.email,
+    this.address,
+    this.social,
+    this.description,
+  });
+
+  /// Returns an Indonesian error message, or null when the form is valid.
+  /// Mirrors the database checks so users see mistakes before sending.
+  String? validate() {
+    if (businessName.trim().length < 2) return 'Isi nama usaha.';
+    if (categories.isEmpty) return 'Pilih minimal satu kategori.';
+    if (contactName.trim().length < 2) return 'Isi nama penanggung jawab.';
+    if (!RegExp(r'^\+?[0-9 ()-]{8,20}$').hasMatch(phone.trim())) {
+      return 'Nomor WhatsApp/telepon tidak valid (contoh: 0812 3456 7890).';
+    }
+    final e = email?.trim() ?? '';
+    if (e.isNotEmpty && !RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(e)) {
+      return 'Alamat email tidak valid.';
+    }
+    if (city.trim().length < 2) return 'Isi kota/kabupaten.';
+    if (area.trim().length < 2) return 'Isi kecamatan/area layanan.';
+    return null;
+  }
+}
+
+/// An application as the applicant sees it (no contact data, no admin notes).
+class OwnApplication {
+  final String id, businessName, city, area, status;
+  final List<String> categories;
+  final DateTime createdAt;
+  const OwnApplication({
+    required this.id,
+    required this.businessName,
+    required this.categories,
+    required this.city,
+    required this.area,
+    required this.status,
+    required this.createdAt,
+  });
+  factory OwnApplication.fromRow(Map<String, dynamic> r) => OwnApplication(
+    id: '${r['id']}',
+    businessName: '${r['business_name']}',
+    categories: [for (final c in (r['categories'] as List? ?? [])) '$c'],
+    city: '${r['city']}',
+    area: '${r['area']}',
+    status: '${r['status']}',
+    createdAt: DateTime.parse('${r['created_at']}'),
+  );
+}
+
+const applicationStatusLabels = {
+  'new': 'Terkirim, menunggu dihubungi tim Kumpaw',
+  'contacted': 'Sudah dihubungi tim Kumpaw',
+  'approved': 'Disetujui, siap tampil saat peluncuran',
+  'rejected': 'Belum dapat diterima',
+};
