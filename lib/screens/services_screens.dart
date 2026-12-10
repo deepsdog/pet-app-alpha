@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
@@ -53,6 +55,9 @@ class _ServicesTabState extends State<ServicesTab> with BusyMixin {
 
   Future<void> load() async {
     if (!widget.merchantsLive) {
+      // Documents left behind (upload without submit, failed delete, expired
+      // application) are removed automatically; failures are retried next time.
+      unawaited(api.cleanOrphanMerchantDocuments().catchError((_) => 0));
       final a = await api.myMerchantApplications();
       if (mounted) setState(() => applications = a);
       return;
@@ -258,12 +263,19 @@ class _ServicesTabState extends State<ServicesTab> with BusyMixin {
               child: ListTile(
                 leading: CircleAvatar(
                   backgroundColor: KumpawColors.peach,
-                  foregroundColor: KumpawColors.coral,
+                  foregroundColor: KumpawColors.coralDeep,
                   child: Icon(merchantCategoryIcons[c.key] ?? Icons.pets),
                 ),
                 title: Text(c.title),
-                subtitle: Text(c.subtitle),
-                trailing: const ComingSoonChip(),
+                // Label under the text so long titles keep one line.
+                subtitle: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(c.subtitle),
+                    const SizedBox(height: 6),
+                    const ComingSoonChip(),
+                  ],
+                ),
               ),
             ),
           ),
@@ -321,11 +333,17 @@ class _ServicesTabState extends State<ServicesTab> with BusyMixin {
             child: ListTile(
               leading: Icon(Icons.workspace_premium_outlined),
               title: Text('Premium'),
-              subtitle: Text(
-                'Diari tanpa batas, rekam kesehatan lengkap, lencana stamboom '
-                'terverifikasi, statistik. Fitur keamanan, chat, dan peta tetap gratis.',
+              subtitle: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Diari tanpa batas, rekam kesehatan lengkap, lencana stamboom '
+                    'terverifikasi, statistik. Fitur keamanan, chat, dan peta tetap gratis.',
+                  ),
+                  SizedBox(height: 6),
+                  ComingSoonChip(),
+                ],
               ),
-              trailing: ComingSoonChip(),
             ),
           ),
           const Divider(),
@@ -495,15 +513,15 @@ class ComingSoonChip extends StatelessWidget {
   const ComingSoonChip({super.key});
   @override
   Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
     decoration: BoxDecoration(
-      color: KumpawColors.coral,
-      borderRadius: BorderRadius.circular(20),
+      color: KumpawColors.labelBg,
+      borderRadius: BorderRadius.circular(8),
     ),
     child: const Text(
       'Segera hadir',
       style: TextStyle(
-        color: Colors.white,
+        color: KumpawColors.labelText,
         fontSize: 12,
         fontWeight: FontWeight.w700,
       ),

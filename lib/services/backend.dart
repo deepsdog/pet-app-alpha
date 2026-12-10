@@ -119,6 +119,10 @@ abstract class Backend {
   // 0.5.3: identity document (KTP / akta) in the private merchant-docs bucket
   Future<String> uploadMerchantDocument(PickedDocument doc);
   Future<void> deleteMerchantDocument(String path);
+
+  /// 0.5.10: removes the caller's own uploaded documents that are no longer
+  /// attached to an application (older than 24 h). Returns how many.
+  Future<int> cleanOrphanMerchantDocuments();
 }
 
 class SupabaseBackend implements Backend {
@@ -707,6 +711,18 @@ class SupabaseBackend implements Backend {
   @override
   Future<void> deleteMerchantDocument(String path) =>
       db.storage.from(merchantDocsBucket).remove([path]);
+
+  @override
+  Future<int> cleanOrphanMerchantDocuments() async {
+    final rows = await db.rpc('my_orphan_merchant_documents');
+    final paths = (rows as List)
+        .map((r) => '$r')
+        .where((p) => p.isNotEmpty)
+        .toList();
+    if (paths.isEmpty) return 0;
+    await db.storage.from(merchantDocsBucket).remove(paths);
+    return paths.length;
+  }
 }
 
 /// Maps server errors to safe user messages (audit D16). Only messages raised

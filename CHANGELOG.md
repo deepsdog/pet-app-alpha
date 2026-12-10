@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.10-dev (2026-12-11) — map privacy, document cleanup, colours (QA 2026-12-10)
+- **Fake locations can no longer pinpoint one person (QA High).** The stranger group ("Kelompok di sekitar") is shown only when at least 3 other people share within ~100 m; with fewer, nobody is listed and stranger profiles stay closed. A new share more than 5 km from the previous one is refused for 60 minutes, also after hiding (the last position is kept privately and deleted with the account). A refused share does not use up the daily quota. The app explains an empty group, and the share dialog now shows a prominent "Jangan berbagi dari rumah" warning. Privacy Policy updated.
+- **Leftover merchant documents removed automatically (QA Medium).** Opening the Layanan tab removes the user's own KTP/akta files that are no longer attached to an application (uploaded but not submitted, failed delete, purged after 12 months). The admin view `private.merchant_docs_orphans` remains for users who never return.
+- **Colours (WCAG AA):** buttons, links and the FAB use the deeper coral `#BF4434` (white text 5.1:1; was `#EF6F5E` at 2.96:1). "Segera hadir" is a neutral label (`#8C4A2F` on `#FFF1E6`, 6:1) under the description instead of a coral pill that looked like a button. "Gabung" on community rows is an outline button. Small text 12 → 13 pt. The community search hint is shorter so it is no longer cut off.
+- Migration `013_map_privacy.sql` (also in `setup_all.sql`): settings `stranger_min_group` (3), `max_jump_km` (5), `jump_window_minutes` (60); `private.publish_trail`; `private.strangers_around`; new `publish_discovery`, `nearby_group`, `private.can_view`; RPC `my_orphan_merchant_documents`.
+- Verified: pgTAP 349/349 (19 new in `map_privacy.test.sql`, including the QA reproduction), flutter test 90/90, flutter analyze 0 errors/warnings.
+
 ## 0.5.9-dev (2026-12-10) — simpler map controls, "ke lokasi saya", faster tiles
 - The "Bagikan area & cari", "Perbarui area", "Sembunyikan" and "Cari ulang" buttons are replaced by one switch, "Terlihat oleh orang sekitar & teman" (same consent dialog; off = hide). The map refreshes by itself when the switch is turned on, when the app reopens while sharing, and when the animal filter changes.
 - Round "Ke lokasi saya" button on the map: centres on your own 10 m area (asks for location first if it is not shown yet). Showing your own location stays device-only and separate from sharing.
@@ -12,7 +19,7 @@
 - **Edit communities:** the owner can change the name and description from "Info komunitas" > "Ubah nama & deskripsi"; the chat header updates. New RPC `update_community` (owner only, same rules as create, unique name, 20 edits/day).
 - **Demo merchants:** 15 fictional businesses (5 dokter hewan, 5 pet shop, 5 grooming) around Jakarta, verified, on the map and in category search. Tapping opens a business card (category, description, address, distance, phone, "Rute" to Google Maps; "Telepon" for real merchants). Demo rows carry `is_demo`, show a "Contoh (data demo)" badge, cannot be called or booked, and are removed with `delete from public.merchants where is_demo;`. Merchants now also load on the map without sharing your area.
 - Migration `012_demo_merchants_community_edit.sql` (also in `setup_all.sql`): `merchants.is_demo`, owner optional only for demo rows, `map_merchants` returns `is_demo` and also searches the address.
-- Verified: pgTAP 365/365 (21 new), flutter test 86/86, flutter analyze 0 errors/warnings.
+- Verified: pgTAP 330/330 (21 new; an earlier version of this note said 365, which was a miscount), flutter test 86/86, flutter analyze 0 errors/warnings.
 
 ## 0.5.7-dev (2026-12-10) — grey map on first load, second attempt
 - Live check of 0.5.6: all CARTO tiles returned HTTP 200 but were not painted until the page layout above the map changed (e.g. after a search). The map now re-lays itself out (invisible 0.01 px change) and nudges the camera once a second for the first 15 seconds after it is ready.
