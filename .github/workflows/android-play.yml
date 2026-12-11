@@ -1,6 +1,6 @@
 # Builds the signed Android App Bundle (.aab) for Google Play (internal /
 # closed testing). Run it by hand: Actions -> "Android AAB (Google Play)" ->
-# Run workflow. Pull requests only check that the bundle builds (unsigned).
+# Run workflow, or push a play-* tag. Pull requests only check that the bundle builds (unsigned).
 #
 # Repository secrets (Settings -> Secrets and variables -> Actions):
 #   PLAY_UPLOAD_KEYSTORE_B64  base64 of the upload keystore (.jks), owner-held
@@ -11,6 +11,9 @@ name: Android AAB (Google Play)
 
 on:
   workflow_dispatch:
+  # Or push a tag such as play-0.6.2-26 to build that commit.
+  push:
+    tags: ['play-*']
   pull_request:
     branches: [main]
     paths: ['.github/workflows/android-play.yml', 'scripts/bootstrap.sh', 'pubspec.yaml']
