@@ -1,7 +1,7 @@
 name: kumpaw
 description: Kumpaw alpha — connected alpha and local demo for Android and iOS.
 publish_to: none
-version: 0.6.1-dev+25
+version: 0.6.2+26
 environment:
   sdk: '>=3.14.0 <4.0.0'
   flutter: '>=3.47.0'

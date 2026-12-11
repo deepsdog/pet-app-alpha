@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.6.2 (2026-12-11) — Google Play testing build (includes 0.6.1 pet posts)
+- New workflow "Android AAB (Google Play)" (manual run) builds a signed app bundle with the Play upload key from repository secrets (PLAY_UPLOAD_KEYSTORE_B64, PLAY_UPLOAD_STORE_PASSWORD, PLAY_UPLOAD_KEY_PASSWORD, PLAY_UPLOAD_KEY_ALIAS); fails if the key is missing or debug. Pull requests build it unsigned as a check.
+- bootstrap.sh: release signing from android/key.properties (CI only, never committed), compile/target SDK at least 36 for Play.
+- New public page "Hapus Akun" (legal/delete-account.md, ID + EN) for Play's account deletion URL: https://kumpaw.pages.dev/legal/delete-account.html
+- branding/play-store: listing text (ID + EN), data safety and content rating answers (LISTING.md), six 1080x1920 screenshots.
+- Version 0.6.2+26 (Play version code 26). No database change.
+
 ## 0.6.1-dev (2026-12-11) — pet photo & video profiles ("Anabul")
 - **New tab "Anabul"** (between Beranda and Teman): "Kabar teman" shows friends' posts and your own, newest first; "Jelajah" shows public posts of all users; "Profil saya" shows your profile Instagram-style (avatar, name, bio, a row of your pets, counts of posts / likes / friends, 3-column grid). Big "Unggah" button.
 - **Upload photo or video** of one of your pets. Every post must be tagged with one of your own pets (pets only). Photos are re-encoded to max 1280 px with all EXIF (incl. GPS) removed. Videos: MP4/MOV, max 30 s and 20 MB; on Android/iOS they are compressed to ~960x540 first (video_compress) and a cover image is made; on the web the file is used as is. Location, phone model and date boxes in the video file (udta/meta/uuid) are blanked before upload (pure Dart, works on web too). Optional caption (500).

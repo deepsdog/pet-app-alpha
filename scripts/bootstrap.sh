@@ -71,5 +71,16 @@ fi
 if [[ -f $PLIST ]] && ! grep -q 'NSContactsUsageDescription' $PLIST; then
   perl -0pi -e 's#</dict>\s*</plist>\s*$#\t<key>NSContactsUsageDescription</key>\n\t<string>Kumpaw mencocokkan kontak Anda (dalam bentuk kode acak) untuk menemukan teman yang juga memakai Kumpaw. Buku alamat tidak disimpan.</string>\n</dict>\n</plist>\n#' $PLIST
 fi
+# Google Play: release signing from android/key.properties (written by CI from
+# repository secrets, never committed) and target/compile SDK at least 36.
+# Without key.properties the release build keeps Flutter's default signing.
+GRADLE=android/app/build.gradle.kts
+if [[ -f $GRADLE ]] && ! grep -q 'playKeyProps' $GRADLE; then
+  perl -0pi -e 's#\A#import java.util.Properties\n\n#' $GRADLE
+  perl -0pi -e 's#\nandroid \{#\nval playKeyProps = Properties().apply {\n    val f = rootProject.file("key.properties")\n    if (f.exists()) f.inputStream().use { load(it) }\n}\n\nandroid {\n    signingConfigs {\n        if (!playKeyProps.isEmpty) {\n            create("play") {\n                storeFile = file(playKeyProps.getProperty("storeFile"))\n                storePassword = playKeyProps.getProperty("storePassword")\n                keyAlias = playKeyProps.getProperty("keyAlias")\n                keyPassword = playKeyProps.getProperty("keyPassword")\n            }\n        }\n    }#' $GRADLE
+  perl -pi -e 's#signingConfig = signingConfigs.getByName\("debug"\)#signingConfig = if (playKeyProps.isEmpty) signingConfigs.getByName("debug") else signingConfigs.getByName("play")#' $GRADLE
+  perl -pi -e 's#compileSdk = flutter.compileSdkVersion#compileSdk = maxOf(flutter.compileSdkVersion, 36)#; s#targetSdk = flutter.targetSdkVersion#targetSdk = maxOf(flutter.targetSdkVersion, 36)#' $GRADLE
+  grep -q 'getByName("play")' $GRADLE || { echo "Play signing patch did not apply to $GRADLE"; exit 1; }
+fi
 flutter pub get
 flutter doctor
