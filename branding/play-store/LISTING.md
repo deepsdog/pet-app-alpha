@@ -1,4 +1,4 @@
-# Google Play: store listing and forms (Kumpaw 0.6.0, testing)
+# Google Play: store listing and forms (Kumpaw 0.6.2, testing)
 
 Package: `com.qodetech.kumpaw` (permanent once uploaded). Developer: PT Qode Tech Indonesia.
 Default language: Indonesian (id-ID); English (en-US) added.
@@ -72,6 +72,7 @@ Encrypted in transit: Yes. Users can request deletion: Yes (in app and the URL a
 | Approximate location | Yes | Optional | App functionality (nearby map) |
 | Precise location | No | | Device only, never sent |
 | Photos | Yes | Optional | App functionality (profile, pets) |
+| Videos | Yes | Optional | App functionality (pet posts) |
 | Messages (in-app) | Yes | Optional | App functionality (chat, communities) |
 | Contacts | Yes (hashed, matched then discarded within 24 h) | Optional | App functionality (find friends) |
 | Other user-generated content (pet profiles, community posts) | Yes | Optional | App functionality |

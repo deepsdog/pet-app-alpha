@@ -16,6 +16,7 @@ import '../services/community.dart' show chatTime;
 import '../services/media.dart';
 import '../services/pet_details.dart';
 import '../services/social.dart';
+import 'pet_posts_screens.dart' show ProfilePostsSection;
 
 /// Returns raw image bytes chosen by the user, or null if cancelled.
 typedef PhotoPicker = Future<Uint8List?> Function();
@@ -484,7 +485,20 @@ class _OwnerProfileScreenState extends State<OwnerProfileScreen>
         padding: const EdgeInsets.all(16),
         children: [
           if (busy) const LinearProgressIndicator(),
-          Text(status),
+          if (p == null && !busy && api.posts != null && status.isNotEmpty) ...[
+            // Profile closed to this viewer (not a friend, not nearby):
+            // only the owner's public posts are shown.
+            const Text(
+              'Profil ini hanya untuk teman. Berikut foto & video publiknya.',
+            ),
+            const SizedBox(height: 12),
+            ProfilePostsSection(
+              posts: api.posts!,
+              backend: api,
+              ownerId: widget.ownerId,
+            ),
+          ] else
+            Text(status),
           if (p != null) ...[
             Row(
               children: [
@@ -504,6 +518,19 @@ class _OwnerProfileScreenState extends State<OwnerProfileScreen>
                 child: Text(p.bio!),
               ),
             action(p),
+            if (api.posts != null) ...[
+              const Divider(),
+              Text(
+                'Foto & video anabul',
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+              const SizedBox(height: 8),
+              ProfilePostsSection(
+                posts: api.posts!,
+                backend: api,
+                ownerId: p.ownerId,
+              ),
+            ],
             const Divider(),
             Text(
               'Peliharaan / Pets',

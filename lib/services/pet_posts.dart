@@ -1,0 +1,423 @@
+// Pet photo and video posts on owner profiles (0.6.1, migration 014).
+import 'dart:typed_data';
+
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import 'media.dart';
+import 'video_meta.dart';
+
+const postsBucket = 'pet-posts';
+
+/// Limits mirrored from private.settings (the server checks them again).
+const maxVideoSeconds = 30;
+const maxVideoBytes = 20 * 1024 * 1024;
+const maxCaption = 500;
+const maxComment = 300;
+
+class PetPost {
+  final String id, ownerId, ownerName, petId, petName, petSpecies, kind;
+  final String mediaPath;
+  final String? ownerAvatar, thumbPath, caption;
+
+  /// 'friends' (default) or 'public' (everyone in Kumpaw, tab Jelajah).
+  final String visibility;
+  final double? durationS;
+  final DateTime createdAt;
+  final int likeCount, commentCount;
+  final bool likedByMe, hidden;
+  const PetPost({
+    required this.id,
+    required this.ownerId,
+    required this.ownerName,
+    required this.petId,
+    required this.petName,
+    required this.petSpecies,
+    required this.kind,
+    required this.mediaPath,
+    required this.createdAt,
+    this.ownerAvatar,
+    this.thumbPath,
+    this.caption,
+    this.durationS,
+    this.likeCount = 0,
+    this.commentCount = 0,
+    this.likedByMe = false,
+    this.hidden = false,
+    this.visibility = 'friends',
+  });
+
+  bool get isVideo => kind == 'video';
+  bool get isPublic => visibility == 'public';
+
+  factory PetPost.fromRow(Map<String, dynamic> r) => PetPost(
+    id: '${r['id']}',
+    ownerId: '${r['owner_id']}',
+    ownerName: '${r['owner_name']}',
+    ownerAvatar: r['owner_avatar'] as String?,
+    petId: '${r['pet_id']}',
+    petName: '${r['pet_name']}',
+    petSpecies: '${r['pet_species']}',
+    kind: '${r['kind']}',
+    mediaPath: '${r['media_path']}',
+    thumbPath: r['thumb_path'] as String?,
+    durationS: (r['duration_s'] as num?)?.toDouble(),
+    caption: r['caption'] as String?,
+    createdAt: DateTime.parse('${r['created_at']}'),
+    likeCount: (r['like_count'] as num?)?.toInt() ?? 0,
+    commentCount: (r['comment_count'] as num?)?.toInt() ?? 0,
+    likedByMe: r['liked_by_me'] == true,
+    hidden: r['hidden'] == true,
+    visibility: r['visibility'] as String? ?? 'friends',
+  );
+
+  PetPost copyWith({
+    bool? likedByMe,
+    int? likeCount,
+    int? commentCount,
+    String? caption,
+    String? visibility,
+  }) => PetPost(
+    id: id,
+    ownerId: ownerId,
+    ownerName: ownerName,
+    ownerAvatar: ownerAvatar,
+    petId: petId,
+    petName: petName,
+    petSpecies: petSpecies,
+    kind: kind,
+    mediaPath: mediaPath,
+    thumbPath: thumbPath,
+    durationS: durationS,
+    caption: caption ?? this.caption,
+    createdAt: createdAt,
+    likeCount: likeCount ?? this.likeCount,
+    commentCount: commentCount ?? this.commentCount,
+    likedByMe: likedByMe ?? this.likedByMe,
+    hidden: hidden,
+    visibility: visibility ?? this.visibility,
+  );
+
+  /// Applies a like/unlike result locally.
+  PetPost withLike(bool liked) => liked == likedByMe
+      ? this
+      : copyWith(
+          likedByMe: liked,
+          likeCount: (likeCount + (liked ? 1 : -1)).clamp(0, 1 << 31),
+        );
+}
+
+class PostStats {
+  final int posts, likes, friends;
+  const PostStats({this.posts = 0, this.likes = 0, this.friends = 0});
+  factory PostStats.fromRow(Map<String, dynamic> r) => PostStats(
+    posts: (r['posts'] as num?)?.toInt() ?? 0,
+    likes: (r['likes'] as num?)?.toInt() ?? 0,
+    friends: (r['friends'] as num?)?.toInt() ?? 0,
+  );
+}
+
+class PostComment {
+  final String id, authorId, authorName, body;
+  final String? authorAvatar;
+  final DateTime createdAt;
+  final bool canDelete;
+  const PostComment({
+    required this.id,
+    required this.authorId,
+    required this.authorName,
+    required this.body,
+    required this.createdAt,
+    this.authorAvatar,
+    this.canDelete = false,
+  });
+  factory PostComment.fromRow(Map<String, dynamic> r) => PostComment(
+    id: '${r['id']}',
+    authorId: '${r['author_id']}',
+    authorName: '${r['author_name']}',
+    authorAvatar: r['author_avatar'] as String?,
+    body: '${r['body']}',
+    createdAt: DateTime.parse('${r['created_at']}'),
+    canDelete: r['can_delete'] == true,
+  );
+}
+
+/// Report reasons (code, label). "not_pet" enforces the pets-only rule.
+const postReportReasons = <(String, String)>[
+  ('not_pet', 'Bukan hewan peliharaan'),
+  ('animal_cruelty', 'Kekerasan / penyiksaan hewan'),
+  ('nudity', 'Pornografi / tidak senonoh'),
+  ('violence', 'Kekerasan atau konten berbahaya'),
+  ('spam', 'Spam / iklan / penipuan'),
+  ('other', 'Lainnya'),
+];
+
+/// Thrown when a chosen file cannot be posted; [message] is shown as is.
+class PostMediaError implements Exception {
+  final String message;
+  const PostMediaError(this.message);
+  @override
+  String toString() => message;
+}
+
+/// A photo or video ready for upload: metadata removed, size checked.
+class PreparedMedia {
+  final String kind; // photo | video
+  final Uint8List bytes;
+  final String contentType, extension;
+  final Uint8List? thumb; // JPEG cover for videos, if the device made one
+  final double? durationS;
+  const PreparedMedia({
+    required this.kind,
+    required this.bytes,
+    required this.contentType,
+    required this.extension,
+    this.thumb,
+    this.durationS,
+  });
+  bool get isVideo => kind == 'video';
+}
+
+/// Photo: re-encoded JPEG, max 1280 px, all EXIF (incl. GPS) removed.
+PreparedMedia preparePhotoPost(Uint8List raw) {
+  final jpeg = preparePhoto(raw);
+  if (jpeg == null) {
+    throw const PostMediaError(
+      'Berkas ini bukan foto yang didukung (JPG/PNG/WebP).',
+    );
+  }
+  return PreparedMedia(
+    kind: 'photo',
+    bytes: jpeg,
+    contentType: 'image/jpeg',
+    extension: 'jpg',
+  );
+}
+
+/// Video: MP4/MOV only, max [maxVideoSeconds] and [maxVideoBytes];
+/// location/device metadata blanked; cover shrunk to 480 px.
+PreparedMedia prepareVideoPost(Uint8List raw, {Uint8List? thumb}) {
+  final info = inspectMp4(raw);
+  if (info == null) {
+    throw const PostMediaError('Video harus berformat MP4 atau MOV.');
+  }
+  final d = info.durationS;
+  if (d != null && d > maxVideoSeconds + 0.5) {
+    throw PostMediaError(
+      'Video ${durationLabel(d)} terlalu panjang. Maksimal $maxVideoSeconds '
+      'detik; potong dulu di galeri ponsel.',
+    );
+  }
+  if (raw.length > maxVideoBytes) {
+    throw PostMediaError(
+      'Video ${sizeLabel(raw.length)} terlalu besar. Maksimal 20 MB; '
+      'potong atau rekam dengan resolusi lebih rendah.',
+    );
+  }
+  final cover = thumb == null ? null : preparePhoto(thumb, maxEdge: 480);
+  return PreparedMedia(
+    kind: 'video',
+    bytes: stripMp4Metadata(raw),
+    contentType: info.contentType,
+    extension: info.extension,
+    thumb: cover,
+    durationS: d,
+  );
+}
+
+/// Server side of posts. Separate from Backend so screens and tests can use
+/// it on its own.
+abstract class PostsBackend {
+  String get myId;
+  Future<List<PetPost>> profilePosts(String ownerId, {DateTime? before});
+  Future<PostStats> postStats(String ownerId);
+  Future<List<PetPost>> feed({DateTime? before});
+
+  /// Public posts of all users (tab "Jelajah").
+  Future<List<PetPost>> explore({DateTime? before});
+  Future<String> publishPost({
+    required String petId,
+    required PreparedMedia media,
+    String? caption,
+    bool public = false,
+  });
+
+  /// Changes caption and, if given, visibility ('friends' / 'public').
+  Future<void> updatePost(String postId, String caption, {String? visibility});
+  Future<void> deletePost(String postId);
+  Future<bool> togglePostLike(String postId);
+  Future<List<PostComment>> postComments(String postId);
+  Future<void> addPostComment(String postId, String body);
+  Future<void> deletePostComment(String commentId);
+  Future<void> reportPost(String postId, String category, String? note);
+  Future<String?> postMediaUrl(String? path);
+  Future<int> cleanOrphanPostMedia();
+}
+
+class SupabasePosts implements PostsBackend {
+  final SupabaseClient db;
+  final String uid;
+  SupabasePosts(this.db, this.uid);
+
+  @override
+  String get myId => uid;
+
+  List<PetPost> _posts(Object? rows) =>
+      List<Map<String, dynamic>>.from(rows as List)
+          .map(PetPost.fromRow)
+          .toList();
+
+  @override
+  Future<List<PetPost>> profilePosts(
+    String ownerId, {
+    DateTime? before,
+  }) async => _posts(
+    await db.rpc(
+      'profile_posts',
+      params: {
+        'target': ownerId,
+        'before': before?.toUtc().toIso8601String(),
+        'lim': 30,
+      },
+    ),
+  );
+
+  @override
+  Future<PostStats> postStats(String ownerId) async {
+    final rows = List<Map<String, dynamic>>.from(
+      await db.rpc('profile_post_stats', params: {'target': ownerId}) as List,
+    );
+    return rows.isEmpty ? const PostStats() : PostStats.fromRow(rows.first);
+  }
+
+  @override
+  Future<List<PetPost>> feed({DateTime? before}) async => _posts(
+    await db.rpc(
+      'pet_feed',
+      params: {'before': before?.toUtc().toIso8601String(), 'lim': 20},
+    ),
+  );
+
+  @override
+  Future<List<PetPost>> explore({DateTime? before}) async => _posts(
+    await db.rpc(
+      'explore_posts',
+      params: {'before': before?.toUtc().toIso8601String(), 'lim': 20},
+    ),
+  );
+
+  @override
+  Future<String> publishPost({
+    required String petId,
+    required PreparedMedia media,
+    String? caption,
+    bool public = false,
+  }) async {
+    final bucket = db.storage.from(postsBucket);
+    final stamp = DateTime.now().millisecondsSinceEpoch;
+    final mediaPath = '$uid/p/$stamp.${media.extension}';
+    final uploaded = <String>[];
+    try {
+      await bucket.uploadBinary(
+        mediaPath,
+        media.bytes,
+        fileOptions: FileOptions(contentType: media.contentType, upsert: false),
+      );
+      uploaded.add(mediaPath);
+      String? thumbPath;
+      if (media.thumb != null) {
+        thumbPath = '$uid/t/$stamp.jpg';
+        await bucket.uploadBinary(
+          thumbPath,
+          media.thumb!,
+          fileOptions: const FileOptions(
+            contentType: 'image/jpeg',
+            upsert: false,
+          ),
+        );
+        uploaded.add(thumbPath);
+      }
+      return '${await db.rpc('create_pet_post', params: {'pet': petId, 'kind': media.kind, 'media_path': mediaPath, 'thumb_path': thumbPath, 'caption': caption?.trim(), 'duration_s': media.durationS, 'visibility': public ? 'public' : 'friends'})}';
+    } catch (_) {
+      if (uploaded.isNotEmpty) {
+        try {
+          await bucket.remove(uploaded);
+        } catch (_) {} // left for my_orphan_post_media
+      }
+      rethrow;
+    }
+  }
+
+  @override
+  Future<void> updatePost(
+    String postId,
+    String caption, {
+    String? visibility,
+  }) => db.rpc(
+    'update_pet_post',
+    params: {
+      'post': postId,
+      'caption': caption.trim(),
+      'visibility': visibility,
+    },
+  );
+
+  @override
+  Future<void> deletePost(String postId) async {
+    final paths = List<String>.from(
+      await db.rpc('delete_pet_post', params: {'post': postId}) as List,
+    );
+    if (paths.isEmpty) return;
+    try {
+      await db.storage.from(postsBucket).remove(paths);
+    } catch (_) {} // cleaned later by cleanOrphanPostMedia
+  }
+
+  @override
+  Future<bool> togglePostLike(String postId) async =>
+      await db.rpc('toggle_post_like', params: {'post': postId}) == true;
+
+  @override
+  Future<List<PostComment>> postComments(String postId) async =>
+      List<Map<String, dynamic>>.from(
+        await db.rpc('post_comments', params: {'post': postId}) as List,
+      ).map(PostComment.fromRow).toList();
+
+  @override
+  Future<void> addPostComment(String postId, String body) =>
+      db.rpc('add_post_comment', params: {'post': postId, 'body': body.trim()});
+
+  @override
+  Future<void> deletePostComment(String commentId) =>
+      db.rpc('delete_post_comment', params: {'comment': commentId});
+
+  @override
+  Future<void> reportPost(String postId, String category, String? note) =>
+      db.rpc(
+        'report_pet_post',
+        params: {
+          'post': postId,
+          'category': category,
+          'note': (note == null || note.trim().isEmpty) ? null : note.trim(),
+        },
+      );
+
+  @override
+  Future<String?> postMediaUrl(String? path) async {
+    if (path == null) return null;
+    try {
+      return await db.storage.from(postsBucket).createSignedUrl(path, 3600);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  @override
+  Future<int> cleanOrphanPostMedia() async {
+    final names = List<String>.from(
+      await db.rpc('my_orphan_post_media') as List,
+    );
+    if (names.isEmpty) return 0;
+    await db.storage.from(postsBucket).remove(names);
+    return names.length;
+  }
+}
