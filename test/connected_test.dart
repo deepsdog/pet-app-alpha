@@ -7,6 +7,7 @@ import 'package:kumpaw/screens/social_screens.dart';
 import 'package:kumpaw/screens/services_screens.dart';
 import 'package:kumpaw/services/media.dart';
 import 'package:kumpaw/services/pet_details.dart';
+import 'package:kumpaw/services/pet_posts.dart';
 import 'package:kumpaw/services/backend.dart';
 import 'package:kumpaw/services/commerce.dart';
 import 'package:kumpaw/services/discovery_logic.dart';
@@ -16,6 +17,8 @@ import 'package:image/image.dart' as img;
 
 /// In-memory stand-in for Supabase that records every call.
 class FakeBackend implements Backend {
+  @override
+  PostsBackend? posts;
   final calls = <String>[];
   String? name = 'Owner A';
   bool visible = false;
