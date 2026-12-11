@@ -21,6 +21,7 @@ import 'area_map.dart';
 import 'invite.dart';
 import 'community_screens.dart';
 import 'legal_screens.dart';
+import 'lost_pets_screens.dart';
 import 'pet_posts_screens.dart';
 import 'services_screens.dart';
 import 'social_screens.dart';
@@ -1164,6 +1165,14 @@ class _HomeTabState extends State<HomeTab> {
           ),
           if (busy) const LinearProgressIndicator(),
           Text(status),
+          if (api.lostPets != null)
+            LostPetsBanner(
+              backend: api,
+              lost: api.lostPets!,
+              locator: widget.locator,
+              picker: widget.picker,
+              mapsEnabled: widget.mapsEnabled,
+            ),
           TextField(
             controller: name,
             maxLength: 50,

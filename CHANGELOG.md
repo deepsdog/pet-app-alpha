@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.6.3-dev (2026-12-11) — lost-pet announcements ("Pengumuman pet hilang")
+- **Beranda card "Pet hilang"**: shows how many announcements are near you or from friends ("2 pet hilang di sekitar Anda / dari teman"), or your own active announcement and its number of sightings. Opens the new "Pet hilang" screen.
+- **Announce a lost pet** ("Umumkan pet hilang"): pick one of your pets, a photo (re-encoded, EXIF/GPS removed), tap the map or use "Pakai lokasi saya sekarang" for where it was last seen, area name, date/time, description, and only if switched on a WhatsApp/phone number. Max 3 active announcements per account, one per pet, 5 new per day; active 30 days, "Perpanjang 30 hari" extends.
+- **Who sees it:** signed-in users within ±10 km (using "Cari di sekitar lokasi saya" — device location sent once, rounded to ~1 km by the server, not stored — or their shared map area) and your friends at any distance; never blocked users.
+- **Location privacy (same spirit as 013):** the last-seen spot is stored as the centre of a ~220 m cell and shown as a ±250 m area, never a point; the owner's shared map position is never used or revealed; distances rounded up to 0.5 km. The form warns not to mark the home itself.
+- **Helping:** "Saya melihatnya" sends a note, optionally your location (rounded ~100 m) and WhatsApp number, to the owner only; WhatsApp/Telepon buttons when the owner shared a number; "Bagikan" shares a poster text (no coordinates) via WhatsApp/email/copy; scam warning ("jangan transfer uang sebelum bertemu").
+- **Owner:** list of sightings (with "Lihat area" and WhatsApp/telepon), "Sudah ditemukan" (disappears for others at once), edit texts/number, close, delete. Found/closed/expired announcements are deleted after 30 days.
+- **Moderation:** "Laporkan" (palsu/penipuan, bukan hewan peliharaan, spam, lainnya); hidden after 3 different reporters until an admin reviews (docs/ADMIN_LOST_PETS.md).
+- Migration `015_lost_pets.sql` (also in `setup_all.sql`): tables `lost_pet_alerts`, `lost_pet_sightings`, `lost_pet_reports` (RLS on, no client policies), private bucket `lost-pets` (JPEG, 3 MB), RPCs `create/update/resolve/extend/delete_lost_pet_alert`, `lost_pets_near`, `lost_pet_alert`, `add_lost_pet_sighting`, `lost_pet_sightings`, `report_lost_pet_alert`, `my_orphan_lost_media`; settings `lost_*`.
+- Policies v1.2: Privacy Policy (what an announcement contains, who sees it, retention) and Community Guidelines (honest announcements, no ransom/scams).
+- No push notifications yet (the app has none); nearby users see the Beranda card when they open the app.
+- Verified: pgTAP 553/553 (91 new in `lost_pets.test.sql`), flutter test 118/118 (12 new in `lost_pets_test.dart`), flutter analyze 0 errors/warnings.
+
 ## 0.6.1-dev (2026-12-11) — pet photo & video profiles ("Anabul")
 - **New tab "Anabul"** (between Beranda and Teman): "Kabar teman" shows friends' posts and your own, newest first; "Jelajah" shows public posts of all users; "Profil saya" shows your profile Instagram-style (avatar, name, bio, a row of your pets, counts of posts / likes / friends, 3-column grid). Big "Unggah" button.
 - **Upload photo or video** of one of your pets. Every post must be tagged with one of your own pets (pets only). Photos are re-encoded to max 1280 px with all EXIF (incl. GPS) removed. Videos: MP4/MOV, max 30 s and 20 MB; on Android/iOS they are compressed to ~960x540 first (video_compress) and a cover image is made; on the web the file is used as is. Location, phone model and date boxes in the video file (udta/meta/uuid) are blanked before upload (pure Dart, works on web too). Optional caption (500).
