@@ -86,15 +86,24 @@ class FakePosts implements PostsBackend {
     return rows;
   }
 
+  @override
+  Future<List<PetPost>> explore({DateTime? before}) async {
+    calls.add('explore');
+    return rows.where((p) => p.isPublic).toList();
+  }
+
   PreparedMedia? published;
+  bool? publishedPublic;
   String? publishedPet, publishedCaption;
   @override
   Future<String> publishPost({
     required String petId,
     required PreparedMedia media,
     String? caption,
+    bool public = false,
   }) async {
     published = media;
+    publishedPublic = public;
     publishedPet = petId;
     publishedCaption = caption;
     calls.add('publish:${media.kind}');
@@ -102,8 +111,15 @@ class FakePosts implements PostsBackend {
   }
 
   @override
-  Future<void> updatePostCaption(String postId, String caption) async =>
-      calls.add('caption:$postId:$caption');
+  Future<void> updatePost(
+    String postId,
+    String caption, {
+    String? visibility,
+  }) async => calls.add(
+    visibility == null
+        ? 'caption:$postId:$caption'
+        : 'visibility:$postId:$visibility',
+  );
   @override
   Future<void> deletePost(String postId) async => calls.add('delete:$postId');
   @override
@@ -158,7 +174,9 @@ PetPost post({
   String owner = 'o2',
   String kind = 'photo',
   bool liked = false,
+  String visibility = 'friends',
 }) => PetPost(
+  visibility: visibility,
   id: id,
   ownerId: owner,
   ownerName: owner == 'me' ? 'Saya' : 'Budi',
@@ -276,7 +294,23 @@ void main() {
     tester,
   ) async {
     final api = PetsBackend()
-      ..posts = FakePosts([post(), post(id: 'p2', owner: 'me', kind: 'video')]);
+      ..posts = FakePosts([
+        post(),
+        post(id: 'p2', owner: 'me', kind: 'video'),
+        PetPost(
+          id: 'p3',
+          ownerId: 'o3',
+          ownerName: 'Cici',
+          petId: 'x',
+          petName: 'Kiki',
+          petSpecies: 'Cat',
+          kind: 'photo',
+          mediaPath: 'o3/p/p3.jpg',
+          createdAt: DateTime(2026, 12, 9),
+          caption: 'Publik Bruno',
+          visibility: 'public',
+        ),
+      ]);
     tester.view.physicalSize = const Size(1200, 4000);
     addTearDown(tester.view.resetPhysicalSize);
     await tester.pumpWidget(
@@ -294,6 +328,15 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Kabar teman'), findsOneWidget);
     expect(find.text('Bruno main bola'), findsNWidgets(2));
+    expect(find.text('Publik Bruno'), findsOneWidget);
+    await tester.tap(find.text('Jelajah'));
+    await tester.pumpAndSettle();
+    expect(find.text('Publik Bruno'), findsOneWidget);
+    expect(
+      find.text('Bruno main bola'),
+      findsNothing,
+      reason: 'friends-only not in Jelajah',
+    );
     await tester.tap(find.text('Profil saya'));
     await tester.pumpAndSettle();
     expect(find.text('Unggahan'), findsOneWidget);
@@ -348,6 +391,31 @@ void main() {
     expect(posts.published!.kind, 'photo');
     expect(posts.publishedPet, 'pet2');
     expect(posts.publishedCaption, 'Tidur siang');
+    expect(posts.publishedPublic, isFalse, reason: 'friends-only by default');
+  });
+
+  testWidgets('upload can be made public', (tester) async {
+    final posts = FakePosts([]);
+    await pumpPage(
+      tester,
+      CreatePostScreen(
+        backend: PetsBackend(),
+        posts: posts,
+        photoPicker: fakePicker,
+      ),
+    );
+    expect(find.textContaining('Mati: hanya teman'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('pick-photo')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('post-public')));
+    await tester.pumpAndSettle();
+    expect(
+      find.textContaining('semua pengguna Kumpaw di tab Jelajah'),
+      findsOneWidget,
+    );
+    await tester.tap(find.byKey(const ValueKey('publish-post')));
+    await tester.pumpAndSettle();
+    expect(posts.publishedPublic, isTrue);
   });
 
   testWidgets('upload a video; too long is refused with a clear message', (
@@ -461,6 +529,12 @@ void main() {
     await tester.pumpAndSettle();
     expect(posts.calls, contains('caption:m1:Baru'));
     expect(find.text('Baru'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('post-menu')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Jadikan publik'));
+    await tester.pumpAndSettle();
+    expect(posts.calls, contains('visibility:m1:public'));
+    expect(find.textContaining('kini Publik'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('post-menu')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Hapus unggahan'));

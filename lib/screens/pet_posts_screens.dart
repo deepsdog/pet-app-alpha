@@ -130,6 +130,12 @@ class PostTile extends StatelessWidget {
                 ),
               ),
             ),
+          if (post.isPublic)
+            const Positioned(
+              left: 4,
+              top: 4,
+              child: _Badge(icon: Icons.public_rounded, text: ''),
+            ),
           if (post.isVideo)
             Positioned(
               right: 4,
@@ -357,13 +363,14 @@ class PetPostsTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => DefaultTabController(
-    length: 2,
+    length: 3,
     child: Scaffold(
       appBar: AppBar(
         title: const Text('Anabul'),
         bottom: const TabBar(
           tabs: [
             Tab(text: 'Kabar teman'),
+            Tab(text: 'Jelajah'),
             Tab(text: 'Profil saya'),
           ],
         ),
@@ -395,6 +402,12 @@ class PetPostsTab extends StatelessWidget {
         builder: (_, n, _) => TabBarView(
           children: [
             FeedView(key: ValueKey('feed$n'), backend: backend, posts: posts),
+            FeedView(
+              key: ValueKey('explore$n'),
+              backend: backend,
+              posts: posts,
+              explore: true,
+            ),
             MyProfileView(
               key: ValueKey('me$n'),
               backend: backend,
@@ -532,7 +545,15 @@ class ProfileHeader extends StatelessWidget {
 class FeedView extends StatefulWidget {
   final Backend backend;
   final PostsBackend posts;
-  const FeedView({super.key, required this.backend, required this.posts});
+
+  /// true = "Jelajah" (public posts of everyone), false = friends + mine.
+  final bool explore;
+  const FeedView({
+    super.key,
+    required this.backend,
+    required this.posts,
+    this.explore = false,
+  });
   @override
   State<FeedView> createState() => _FeedViewState();
 }
@@ -551,9 +572,10 @@ class _FeedViewState extends State<FeedView> {
   Future<void> load({bool next = false}) async {
     setState(() => loading = true);
     try {
-      final rows = await widget.posts.feed(
-        before: next && items.isNotEmpty ? items.last.createdAt : null,
-      );
+      final before = next && items.isNotEmpty ? items.last.createdAt : null;
+      final rows = widget.explore
+          ? await widget.posts.explore(before: before)
+          : await widget.posts.feed(before: before);
       if (!mounted) return;
       setState(() {
         items = next ? [...items, ...rows] : rows;
@@ -581,11 +603,14 @@ class _FeedViewState extends State<FeedView> {
         if (status.isNotEmpty)
           Padding(padding: const EdgeInsets.all(16), child: Text(status)),
         if (!loading && items.isEmpty && status.isEmpty)
-          const Padding(
-            padding: EdgeInsets.all(24),
+          Padding(
+            padding: const EdgeInsets.all(24),
             child: Text(
-              'Belum ada kabar. Unggah foto atau video anabul Anda, atau '
-              'tambah teman di tab Teman untuk melihat anabul mereka di sini.',
+              widget.explore
+                  ? 'Belum ada unggahan publik. Saat mengunggah, nyalakan '
+                        '"Publik" agar semua pengguna Kumpaw bisa melihatnya.'
+                  : 'Belum ada kabar. Unggah foto atau video anabul Anda, atau '
+                        'tambah teman di tab Teman untuk melihat anabul mereka di sini.',
               textAlign: TextAlign.center,
             ),
           ),
@@ -686,7 +711,15 @@ class _PostHeader extends StatelessWidget {
       child: PhotoBox(backend: backend, path: post.ownerAvatar, size: 40),
     ),
     title: Text(post.ownerName),
-    subtitle: Text('${post.petName} • ${chatTime(post.createdAt)}'),
+    subtitle: Text(
+      '${post.petName} • ${chatTime(post.createdAt)} • '
+      '${post.isPublic ? 'Publik' : 'Teman'}',
+    ),
+    trailing: Icon(
+      post.isPublic ? Icons.public_rounded : Icons.people_alt_outlined,
+      size: 20,
+      semanticLabel: post.isPublic ? 'Publik' : 'Hanya teman',
+    ),
   );
 }
 
@@ -937,7 +970,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
     );
     if (text == null) return;
     await guard(() async {
-      await widget.posts.updatePostCaption(post.id, text);
+      await widget.posts.updatePost(post.id, text);
       setState(
         () => post = post.copyWith(
           caption: text.trim().isEmpty ? null : text.trim(),
@@ -945,6 +978,21 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
       );
     });
   }
+
+  Future<void> toggleVisibility() => guard(() async {
+    final next = post.isPublic ? 'friends' : 'public';
+    await widget.posts.updatePost(
+      post.id,
+      post.caption ?? '',
+      visibility: next,
+    );
+    setState(() {
+      post = post.copyWith(visibility: next);
+      status = next == 'public'
+          ? 'Unggahan kini Publik: terlihat oleh semua pengguna Kumpaw.'
+          : 'Unggahan kini hanya untuk teman.';
+    });
+  });
 
   Future<void> delete() async {
     final yes = await showDialog<bool>(
@@ -1028,14 +1076,27 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
           tooltip: 'Menu',
           onSelected: (v) => switch (v) {
             'edit' => editCaption(),
+            'visibility' => toggleVisibility(),
             'delete' => delete(),
             'report' => report(),
             _ => block(),
           },
           itemBuilder: (_) => mine
-              ? const [
-                  PopupMenuItem(value: 'edit', child: Text('Ubah keterangan')),
-                  PopupMenuItem(value: 'delete', child: Text('Hapus unggahan')),
+              ? [
+                  const PopupMenuItem(
+                    value: 'edit',
+                    child: Text('Ubah keterangan'),
+                  ),
+                  PopupMenuItem(
+                    value: 'visibility',
+                    child: Text(
+                      post.isPublic ? 'Jadikan hanya teman' : 'Jadikan publik',
+                    ),
+                  ),
+                  const PopupMenuItem(
+                    value: 'delete',
+                    child: Text('Hapus unggahan'),
+                  ),
                 ]
               : const [
                   PopupMenuItem(value: 'report', child: Text('Laporkan')),
@@ -1282,6 +1343,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
   List<Map<String, dynamic>>? pets;
   String? petId;
   PreparedMedia? media;
+  bool public = false;
   final caption = TextEditingController();
   bool busy = false;
   String status = '';
@@ -1379,6 +1441,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
       petId: petId!,
       media: m,
       caption: caption.text,
+      public: public,
     );
     if (mounted) Navigator.of(context).pop(true);
   });
@@ -1482,6 +1545,21 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
             minLines: 1,
             decoration: const InputDecoration(
               labelText: 'Keterangan (opsional)',
+            ),
+          ),
+          SwitchListTile(
+            key: const ValueKey('post-public'),
+            contentPadding: EdgeInsets.zero,
+            value: public,
+            onChanged: busy ? null : (v) => setState(() => public = v),
+            secondary: Icon(
+              public ? Icons.public_rounded : Icons.people_alt_outlined,
+            ),
+            title: const Text('Publik'),
+            subtitle: Text(
+              public
+                  ? 'Terlihat oleh semua pengguna Kumpaw di tab Jelajah.'
+                  : 'Mati: hanya teman Anda (dan orang di sekitar ±100 m).',
             ),
           ),
           if (busy) const LinearProgressIndicator(),

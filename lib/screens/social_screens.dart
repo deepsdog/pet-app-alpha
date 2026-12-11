@@ -485,7 +485,20 @@ class _OwnerProfileScreenState extends State<OwnerProfileScreen>
         padding: const EdgeInsets.all(16),
         children: [
           if (busy) const LinearProgressIndicator(),
-          Text(status),
+          if (p == null && !busy && api.posts != null && status.isNotEmpty) ...[
+            // Profile closed to this viewer (not a friend, not nearby):
+            // only the owner's public posts are shown.
+            const Text(
+              'Profil ini hanya untuk teman. Berikut foto & video publiknya.',
+            ),
+            const SizedBox(height: 12),
+            ProfilePostsSection(
+              posts: api.posts!,
+              backend: api,
+              ownerId: widget.ownerId,
+            ),
+          ] else
+            Text(status),
           if (p != null) ...[
             Row(
               children: [

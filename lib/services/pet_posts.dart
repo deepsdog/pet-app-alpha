@@ -18,6 +18,9 @@ class PetPost {
   final String id, ownerId, ownerName, petId, petName, petSpecies, kind;
   final String mediaPath;
   final String? ownerAvatar, thumbPath, caption;
+
+  /// 'friends' (default) or 'public' (everyone in Kumpaw, tab Jelajah).
+  final String visibility;
   final double? durationS;
   final DateTime createdAt;
   final int likeCount, commentCount;
@@ -40,9 +43,11 @@ class PetPost {
     this.commentCount = 0,
     this.likedByMe = false,
     this.hidden = false,
+    this.visibility = 'friends',
   });
 
   bool get isVideo => kind == 'video';
+  bool get isPublic => visibility == 'public';
 
   factory PetPost.fromRow(Map<String, dynamic> r) => PetPost(
     id: '${r['id']}',
@@ -62,6 +67,7 @@ class PetPost {
     commentCount: (r['comment_count'] as num?)?.toInt() ?? 0,
     likedByMe: r['liked_by_me'] == true,
     hidden: r['hidden'] == true,
+    visibility: r['visibility'] as String? ?? 'friends',
   );
 
   PetPost copyWith({
@@ -69,6 +75,7 @@ class PetPost {
     int? likeCount,
     int? commentCount,
     String? caption,
+    String? visibility,
   }) => PetPost(
     id: id,
     ownerId: ownerId,
@@ -87,6 +94,7 @@ class PetPost {
     commentCount: commentCount ?? this.commentCount,
     likedByMe: likedByMe ?? this.likedByMe,
     hidden: hidden,
+    visibility: visibility ?? this.visibility,
   );
 
   /// Applies a like/unlike result locally.
@@ -223,12 +231,18 @@ abstract class PostsBackend {
   Future<List<PetPost>> profilePosts(String ownerId, {DateTime? before});
   Future<PostStats> postStats(String ownerId);
   Future<List<PetPost>> feed({DateTime? before});
+
+  /// Public posts of all users (tab "Jelajah").
+  Future<List<PetPost>> explore({DateTime? before});
   Future<String> publishPost({
     required String petId,
     required PreparedMedia media,
     String? caption,
+    bool public = false,
   });
-  Future<void> updatePostCaption(String postId, String caption);
+
+  /// Changes caption and, if given, visibility ('friends' / 'public').
+  Future<void> updatePost(String postId, String caption, {String? visibility});
   Future<void> deletePost(String postId);
   Future<bool> togglePostLike(String postId);
   Future<List<PostComment>> postComments(String postId);
@@ -284,10 +298,19 @@ class SupabasePosts implements PostsBackend {
   );
 
   @override
+  Future<List<PetPost>> explore({DateTime? before}) async => _posts(
+    await db.rpc(
+      'explore_posts',
+      params: {'before': before?.toUtc().toIso8601String(), 'lim': 20},
+    ),
+  );
+
+  @override
   Future<String> publishPost({
     required String petId,
     required PreparedMedia media,
     String? caption,
+    bool public = false,
   }) async {
     final bucket = db.storage.from(postsBucket);
     final stamp = DateTime.now().millisecondsSinceEpoch;
@@ -313,7 +336,7 @@ class SupabasePosts implements PostsBackend {
         );
         uploaded.add(thumbPath);
       }
-      return '${await db.rpc('create_pet_post', params: {'pet': petId, 'kind': media.kind, 'media_path': mediaPath, 'thumb_path': thumbPath, 'caption': caption?.trim(), 'duration_s': media.durationS})}';
+      return '${await db.rpc('create_pet_post', params: {'pet': petId, 'kind': media.kind, 'media_path': mediaPath, 'thumb_path': thumbPath, 'caption': caption?.trim(), 'duration_s': media.durationS, 'visibility': public ? 'public' : 'friends'})}';
     } catch (_) {
       if (uploaded.isNotEmpty) {
         try {
@@ -325,9 +348,17 @@ class SupabasePosts implements PostsBackend {
   }
 
   @override
-  Future<void> updatePostCaption(String postId, String caption) => db.rpc(
+  Future<void> updatePost(
+    String postId,
+    String caption, {
+    String? visibility,
+  }) => db.rpc(
     'update_pet_post',
-    params: {'post': postId, 'caption': caption.trim()},
+    params: {
+      'post': postId,
+      'caption': caption.trim(),
+      'visibility': visibility,
+    },
   );
 
   @override

@@ -15,6 +15,7 @@ Kumpaw adalah tempat pencinta hewan saling kenal, berbagi, dan bertemu. Pedoman 
 
 - Unggahan di profil **khusus foto dan video hewan peliharaan**. Setiap unggahan wajib menandai salah satu hewan Anda. Foto/video yang bukan hewan peliharaan (misalnya swafoto, iklan, meme, barang) akan disembunyikan dan dapat dihapus.
 - Unggah hanya foto/video milik Anda sendiri atau yang Anda berhak bagikan.
+- Unggahan **Publik** terlihat oleh semua pengguna Kumpaw; pilih **Teman** bila hanya untuk teman.
 - Hindari memperlihatkan alamat rumah, plat nomor, atau wajah orang lain tanpa izin.
 
 ## Yang dilarang
@@ -36,7 +37,7 @@ Kumpaw adalah tempat pencinta hewan saling kenal, berbagi, dan bertemu. Pedoman 
 ## Melapor dan memblokir
 
 - Ketuk pesan lalu pilih **Laporkan pesan**, atau laporkan pengguna dari profilnya, dan pilih alasannya.
-- Untuk foto/video, buka unggahan lalu pilih **Laporkan** dan alasannya (mis. **Bukan hewan peliharaan**). Unggahan yang dilaporkan 3 pengguna berbeda (2 untuk penyiksaan hewan atau pornografi) disembunyikan otomatis sampai ditinjau.
+- Untuk foto/video, buka unggahan lalu pilih **Laporkan** dan alasannya (mis. **Bukan hewan peliharaan**). Unggahan yang dilaporkan 3 pengguna berbeda (2 untuk unggahan publik, penyiksaan hewan, atau pornografi) disembunyikan otomatis sampai ditinjau.
 - Blokir menyembunyikan Anda dan pengguna tersebut satu sama lain, termasuk di komunitas.
 - Laporan ditinjau oleh tim Kami. Bila ada bahaya nyata bagi orang atau hewan, hubungi juga pihak berwenang.
 

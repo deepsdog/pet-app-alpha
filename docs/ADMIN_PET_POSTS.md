@@ -4,7 +4,7 @@ Semua langkah di Supabase Dashboard, project Kumpaw-dev, **SQL Editor**.
 
 ## Antrean tinjauan (laporan)
 Unggahan disembunyikan otomatis bila dilaporkan 3 pengguna berbeda (2 untuk
-"penyiksaan hewan" atau "pornografi"). Cek sekali sehari:
+unggahan Publik, "penyiksaan hewan" atau "pornografi"). Kolom `visibility` = friends/public. Cek sekali sehari:
 ```sql
 select * from private.pet_posts_review;
 ```

@@ -18,6 +18,8 @@ language sql as $$
 $$;
 create function pg_temp.post(k text) returns uuid language sql security definer as $$
   select id from public.pet_posts where kind = k order by created_at limit 1 $$;
+create function pg_temp.post_cap(c text) returns uuid language sql security definer as $$
+  select id from public.pet_posts where caption = c limit 1 $$;
 create function pg_temp.comment1() returns uuid language sql security definer as $$
   select id from public.pet_post_comments limit 1 $$;
 grant execute on all functions in schema pg_temp to anon, authenticated;
@@ -59,7 +61,7 @@ select pg_temp.obj('a0000000-0000-0000-0000-00000000000a/p/new-orphan.jpg', 1000
 select ok(not has_table_privilege('authenticated', 'public.pet_posts', 'select'), 'pet_posts not readable directly');
 select ok(not has_table_privilege('authenticated', 'public.pet_posts', 'insert'), 'pet_posts not writable directly');
 select ok(not has_table_privilege('authenticated', 'public.pet_post_reports', 'select'), 'reports not readable directly');
-select ok(not has_function_privilege('anon', 'public.create_pet_post(uuid,text,text,text,text,numeric)', 'execute'), 'anon cannot post');
+select ok(not has_function_privilege('anon', 'public.create_pet_post(uuid,text,text,text,text,numeric,text)', 'execute'), 'anon cannot post');
 select ok(not has_function_privilege('anon', 'public.profile_posts(uuid,timestamptz,integer)', 'execute'), 'anon cannot read posts');
 select ok(not has_function_privilege('authenticated', 'private.can_see_post(uuid,uuid)', 'execute'), 'private helper not callable');
 select is((select public from storage.buckets where id = 'pet-posts'), false, 'bucket is private');
@@ -128,7 +130,9 @@ select ok(public.can_read_post_media('a0000000-0000-0000-0000-00000000000a/t/2.j
 select ok(not public.can_read_post_media('a0000000-0000-0000-0000-00000000000a/p/3.mp4'), 'unposted file not readable by others');
 reset role;
 select pg_temp.act('c0000000-0000-0000-0000-00000000000c');
-select throws_like($$select * from public.profile_posts('a0000000-0000-0000-0000-00000000000a')$$, 'Profile not available%', 'stranger far away cannot see');
+select is((select count(*) from public.profile_posts('a0000000-0000-0000-0000-00000000000a')), 0::bigint, 'stranger far away sees no friends-only posts');
+select is((select posts from public.profile_post_stats('a0000000-0000-0000-0000-00000000000a')), 0::bigint, 'stranger stats count nothing hidden from them');
+select is((select count(*) from public.explore_posts()), 0::bigint, 'nothing public yet');
 select is((select count(*) from public.pet_feed() where owner_name = 'Ana'), 0::bigint, 'stranger feed empty');
 select ok(not public.can_read_post_media('a0000000-0000-0000-0000-00000000000a/p/1.jpg'), 'stranger cannot download');
 select throws_like($$select public.toggle_post_like(pg_temp.post('photo'))$$, 'Post not found%', 'stranger cannot like');
@@ -136,10 +140,65 @@ select throws_like($$select public.add_post_comment(pg_temp.post('photo'), 'hai'
 reset role;
 select pg_temp.act('d0000000-0000-0000-0000-00000000000d');
 select throws_like($$select * from public.profile_posts('a0000000-0000-0000-0000-00000000000a')$$, 'Profile not available%', 'blocked user cannot see');
+select is((select count(*) from public.explore_posts()), 0::bigint, 'blocked user: nothing in Jelajah');
 select ok(not public.can_read_post_media('a0000000-0000-0000-0000-00000000000a/p/1.jpg'), 'blocked user cannot download');
 reset role;
 select set_config('request.jwt.claims', json_build_object('sub', 'b0000000-0000-0000-0000-00000000000b', 'role', 'authenticated', 'is_anonymous', true)::text, true);
 select ok(not public.can_read_post_media('a0000000-0000-0000-0000-00000000000a/p/1.jpg'), 'anonymous session cannot download');
+
+-- 3b. Public posts ("Jelajah").
+select pg_temp.obj('a0000000-0000-0000-0000-00000000000a/p/pub.jpg', 200000, 'image/jpeg');
+select pg_temp.act('a0000000-0000-0000-0000-00000000000a');
+select throws_like($$select public.create_pet_post('aa000000-0000-0000-0000-0000000000a1', 'photo',
+  'a0000000-0000-0000-0000-00000000000a/p/pub.jpg', null, null, null, 'everyone')$$, 'Invalid visibility%', 'unknown visibility refused');
+select lives_ok($$select public.create_pet_post('aa000000-0000-0000-0000-0000000000a1', 'photo',
+  'a0000000-0000-0000-0000-00000000000a/p/pub.jpg', null, 'Halo semua', null, 'public')$$, 'public post created');
+reset role;
+select pg_temp.act('c0000000-0000-0000-0000-00000000000c');
+select is((select caption from public.explore_posts()), 'Halo semua', 'stranger sees the public post in Jelajah');
+select is((select visibility from public.explore_posts()), 'public', 'visibility returned');
+select is((select count(*) from public.profile_posts('a0000000-0000-0000-0000-00000000000a')), 1::bigint, 'stranger sees only the public post on the profile');
+select ok(public.can_read_post_media('a0000000-0000-0000-0000-00000000000a/p/pub.jpg'), 'stranger may download the public photo');
+select ok(not public.can_read_post_media('a0000000-0000-0000-0000-00000000000a/p/1.jpg'), 'but not the friends-only photo');
+select lives_ok($$select public.toggle_post_like(pg_temp.post_cap('Halo semua'))$$, 'stranger can like a public post');
+select lives_ok($$select public.add_post_comment(pg_temp.post_cap('Halo semua'), 'Gemas!')$$, 'stranger can comment on a public post');
+reset role;
+select pg_temp.act('d0000000-0000-0000-0000-00000000000d');
+select ok(not public.can_read_post_media('a0000000-0000-0000-0000-00000000000a/p/pub.jpg'), 'blocked user cannot download the public photo');
+select throws_like($$select public.toggle_post_like(pg_temp.post_cap('Halo semua'))$$, 'Post not found%', 'blocked user cannot like a public post');
+reset role;
+select pg_temp.act('b0000000-0000-0000-0000-00000000000b');
+select is((select count(*) from public.pet_feed() where owner_name = 'Ana'), 3::bigint, 'friend feed has friends-only and public posts');
+reset role;
+-- Owner switches it back to friends only.
+select pg_temp.act('a0000000-0000-0000-0000-00000000000a');
+select lives_ok($$select public.update_pet_post(pg_temp.post_cap('Halo semua'), 'Halo semua', 'friends')$$, 'owner makes it friends-only');
+select throws_like($$select public.update_pet_post(pg_temp.post_cap('Halo semua'), 'x', 'world')$$, 'Invalid visibility%', 'bad visibility on update refused');
+reset role;
+select pg_temp.act('c0000000-0000-0000-0000-00000000000c');
+select is((select count(*) from public.explore_posts()), 0::bigint, 'gone from Jelajah');
+select ok(not public.can_read_post_media('a0000000-0000-0000-0000-00000000000a/p/pub.jpg'), 'stranger can no longer download');
+reset role;
+select pg_temp.act('a0000000-0000-0000-0000-00000000000a');
+select lives_ok($$select public.update_pet_post(pg_temp.post_cap('Halo semua'), 'Halo semua', 'public')$$, 'public again');
+reset role;
+-- Public posts hide after 2 reporters.
+select pg_temp.act('c0000000-0000-0000-0000-00000000000c');
+select lives_ok($$select public.report_pet_post(pg_temp.post_cap('Halo semua'), 'not_pet')$$, 'public report 1');
+reset role;
+select is((select hidden_at from public.pet_posts where caption = 'Halo semua'), null, 'one report: still visible');
+select pg_temp.act('e0000000-0000-0000-0000-00000000000e');
+select lives_ok($$select public.report_pet_post(pg_temp.post_cap('Halo semua'), 'spam')$$, 'public report 2');
+reset role;
+select isnt((select hidden_at from public.pet_posts where caption = 'Halo semua'), null, 'public post hidden after 2 reporters');
+select pg_temp.act('c0000000-0000-0000-0000-00000000000c');
+select is((select count(*) from public.explore_posts()), 0::bigint, 'hidden public post gone from Jelajah');
+reset role;
+-- Remove it so later counts stay as before.
+delete from public.pet_posts where caption = 'Halo semua';
+delete from public.pet_post_reports;
+delete from public.reports;
+delete from private.rate_events where action = 'report';
 
 -- 4. Storage write policies.
 select pg_temp.act('b0000000-0000-0000-0000-00000000000b');
