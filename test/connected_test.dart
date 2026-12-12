@@ -7,6 +7,7 @@ import 'package:kumpaw/screens/social_screens.dart';
 import 'package:kumpaw/screens/services_screens.dart';
 import 'package:kumpaw/services/media.dart';
 import 'package:kumpaw/services/pet_details.dart';
+import 'package:kumpaw/services/lost_pets.dart';
 import 'package:kumpaw/services/pet_posts.dart';
 import 'package:kumpaw/services/backend.dart';
 import 'package:kumpaw/services/commerce.dart';
@@ -19,6 +20,8 @@ import 'package:image/image.dart' as img;
 class FakeBackend implements Backend {
   @override
   PostsBackend? posts;
+  @override
+  LostPetsBackend? lostPets;
   final calls = <String>[];
   String? name = 'Owner A';
   bool visible = false;
