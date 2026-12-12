@@ -384,7 +384,7 @@ void main() {
     expect(posts.published, isNull);
     await tester.tap(find.byKey(const ValueKey('post-pet')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Bruno (Dog)').last);
+    await tester.tap(find.text('Bruno (Anjing)').last);
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('publish-post')));
     await tester.pumpAndSettle();

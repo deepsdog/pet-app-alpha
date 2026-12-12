@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.6.2-dev (2026-12-12) — upload limits, fairer reports (QA 2026-12-12)
+- **Storage can no longer be filled by direct uploads (QA High).** Files could be uploaded to the `pet-posts` bucket without creating a post, with no limit (60 x 20 MB = 1.2 GB passed, above the 1 GB Free plan). The storage upload policy now checks: at most 6 files per account not yet attached to a post, 30 uploads per hour, and the account (150 MB) and project (700 MB) budgets counting every file in the bucket. `create_pet_post` counts leftovers too. New Edge Function `cleanup-post-media` deletes leftovers older than a day (deploy + daily Cron steps in `docs/ADMIN_PET_POSTS.md`).
+- **Two fake accounts can no longer hide a post (QA Medium).** Only trusted reporters (account at least 7 days old with at least one pet) count towards automatic hiding: 3 for spam / other / not a pet, 2 for animal cruelty / nudity. All reports still reach the admin queue, which now shows `trusted_reports`. Community guidelines updated.
+- Profile header: the friend count is shown only to people who may see the profile.
+- Upload screen: a placeholder shows where the photo/video will appear; the pet picker says "Mochi (Kucing)" instead of "(Cat)".
+- Migration `015_post_upload_limits.sql` (also in `setup_all.sql`): settings `post_pending_max`, `post_uploads_per_hour`, `report_trust_min_days`, `report_trust_require_pet`, `report_hide_count_low`, `report_hide_count_high`; `private.can_upload_post_media`, `private.post_bucket_bytes`, `private.trusted_reporter`; RPC `admin_orphan_post_media` (service role).
+- Verified: pgTAP 492/492 (28 new in `post_upload_limits.test.sql`, including both QA reproductions), flutter test 106/106, flutter analyze 0 errors/warnings.
+
 ## 0.6.1-dev (2026-12-11) — pet photo & video profiles ("Anabul")
 - **New tab "Anabul"** (between Beranda and Teman): "Kabar teman" shows friends' posts and your own, newest first; "Jelajah" shows public posts of all users; "Profil saya" shows your profile Instagram-style (avatar, name, bio, a row of your pets, counts of posts / likes / friends, 3-column grid). Big "Unggah" button.
 - **Upload photo or video** of one of your pets. Every post must be tagged with one of your own pets (pets only). Photos are re-encoded to max 1280 px with all EXIF (incl. GPS) removed. Videos: MP4/MOV, max 30 s and 20 MB; on Android/iOS they are compressed to ~960x540 first (video_compress) and a cover image is made; on the web the file is used as is. Location, phone model and date boxes in the video file (udta/meta/uuid) are blanked before upload (pure Dart, works on web too). Optional caption (500).
