@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'kata_kasar.dart';
 import 'media.dart';
 import 'video_meta.dart';
 
@@ -316,6 +317,7 @@ class SupabasePosts implements PostsBackend {
     String? caption,
     bool public = false,
   }) async {
+    tolakKataKasar(teks: [caption]); // sebelum unggah, agar file tidak terbuang
     final bucket = db.storage.from(postsBucket);
     final stamp = DateTime.now().millisecondsSinceEpoch;
     final mediaPath = '$uid/p/$stamp.${media.extension}';
@@ -356,14 +358,17 @@ class SupabasePosts implements PostsBackend {
     String postId,
     String caption, {
     String? visibility,
-  }) => db.rpc(
-    'update_pet_post',
-    params: {
-      'post': postId,
-      'caption': caption.trim(),
-      'visibility': visibility,
-    },
-  );
+  }) async {
+    tolakKataKasar(teks: [caption]);
+    await db.rpc(
+      'update_pet_post',
+      params: {
+        'post': postId,
+        'caption': caption.trim(),
+        'visibility': visibility,
+      },
+    );
+  }
 
   @override
   Future<void> deletePost(String postId) async {
@@ -387,8 +392,13 @@ class SupabasePosts implements PostsBackend {
       ).map(PostComment.fromRow).toList();
 
   @override
-  Future<void> addPostComment(String postId, String body) =>
-      db.rpc('add_post_comment', params: {'post': postId, 'body': body.trim()});
+  Future<void> addPostComment(String postId, String body) async {
+    tolakKataKasar(teks: [body]);
+    await db.rpc(
+      'add_post_comment',
+      params: {'post': postId, 'body': body.trim()},
+    );
+  }
 
   @override
   Future<void> deletePostComment(String commentId) =>

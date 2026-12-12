@@ -6,6 +6,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'commerce.dart';
 import 'discovery_logic.dart';
+import 'kata_kasar.dart';
 import 'pet_details.dart';
 import 'pet_posts.dart';
 import 'community.dart';
@@ -147,8 +148,10 @@ class SupabaseBackend implements Backend {
   }
 
   @override
-  Future<void> saveProfile(String name) =>
-      db.from('profiles').upsert({'id': uid, 'display_name': name.trim()});
+  Future<void> saveProfile(String name) async {
+    tolakKataKasar(nama: [name]);
+    await db.from('profiles').upsert({'id': uid, 'display_name': name.trim()});
+  }
 
   @override
   Future<List<Map<String, dynamic>>> myPets() async =>
@@ -161,13 +164,15 @@ class SupabaseBackend implements Backend {
       );
 
   @override
-  Future<void> addPet(String name, String species, String breed) =>
-      db.from('pets').insert({
-        'owner_id': uid,
-        'name': name.trim(),
-        'species': species,
-        'breed': breed.trim().isEmpty ? null : breed.trim(),
-      });
+  Future<void> addPet(String name, String species, String breed) async {
+    tolakKataKasar(nama: [name, breed]);
+    await db.from('pets').insert({
+      'owner_id': uid,
+      'name': name.trim(),
+      'species': species,
+      'breed': breed.trim().isEmpty ? null : breed.trim(),
+    });
+  }
 
   @override
   Future<void> deletePet(String id) => db.from('pets').delete().eq('id', id);
@@ -296,16 +301,22 @@ class SupabaseBackend implements Backend {
   String get myId => uid;
 
   @override
-  Future<void> saveBio(String bio) => db
-      .from('profiles')
-      .update({'bio': bio.trim().isEmpty ? null : bio.trim()})
-      .eq('id', uid);
+  Future<void> saveBio(String bio) async {
+    tolakKataKasar(teks: [bio]);
+    await db
+        .from('profiles')
+        .update({'bio': bio.trim().isEmpty ? null : bio.trim()})
+        .eq('id', uid);
+  }
 
   @override
-  Future<void> savePetBio(String petId, String bio) => db
-      .from('pets')
-      .update({'bio': bio.trim().isEmpty ? null : bio.trim()})
-      .eq('id', petId);
+  Future<void> savePetBio(String petId, String bio) async {
+    tolakKataKasar(teks: [bio]);
+    await db
+        .from('pets')
+        .update({'bio': bio.trim().isEmpty ? null : bio.trim()})
+        .eq('id', petId);
+  }
 
   @override
   Future<PetDetails> petDetails(String petId) async => PetDetails.fromRow(
@@ -313,8 +324,13 @@ class SupabaseBackend implements Backend {
   );
 
   @override
-  Future<void> savePetDetails(String petId, PetDetails details) =>
-      db.from('pets').update(details.toRow()).eq('id', petId);
+  Future<void> savePetDetails(String petId, PetDetails details) async {
+    tolakKataKasar(
+      nama: [details.registeredName, details.sireName, details.damName],
+      teks: [details.colorMarkings, details.temperament, details.titles],
+    );
+    await db.from('pets').update(details.toRow()).eq('id', petId);
+  }
 
   @override
   Future<String> uploadPhoto(String kind, Uint8List jpeg) async {
@@ -463,19 +479,27 @@ class SupabaseBackend implements Backend {
           .toList();
 
   @override
-  Future<String> createCommunity(String name, String description) async =>
-      '${await db.rpc('create_community', params: {'name': name.trim(), 'description': description.trim()})}';
+  Future<String> createCommunity(String name, String description) async {
+    tolakKataKasar(nama: [name], teks: [description]);
+    return '${await db.rpc('create_community', params: {'name': name.trim(), 'description': description.trim()})}';
+  }
 
   @override
-  Future<void> updateCommunity(String id, String name, String description) =>
-      db.rpc(
-        'update_community',
-        params: {
-          'community': id,
-          'name': name.trim(),
-          'description': description.trim(),
-        },
-      );
+  Future<void> updateCommunity(
+    String id,
+    String name,
+    String description,
+  ) async {
+    tolakKataKasar(nama: [name], teks: [description]);
+    await db.rpc(
+      'update_community',
+      params: {
+        'community': id,
+        'name': name.trim(),
+        'description': description.trim(),
+      },
+    );
+  }
 
   @override
   Future<void> joinCommunity(String id) =>
@@ -520,10 +544,13 @@ class SupabaseBackend implements Backend {
           .toList();
 
   @override
-  Future<void> sendCommunityMessage(String id, String body) => db.rpc(
-    'send_community_message',
-    params: {'community': id, 'body': body.trim()},
-  );
+  Future<void> sendCommunityMessage(String id, String body) async {
+    tolakKataKasar(teks: [body]);
+    await db.rpc(
+      'send_community_message',
+      params: {'community': id, 'body': body.trim()},
+    );
+  }
 
   @override
   Future<void> deleteCommunityMessage(String messageId) =>
@@ -603,8 +630,10 @@ class SupabaseBackend implements Backend {
     String? website,
     String? addressText,
     String? city,
-  }) async =>
-      '${await db.rpc('register_merchant', params: {'name': name, 'category': category, 'lat': lat, 'lng': lng, 'description': description, 'phone': phone, 'website': website, 'address_text': addressText, 'city': city})}';
+  }) async {
+    tolakKataKasar(nama: [name], teks: [description]);
+    return '${await db.rpc('register_merchant', params: {'name': name, 'category': category, 'lat': lat, 'lng': lng, 'description': description, 'phone': phone, 'website': website, 'address_text': addressText, 'city': city})}';
+  }
 
   @override
   Future<List<OwnMerchant>> myMerchants() async =>
@@ -683,8 +712,10 @@ class SupabaseBackend implements Backend {
   Future<String> submitMerchantApplication(
     MerchantApplicationForm f,
     String documentPath,
-  ) async =>
-      '${await db.rpc('submit_merchant_application', params: {'applicant_type': f.applicantType, 'document_path': documentPath, 'business_name': f.businessName.trim(), 'categories': f.categories, 'contact_name': f.contactName.trim(), 'phone': f.phone.trim(), 'city': f.city.trim(), 'area': f.area.trim(), 'email': _opt(f.email), 'address': _opt(f.address), 'social': _opt(f.social), 'description': _opt(f.description), 'consent_version': merchantFormConsentVersion})}';
+  ) async {
+    tolakKataKasar(nama: [f.businessName], teks: [f.description]);
+    return '${await db.rpc('submit_merchant_application', params: {'applicant_type': f.applicantType, 'document_path': documentPath, 'business_name': f.businessName.trim(), 'categories': f.categories, 'contact_name': f.contactName.trim(), 'phone': f.phone.trim(), 'city': f.city.trim(), 'area': f.area.trim(), 'email': _opt(f.email), 'address': _opt(f.address), 'social': _opt(f.social), 'description': _opt(f.description), 'consent_version': merchantFormConsentVersion})}';
+  }
 
   @override
   Future<List<OwnApplication>> myMerchantApplications() async =>
@@ -746,6 +777,7 @@ class SupabaseBackend implements Backend {
 /// Maps server errors to safe user messages (audit D16). Only messages raised
 /// deliberately by our SQL functions (code P0001) are shown verbatim.
 String friendlyError(Object e) {
+  if (e is KataKasarException) return e.message;
   if (e is PostgrestException && e.code == 'P0001') return e.message;
   if (e is AuthException) return e.message;
   return 'Operasi gagal, coba lagi / Operation failed, please retry';
