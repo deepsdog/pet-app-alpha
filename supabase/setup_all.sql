@@ -3601,4 +3601,16 @@ drop trigger if exists tolak_kata_kasar on public.pet_post_comments;
 create trigger tolak_kata_kasar before insert or update on public.pet_post_comments
   for each row execute function private.tolak_kata_kasar('body:teks');
 
+-- Pet hilang (016): dipasang bila tabelnya sudah ada.
+do $kk$ begin
+  if to_regclass('public.lost_pet_alerts') is not null then
+    execute 'drop trigger if exists tolak_kata_kasar on public.lost_pet_alerts';
+    execute $t$create trigger tolak_kata_kasar before insert or update on public.lost_pet_alerts for each row execute function private.tolak_kata_kasar('area_text:teks', 'description:teks')$t$;
+  end if;
+  if to_regclass('public.lost_pet_sightings') is not null then
+    execute 'drop trigger if exists tolak_kata_kasar on public.lost_pet_sightings';
+    execute $t$create trigger tolak_kata_kasar before insert or update on public.lost_pet_sightings for each row execute function private.tolak_kata_kasar('note:teks')$t$;
+  end if;
+end $kk$;
+
 commit;

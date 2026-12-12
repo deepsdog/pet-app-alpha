@@ -105,7 +105,7 @@ select throws_ok($$update public.profiles set display_name = 'tolol!!' where id 
 reset role;
 
 -- 3. Semua tabel yang dijaga punya trigger.
-select is((select count(*)::int from pg_trigger where tgname = 'tolak_kata_kasar' and not tgisinternal), 11, '11 tabel dijaga trigger tolak_kata_kasar');
+select cmp_ok((select count(*)::int from pg_trigger where tgname = 'tolak_kata_kasar' and not tgisinternal), '>=', 11, 'minimal 11 tabel dijaga trigger tolak_kata_kasar (13 bila 016 pet hilang sudah ada)');
 
 select * from finish();
 rollback;

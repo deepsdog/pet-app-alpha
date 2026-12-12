@@ -35,6 +35,18 @@ trig = '\n'.join(
   f"create trigger tolak_kata_kasar before insert or update on public.{t}\n"
   f"  for each row execute function private.tolak_kata_kasar({', '.join(repr(c) for c in cols)});"
   for t, cols in TABLES)
+# Tabel dari migration lain yang mungkin belum ada (016 pet hilang): trigger dibuat bila tabelnya sudah ada.
+OPTIONAL = [
+  ('lost_pet_alerts', ['area_text:teks', 'description:teks']),
+  ('lost_pet_sightings', ['note:teks']),
+]
+trig += "\n\n-- Pet hilang (016): dipasang bila tabelnya sudah ada.\ndo $kk$ begin\n" + '\n'.join(
+  f"  if to_regclass('public.{t}') is not null then\n"
+  f"    execute 'drop trigger if exists tolak_kata_kasar on public.{t}';\n"
+  f"    execute $t$create trigger tolak_kata_kasar before insert or update on public.{t} "
+  f"for each row execute function private.tolak_kata_kasar({', '.join(repr(c) for c in cols)})$t$;\n"
+  f"  end if;"
+  for t, cols in OPTIONAL) + "\nend $kk$;"
 
 sql = f"""-- 0.6.4-dev (migration {mig}): tolak kata kasar / offensive words.
 -- Nama (profil, hewan, komunitas, usaha, promo) dan teks publik (bio, postingan,
