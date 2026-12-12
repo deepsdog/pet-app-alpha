@@ -1,9 +1,9 @@
 # Panduan admin: pengumuman pet hilang (0.6.3+)
 
-Semua langkah di Supabase Dashboard, **SQL Editor**. Migrasi: `supabase/migrations/015_lost_pets.sql`.
+Semua langkah di Supabase Dashboard, **SQL Editor**. Migrasi: `supabase/migrations/016_lost_pets.sql`.
 
 ## Antrean tinjauan (laporan)
-Pengumuman disembunyikan otomatis bila dilaporkan 3 pengguna berbeda
+Pengumuman disembunyikan otomatis bila dilaporkan 3 pengguna tepercaya berbeda (akun ≥ 7 hari dan punya hewan, aturan 015)
 (alasan: `fake` palsu/penipuan, `not_pet`, `spam`, `other`). Cek sekali sehari:
 ```sql
 select * from private.lost_pets_review;

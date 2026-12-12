@@ -107,12 +107,16 @@ class PetPost {
 }
 
 class PostStats {
-  final int posts, likes, friends;
+  final int posts, likes;
+
+  /// Null when the viewer may not see the profile (0.6.2: the server no
+  /// longer tells strangers how many friends someone has).
+  final int? friends;
   const PostStats({this.posts = 0, this.likes = 0, this.friends = 0});
   factory PostStats.fromRow(Map<String, dynamic> r) => PostStats(
     posts: (r['posts'] as num?)?.toInt() ?? 0,
     likes: (r['likes'] as num?)?.toInt() ?? 0,
-    friends: (r['friends'] as num?)?.toInt() ?? 0,
+    friends: (r['friends'] as num?)?.toInt(),
   );
 }
 

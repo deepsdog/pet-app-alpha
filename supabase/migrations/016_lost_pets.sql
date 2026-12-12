@@ -1,5 +1,5 @@
--- 015_lost_pets.sql — Version 0.6.2-dev: lost-pet announcements
--- ("Pengumuman pet hilang"). Run once AFTER 001-014. Safe to re-run.
+-- 016_lost_pets.sql — Version 0.6.3-dev: lost-pet announcements
+-- ("Pengumuman pet hilang"). Run once AFTER 001-015. Safe to re-run.
 --
 -- Rules
 -- * An owner announces one of their OWN pets as lost: photo (optional),
@@ -16,8 +16,12 @@
 --   the owner's friends at any distance. Never blocked users.
 -- * "Saya melihatnya" (sightings) go to the owner only; a sighting location
 --   is snapped to ~110 m. The reporter may add a contact number.
--- * Reports: after lost_hide_report_count (3) different reporters the
+-- * Reports: after lost_hide_report_count (3) different TRUSTED reporters
+--   (015 rule: account >= report_trust_min_days old with a pet) the
 --   announcement is hidden until an administrator reviews it.
+-- * Direct uploads to the bucket are limited like 015 does for pet-posts:
+--   at most lost_pending_max files without an announcement and
+--   lost_uploads_per_hour uploads per account.
 -- * Found/closed announcements disappear for everyone else immediately and
 --   are deleted with their sightings after lost_keep_days (30); active ones
 --   expire after lost_active_days (30) unless the owner extends them.
@@ -34,7 +38,9 @@ insert into private.settings(key, value, note) values
   ('lost_photo_max_bytes',    3145728, 'Max size of the announcement photo (bytes).'),
   ('max_lost_search_per_hour', 120,    'lost_pets_near calls per account per hour.'),
   ('max_sightings_per_hour',  20,      'Sightings ("Saya melihatnya") per account per hour.'),
-  ('lost_hide_report_count',  3,       'Different reporters before an announcement is hidden pending review.')
+  ('lost_hide_report_count',  3,       'Different trusted reporters before an announcement is hidden pending review.'),
+  ('lost_pending_max',        3,       'Photos in lost-pets not (yet) attached to an announcement, per account.'),
+  ('lost_uploads_per_hour',   6,       'Photo uploads to lost-pets per account per hour.')
 on conflict (key) do nothing;
 
 ------------------------------------------------------------------------------
@@ -150,15 +156,41 @@ language sql stable security definer set search_path = '' as $$
                       where a.photo_path = p_name and private.can_see_lost(auth.uid(), a.id)))
 $$;
 
+-- Storage INSERT check (same idea as 015 for pet-posts): own folder <uid>/l/,
+-- few unattached files, limited uploads per hour.
+create or replace function private.can_upload_lost_media(p_name text) returns boolean
+language plpgsql stable security definer set search_path = '' as $$
+declare u uuid := auth.uid(); pending int; recent int;
+begin
+  if u is null or coalesce((auth.jwt() ->> 'is_anonymous')::boolean, false) then return false; end if;
+  if (storage.foldername(p_name))[1] is distinct from u::text
+     or (storage.foldername(p_name))[2] is distinct from 'l' then
+    return false;
+  end if;
+  select count(*) into pending
+    from storage.objects o
+   where o.bucket_id = 'lost-pets' and (storage.foldername(o.name))[1] = u::text
+     and not exists (select 1 from public.lost_pet_alerts a where a.photo_path = o.name);
+  if pending >= private.setting('lost_pending_max') then return false; end if;
+  select count(*) into recent
+    from storage.objects o
+   where o.bucket_id = 'lost-pets' and (storage.foldername(o.name))[1] = u::text
+     and o.created_at > now() - interval '1 hour';
+  return recent < private.setting('lost_uploads_per_hour');
+end $$;
+
+create or replace function public.can_upload_lost_media(p_name text) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select private.can_upload_lost_media(p_name)
+$$;
+
 drop policy if exists lost_pets_read on storage.objects;
 drop policy if exists lost_pets_insert on storage.objects;
 drop policy if exists lost_pets_delete on storage.objects;
 create policy lost_pets_read on storage.objects for select to authenticated
   using (bucket_id = 'lost-pets' and public.can_read_lost_media(name));
 create policy lost_pets_insert on storage.objects for insert to authenticated
-  with check (bucket_id = 'lost-pets' and (storage.foldername(name))[1] = auth.uid()::text
-              and (storage.foldername(name))[2] = 'l'
-              and not coalesce((auth.jwt() ->> 'is_anonymous')::boolean, false));
+  with check (bucket_id = 'lost-pets' and public.can_upload_lost_media(name));
 create policy lost_pets_delete on storage.objects for delete to authenticated
   using (bucket_id = 'lost-pets' and (storage.foldername(name))[1] = auth.uid()::text);
 
@@ -451,7 +483,8 @@ begin
   on conflict (alert_id, reporter) do update set category = excluded.category, note = excluded.note, created_at = now();
   insert into public.reports(reporter, target, reason)
   values (u, owner, '[lost pet ' || alert::text || '] ' || category || coalesce(': ' || nullif(btrim(note), ''), ''));
-  select count(*) into n from public.lost_pet_reports r where r.alert_id = alert;
+  select count(*) into n from public.lost_pet_reports r
+   where r.alert_id = alert and private.trusted_reporter(r.reporter);
   if n >= private.setting('lost_hide_report_count') then
     update public.lost_pet_alerts a set hidden_at = coalesce(a.hidden_at, now()), hidden_reason = 'reports'
      where a.id = alert;
@@ -464,7 +497,8 @@ end $$;
 --   remove:  delete from public.lost_pet_alerts where id = '...';
 create or replace view private.lost_pets_review as
   select a.id, a.owner_id, o.display_name, a.area_text, a.status, a.photo_path, a.description,
-         a.hidden_at, count(r.*) as reports, string_agg(distinct r.category, ', ') as categories,
+         a.hidden_at, count(r.*) as reports,
+         count(r.*) filter (where private.trusted_reporter(r.reporter)) as trusted_reports, string_agg(distinct r.category, ', ') as categories,
          max(r.created_at) as last_report
     from public.lost_pet_alerts a
     join public.profiles o on o.id = a.owner_id
@@ -478,6 +512,7 @@ create or replace view private.lost_pets_review as
 ------------------------------------------------------------------------------
 revoke all on function
   public.can_read_lost_media(text),
+  public.can_upload_lost_media(text),
   public.create_lost_pet_alert(uuid, double precision, double precision, text, timestamptz, text, text, text),
   public.update_lost_pet_alert(uuid, text, text, text),
   public.resolve_lost_pet_alert(uuid, text),
@@ -492,6 +527,7 @@ revoke all on function
 from public, anon;
 grant execute on function
   public.can_read_lost_media(text),
+  public.can_upload_lost_media(text),
   public.create_lost_pet_alert(uuid, double precision, double precision, text, timestamptz, text, text, text),
   public.update_lost_pet_alert(uuid, text, text, text),
   public.resolve_lost_pet_alert(uuid, text),

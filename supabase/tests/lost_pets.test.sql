@@ -1,4 +1,4 @@
--- 0.6.2 lost-pet announcements (migration 015): creation checks, location
+-- 0.6.3 lost-pet announcements (migration 016): creation checks, location
 -- privacy, who sees (10 km / friends / blocks), sightings, reports/auto-hide,
 -- found/closed, expiry, storage policy, purge, account deletion.
 begin;
@@ -21,6 +21,8 @@ create function pg_temp.alert(pet_name text) returns uuid language sql security 
   select a.id from public.lost_pet_alerts a join public.pets x on x.id = a.pet_id
    where x.name = pet_name order by a.created_at desc limit 1 $$;
 grant execute on all functions in schema pg_temp to anon, authenticated;
+-- Test accounts are new: count every reporter as trusted unless a test says otherwise.
+update private.settings set value = 0 where key in ('report_trust_min_days', 'report_trust_require_pet');
 
 -- A = owner (Menteng); B = A's friend far away (Surabaya); C = stranger 3 km
 -- away; D = blocked by A, near; E = stranger 30 km away; F, G = extra reporters.
@@ -63,6 +65,23 @@ select ok(not has_function_privilege('anon', 'public.create_lost_pet_alert(uuid,
 select ok(not has_function_privilege('authenticated', 'private.can_see_lost(uuid,uuid)', 'execute'), 'private helper not callable');
 select is((select public from storage.buckets where id = 'lost-pets'), false, 'bucket is private');
 select is((select allowed_mime_types from storage.buckets where id = 'lost-pets'), array['image/jpeg'], 'bucket accepts JPEG only');
+
+-- 0b. Direct uploads to the bucket are limited (pending files, own folder).
+select pg_temp.act('b0000000-0000-0000-0000-00000000000b');
+select ok(public.can_upload_lost_media('b0000000-0000-0000-0000-00000000000b/l/1.jpg'), 'upload to own folder allowed');
+select ok(not public.can_upload_lost_media('a0000000-0000-0000-0000-00000000000a/l/1.jpg'), 'upload to someone else''s folder refused');
+select ok(not public.can_upload_lost_media('b0000000-0000-0000-0000-00000000000b/x/1.jpg'), 'upload outside /l/ refused');
+reset role;
+select pg_temp.act('a0000000-0000-0000-0000-00000000000a');
+select ok(not public.can_upload_lost_media('a0000000-0000-0000-0000-00000000000a/l/9.jpg'), 'refused with 3+ unattached photos');
+reset role;
+update private.settings set value = 1 where key = 'lost_uploads_per_hour';
+select pg_temp.act('b0000000-0000-0000-0000-00000000000b');
+select pg_temp.obj('b0000000-0000-0000-0000-00000000000b/l/fresh.jpg', 1000, 'image/jpeg');
+select ok(not public.can_upload_lost_media('b0000000-0000-0000-0000-00000000000b/l/2.jpg'), 'uploads per hour limited');
+reset role;
+update private.settings set value = 6 where key = 'lost_uploads_per_hour';
+delete from storage.objects where name = 'b0000000-0000-0000-0000-00000000000b/l/fresh.jpg';
 
 -- 1. Creating: checks.
 select pg_temp.act('a0000000-0000-0000-0000-00000000000a');
@@ -169,7 +188,8 @@ select throws_like($$select public.resolve_lost_pet_alert(pg_temp.alert('Mochi')
 select throws_like($$select public.delete_lost_pet_alert(pg_temp.alert('Mochi'))$$, 'Announcement not found%', 'others cannot delete');
 reset role;
 
--- 4. Reports and auto-hide (3 reporters).
+-- 4. Reports and auto-hide (3 trusted reporters).
+update private.settings set value = 1 where key = 'report_trust_require_pet';  -- C, F, G have no pet
 select pg_temp.act('c0000000-0000-0000-0000-00000000000c');
 select lives_ok($$select public.report_lost_pet_alert(pg_temp.alert('Kiki'), 'fake')$$, 'report 1');
 select throws_like($$select public.report_lost_pet_alert(pg_temp.alert('Kiki'), 'boring')$$, 'Choose a reason%', 'unknown reason refused');
@@ -181,8 +201,14 @@ select is((select hidden_at from public.lost_pet_alerts where id = pg_temp.alert
 select pg_temp.act('90000000-0000-0000-0000-000000000009');
 select lives_ok($$select public.report_lost_pet_alert(pg_temp.alert('Kiki'), 'fake')$$, 'report 3');
 reset role;
-select isnt((select hidden_at from public.lost_pet_alerts where id = pg_temp.alert('Kiki')), null, 'hidden after 3 reporters');
-select is((select count(*) from public.reports where reason like '[lost pet %'), 3::bigint, 'reports also go to the admin report list');
+select is((select hidden_at from public.lost_pet_alerts where id = pg_temp.alert('Kiki')), null,
+  'untrusted reporters (no pet) do not hide it');
+update private.settings set value = 0 where key = 'report_trust_require_pet';
+select pg_temp.act('90000000-0000-0000-0000-000000000009');
+select lives_ok($$select public.report_lost_pet_alert(pg_temp.alert('Kiki'), 'fake', 'tebusan')$$, 'report 3 updated');
+reset role;
+select isnt((select hidden_at from public.lost_pet_alerts where id = pg_temp.alert('Kiki')), null, 'hidden after 3 trusted reporters');
+select is((select count(*) from public.reports where reason like '[lost pet %'), 4::bigint, 'reports also go to the admin report list');
 select pg_temp.act('c0000000-0000-0000-0000-00000000000c');
 select is((select count(*) from public.lost_pets_near(-6.1767, 106.8445) where pet_name = 'Kiki'), 0::bigint, 'hidden announcement gone for others');
 reset role;

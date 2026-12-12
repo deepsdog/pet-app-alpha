@@ -44,7 +44,7 @@ Kumpaw adalah tempat pencinta hewan saling kenal, berbagi, dan bertemu. Pedoman 
 ## Melapor dan memblokir
 
 - Ketuk pesan lalu pilih **Laporkan pesan**, atau laporkan pengguna dari profilnya, dan pilih alasannya.
-- Untuk foto/video, buka unggahan lalu pilih **Laporkan** dan alasannya (mis. **Bukan hewan peliharaan**). Unggahan yang dilaporkan 3 pengguna berbeda (2 untuk unggahan publik, penyiksaan hewan, atau pornografi) disembunyikan otomatis sampai ditinjau.
+- Untuk foto/video, buka unggahan lalu pilih **Laporkan** dan alasannya (mis. **Bukan hewan peliharaan**). Unggahan disembunyikan otomatis sampai ditinjau bila dilaporkan 3 pengguna berbeda (2 untuk penyiksaan hewan atau pornografi). Yang dihitung hanya pelapor dengan akun berumur minimal 7 hari dan minimal 1 hewan terdaftar; laporan dari akun yang lebih baru tetap ditinjau tim admin.
 - Blokir menyembunyikan Anda dan pengguna tersebut satu sama lain, termasuk di komunitas.
 - Laporan ditinjau oleh tim Kami. Bila ada bahaya nyata bagi orang atau hewan, hubungi juga pihak berwenang.
 
