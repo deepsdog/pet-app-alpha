@@ -323,7 +323,7 @@ class ProfilePostsSectionState extends State<ProfilePostsSection> {
         children: [
           _Stat(stats.posts, 'Unggahan'),
           _Stat(stats.likes, 'Suka'),
-          _Stat(stats.friends, 'Teman'),
+          if (stats.friends != null) _Stat(stats.friends!, 'Teman'),
         ],
       ),
       const SizedBox(height: 12),
@@ -1494,7 +1494,34 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
             ),
           ),
           const SizedBox(height: 12),
-          if (media != null) preview(media!),
+          if (media != null)
+            preview(media!)
+          else
+            Container(
+              key: const ValueKey('post-media-placeholder'),
+              height: 160,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: KumpawColors.labelBg,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: const Color(0xfff2d6c6), width: 1.5),
+              ),
+              child: const Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.add_a_photo_outlined,
+                    color: KumpawColors.labelText,
+                    size: 36,
+                  ),
+                  SizedBox(height: 8),
+                  Text(
+                    'Pilih foto atau video anabul Anda di bawah',
+                    style: TextStyle(color: KumpawColors.labelText),
+                  ),
+                ],
+              ),
+            ),
           const SizedBox(height: 12),
           Wrap(
             spacing: 8,
@@ -1532,7 +1559,9 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                 for (final p in list)
                   DropdownMenuItem(
                     value: '${p['id']}',
-                    child: Text('${p['name']} (${p['species']})'),
+                    child: Text(
+                      '${p['name']} (${speciesLabelId('${p['species']}')})',
+                    ),
                   ),
               ],
               onChanged: busy ? null : (v) => setState(() => petId = v),
@@ -1579,3 +1608,16 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
     );
   }
 }
+
+/// Indonesian species label for the pet picker ("Mochi (Kucing)").
+String speciesLabelId(String v) =>
+    const {
+      'Dog': 'Anjing',
+      'Cat': 'Kucing',
+      'Rabbit': 'Kelinci',
+      'Bird': 'Burung',
+      'Reptile': 'Reptil',
+      'Fish': 'Ikan',
+      'Other': 'Lainnya',
+    }[v] ??
+    v;

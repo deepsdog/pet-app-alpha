@@ -4,6 +4,9 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 select no_plan();
+-- Report trust (015) is covered in post_upload_limits.test.sql; here every
+-- test account counts as a trusted reporter.
+update private.settings set value = 0 where key in ('report_trust_min_days', 'report_trust_require_pet');
 
 create function pg_temp.act(uid uuid) returns void language plpgsql as $$
 begin
@@ -190,7 +193,11 @@ select is((select hidden_at from public.pet_posts where caption = 'Halo semua'),
 select pg_temp.act('e0000000-0000-0000-0000-00000000000e');
 select lives_ok($$select public.report_pet_post(pg_temp.post_cap('Halo semua'), 'spam')$$, 'public report 2');
 reset role;
-select isnt((select hidden_at from public.pet_posts where caption = 'Halo semua'), null, 'public post hidden after 2 reporters');
+select is((select hidden_at from public.pet_posts where caption = 'Halo semua'), null, '2 spam/not-pet reports: still visible (015)');
+select pg_temp.act('f0000000-0000-0000-0000-00000000000f');
+select lives_ok($$select public.report_pet_post(pg_temp.post_cap('Halo semua'), 'spam')$$, 'public report 3');
+reset role;
+select isnt((select hidden_at from public.pet_posts where caption = 'Halo semua'), null, 'public post hidden after 3 reporters');
 select pg_temp.act('c0000000-0000-0000-0000-00000000000c');
 select is((select count(*) from public.explore_posts()), 0::bigint, 'hidden public post gone from Jelajah');
 reset role;
