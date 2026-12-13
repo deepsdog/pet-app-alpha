@@ -1,6 +1,6 @@
 # Pedoman Komunitas Kumpaw
 
-Versi 1.1, berlaku sejak 11 Desember 2026.
+Versi 1.2, berlaku sejak 11 Desember 2026.
 
 Kumpaw adalah tempat pencinta hewan saling kenal, berbagi, dan bertemu. Pedoman ini berlaku untuk profil, pesan pribadi, komunitas, foto, dan semua interaksi di Kumpaw.
 
@@ -17,6 +17,13 @@ Kumpaw adalah tempat pencinta hewan saling kenal, berbagi, dan bertemu. Pedoman 
 - Unggah hanya foto/video milik Anda sendiri atau yang Anda berhak bagikan.
 - Unggahan **Publik** terlihat oleh semua pengguna Kumpaw; pilih **Teman** bila hanya untuk teman.
 - Hindari memperlihatkan alamat rumah, plat nomor, atau wajah orang lain tanpa izin.
+
+## Pengumuman pet hilang
+
+- Buat pengumuman hanya untuk hewan peliharaan Anda sendiri yang benar-benar hilang, dengan foto dan keterangan yang jujur. Tandai **Sudah ditemukan** begitu hewan pulang.
+- Jangan menandai rumah Anda secara tepat; tandai jalan atau tempat umum terdekat.
+- Dilarang memakai pengumuman atau "Saya melihatnya" untuk menipu, misalnya meminta uang tebusan atau transfer sebelum bertemu. Bertemulah di tempat umum.
+- Pengumuman yang dilaporkan 3 pengguna berbeda (alasan: palsu/penipuan, bukan hewan peliharaan, spam, lainnya) disembunyikan otomatis sampai ditinjau.
 
 ## Yang dilarang
 
