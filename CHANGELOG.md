@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.8-dev (2026-12-13) — tombol bahasa selalu terlihat
+- Pak D (2026-12-13): "versi web kumpaw belum ada pilihan bahasa". After signing in, the language choice was only inside the ⋮ menu of Beranda. The **ID/EN button now sits in the Beranda top bar** (same button as on the sign-in screen); Menu → Bahasa / Language stays.
+- Verified: flutter test 144/144 (1 new in `l10n_test.dart`), flutter analyze 0 errors/warnings.
+
 ## Unreleased — deploy Supabase otomatis (2026-12-13)
 - **Migration dan Edge Function bisa dipasang tanpa komputer** (Pak D 2026-12-13: hanya punya tablet). Workflow GitHub Actions `supabase-deploy.yml`: mode **cek** (rencana saja) dan **jalankan** dari tab Actions, lalu otomatis setiap merge ke `main` yang mengubah `supabase/migrations/` atau `cleanup-post-media`. Migration 001-018 yang dulu dijalankan di SQL Editor dikenali lewat objek penanda dan hanya dicatat (`supabase_migrations.schema_migrations`); setiap migration satu transaksi. Edge Function `cleanup-post-media` di-deploy, `CLEANUP_TOKEN` dipasang, jadwal pg_cron harian 03.30 WIB, lalu diuji sekali. Panduan tablet: `docs/SUPABASE_DEPLOY.md`.
 - Verified (Postgres 16 + PostGIS lokal): DB dengan 001-015 + 017 sudah jalan → 16 dicatat, 016 dan 018 dijalankan, run kedua tidak melakukan apa-apa; DB kosong → 001-018 berhasil; migration yang gagal dibatalkan utuh (dengan dan tanpa begin/commit). pgTAP lost_pets 99, flash 90, kata_kasar 80, pet_posts 115 lulus di DB hasil workflow.
