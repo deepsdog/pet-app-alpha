@@ -1,27 +1,41 @@
 import 'package:flutter/material.dart';
 
-/// Kumpaw look: warm cream background, coral and teal from the logo,
-/// rounded type (Fredoka for titles, Nunito for text) and soft rounded shapes.
+/// Kumpaw look (brand 2026-12): warm cream background, sunny yellow and
+/// cocoa brown from the K logo, orange from the cat-and-dog mascot, rounded
+/// type (Fredoka for titles, Nunito for text) and soft rounded shapes.
+///
+/// Field names are kept from the first palette so existing screens keep
+/// working: `coral` is now the mascot orange, `teal*` the deep orange-brown.
+/// Every text colour below is WCAG AA (>= 4.5:1) on cream, white and the
+/// light fills it is used on.
 class KumpawColors {
-  static const coral = Color(0xffef6f5e);
-  // Coral for buttons and text: white on it 5.1:1, on cream 4.8:1 (WCAG AA).
-  // The light coral stays for illustrations, accents and the logo.
-  static const coralDeep = Color(0xffbf4434);
-  // "Segera hadir" label: neutral, not button-like (6:1).
-  static const labelBg = Color(0xfffff1e6);
-  static const labelText = Color(0xff8c4a2f);
-  static const teal = Color(0xff3fb8af);
-  // Teal for text and links on light backgrounds (5.5:1 on white).
-  static const tealDark = Color(0xff23756f);
-  static const cream = Color(0xfffff7ec);
-  static const butter = Color(0xffffe9b8);
-  static const peach = Color(0xffffe1d8);
-  static const mint = Color(0xffd7f2ee);
-  static const ink = Color(0xff4a3b35);
-  static const muted = Color(0xff8c7a72);
-  // Secondary text on white/cream with >= 4.5:1 contrast (WCAG AA).
-  static const inkSoft = Color(0xff6f5d55);
-  static const myBubble = Color(0xffffd9cf);
+  // Logo yellow. Filled buttons and the FAB: cocoa text on it 7.7:1.
+  static const sun = Color(0xfffcc528);
+  // Mascot orange for illustrations and accents only. Not for text and
+  // never white text on it (2.4:1).
+  static const coral = Color(0xfff28c38);
+  // Deep orange for links, text buttons and destructive buttons:
+  // white on it 6.2:1, on cream 5.8:1, on white 6.2:1, on peach 4.9:1.
+  static const coralDeep = Color(0xff9c4a0e);
+  // "Segera hadir" label: neutral, not button-like (6.6:1).
+  static const labelBg = Color(0xfffff0cc);
+  static const labelText = Color(0xff7a4a12);
+  static const teal = Color(0xff9c4a0e);
+  // Accent text/icons on light backgrounds (6.4:1 on cream, 5.5:1 on mint).
+  static const tealDark = Color(0xff8a4a12);
+  static const cream = Color(0xfffff7e4);
+  static const butter = Color(0xfffff0c9);
+  // Light yellow: nav indicator, selected chips, avatars.
+  static const peach = Color(0xffffe39a);
+  // Light beige from the mascot dog: photo placeholders, soft avatars.
+  static const mint = Color(0xfffbe3c4);
+  // Cocoa brown from the logo: main text (11.5:1 on cream).
+  static const ink = Color(0xff4e2d17);
+  static const muted = Color(0xffa08a78);
+  // Secondary text on white/cream/fills with >= 4.5:1 contrast (WCAG AA).
+  static const inkSoft = Color(0xff7a5a44);
+  static const line = Color(0xfff1dcb5);
+  static const myBubble = Color(0xffffe39a);
   static const theirBubble = Colors.white;
 }
 
@@ -30,11 +44,13 @@ const _display = 'Fredoka';
 
 ThemeData kumpawTheme() {
   final scheme = ColorScheme.fromSeed(
-    seedColor: KumpawColors.coral,
-    primary: KumpawColors.coralDeep,
+    seedColor: KumpawColors.sun,
+    primary: KumpawColors.ink,
     onPrimary: Colors.white,
-    secondary: KumpawColors.teal,
+    secondary: KumpawColors.coralDeep,
     onSecondary: Colors.white,
+    tertiary: KumpawColors.sun,
+    onTertiary: KumpawColors.ink,
     surface: KumpawColors.cream,
     onSurface: KumpawColors.ink,
     primaryContainer: KumpawColors.peach,
@@ -46,7 +62,7 @@ ThemeData kumpawTheme() {
     colorScheme: scheme,
     fontFamily: _body,
   );
-  TextStyle? d(TextStyle? s, {FontWeight w = FontWeight.w600}) =>
+  TextStyle? d(TextStyle? s, {FontWeight w = FontWeight.w700}) =>
       s?.copyWith(fontFamily: _display, fontWeight: w, color: KumpawColors.ink);
   final text = base.textTheme.apply(
     bodyColor: KumpawColors.ink,
@@ -65,7 +81,7 @@ ThemeData kumpawTheme() {
       headlineMedium: d(text.headlineMedium),
       headlineSmall: d(text.headlineSmall),
       titleLarge: d(text.titleLarge),
-      titleMedium: d(text.titleMedium, w: FontWeight.w500),
+      titleMedium: d(text.titleMedium, w: FontWeight.w600),
       bodyLarge: text.bodyLarge?.copyWith(fontWeight: FontWeight.w700),
       bodyMedium: text.bodyMedium?.copyWith(
         fontSize: 15,
@@ -88,7 +104,7 @@ ThemeData kumpawTheme() {
       elevation: 0,
       titleTextStyle: const TextStyle(
         fontFamily: _display,
-        fontWeight: FontWeight.w600,
+        fontWeight: FontWeight.w700,
         fontSize: 22,
         color: KumpawColors.ink,
       ),
@@ -97,12 +113,16 @@ ThemeData kumpawTheme() {
       color: Colors.white,
       elevation: 0,
       shape: rounded.copyWith(
-        side: const BorderSide(color: Color(0xfff6e3d3), width: 1.5),
+        side: const BorderSide(color: KumpawColors.line, width: 1.5),
       ),
       margin: const EdgeInsets.symmetric(vertical: 6),
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
+        backgroundColor: KumpawColors.sun,
+        foregroundColor: KumpawColors.ink,
+        disabledBackgroundColor: KumpawColors.line,
+        disabledForegroundColor: KumpawColors.inkSoft,
         minimumSize: const Size.fromHeight(50),
         shape: const StadiumBorder(),
         textStyle: const TextStyle(
@@ -118,7 +138,7 @@ ThemeData kumpawTheme() {
         shape: const StadiumBorder(),
         foregroundColor: KumpawColors.ink,
         backgroundColor: Colors.white,
-        side: const BorderSide(color: Color(0xfff2d6c6), width: 1.5),
+        side: const BorderSide(color: KumpawColors.ink, width: 1.5),
         textStyle: const TextStyle(
           fontFamily: _body,
           fontWeight: FontWeight.w700,
@@ -141,20 +161,20 @@ ThemeData kumpawTheme() {
       contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(22),
-        borderSide: const BorderSide(color: Color(0xfff2d6c6)),
+        borderSide: const BorderSide(color: KumpawColors.line),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(22),
-        borderSide: const BorderSide(color: Color(0xfff2d6c6), width: 1.5),
+        borderSide: const BorderSide(color: KumpawColors.line, width: 1.5),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(22),
-        borderSide: const BorderSide(color: KumpawColors.coralDeep, width: 2),
+        borderSide: const BorderSide(color: KumpawColors.ink, width: 2),
       ),
     ),
     chipTheme: base.chipTheme.copyWith(
       shape: const StadiumBorder(),
-      side: const BorderSide(color: Color(0xfff2d6c6)),
+      side: const BorderSide(color: KumpawColors.line),
       backgroundColor: Colors.white,
       selectedColor: KumpawColors.peach,
       labelStyle: const TextStyle(
@@ -167,6 +187,13 @@ ThemeData kumpawTheme() {
       backgroundColor: Colors.white,
       indicatorColor: KumpawColors.peach,
       surfaceTintColor: Colors.transparent,
+      iconTheme: WidgetStateProperty.resolveWith(
+        (states) => IconThemeData(
+          color: states.contains(WidgetState.selected)
+              ? KumpawColors.ink
+              : KumpawColors.inkSoft,
+        ),
+      ),
       labelTextStyle: WidgetStateProperty.all(
         const TextStyle(
           fontFamily: _body,
@@ -188,8 +215,8 @@ ThemeData kumpawTheme() {
       ),
     ),
     floatingActionButtonTheme: const FloatingActionButtonThemeData(
-      backgroundColor: KumpawColors.coralDeep,
-      foregroundColor: Colors.white,
+      backgroundColor: KumpawColors.sun,
+      foregroundColor: KumpawColors.ink,
       elevation: 2,
       shape: StadiumBorder(),
       extendedTextStyle: TextStyle(
