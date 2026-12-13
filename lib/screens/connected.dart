@@ -199,10 +199,17 @@ class _LoginState extends State<Login> {
       padding: const EdgeInsets.all(24),
       children: [
         const Image(
-          image: AssetImage('assets/branding/kumpaw_logo.png'),
-          height: 140,
+          image: AssetImage('assets/branding/kumpaw_mascot.png'),
+          height: 150,
+          excludeFromSemantics: true,
+        ),
+        const SizedBox(height: 12),
+        const Image(
+          image: AssetImage('assets/branding/kumpaw_wordmark.png'),
+          height: 48,
           semanticLabel: 'Kumpaw',
         ),
+        const SizedBox(height: 24),
         TextField(
           controller: email,
           keyboardType: TextInputType.emailAddress,
@@ -528,14 +535,14 @@ class _ConnectedHomeState extends State<ConnectedHome> {
         onDestinationSelected: (v) => setState(() => tab = v),
         destinations: [
           NavigationDestination(
-            icon: Icon(Icons.pets_outlined),
-            selectedIcon: Icon(Icons.pets),
+            icon: Icon(Icons.home_outlined),
+            selectedIcon: Icon(Icons.home_rounded),
             label: tr('Beranda'),
           ),
           if (posts != null)
             NavigationDestination(
-              icon: Icon(Icons.photo_library_outlined),
-              selectedIcon: Icon(Icons.photo_library_rounded),
+              icon: Icon(Icons.pets_outlined),
+              selectedIcon: Icon(Icons.pets_rounded),
               label: tr('Anabul'),
             ),
           NavigationDestination(

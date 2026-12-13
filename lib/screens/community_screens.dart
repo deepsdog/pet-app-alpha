@@ -901,7 +901,7 @@ class _CommunityInfoScreenState extends State<CommunityInfoScreen>
           FilledButton(
             style: FilledButton.styleFrom(
               minimumSize: const Size(0, 44),
-              backgroundColor: KumpawColors.coral,
+              backgroundColor: KumpawColors.coralDeep,
             ),
             onPressed: () => Navigator.pop(context, true),
             child: Text(owner ? tr('Hapus') : tr('Keluar')),

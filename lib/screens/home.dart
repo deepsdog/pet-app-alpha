@@ -143,10 +143,17 @@ class _HomeState extends State<Home> {
     children: [
       const SizedBox(height: 32),
       const Image(
-        image: AssetImage('assets/branding/kumpaw_logo.png'),
-        height: 180,
+        image: AssetImage('assets/branding/kumpaw_mascot.png'),
+        height: 170,
+        excludeFromSemantics: true,
+      ),
+      const SizedBox(height: 12),
+      const Image(
+        image: AssetImage('assets/branding/kumpaw_wordmark.png'),
+        height: 52,
         semanticLabel: 'Kumpaw',
       ),
+      const SizedBox(height: 16),
       Text(
         t('Dunia peliharaan, terhubung.', 'Your pet’s world, connected.'),
         style: Theme.of(context).textTheme.headlineMedium,
@@ -535,7 +542,7 @@ class DemoMapPainter extends CustomPainter {
       roads..strokeWidth = 15,
     );
     final center = Offset(size.width * .5, size.height * .5);
-    canvas.drawCircle(center, 34, Paint()..color = const Color(0x33ef6f5e));
+    canvas.drawCircle(center, 34, Paint()..color = const Color(0x33f28c38));
     canvas.drawCircle(center, 9, Paint()..color = KumpawColors.coral);
   }
 
