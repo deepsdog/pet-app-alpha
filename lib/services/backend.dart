@@ -11,6 +11,7 @@ import 'pet_details.dart';
 import 'pet_posts.dart';
 import 'community.dart';
 import 'social.dart';
+import '../l10n/language.dart';
 
 /// Everything the connected screens need from the server. An interface so
 /// the screens can be tested without a live Supabase project.
@@ -780,5 +781,5 @@ String friendlyError(Object e) {
   if (e is KataKasarException) return e.message;
   if (e is PostgrestException && e.code == 'P0001') return e.message;
   if (e is AuthException) return e.message;
-  return 'Operasi gagal, coba lagi / Operation failed, please retry';
+  return tr('Operasi gagal, coba lagi');
 }

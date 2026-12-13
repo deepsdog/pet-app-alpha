@@ -7,6 +7,7 @@ import 'package:latlong2/latlong.dart';
 
 import '../services/commerce.dart' show Merchant, mapCategoryLabels;
 import '../services/discovery_logic.dart';
+import '../l10n/language.dart';
 
 /// OpenStreetMap standard tiles: fallback when no CARTO key is configured.
 const osmTiles = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
@@ -281,7 +282,7 @@ class _AreaMapState extends State<AreaMap> {
                     height: 40,
                     child: Semantics(
                       button: true,
-                      label: 'Teman: ${f.name} (perkiraan)',
+                      label: tr('Teman: {0} (perkiraan)', [f.name]),
                       child: GestureDetector(
                         key: Key('map-friend-${f.ownerId}'),
                         onTap: onFriend == null ? null : () => onFriend!(f),
@@ -302,8 +303,10 @@ class _AreaMapState extends State<AreaMap> {
                     height: 44,
                     child: Semantics(
                       button: true,
-                      label:
-                          '${pets.length} peliharaan di sekitar Anda (radius 100 m)',
+                      label: tr(
+                        '{0} peliharaan di sekitar Anda (radius 100 m)',
+                        [pets.length],
+                      ),
                       child: GestureDetector(
                         key: const Key('map-group'),
                         onTap: () => onArea(pets),
@@ -332,7 +335,7 @@ class _AreaMapState extends State<AreaMap> {
           child: FloatingActionButton.small(
             key: const Key('go-to-my-location'),
             heroTag: null,
-            tooltip: 'Ke lokasi saya',
+            tooltip: tr('Ke lokasi saya'),
             onPressed: widget.onLocate,
             child: const Icon(Icons.my_location_rounded),
           ),

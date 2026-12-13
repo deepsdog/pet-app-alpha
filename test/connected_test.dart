@@ -578,7 +578,7 @@ void main() {
     expect(find.textContaining('Tidak terlihat'), findsOneWidget);
     await tapVisible(tester, find.byKey(const Key('share-switch')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Batal / Cancel'));
+    await tester.tap(find.text('Batal'));
     await tester.pumpAndSettle();
     expect(api.calls, isNot(contains('publish')));
   });
@@ -589,7 +589,7 @@ void main() {
     final api = await pumpHome(tester);
     await tapVisible(tester, find.byKey(const Key('share-switch')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Bagikan / Share'));
+    await tester.tap(find.text('Bagikan'));
     await tester.pumpAndSettle();
     // ~55 m grid centre; the precise reading never leaves the device.
     expect(api.published, (lat: -6.20875, lng: 106.84575));
@@ -597,7 +597,7 @@ void main() {
       find.textContaining('Terlihat (area perkiraan) sampai'),
       findsOneWidget,
     );
-    expect(find.text('Luna • Cat'), findsOneWidget);
+    expect(find.text('Luna • Kucing'), findsOneWidget);
   });
 
   testWidgets(
@@ -607,7 +607,7 @@ void main() {
       await tapVisible(tester, find.byKey(const Key('share-switch')));
       await tester.pumpAndSettle();
       expect(find.textContaining('sekitar 100 m'), findsWidgets);
-      await tester.tap(find.text('Bagikan / Share'));
+      await tester.tap(find.text('Bagikan'));
       await tester.pumpAndSettle();
       expect(
         api.calls,
@@ -632,7 +632,7 @@ void main() {
       expect(find.byKey(const Key('merchant-row-mv1')), findsOneWidget);
       expect(find.byKey(const Key('merchant-row-mg1')), findsNothing);
       expect(find.byKey(const Key('friend-row-f1')), findsNothing);
-      expect(find.text('Luna • Cat'), findsNothing);
+      expect(find.text('Luna • Kucing'), findsNothing);
 
       // Text without a category keyword searches merchant name/city.
       await enterVisible(tester, 'map-search', 'bulu');
@@ -668,7 +668,7 @@ void main() {
     expect(find.text('Cari ulang / Refresh'), findsNothing);
     await tapVisible(tester, find.byKey(const Key('share-switch')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Bagikan / Share'));
+    await tester.tap(find.text('Bagikan'));
     await tester.pumpAndSettle();
     expect(api.calls, containsAllInOrder(['publish', 'nearbyGroup']));
     expect(
@@ -688,7 +688,7 @@ void main() {
     final api = await pumpHome(tester, locator: deniedGps);
     await tapVisible(tester, find.byKey(const Key('share-switch')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Bagikan / Share'));
+    await tester.tap(find.text('Bagikan'));
     await tester.pumpAndSettle();
     expect(find.text('Izin lokasi ditolak'), findsOneWidget);
     expect(api.calls, isNot(contains('publish')));
@@ -707,17 +707,14 @@ void main() {
     final api = await pumpHome(tester);
     await tapVisible(tester, find.byKey(const Key('share-switch')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Bagikan / Share'));
+    await tester.tap(find.text('Bagikan'));
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Laporkan / Report'));
+    await tester.tap(find.byTooltip('Laporkan'));
     await tester.pumpAndSettle();
-    await tester.enterText(
-      find.widgetWithText(TextField, 'Alasan / Reason'),
-      'spam',
-    );
-    await tester.tap(find.text('Kirim / Send'));
+    await tester.enterText(find.widgetWithText(TextField, 'Alasan'), 'spam');
+    await tester.tap(find.text('Kirim'));
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Blokir / Block'));
+    await tester.tap(find.byTooltip('Blokir'));
     await tester.pumpAndSettle();
     expect(api.calls, containsAllInOrder(['report:o1', 'block:o1']));
   });
@@ -726,9 +723,9 @@ void main() {
     tester,
   ) async {
     final api = await pumpHome(tester);
-    await tester.tap(find.text('Hapus akun / Delete account'));
+    await tester.tap(find.text('Hapus akun'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Hapus / Delete'));
+    await tester.tap(find.text('Hapus'));
     await tester.pumpAndSettle();
     expect(api.calls, containsAllInOrder(['deleteAccount', 'signOut']));
   });
@@ -737,10 +734,10 @@ void main() {
     tester,
   ) async {
     final api = await pumpHome(tester);
-    await tester.tap(find.text('Tambah pet / Add pet'));
+    await tester.tap(find.text('Tambah pet'));
     await tester.pumpAndSettle();
     expect(api.calls, isNot(contains('addPet')));
-    expect(find.text('Wajib diisi / Required'), findsOneWidget);
+    expect(find.text('Wajib diisi'), findsOneWidget);
   });
 
   testWidgets('owner profile shows pet showcase and sends a friend request', (
@@ -749,16 +746,16 @@ void main() {
     final api = await pumpHome(tester);
     await tapVisible(tester, find.byKey(const Key('share-switch')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Bagikan / Share'));
+    await tester.tap(find.text('Bagikan'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Luna • Cat'));
+    await tester.tap(find.text('Luna • Kucing'));
     await tester.pumpAndSettle();
     expect(find.text('Cat person'), findsOneWidget);
     expect(find.text('Sleeps all day'), findsOneWidget);
-    await tester.tap(find.text('Tambah teman / Add friend'));
+    await tester.tap(find.text('Tambah teman'));
     await tester.pumpAndSettle();
     expect(api.calls, contains('request:o1'));
-    expect(find.text('Permintaan terkirim / Request sent'), findsOneWidget);
+    expect(find.text('Permintaan terkirim'), findsOneWidget);
   });
 
   testWidgets('incoming friend request can be accepted', (tester) async {
@@ -773,7 +770,7 @@ void main() {
     await pumpHome(tester, backend: api);
     await tester.tap(find.text('Teman'));
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Terima / Accept'));
+    await tester.tap(find.byTooltip('Terima'));
     await tester.pumpAndSettle();
     expect(api.calls, contains('respond:o2:true'));
   });
@@ -790,11 +787,11 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Owner D'));
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Kirim / Send'));
+    await tester.tap(find.byTooltip('Kirim'));
     await tester.pumpAndSettle();
     expect(api.sent, isEmpty);
     await tester.enterText(find.byType(TextField).last, '  Halo!  ');
-    await tester.tap(find.byTooltip('Kirim / Send'));
+    await tester.tap(find.byTooltip('Kirim'));
     await tester.pumpAndSettle();
     expect(api.sent, ['Halo!']);
     expect(find.text('Halo!'), findsOneWidget);
@@ -816,7 +813,7 @@ void main() {
         ),
       ),
     );
-    await tester.tap(find.text('Pilih foto / Choose photo'));
+    await tester.tap(find.text('Pilih foto'));
     await tester.pumpAndSettle();
     final out = img.decodeJpg(api.uploaded!)!;
     expect(out.exif.gpsIfd.isEmpty, isTrue);
@@ -828,9 +825,9 @@ void main() {
     final api = await pumpHome(tester);
     await tapVisible(tester, find.byKey(const Key('share-switch')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Bagikan / Share'));
+    await tester.tap(find.text('Bagikan'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Luna • Cat'));
+    await tester.tap(find.text('Luna • Kucing'));
     await tester.pumpAndSettle();
     expect(find.textContaining('Luna of Menteng'), findsOneWidget);
     expect(find.textContaining('Bella'), findsOneWidget);
@@ -867,7 +864,7 @@ void main() {
         find.byKey(const Key('pet-microchip_number')),
         '12',
       );
-      await tester.tap(find.text('Simpan detail / Save details'));
+      await tester.tap(find.text('Simpan detail'));
       await tester.pumpAndSettle();
       expect(api.savedDetails, isNull);
       expect(find.textContaining('Nomor mikrocip 9-23'), findsOneWidget);
@@ -875,7 +872,7 @@ void main() {
         find.byKey(const Key('pet-microchip_number')),
         '360 098 765 432 109',
       );
-      await tester.tap(find.text('Simpan detail / Save details'));
+      await tester.tap(find.text('Simpan detail'));
       await tester.pumpAndSettle();
       expect(api.savedDetails!.registeredName, 'Milo von Kemang');
       expect(api.savedDetails!.microchipNumber, '360098765432109');
@@ -909,15 +906,15 @@ void main() {
     (tester) async {
       final api = await pumpHome(tester);
       await openServices(tester);
-      await tester.tap(find.text('Cari layanan / Find services'));
+      await tester.tap(find.text('Cari layanan'));
       await tester.pumpAndSettle();
       expect(api.merchantSearchAt, (lat: -6.205, lng: 106.845));
       expect(find.text('Klinik Sehat'), findsOneWidget);
-      expect(find.textContaining('Bersponsor / Sponsored'), findsOneWidget);
+      expect(find.textContaining('Bersponsor'), findsOneWidget);
       await tester.tap(find.text('Groom Bersih'));
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField).first, 'Grooming lengkap');
-      await tester.tap(find.text('Kirim permintaan / Send request'));
+      await tester.tap(find.text('Kirim permintaan'));
       await tester.pumpAndSettle();
       expect(api.calls, contains('book:m2:Grooming lengkap'));
     },
@@ -938,20 +935,17 @@ void main() {
       ];
     await pumpHome(tester, backend: api);
     await openServices(tester);
-    await tester.tap(find.byTooltip('Konfirmasi / Confirm'));
+    await tester.tap(find.byTooltip('Konfirmasi'));
     await tester.pumpAndSettle();
-    await tester.enterText(
-      find.widgetWithText(TextField, 'Harga (Rp) / Price (IDR)'),
-      '500',
-    );
-    await tester.tap(find.text('Konfirmasi / Confirm'));
+    await tester.enterText(find.widgetWithText(TextField, 'Harga (Rp)'), '500');
+    await tester.tap(find.text('Konfirmasi'));
     await tester.pumpAndSettle();
     expect(find.text('Rp1.000 - Rp100.000.000'), findsOneWidget);
     await tester.enterText(
-      find.widgetWithText(TextField, 'Harga (Rp) / Price (IDR)'),
+      find.widgetWithText(TextField, 'Harga (Rp)'),
       '150.000',
     );
-    await tester.tap(find.text('Konfirmasi / Confirm'));
+    await tester.tap(find.text('Konfirmasi'));
     await tester.pumpAndSettle();
     expect(api.calls, contains('respondBooking:b1:true:150000'));
   });
@@ -961,21 +955,17 @@ void main() {
   ) async {
     final api = await pumpHome(tester);
     await openServices(tester);
-    await tester.tap(find.text('Daftarkan bisnis / Register a business'));
+    await tester.tap(find.text('Daftarkan bisnis'));
     await tester.pumpAndSettle();
     await tester.enterText(
       find.byKey(const Key('merchant-name')),
       'Klinik Baru',
     );
-    await tester.tap(
-      find.text('Kirim untuk verifikasi / Submit for verification'),
-    );
+    await tester.tap(find.text('Kirim untuk verifikasi'));
     await tester.pumpAndSettle();
     expect(api.calls.where((c) => c.startsWith('registerMerchant')), isEmpty);
     await tester.tap(find.byType(CheckboxListTile));
-    await tester.tap(
-      find.text('Kirim untuk verifikasi / Submit for verification'),
-    );
+    await tester.tap(find.text('Kirim untuk verifikasi'));
     await tester.pumpAndSettle();
     expect(api.calls, contains('registerMerchant:Klinik Baru:vet'));
   });
@@ -994,7 +984,7 @@ void main() {
     expect(find.text('Segera hadir'), findsAtLeastNWidgets(9));
     // No live directory: no search, promos or bookings.
     expect(find.byKey(const Key('promo-consent')), findsNothing);
-    expect(find.text('Cari layanan / Find services'), findsNothing);
+    expect(find.text('Cari layanan'), findsNothing);
     expect(api.calls.where((c) => c.startsWith('consent')), isEmpty);
   });
 

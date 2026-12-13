@@ -1,3 +1,5 @@
+import '../l10n/language.dart';
+
 /// Payment gateway boundary. Online payment is NOT enabled in this version:
 /// no Midtrans/Xendit integration and no keys. A future implementation will
 /// create the payment on the server (Edge Function) and return a checkout
@@ -13,9 +15,6 @@ class PaymentsNotEnabled implements PaymentGateway {
   @override
   bool get enabled => false;
   @override
-  Future<Uri> checkoutUrl(String bookingId) => Future.error(
-    UnsupportedError(
-      'Pembayaran online belum aktif / Online payment not yet available',
-    ),
-  );
+  Future<Uri> checkoutUrl(String bookingId) =>
+      Future.error(UnsupportedError(tr('Pembayaran online belum aktif')));
 }

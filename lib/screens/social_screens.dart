@@ -17,6 +17,7 @@ import '../services/media.dart';
 import '../services/pet_details.dart';
 import '../services/social.dart';
 import 'pet_posts_screens.dart' show ProfilePostsSection;
+import '../l10n/language.dart';
 
 /// Returns raw image bytes chosen by the user, or null if cancelled.
 typedef PhotoPicker = Future<Uint8List?> Function();
@@ -129,7 +130,7 @@ class _PhotoBoxState extends State<PhotoBox> {
                 snap.data!,
                 fit: BoxFit.cover,
                 gaplessPlayback: true,
-                semanticLabel: 'Foto',
+                semanticLabel: tr('Foto'),
               ),
       ),
     ),
@@ -159,17 +160,17 @@ class _PetEditorScreenState extends State<PetEditorScreen> with BusyMixin {
   String? photoPath;
 
   // Detailed profile (all optional).
-  static const _fields = {
-    'registered_name': ('Nama stamboom / Registered (pedigree) name', 100),
-    'registry': ('Registri, mis. PERKIN, FCI, ICA, CFA / Registry', 50),
-    'registration_number': ('Nomor registrasi / Registration number', 50),
-    'color_markings': ('Warna & tanda / Color & markings', 100),
-    'sire_name': ('Nama ayah / Sire', 100),
-    'dam_name': ('Nama induk / Dam', 100),
-    'weight_kg': ('Berat (kg) / Weight (kg)', 6),
-    'temperament': ('Temperamen / Temperament', 200),
-    'titles': ('Gelar & prestasi / Titles & achievements', 300),
-    'microchip_number': ('Nomor mikrocip / Microchip number', 23),
+  static Map<String, (String, int)> get _fields => {
+    'registered_name': (tr('Nama stamboom'), 100),
+    'registry': (tr('Registri, mis. PERKIN, FCI, ICA, CFA'), 50),
+    'registration_number': (tr('Nomor registrasi'), 50),
+    'color_markings': (tr('Warna & tanda'), 100),
+    'sire_name': (tr('Nama ayah'), 100),
+    'dam_name': (tr('Nama induk'), 100),
+    'weight_kg': (tr('Berat (kg)'), 6),
+    'temperament': (tr('Temperamen'), 200),
+    'titles': (tr('Gelar & prestasi'), 300),
+    'microchip_number': (tr('Nomor mikrocip'), 23),
   };
   final text = {for (final k in _fields.keys) k: TextEditingController()};
   String? sex;
@@ -232,7 +233,7 @@ class _PetEditorScreenState extends State<PetEditorScreen> with BusyMixin {
     }
     await run(() async {
       await widget.backend.savePetDetails(widget.petId, d);
-      if (mounted) setState(() => status = 'Detail tersimpan / Details saved');
+      if (mounted) setState(() => status = tr('Detail tersimpan'));
     });
   }
 
@@ -249,7 +250,7 @@ class _PetEditorScreenState extends State<PetEditorScreen> with BusyMixin {
   List<Widget> detailForm() => [
     const Divider(),
     Text(
-      'Detail & stamboom / Details & pedigree (opsional)',
+      tr('Detail & stamboom (opsional)'),
       style: Theme.of(context).textTheme.titleMedium,
     ),
     field('registered_name'),
@@ -257,9 +258,7 @@ class _PetEditorScreenState extends State<PetEditorScreen> with BusyMixin {
     field('registration_number'),
     SwitchListTile(
       contentPadding: EdgeInsets.zero,
-      title: const Text(
-        'Tampilkan nomor registrasi ke pengguna lain / Show registration number',
-      ),
+      title: Text(tr('Tampilkan nomor registrasi ke pengguna lain')),
       value: registrationPublic,
       onChanged: (v) => setState(() => registrationPublic = v),
     ),
@@ -267,11 +266,11 @@ class _PetEditorScreenState extends State<PetEditorScreen> with BusyMixin {
       isExpanded: true,
       key: const Key('pet-sex'),
       value: sex,
-      hint: const Text('Jenis kelamin / Sex'),
+      hint: Text(tr('Jenis kelamin')),
       items: [
-        const DropdownMenuItem<String?>(
+        DropdownMenuItem<String?>(
           value: null,
-          child: Text('Jenis kelamin / Sex: -'),
+          child: Text(tr('Jenis kelamin: -')),
         ),
         ...petSexes.entries.map(
           (e) => DropdownMenuItem<String?>(value: e.key, child: Text(e.value)),
@@ -283,8 +282,8 @@ class _PetEditorScreenState extends State<PetEditorScreen> with BusyMixin {
       contentPadding: EdgeInsets.zero,
       title: Text(
         birthDate == null
-            ? 'Tanggal lahir / Birth date: -'
-            : 'Tanggal lahir / Birth date: ${isoDate(birthDate!)}',
+            ? tr('Tanggal lahir: -')
+            : tr('Tanggal lahir: {0}', [isoDate(birthDate!)]),
       ),
       trailing: const Icon(Icons.calendar_today_outlined),
       onTap: () async {
@@ -304,19 +303,10 @@ class _PetEditorScreenState extends State<PetEditorScreen> with BusyMixin {
     DropdownButton<bool?>(
       isExpanded: true,
       value: neutered,
-      items: const [
-        DropdownMenuItem<bool?>(
-          value: null,
-          child: Text('Steril / Neutered: -'),
-        ),
-        DropdownMenuItem<bool?>(
-          value: true,
-          child: Text('Sudah steril / Neutered'),
-        ),
-        DropdownMenuItem<bool?>(
-          value: false,
-          child: Text('Belum steril / Not neutered'),
-        ),
+      items: [
+        DropdownMenuItem<bool?>(value: null, child: Text(tr('Steril: -'))),
+        DropdownMenuItem<bool?>(value: true, child: Text(tr('Sudah steril'))),
+        DropdownMenuItem<bool?>(value: false, child: Text(tr('Belum steril'))),
       ],
       onChanged: (v) => setState(() => neutered = v),
     ),
@@ -326,16 +316,14 @@ class _PetEditorScreenState extends State<PetEditorScreen> with BusyMixin {
     field('microchip_number'),
     SwitchListTile(
       contentPadding: EdgeInsets.zero,
-      title: const Text(
-        'Tampilkan nomor mikrocip ke pengguna lain / Show microchip number',
-      ),
-      subtitle: const Text('Disarankan tetap mati. / Recommended: keep off.'),
+      title: Text(tr('Tampilkan nomor mikrocip ke pengguna lain')),
+      subtitle: Text(tr('Disarankan tetap mati.')),
       value: microchipPublic,
       onChanged: (v) => setState(() => microchipPublic = v),
     ),
     FilledButton(
       onPressed: busy ? null : saveDetails,
-      child: const Text('Simpan detail / Save details'),
+      child: Text(tr('Simpan detail')),
     ),
   ];
 
@@ -371,19 +359,17 @@ class _PetEditorScreenState extends State<PetEditorScreen> with BusyMixin {
                   await widget.backend.setPetPhoto(widget.petId, path);
                   setState(() {
                     photoPath = path;
-                    status = 'Foto tersimpan; metadata lokasi dihapus / Photo saved; location metadata removed';
+                    status = tr('Foto tersimpan; metadata lokasi dihapus');
                   });
                 }),
           icon: const Icon(Icons.photo_library_outlined),
-          label: const Text('Pilih foto / Choose photo'),
+          label: Text(tr('Pilih foto')),
         ),
         TextField(
           controller: bio,
           maxLength: 500,
           maxLines: 4,
-          decoration: const InputDecoration(
-            labelText: 'Cerita singkat / Short bio',
-          ),
+          decoration: InputDecoration(labelText: tr('Cerita singkat')),
         ),
         FilledButton(
           onPressed: busy
@@ -395,9 +381,9 @@ class _PetEditorScreenState extends State<PetEditorScreen> with BusyMixin {
                     return;
                   }
                   await widget.backend.savePetBio(widget.petId, bio.text);
-                  if (mounted) setState(() => status = 'Tersimpan / Saved');
+                  if (mounted) setState(() => status = tr('Tersimpan'));
                 }),
-          child: const Text('Simpan / Save'),
+          child: Text(tr('Simpan')),
         ),
         ...detailForm(),
       ],
@@ -445,11 +431,11 @@ class _OwnerProfileScreenState extends State<OwnerProfileScreen>
               await load();
             }),
       icon: const Icon(Icons.person_add_alt),
-      label: const Text('Tambah teman / Add friend'),
+      label: Text(tr('Tambah teman')),
     ),
-    'pending_sent' => const OutlinedButton(
+    'pending_sent' => OutlinedButton(
       onPressed: null,
-      child: Text('Permintaan terkirim / Request sent'),
+      child: Text(tr('Permintaan terkirim')),
     ),
     'pending_received' => FilledButton(
       onPressed: busy
@@ -458,7 +444,7 @@ class _OwnerProfileScreenState extends State<OwnerProfileScreen>
               await api.respondConnection(p.ownerId, true);
               await load();
             }),
-      child: const Text('Terima / Accept'),
+      child: Text(tr('Terima')),
     ),
     'accepted' => FilledButton.icon(
       onPressed: () => Navigator.of(context).push(
@@ -480,7 +466,7 @@ class _OwnerProfileScreenState extends State<OwnerProfileScreen>
   Widget build(BuildContext context) {
     final p = profile;
     return Scaffold(
-      appBar: AppBar(title: Text(p?.displayName ?? 'Profil / Profile')),
+      appBar: AppBar(title: Text(p?.displayName ?? tr('Profil'))),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
@@ -488,8 +474,10 @@ class _OwnerProfileScreenState extends State<OwnerProfileScreen>
           if (p == null && !busy && api.posts != null && status.isNotEmpty) ...[
             // Profile closed to this viewer (not a friend, not nearby):
             // only the owner's public posts are shown.
-            const Text(
-              'Profil ini hanya untuk teman. Berikut foto & video publiknya.',
+            Text(
+              tr(
+                'Profil ini hanya untuk teman. Berikut foto & video publiknya.',
+              ),
             ),
             const SizedBox(height: 12),
             ProfilePostsSection(
@@ -521,7 +509,7 @@ class _OwnerProfileScreenState extends State<OwnerProfileScreen>
             if (api.posts != null) ...[
               const Divider(),
               Text(
-                'Foto & video anabul',
+                tr('Foto & video anabul'),
                 style: Theme.of(context).textTheme.titleMedium,
               ),
               const SizedBox(height: 8),
@@ -533,7 +521,7 @@ class _OwnerProfileScreenState extends State<OwnerProfileScreen>
             ],
             const Divider(),
             Text(
-              'Peliharaan / Pets',
+              tr('Peliharaan'),
               style: Theme.of(context).textTheme.titleMedium,
             ),
             ...p.pets.map(
@@ -555,7 +543,7 @@ class _OwnerProfileScreenState extends State<OwnerProfileScreen>
                             ),
                             Text(
                               [
-                                pet.species,
+                                speciesLabel(pet.species),
                                 if (pet.breed != null) pet.breed!,
                               ].join(' • '),
                             ),
@@ -628,10 +616,10 @@ class _FriendsTabState extends State<FriendsTab> with BusyMixin {
     final sent = items.where((c) => c.status == 'pending_sent').toList();
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Teman & Chat'),
+        title: Text(tr('Teman & Chat')),
         actions: [
           IconButton(
-            tooltip: 'Muat ulang / Refresh',
+            tooltip: tr('Muat ulang'),
             onPressed: busy ? null : () => run(load),
             icon: const Icon(Icons.refresh),
           ),
@@ -648,7 +636,7 @@ class _FriendsTabState extends State<FriendsTab> with BusyMixin {
           if (status.isNotEmpty) Text(status),
           if (incoming.isNotEmpty)
             Text(
-              'Permintaan masuk / Requests',
+              tr('Permintaan masuk'),
               style: Theme.of(context).textTheme.titleMedium,
             ),
           ...incoming.map(
@@ -657,7 +645,7 @@ class _FriendsTabState extends State<FriendsTab> with BusyMixin {
               trailing: Wrap(
                 children: [
                   IconButton(
-                    tooltip: 'Terima / Accept',
+                    tooltip: tr('Terima'),
                     onPressed: busy
                         ? null
                         : () => run(() async {
@@ -667,7 +655,7 @@ class _FriendsTabState extends State<FriendsTab> with BusyMixin {
                     icon: const Icon(Icons.check),
                   ),
                   IconButton(
-                    tooltip: 'Tolak / Decline',
+                    tooltip: tr('Tolak'),
                     onPressed: busy
                         ? null
                         : () => run(() async {
@@ -680,13 +668,12 @@ class _FriendsTabState extends State<FriendsTab> with BusyMixin {
               ),
             ),
           ),
-          Text(
-            'Teman / Friends',
-            style: Theme.of(context).textTheme.titleMedium,
-          ),
+          Text(tr('Teman'), style: Theme.of(context).textTheme.titleMedium),
           if (friends.isEmpty)
-            const Text(
-              'Belum ada teman. Cari lewat kontak di atas atau temukan pemilik lain di Beranda. 🐾',
+            Text(
+              tr(
+                'Belum ada teman. Cari lewat kontak di atas atau temukan pemilik lain di Beranda. 🐾',
+              ),
             ),
           ...friends.map(
             (c) => ListTile(
@@ -709,13 +696,13 @@ class _FriendsTabState extends State<FriendsTab> with BusyMixin {
           ),
           if (sent.isNotEmpty)
             Text(
-              'Menunggu / Waiting',
+              tr('Menunggu'),
               style: Theme.of(context).textTheme.titleMedium,
             ),
           ...sent.map(
             (c) => ListTile(
               title: Text(c.displayName),
-              subtitle: const Text('Menunggu jawaban / Pending'),
+              subtitle: Text(tr('Menunggu jawaban')),
             ),
           ),
         ],
@@ -785,7 +772,7 @@ class _ChatScreenState extends State<ChatScreen> with BusyMixin {
       title: Text(widget.otherName),
       actions: [
         IconButton(
-          tooltip: 'Muat ulang / Refresh',
+          tooltip: tr('Muat ulang'),
           onPressed: busy ? null : () => run(load),
           icon: const Icon(Icons.refresh),
         ),
@@ -821,7 +808,9 @@ class _ChatScreenState extends State<ChatScreen> with BusyMixin {
                               const SizedBox(height: 2),
                               Text(
                                 m.mine && m.read
-                                    ? '${chatTime(m.createdAt)} · Dibaca'
+                                    ? tr('{0} · Dibaca', [
+                                        chatTime(m.createdAt),
+                                      ])
                                     : chatTime(m.createdAt),
                                 style: Theme.of(context).textTheme.labelSmall
                                     ?.copyWith(color: KumpawColors.inkSoft),
@@ -845,14 +834,14 @@ class _ChatScreenState extends State<ChatScreen> with BusyMixin {
                     maxLength: 4000,
                     minLines: 1,
                     maxLines: 4,
-                    decoration: const InputDecoration(
-                      hintText: 'Tulis pesan / Message',
+                    decoration: InputDecoration(
+                      hintText: tr('Tulis pesan'),
                       counterText: '',
                     ),
                   ),
                 ),
                 IconButton(
-                  tooltip: 'Kirim / Send',
+                  tooltip: tr('Kirim'),
                   onPressed: busy ? null : send,
                   icon: const Icon(Icons.send),
                 ),

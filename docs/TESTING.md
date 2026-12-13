@@ -15,7 +15,7 @@ Run `flutter pub get`, `dart format --output=none --set-exit-if-changed lib test
 | Chat | Local text only, no transmission |
 | Block | Pet disappears from map/chat list, messages and request cleared |
 | Add multiple pets | Both appear; invalid age/name rejected |
-| Switch ID/EN | Main labels update; known partial localization |
+| Switch ID/EN (sign-in button, Menu → Bahasa / Language) | Every label switches at once; choice kept after restart |
 | Live with public mode | Disabled |
 | Live with friends mode | Session expiry displayed; stop or invisible revokes |
 | Restart | Local state resets |
