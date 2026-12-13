@@ -535,7 +535,7 @@ class DemoMapPainter extends CustomPainter {
       roads..strokeWidth = 15,
     );
     final center = Offset(size.width * .5, size.height * .5);
-    canvas.drawCircle(center, 34, Paint()..color = const Color(0x33ef6f5e));
+    canvas.drawCircle(center, 34, Paint()..color = const Color(0x33f28c38));
     canvas.drawCircle(center, 9, Paint()..color = KumpawColors.coral);
   }
 

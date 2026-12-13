@@ -1202,7 +1202,7 @@ class _MerchantApplicationScreenState extends State<MerchantApplicationScreen>
               child: Text(
                 status,
                 key: const Key('apply-status'),
-                style: const TextStyle(color: KumpawColors.coral),
+                style: const TextStyle(color: KumpawColors.coralDeep),
               ),
             ),
           FilledButton(

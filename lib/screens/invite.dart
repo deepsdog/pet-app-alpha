@@ -112,7 +112,7 @@ Future<void> showInviteSheet(
                 key: const Key('invite-email'),
                 leading: const CircleAvatar(
                   backgroundColor: KumpawColors.peach,
-                  foregroundColor: KumpawColors.coral,
+                  foregroundColor: KumpawColors.coralDeep,
                   child: Icon(Icons.email_rounded),
                 ),
                 title: const Text('Email'),
