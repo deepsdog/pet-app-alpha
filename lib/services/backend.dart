@@ -7,6 +7,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'commerce.dart';
 import 'discovery_logic.dart';
 import 'kata_kasar.dart';
+import 'lost_pets.dart';
 import 'pet_details.dart';
 import 'pet_posts.dart';
 import 'community.dart';
@@ -18,6 +19,9 @@ import '../l10n/language.dart';
 abstract class Backend {
   /// Pet photo/video posts (0.6.1); null where not available (tests, demo).
   PostsBackend? get posts;
+
+  /// Lost-pet announcements (0.6.2); null where not available (tests, demo).
+  LostPetsBackend? get lostPets;
   Future<String?> displayName();
   Future<void> saveProfile(String name);
   Future<List<Map<String, dynamic>>> myPets();
@@ -137,6 +141,8 @@ class SupabaseBackend implements Backend {
 
   @override
   late final PostsBackend posts = SupabasePosts(db, uid);
+  @override
+  late final LostPetsBackend lostPets = SupabaseLostPets(db, uid);
 
   @override
   Future<String?> displayName() async {
@@ -281,6 +287,16 @@ class SupabaseBackend implements Backend {
         if (files.isEmpty) break;
         await postFiles.remove(files.map((f) => '$folder/${f.name}').toList());
       }
+    }
+    // Lost-pet announcement photos (rows are deleted with the account).
+    final lostFiles = db.storage.from(lostPetsBucket);
+    for (var round = 0; round < 10; round++) {
+      final files = await lostFiles.list(
+        path: '$uid/l',
+        searchOptions: const SearchOptions(limit: 100),
+      );
+      if (files.isEmpty) break;
+      await lostFiles.remove(files.map((f) => '$uid/l/${f.name}').toList());
     }
     // Merchant identity documents (KTP / akta), if any.
     final docs = db.storage.from(merchantDocsBucket);
