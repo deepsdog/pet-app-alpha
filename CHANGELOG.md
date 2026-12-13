@@ -2,7 +2,11 @@
 
 ## Unreleased — urutan tab bawah: Anabul di kiri, Beranda di kanan (2026-12-13)
 - **Tab bawah diurutkan ulang** (Pak D 2026-12-13: "tab beranda taro paling kanan saja, paling kiri ganti jadi anabul"): Anabul · Teman · Komunitas · Layanan · Beranda. Aplikasi sekarang **terbuka di tab Anabul**. Jika fitur Anabul belum aktif (migration 014 belum dijalankan) tab Anabul tetap tersembunyi dan aplikasi terbuka di Beranda (paling kanan). Pilihan bahasa tidak berubah (label lewat `tr()`, tidak ada teks baru).
-- Verified: flutter test 145/145 (2 tes baru: urutan tab + tab awal), flutter analyze 0 error/warning.
+- Verified: flutter test 146/146 (2 tes baru: urutan tab + tab awal), flutter analyze 0 error/warning.
+
+## 0.6.8-dev (2026-12-13) — tombol bahasa selalu terlihat
+- Pak D (2026-12-13): "versi web kumpaw belum ada pilihan bahasa". After signing in, the language choice was only inside the ⋮ menu of Beranda. The **ID/EN button now sits in the Beranda top bar** (same button as on the sign-in screen); Menu → Bahasa / Language stays.
+- Verified: flutter test 144/144 (1 new in `l10n_test.dart`), flutter analyze 0 errors/warnings.
 
 ## Unreleased — deploy Supabase otomatis (2026-12-13)
 - **Migration dan Edge Function bisa dipasang tanpa komputer** (Pak D 2026-12-13: hanya punya tablet). Workflow GitHub Actions `supabase-deploy.yml`: mode **cek** (rencana saja) dan **jalankan** dari tab Actions, lalu otomatis setiap merge ke `main` yang mengubah `supabase/migrations/` atau `cleanup-post-media`. Migration 001-018 yang dulu dijalankan di SQL Editor dikenali lewat objek penanda dan hanya dicatat (`supabase_migrations.schema_migrations`); setiap migration satu transaksi. Edge Function `cleanup-post-media` di-deploy, `CLEANUP_TOKEN` dipasang, jadwal pg_cron harian 03.30 WIB, lalu diuji sekali. Panduan tablet: `docs/SUPABASE_DEPLOY.md`.

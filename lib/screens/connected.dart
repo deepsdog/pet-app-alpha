@@ -1126,6 +1126,8 @@ class _HomeTabState extends State<HomeTab> {
       appBar: AppBar(
         title: const Text('Kumpaw'),
         actions: [
+          // Always visible, so the language can be found without the menu.
+          const LanguageButton(),
           PopupMenuButton<String>(
             key: const ValueKey('home-menu'),
             tooltip: 'Menu',
