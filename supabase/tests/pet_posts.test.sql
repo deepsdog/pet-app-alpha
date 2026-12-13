@@ -65,7 +65,7 @@ select ok(not has_table_privilege('authenticated', 'public.pet_posts', 'select')
 select ok(not has_table_privilege('authenticated', 'public.pet_posts', 'insert'), 'pet_posts not writable directly');
 select ok(not has_table_privilege('authenticated', 'public.pet_post_reports', 'select'), 'reports not readable directly');
 select ok(not has_function_privilege('anon', 'public.create_pet_post(uuid,text,text,text,text,numeric,text)', 'execute'), 'anon cannot post');
-select ok(not has_function_privilege('anon', 'public.profile_posts(uuid,timestamptz,integer)', 'execute'), 'anon cannot read posts');
+select ok(not has_function_privilege('anon', 'public.profile_posts(uuid,timestamptz,integer,uuid,text)', 'execute'), 'anon cannot read posts'); -- 5 args since 018
 select ok(not has_function_privilege('authenticated', 'private.can_see_post(uuid,uuid)', 'execute'), 'private helper not callable');
 select is((select public from storage.buckets where id = 'pet-posts'), false, 'bucket is private');
 select is((select file_size_limit from storage.buckets where id = 'pet-posts'), 20971520::bigint, 'bucket max file 20 MB');

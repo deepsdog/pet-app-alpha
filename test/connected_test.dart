@@ -9,6 +9,7 @@ import 'package:kumpaw/services/media.dart';
 import 'package:kumpaw/services/pet_details.dart';
 import 'package:kumpaw/services/lost_pets.dart';
 import 'package:kumpaw/services/pet_posts.dart';
+import 'package:kumpaw/services/flash.dart';
 import 'package:kumpaw/services/backend.dart';
 import 'package:kumpaw/services/commerce.dart';
 import 'package:kumpaw/services/discovery_logic.dart';
@@ -20,6 +21,8 @@ import 'package:image/image.dart' as img;
 class FakeBackend implements Backend {
   @override
   PostsBackend? posts;
+  @override
+  FlashBackend? flash;
   @override
   LostPetsBackend? lostPets;
   final calls = <String>[];

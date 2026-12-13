@@ -1,6 +1,6 @@
 # Pembayaran, Pembatalan & Refund Kumpaw
 
-Versi 1.2, berlaku sejak 11 Desember 2026.
+Versi 1.3, berlaku sejak 13 Desember 2026.
 
 ## 1. Status saat ini
 

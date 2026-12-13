@@ -61,3 +61,12 @@ select * from private.pet_posts_orphans;
 ```
 Hapus setiap `name` yang muncul di **Storage > pet-posts** (centang file > Delete). Pengguna yang membuka
 tab Anabul membersihkan sisa file mereka sendiri secara otomatis.
+
+## Flash (0.6.5, migration 018)
+- Laporan Flash masuk ke antrean laporan biasa (`public.reports`) dengan alasan berawalan `[flash <id>]`.
+- Lihat Flash yang dilaporkan (selama masih di arsip pemilik, 7 hari):
+  `select id, owner_id, media_path, caption, created_at from public.flashes where id = '<id>';`
+  Fotonya ada di Storage > bucket `flash` > path `media_path`.
+- Hapus Flash: `delete from public.flashes where id = '<id>';` (berkasnya dihapus Edge Function `cleanup-post-media` keesokan harinya).
+- Edge Function `cleanup-post-media` sejak 0.6.5 juga membersihkan bucket `flash`: deploy ulang sekali (`supabase functions deploy cleanup-post-media --no-verify-jwt`).
+- Batas bisa diubah di `private.settings` (kunci berawalan `flash_` dan `max_flash_`).

@@ -335,6 +335,7 @@ class _CommunitiesTabState extends State<CommunitiesTab> with BusyMixin {
     return Scaffold(
       appBar: AppBar(title: Text(tr('Komunitas'))),
       floatingActionButton: FloatingActionButton.extended(
+        heroTag: null, // several tabs with buttons stay mounted (IndexedStack)
         key: const ValueKey('create-community'),
         onPressed: busy ? null : create,
         icon: const Icon(Icons.add_rounded),
