@@ -546,4 +546,15 @@ do $$ begin
   execute 'revoke all on all tables in schema private from anon, authenticated';
 end $$;
 
+-- Kata kasar (017): when 017 already ran before this file, install its
+-- triggers here too (017 installs them itself when 016 ran first).
+do $kk$ begin
+  if to_regprocedure('private.tolak_kata_kasar()') is not null then
+    execute 'drop trigger if exists tolak_kata_kasar on public.lost_pet_alerts';
+    execute $t$create trigger tolak_kata_kasar before insert or update on public.lost_pet_alerts for each row execute function private.tolak_kata_kasar('area_text:teks', 'description:teks')$t$;
+    execute 'drop trigger if exists tolak_kata_kasar on public.lost_pet_sightings';
+    execute $t$create trigger tolak_kata_kasar before insert or update on public.lost_pet_sightings for each row execute function private.tolak_kata_kasar('note:teks')$t$;
+  end if;
+end $kk$;
+
 commit;

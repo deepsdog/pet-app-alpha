@@ -65,6 +65,9 @@ select ok(not has_function_privilege('anon', 'public.create_lost_pet_alert(uuid,
 select ok(not has_function_privilege('authenticated', 'private.can_see_lost(uuid,uuid)', 'execute'), 'private helper not callable');
 select is((select public from storage.buckets where id = 'lost-pets'), false, 'bucket is private');
 select is((select allowed_mime_types from storage.buckets where id = 'lost-pets'), array['image/jpeg'], 'bucket accepts JPEG only');
+select is((select count(*)::int from pg_trigger where tgname = 'tolak_kata_kasar'
+            and tgrelid in ('public.lost_pet_alerts'::regclass, 'public.lost_pet_sightings'::regclass)), 2,
+  'kata-kasar triggers on announcements and sightings (017)');
 
 -- 0b. Direct uploads to the bucket are limited (pending files, own folder).
 select pg_temp.act('b0000000-0000-0000-0000-00000000000b');
