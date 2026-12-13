@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased — urutan tab bawah: Anabul di kiri, Beranda di kanan (2026-12-13)
+- **Tab bawah diurutkan ulang** (Pak D 2026-12-13: "tab beranda taro paling kanan saja, paling kiri ganti jadi anabul"): Anabul · Teman · Komunitas · Layanan · Beranda. Aplikasi sekarang **terbuka di tab Anabul**. Jika fitur Anabul belum aktif (migration 014 belum dijalankan) tab Anabul tetap tersembunyi dan aplikasi terbuka di Beranda (paling kanan). Pilihan bahasa tidak berubah (label lewat `tr()`, tidak ada teks baru).
+- Verified: flutter test 145/145 (2 tes baru: urutan tab + tab awal), flutter analyze 0 error/warning.
+
 ## Unreleased — deploy Supabase otomatis (2026-12-13)
 - **Migration dan Edge Function bisa dipasang tanpa komputer** (Pak D 2026-12-13: hanya punya tablet). Workflow GitHub Actions `supabase-deploy.yml`: mode **cek** (rencana saja) dan **jalankan** dari tab Actions, lalu otomatis setiap merge ke `main` yang mengubah `supabase/migrations/` atau `cleanup-post-media`. Migration 001-018 yang dulu dijalankan di SQL Editor dikenali lewat objek penanda dan hanya dicatat (`supabase_migrations.schema_migrations`); setiap migration satu transaksi. Edge Function `cleanup-post-media` di-deploy, `CLEANUP_TOKEN` dipasang, jadwal pg_cron harian 03.30 WIB, lalu diuji sekali. Panduan tablet: `docs/SUPABASE_DEPLOY.md`.
 - Verified (Postgres 16 + PostGIS lokal): DB dengan 001-015 + 017 sudah jalan → 16 dicatat, 016 dan 018 dijalankan, run kedua tidak melakukan apa-apa; DB kosong → 001-018 berhasil; migration yang gagal dibatalkan utuh (dengan dan tanpa begin/commit). pgTAP lost_pets 99, flash 90, kata_kasar 80, pet_posts 115 lulus di DB hasil workflow.

@@ -230,7 +230,12 @@ void main() {
         mapsEnabled: false,
       ),
     );
-    await tester.tap(find.text('Anabul'));
+    await tester.tap(
+      find.descendant(
+        of: find.byType(NavigationBar),
+        matching: find.text('Anabul'),
+      ),
+    );
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('flash-row')), findsOneWidget);
     expect(flash.calls, contains('cleanup'));
@@ -285,7 +290,12 @@ void main() {
         mapsEnabled: false,
       ),
     );
-    await tester.tap(find.text('Anabul'));
+    await tester.tap(
+      find.descendant(
+        of: find.byType(NavigationBar),
+        matching: find.text('Anabul'),
+      ),
+    );
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('flash-row')), findsNothing);
     expect(find.byType(FlashRow, skipOffstage: false), findsWidgets);
