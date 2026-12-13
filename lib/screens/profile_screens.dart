@@ -3,6 +3,7 @@
 // filter the grid, and tabs Semua / Video / Anabul.
 import 'package:flutter/material.dart';
 
+import '../l10n/language.dart';
 import '../services/backend.dart';
 import '../services/discovery_logic.dart' show validateName;
 import '../services/flash.dart';
@@ -17,9 +18,10 @@ import 'pet_posts_screens.dart';
 import 'social_screens.dart';
 
 /// Share text for "Bagikan profil". Contains only the display name.
-String profileShareMessage(String name, [String url = inviteUrl]) =>
-    'Yuk berteman dengan saya di Kumpaw, aplikasi komunitas pemilik hewan '
-    'peliharaan! Nama saya di Kumpaw: $name. Daftar gratis: $url';
+String profileShareMessage(String name, [String url = inviteUrl]) => tr(
+  'Yuk berteman dengan saya di Kumpaw, aplikasi komunitas pemilik hewan peliharaan! Nama saya di Kumpaw: {0}. Daftar gratis: {1}',
+  [name, url],
+);
 
 class ProfileView extends StatefulWidget {
   final Backend backend;
@@ -168,8 +170,8 @@ class ProfileViewState extends State<ProfileView> {
         SnackBar(
           content: Text(
             flashStatus.muted
-                ? 'Flash dari ${p.displayName} dibisukan'
-                : 'Flash dari ${p.displayName} tampil lagi',
+                ? tr('Flash dari {0} dibisukan', [p.displayName])
+                : tr('Flash dari {0} tampil lagi', [p.displayName]),
           ),
         ),
       );
@@ -189,10 +191,12 @@ class ProfileViewState extends State<ProfileView> {
         children: [
           if (loading) const LinearProgressIndicator(),
           if (closed && ps != null) ...[
-            const Padding(
-              padding: EdgeInsets.all(16),
+            Padding(
+              padding: const EdgeInsets.all(16),
               child: Text(
-                'Profil ini hanya untuk teman. Berikut foto & video publiknya.',
+                tr(
+                  'Profil ini hanya untuk teman. Berikut foto & video publiknya.',
+                ),
               ),
             ),
             ProfilePostsSection(
@@ -246,10 +250,12 @@ class ProfileViewState extends State<ProfileView> {
               Semantics(
                 button: canTapAvatar,
                 label: isMe
-                    ? 'Foto profil. Ketuk untuk melihat Flash saya'
+                    ? tr('Foto profil. Ketuk untuk melihat Flash saya')
                     : flashStatus.unseen > 0
-                    ? 'Foto profil. ${flashStatus.unseen} Flash baru, ketuk untuk melihat'
-                    : 'Foto profil',
+                    ? tr('Foto profil. {0} Flash baru, ketuk untuk melihat', [
+                        flashStatus.unseen,
+                      ])
+                    : tr('Foto profil'),
                 excludeSemantics: true,
                 child: InkWell(
                   key: const ValueKey('profile-avatar'),
@@ -271,11 +277,11 @@ class ProfileViewState extends State<ProfileView> {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceAround,
                   children: [
-                    if (posts != null) ProfileStat(stats.posts, 'Unggahan'),
-                    if (posts == null) ProfileStat(p.pets.length, 'Anabul'),
+                    if (posts != null) ProfileStat(stats.posts, tr('Unggahan')),
+                    if (posts == null) ProfileStat(p.pets.length, tr('Anabul')),
                     if (stats.friends != null)
-                      ProfileStat(stats.friends!, 'Teman'),
-                    if (posts != null) ProfileStat(stats.likes, 'Suka'),
+                      ProfileStat(stats.friends!, tr('Teman')),
+                    if (posts != null) ProfileStat(stats.likes, tr('Suka')),
                   ],
                 ),
               ),
@@ -302,9 +308,7 @@ class ProfileViewState extends State<ProfileView> {
                     ),
                     TextSpan(
                       text: p.pets
-                          .map(
-                            (x) => '${x.name} (${speciesLabelId(x.species)})',
-                          )
+                          .map((x) => '${x.name} (${speciesLabel(x.species)})')
                           .join(' · '),
                     ),
                   ],
@@ -325,7 +329,7 @@ class ProfileViewState extends State<ProfileView> {
                   child: OutlinedButton(
                     key: const ValueKey('edit-profile'),
                     onPressed: () => editProfile(p),
-                    child: const Text('Edit profil'),
+                    child: Text(tr('Edit profil')),
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -335,10 +339,10 @@ class ProfileViewState extends State<ProfileView> {
                     onPressed: () => showInviteSheet(
                       context,
                       open: widget.openUrl,
-                      title: 'Bagikan profil',
+                      title: tr('Bagikan profil'),
                       message: profileShareMessage(p.displayName),
                     ),
-                    child: const Text('Bagikan profil'),
+                    child: Text(tr('Bagikan profil')),
                   ),
                 ),
               ] else ...[
@@ -348,7 +352,7 @@ class ProfileViewState extends State<ProfileView> {
                   const SizedBox(width: 8),
                   PopupMenuButton<String>(
                     key: const ValueKey('profile-menu'),
-                    tooltip: 'Lainnya',
+                    tooltip: tr('Menu lainnya'),
                     icon: const Icon(Icons.more_horiz_rounded),
                     onSelected: (_) => toggleFlashMute(p),
                     itemBuilder: (_) => [
@@ -356,8 +360,8 @@ class ProfileViewState extends State<ProfileView> {
                         value: 'mute',
                         child: Text(
                           flashStatus.muted
-                              ? 'Tampilkan lagi Flash-nya'
-                              : 'Bisukan Flash',
+                              ? tr('Tampilkan lagi Flash-nya')
+                              : tr('Bisukan Flash'),
                         ),
                       ),
                     ],
@@ -382,7 +386,9 @@ class ProfileViewState extends State<ProfileView> {
     }) => Semantics(
       button: true,
       selected: selected,
-      label: label == 'Semua' ? 'Semua anabul' : 'Hanya unggahan $label',
+      label: key == 'highlight-all'
+          ? tr('Semua anabul')
+          : tr('Hanya unggahan {0}', [label]),
       excludeSemantics: true,
       child: InkWell(
         key: ValueKey(key),
@@ -433,7 +439,7 @@ class ProfileViewState extends State<ProfileView> {
         children: [
           circle(
             key: 'highlight-all',
-            label: 'Semua',
+            label: tr('Semua'),
             selected: petFilter == null,
             onTap: () => setState(() => petFilter = null),
             child: Container(
@@ -461,9 +467,9 @@ class ProfileViewState extends State<ProfileView> {
 
   Widget _tabs(bool hasPosts) {
     final items = <(int, IconData, String)>[
-      if (hasPosts) (0, Icons.grid_on_rounded, 'Semua unggahan'),
-      if (hasPosts) (1, Icons.smart_display_outlined, 'Video'),
-      (2, Icons.pets_rounded, 'Profil anabul'),
+      if (hasPosts) (0, Icons.grid_on_rounded, tr('Semua unggahan')),
+      if (hasPosts) (1, Icons.smart_display_outlined, tr('Video')),
+      (2, Icons.pets_rounded, tr('Profil anabul')),
     ];
     final current = hasPosts ? tab : 2;
     return Padding(
@@ -520,8 +526,8 @@ class ProfileViewState extends State<ProfileView> {
             padding: const EdgeInsets.all(24),
             child: Text(
               isMe
-                  ? 'Belum ada hewan. Tambahkan anabul Anda di tab Beranda.'
-                  : 'Belum ada hewan peliharaan.',
+                  ? tr('Belum ada hewan. Tambahkan anabul Anda di tab Beranda.')
+                  : tr('Belum ada hewan peliharaan.'),
               textAlign: TextAlign.center,
             ),
           ),
@@ -555,14 +561,15 @@ class ProfileStat extends StatelessWidget {
 /// 999, 1,2 rb, 12 rb, 1,5 jt (Indonesian short numbers).
 String compactCount(int n) {
   String one(double v) {
-    final s = v.toStringAsFixed(1).replaceAll('.', ',');
-    return s.endsWith(',0') ? s.substring(0, s.length - 2) : s;
+    final dec = AppLanguage.instance.isEnglish ? '.' : ',';
+    final s = v.toStringAsFixed(1).replaceAll('.', dec);
+    return s.endsWith('${dec}0') ? s.substring(0, s.length - 2) : s;
   }
 
   if (n < 1000) return '$n';
-  if (n < 10000) return '${one(n / 1000)} rb';
-  if (n < 1000000) return '${n ~/ 1000} rb';
-  return '${one(n / 1000000)} jt';
+  if (n < 10000) return tr('{0} rb', [one(n / 1000)]);
+  if (n < 1000000) return tr('{0} rb', [n ~/ 1000]);
+  return tr('{0} jt', [one(n / 1000000)]);
 }
 
 /// One pet with photo, species/breed, bio and pedigree details.
@@ -692,7 +699,10 @@ class _EditProfileSheetState extends State<EditProfileSheet> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('Edit profil', style: Theme.of(context).textTheme.titleLarge),
+          Text(
+            tr('Edit profil'),
+            style: Theme.of(context).textTheme.titleLarge,
+          ),
           const SizedBox(height: 12),
           Center(
             child: ClipOval(
@@ -708,20 +718,20 @@ class _EditProfileSheetState extends State<EditProfileSheet> {
             key: const ValueKey('edit-avatar'),
             onPressed: busy ? null : photo,
             icon: const Icon(Icons.photo_camera_outlined),
-            label: const Text('Ganti foto profil'),
+            label: Text(tr('Ganti foto profil')),
           ),
           TextField(
             key: const ValueKey('edit-name'),
             controller: name,
             maxLength: 50,
-            decoration: const InputDecoration(labelText: 'Nama'),
+            decoration: InputDecoration(labelText: tr('Nama')),
           ),
           TextField(
             key: const ValueKey('edit-bio'),
             controller: bio,
             maxLength: 300,
             maxLines: 3,
-            decoration: const InputDecoration(labelText: 'Bio'),
+            decoration: InputDecoration(labelText: tr('Bio')),
           ),
           if (status.isNotEmpty)
             Padding(
@@ -736,7 +746,7 @@ class _EditProfileSheetState extends State<EditProfileSheet> {
           FilledButton(
             key: const ValueKey('edit-save'),
             onPressed: busy ? null : save,
-            child: const Text('Simpan'),
+            child: Text(tr('Simpan')),
           ),
         ],
       ),

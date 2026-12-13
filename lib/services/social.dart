@@ -1,5 +1,6 @@
 // Data classes for profiles, friends and chat (0.4).
 import 'pet_details.dart';
+import '../l10n/language.dart';
 
 const mediaBucket = 'pet-media';
 
@@ -100,7 +101,7 @@ class ChatMessage {
 /// Validates free text (bio, message) before sending; mirrors DB limits.
 String? validateText(String value, int max, {bool required = false}) {
   final v = value.trim();
-  if (required && v.isEmpty) return 'Wajib diisi / Required';
-  if (v.length > max) return 'Maksimal $max karakter / Max $max characters';
+  if (required && v.isEmpty) return tr('Wajib diisi');
+  if (v.length > max) return tr('Maksimal {0} karakter', [max]);
   return null;
 }

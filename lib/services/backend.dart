@@ -7,11 +7,13 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'commerce.dart';
 import 'discovery_logic.dart';
 import 'kata_kasar.dart';
+import 'lost_pets.dart';
 import 'pet_details.dart';
 import 'flash.dart';
 import 'pet_posts.dart';
 import 'community.dart';
 import 'social.dart';
+import '../l10n/language.dart';
 
 /// Everything the connected screens need from the server. An interface so
 /// the screens can be tested without a live Supabase project.
@@ -21,6 +23,9 @@ abstract class Backend {
 
   /// Flash: quick camera photos for friends (0.6.5); null where not available.
   FlashBackend? get flash;
+
+  /// Lost-pet announcements (0.6.2); null where not available (tests, demo).
+  LostPetsBackend? get lostPets;
   Future<String?> displayName();
   Future<void> saveProfile(String name);
   Future<List<Map<String, dynamic>>> myPets();
@@ -140,6 +145,8 @@ class SupabaseBackend implements Backend {
 
   @override
   late final PostsBackend posts = SupabasePosts(db, uid);
+  @override
+  late final LostPetsBackend lostPets = SupabaseLostPets(db, uid);
 
   @override
   late final FlashBackend flash = SupabaseFlash(db, uid);
@@ -297,6 +304,16 @@ class SupabaseBackend implements Backend {
       );
       if (files.isEmpty) break;
       await flashFiles.remove(files.map((f) => '$uid/f/${f.name}').toList());
+    }
+    // Lost-pet announcement photos (rows are deleted with the account).
+    final lostFiles = db.storage.from(lostPetsBucket);
+    for (var round = 0; round < 10; round++) {
+      final files = await lostFiles.list(
+        path: '$uid/l',
+        searchOptions: const SearchOptions(limit: 100),
+      );
+      if (files.isEmpty) break;
+      await lostFiles.remove(files.map((f) => '$uid/l/${f.name}').toList());
     }
     // Merchant identity documents (KTP / akta), if any.
     final docs = db.storage.from(merchantDocsBucket);
@@ -798,5 +815,5 @@ String friendlyError(Object e) {
   if (e is FlashError) return e.message;
   if (e is PostgrestException && e.code == 'P0001') return e.message;
   if (e is AuthException) return e.message;
-  return 'Operasi gagal, coba lagi / Operation failed, please retry';
+  return tr('Operasi gagal, coba lagi');
 }

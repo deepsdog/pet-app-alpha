@@ -6,6 +6,7 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 
+import '../l10n/language.dart';
 import '../services/backend.dart';
 import '../services/flash.dart';
 import '../services/kata_kasar.dart';
@@ -189,7 +190,7 @@ class FlashRowState extends State<FlashRow> {
     );
     if (sent == true && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Flash terkirim ke semua teman')),
+        SnackBar(content: Text(tr('Flash terkirim ke semua teman'))),
       );
       await reload();
     }
@@ -267,8 +268,8 @@ class FlashRowState extends State<FlashRow> {
         children: [
           circle(
             key: const ValueKey('flash-new'),
-            label: 'Flash',
-            semantics: 'Ambil Flash: foto kilat untuk semua teman',
+            label: tr('Flash'),
+            semantics: tr('Ambil Flash: foto kilat untuk semua teman'),
             onTap: create,
             child: Container(
               width: 64,
@@ -286,10 +287,10 @@ class FlashRowState extends State<FlashRow> {
           ),
           circle(
             key: const ValueKey('flash-mine'),
-            label: 'Flash saya',
+            label: tr('Flash saya'),
             semantics: myLive == 0
-                ? 'Arsip Flash saya'
-                : 'Arsip Flash saya, $myLive masih aktif',
+                ? tr('Arsip Flash saya')
+                : tr('Arsip Flash saya, {0} masih aktif', [myLive]),
             onTap: openArchive,
             child: Container(
               width: 64,
@@ -315,7 +316,7 @@ class FlashRowState extends State<FlashRow> {
             circle(
               key: ValueKey('flash-${t.ownerId}'),
               label: t.ownerName,
-              semantics: '${t.unseen} Flash baru dari ${t.ownerName}',
+              semantics: tr('{0} Flash baru dari {1}', [t.unseen, t.ownerName]),
               onTap: () => openFriend(t),
               child: FlashRing(
                 backend: widget.backend,
@@ -398,14 +399,14 @@ class _CreateFlashScreenState extends State<CreateFlashScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Flash')),
+    appBar: AppBar(title: Text(tr('Flash'))),
     body: ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        const Text(
-          'Foto kilat dari kamera untuk semua teman. Flash hilang setelah '
-          'dilihat, atau setelah 24 jam. Hanya Anda yang menyimpan arsipnya '
-          '(7 hari).',
+        Text(
+          tr(
+            'Foto kilat dari kamera untuk semua teman. Flash hilang setelah dilihat, atau setelah 24 jam. Hanya Anda yang menyimpan arsipnya (7 hari).',
+          ),
         ),
         const SizedBox(height: 12),
         AspectRatio(
@@ -420,14 +421,14 @@ class _CreateFlashScreenState extends State<CreateFlashScreen> {
                         key: const ValueKey('flash-shoot'),
                         onPressed: busy ? null : shoot,
                         icon: const Icon(Icons.photo_camera_rounded),
-                        label: const Text('Buka kamera'),
+                        label: Text(tr('Buka kamera')),
                       ),
                     ),
                   )
                 : Image.memory(
                     photo!,
                     fit: BoxFit.cover,
-                    semanticLabel: 'Pratinjau Flash',
+                    semanticLabel: tr('Pratinjau Flash'),
                   ),
           ),
         ),
@@ -437,15 +438,15 @@ class _CreateFlashScreenState extends State<CreateFlashScreen> {
             child: TextButton.icon(
               onPressed: busy ? null : shoot,
               icon: const Icon(Icons.refresh_rounded),
-              label: const Text('Ambil ulang'),
+              label: Text(tr('Ambil ulang')),
             ),
           ),
         TextField(
           key: const ValueKey('flash-caption'),
           controller: caption,
           maxLength: maxFlashCaption,
-          decoration: const InputDecoration(
-            labelText: 'Keterangan singkat (opsional)',
+          decoration: InputDecoration(
+            labelText: tr('Keterangan singkat (opsional)'),
           ),
         ),
         if (status.isNotEmpty)
@@ -462,7 +463,7 @@ class _CreateFlashScreenState extends State<CreateFlashScreen> {
           key: const ValueKey('flash-send'),
           onPressed: photo == null || busy ? null : send,
           icon: const Icon(Icons.send_rounded),
-          label: const Text('Kirim ke semua teman'),
+          label: Text(tr('Kirim ke semua teman')),
         ),
       ],
     ),
@@ -580,11 +581,15 @@ class _FlashViewerScreenState extends State<FlashViewerScreen> {
     try {
       await widget.backend.sendMessage(
         widget.ownerId,
-        '⚡ Balasan Flash${f.caption == null ? '' : ' "${f.caption}"'}: $text',
+        f.caption == null
+            ? tr('⚡ Balasan Flash: {0}', [text])
+            : tr('⚡ Balasan Flash "{0}": {1}', [f.caption, text]),
       );
       reply.clear();
       if (mounted) {
-        setState(() => notice = 'Balasan terkirim ke chat ${widget.ownerName}');
+        setState(
+          () => notice = tr('Balasan terkirim ke chat {0}', [widget.ownerName]),
+        );
       }
     } catch (e) {
       if (mounted) setState(() => status = friendlyError(e));
@@ -606,7 +611,8 @@ class _FlashViewerScreenState extends State<FlashViewerScreen> {
         widget.ownerId,
         '[flash ${f.id}] ${text.trim()}',
       );
-      if (mounted) setState(() => notice = 'Laporan terkirim. Terima kasih.');
+      if (mounted)
+        setState(() => notice = tr('Laporan terkirim. Terima kasih.'));
     } catch (e) {
       if (mounted) setState(() => status = friendlyError(e));
     }
@@ -619,8 +625,8 @@ class _FlashViewerScreenState extends State<FlashViewerScreen> {
       setState(() {
         muted = !muted;
         notice = muted
-            ? 'Flash dari ${widget.ownerName} dibisukan'
-            : 'Flash dari ${widget.ownerName} tampil lagi';
+            ? tr('Flash dari {0} dibisukan', [widget.ownerName])
+            : tr('Flash dari {0} tampil lagi', [widget.ownerName]);
       });
     } catch (e) {
       if (mounted) setState(() => status = friendlyError(e));
@@ -665,32 +671,34 @@ class _FlashViewerScreenState extends State<FlashViewerScreen> {
               ),
               title: Text(widget.ownerName, style: white),
               subtitle: Text(
-                f == null ? '' : 'Flash • ${flashAgo(f.createdAt)}',
+                f == null ? '' : tr('Flash • {0}', [flashAgo(f.createdAt)]),
                 style: const TextStyle(color: Colors.white70),
               ),
               trailing: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   PopupMenuButton<String>(
-                    tooltip: 'Lainnya',
+                    tooltip: tr('Menu lainnya'),
                     iconColor: Colors.white,
                     onSelected: (v) => v == 'report' ? report() : toggleMute(),
                     itemBuilder: (_) => [
                       PopupMenuItem(
                         value: 'mute',
                         child: Text(
-                          muted ? 'Tampilkan lagi Flash-nya' : 'Bisukan Flash',
+                          muted
+                              ? tr('Tampilkan lagi Flash-nya')
+                              : tr('Bisukan Flash'),
                         ),
                       ),
                       if (f != null)
-                        const PopupMenuItem(
+                        PopupMenuItem(
                           value: 'report',
-                          child: Text('Laporkan Flash'),
+                          child: Text(tr('Laporkan Flash')),
                         ),
                     ],
                   ),
                   IconButton(
-                    tooltip: 'Tutup',
+                    tooltip: tr('Tutup'),
                     color: Colors.white,
                     onPressed: () => Navigator.of(context).pop(),
                     icon: const Icon(Icons.close_rounded),
@@ -717,19 +725,24 @@ class _FlashViewerScreenState extends State<FlashViewerScreen> {
                         url!,
                         fit: BoxFit.contain,
                         gaplessPlayback: true,
-                        semanticLabel: 'Flash dari ${widget.ownerName}',
-                        errorBuilder: (_, _, _) => const Center(
-                          child: Text('Foto tidak bisa dimuat', style: white),
+                        semanticLabel: tr('Flash dari {0}', [widget.ownerName]),
+                        errorBuilder: (_, _, _) => Center(
+                          child: Text(
+                            tr('Foto tidak bisa dimuat'),
+                            style: white,
+                          ),
                         ),
                       ),
                     if (loading)
                       const Center(child: CircularProgressIndicator()),
                     if (!loading && f == null && status.isEmpty)
-                      const Center(
+                      Center(
                         child: Padding(
-                          padding: EdgeInsets.all(24),
+                          padding: const EdgeInsets.all(24),
                           child: Text(
-                            'Tidak ada Flash baru. Flash hilang setelah dilihat.',
+                            tr(
+                              'Tidak ada Flash baru. Flash hilang setelah dilihat.',
+                            ),
                             style: white,
                             textAlign: TextAlign.center,
                           ),
@@ -784,7 +797,7 @@ class _FlashViewerScreenState extends State<FlashViewerScreen> {
                     Semantics(
                       selected: reaction == r.$1,
                       button: true,
-                      label: r.$3,
+                      label: reactionLabel(r.$1),
                       excludeSemantics: true,
                       child: InkWell(
                         key: ValueKey('react-${r.$1}'),
@@ -816,18 +829,18 @@ class _FlashViewerScreenState extends State<FlashViewerScreen> {
                         maxLength: 300,
                         style: white,
                         cursorColor: Colors.white,
-                        decoration: const InputDecoration(
+                        decoration: InputDecoration(
                           counterText: '',
-                          hintText: 'Balas lewat chat…',
-                          hintStyle: TextStyle(color: Colors.white70),
+                          hintText: tr('Balas lewat chat…'),
+                          hintStyle: const TextStyle(color: Colors.white70),
                           filled: true,
-                          fillColor: Color(0x33ffffff),
+                          fillColor: const Color(0x33ffffff),
                         ),
                         onSubmitted: (_) => sendReply(),
                       ),
                     ),
                     IconButton(
-                      tooltip: 'Kirim balasan',
+                      tooltip: tr('Kirim balasan'),
                       color: Colors.white,
                       onPressed: sendReply,
                       icon: const Icon(Icons.send_rounded),
@@ -836,7 +849,9 @@ class _FlashViewerScreenState extends State<FlashViewerScreen> {
                       key: const ValueKey('flash-next'),
                       onPressed: next,
                       child: Text(
-                        index + 1 >= items.length ? 'Selesai' : 'Berikutnya',
+                        index + 1 >= items.length
+                            ? tr('Selesai')
+                            : tr('Berikutnya'),
                         style: const TextStyle(color: Colors.white),
                       ),
                     ),
@@ -885,26 +900,28 @@ class _MyFlashScreenState extends State<MyFlashScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Flash saya')),
+    appBar: AppBar(title: Text(tr('Flash saya'))),
     body: RefreshIndicator(
       onRefresh: load,
       child: ListView(
         padding: const EdgeInsets.all(12),
         children: [
-          const Text(
-            'Hanya Anda yang melihat arsip ini. Flash dihapus otomatis '
-            'setelah 7 hari.',
-            style: TextStyle(color: KumpawColors.inkSoft),
+          Text(
+            tr(
+              'Hanya Anda yang melihat arsip ini. Flash dihapus otomatis setelah 7 hari.',
+            ),
+            style: const TextStyle(color: KumpawColors.inkSoft),
           ),
           const SizedBox(height: 8),
           if (loading) const LinearProgressIndicator(),
           if (status.isNotEmpty) Text(status),
           if (!loading && items.isEmpty && status.isEmpty)
-            const Padding(
-              padding: EdgeInsets.all(24),
+            Padding(
+              padding: const EdgeInsets.all(24),
               child: Text(
-                'Belum ada Flash. Ketuk ⚡ Flash untuk memotret anabul dan '
-                'mengirimnya ke semua teman.',
+                tr(
+                  'Belum ada Flash. Ketuk ⚡ Flash untuk memotret anabul dan mengirimnya ke semua teman.',
+                ),
                 textAlign: TextAlign.center,
               ),
             ),
@@ -923,9 +940,15 @@ class _MyFlashScreenState extends State<MyFlashScreen> {
               final live = f.isLive();
               return Semantics(
                 button: true,
-                label:
-                    'Flash ${flashAgo(f.createdAt)} lalu, ${live ? 'aktif' : 'berakhir'}, '
-                    'dilihat ${f.views}',
+                label: live
+                    ? tr('Flash {0} lalu, aktif, dilihat {1}', [
+                        flashAgo(f.createdAt),
+                        f.views,
+                      ])
+                    : tr('Flash {0} lalu, berakhir, dilihat {1}', [
+                        flashAgo(f.createdAt),
+                        f.views,
+                      ]),
                 excludeSemantics: true,
                 child: InkWell(
                   key: ValueKey('my-flash-${f.id}'),
@@ -952,7 +975,7 @@ class _MyFlashScreenState extends State<MyFlashScreen> {
                           right: 4,
                           bottom: 4,
                           child: _Pill(
-                            '${live ? '⚡' : '⏱'} ${f.views} dilihat',
+                            tr('{0} {1} dilihat', [live ? '⚡' : '⏱', f.views]),
                           ),
                         ),
                       ],
@@ -1011,7 +1034,11 @@ class _FlashImageState extends State<_FlashImage> {
               ),
             ),
           )
-        : Image.network(snap.data!, fit: BoxFit.cover, semanticLabel: 'Flash'),
+        : Image.network(
+            snap.data!,
+            fit: BoxFit.cover,
+            semanticLabel: tr('Flash'),
+          ),
   );
 }
 
@@ -1055,19 +1082,20 @@ class _MyFlashDetailScreenState extends State<MyFlashDetailScreen> {
     final yes = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
-        title: const Text('Hapus Flash?'),
-        content: const Text(
-          'Teman yang belum membukanya tidak akan melihatnya lagi. '
-          'Tidak bisa dibatalkan.',
+        title: Text(tr('Hapus Flash?')),
+        content: Text(
+          tr(
+            'Teman yang belum membukanya tidak akan melihatnya lagi. Tidak bisa dibatalkan.',
+          ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(c, false),
-            child: const Text('Batal'),
+            child: Text(tr('Batal')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(c, true),
-            child: const Text('Hapus'),
+            child: Text(tr('Hapus')),
           ),
         ],
       ),
@@ -1091,11 +1119,11 @@ class _MyFlashDetailScreenState extends State<MyFlashDetailScreen> {
     final left = f.expiresAt.difference(DateTime.now());
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Flash'),
+        title: Text(tr('Flash')),
         actions: [
           IconButton(
             key: const ValueKey('flash-delete'),
-            tooltip: 'Hapus Flash',
+            tooltip: tr('Hapus Flash'),
             onPressed: busy ? null : delete,
             icon: const Icon(Icons.delete_outline_rounded),
           ),
@@ -1122,14 +1150,17 @@ class _MyFlashDetailScreenState extends State<MyFlashDetailScreen> {
           const SizedBox(height: 4),
           Text(
             live
-                ? 'Aktif • hilang untuk teman dalam '
-                      '${left.inHours > 0 ? '${left.inHours} jam' : '${left.inMinutes} mnt'}'
-                : 'Berakhir • dikirim ${flashAgo(f.createdAt)} lalu',
+                ? tr('Aktif • hilang untuk teman dalam {0}', [
+                    left.inHours > 0
+                        ? tr('{0} jam', [left.inHours])
+                        : tr('{0} mnt', [left.inMinutes]),
+                  ])
+                : tr('Berakhir • dikirim {0} lalu', [flashAgo(f.createdAt)]),
             style: const TextStyle(color: KumpawColors.inkSoft),
           ),
           const Divider(),
           Text(
-            'Dilihat ${viewers.length} teman',
+            tr('Dilihat {0} teman', [viewers.length]),
             style: Theme.of(context).textTheme.titleMedium,
           ),
           if (busy) const LinearProgressIndicator(),
@@ -1151,7 +1182,7 @@ class _MyFlashDetailScreenState extends State<MyFlashDetailScreen> {
                   : Text(
                       reactionEmoji(v.reaction) ?? '',
                       style: const TextStyle(fontSize: 24),
-                      semanticsLabel: 'Reaksi',
+                      semanticsLabel: tr('Reaksi'),
                     ),
             ),
         ],

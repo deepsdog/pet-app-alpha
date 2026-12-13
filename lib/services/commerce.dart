@@ -1,15 +1,17 @@
 import 'dart:typed_data';
 
+import '../l10n/language.dart';
+
 // Data classes for merchants, promos and bookings (0.4.1).
 
-const merchantCategories = {
-  'vet': 'Dokter hewan / Vet',
+Map<String, String> get merchantCategories => {
+  'vet': tr('Dokter hewan'),
   'grooming': 'Grooming',
   'pet_shop': 'Pet shop',
-  'cafe': 'Kafe ramah hewan / Pet-friendly cafe',
+  'cafe': tr('Kafe ramah hewan'),
   'hotel': 'Pet hotel',
-  'trainer': 'Pelatih / Trainer',
-  'other': 'Lainnya / Other',
+  'trainer': tr('Pelatih'),
+  'other': tr('Lainnya'),
 };
 
 class Merchant {
@@ -109,12 +111,12 @@ class Booking {
   );
 }
 
-const bookingStatusLabels = {
-  'requested': 'Menunggu konfirmasi / Requested',
-  'confirmed': 'Dikonfirmasi / Confirmed',
-  'declined': 'Ditolak / Declined',
-  'cancelled': 'Dibatalkan / Cancelled',
-  'completed': 'Selesai / Completed',
+Map<String, String> get bookingStatusLabels => {
+  'requested': tr('Menunggu konfirmasi'),
+  'confirmed': tr('Dikonfirmasi'),
+  'declined': tr('Ditolak'),
+  'cancelled': tr('Dibatalkan'),
+  'completed': tr('Selesai'),
 };
 
 /// Formats rupiah with dot thousands separators, e.g. Rp150.000.
@@ -145,47 +147,51 @@ class MerchantCategoryInfo {
   const MerchantCategoryInfo(this.key, this.title, this.subtitle);
 }
 
-const merchantApplicationCategories = [
+List<MerchantCategoryInfo> get merchantApplicationCategories => [
   MerchantCategoryInfo(
     'vet',
-    'Dokter hewan & klinik',
-    'Periksa, vaksin, dan perawatan medis',
+    tr('Dokter hewan & klinik'),
+    tr('Periksa, vaksin, dan perawatan medis'),
   ),
   MerchantCategoryInfo(
     'grooming',
     'Grooming',
-    'Mandi, potong bulu, dan perawatan',
+    tr('Mandi, potong bulu, dan perawatan'),
   ),
   MerchantCategoryInfo(
     'pet_shop',
     'Pet shop',
-    'Makanan, aksesori, dan perlengkapan',
+    tr('Makanan, aksesori, dan perlengkapan'),
   ),
   MerchantCategoryInfo(
     'hotel',
-    'Pet hotel & penitipan',
-    'Titip hewan saat Anda bepergian',
+    tr('Pet hotel & penitipan'),
+    tr('Titip hewan saat Anda bepergian'),
   ),
   MerchantCategoryInfo(
     'sitter',
     'Pet sitter & dog walker',
-    'Jaga dan ajak jalan hewan di rumah',
+    tr('Jaga dan ajak jalan hewan di rumah'),
   ),
-  MerchantCategoryInfo('trainer', 'Pelatihan', 'Kelas kepatuhan dan perilaku'),
+  MerchantCategoryInfo(
+    'trainer',
+    tr('Pelatihan'),
+    tr('Kelas kepatuhan dan perilaku'),
+  ),
   MerchantCategoryInfo(
     'cafe',
-    'Kafe ramah hewan',
-    'Tempat nongkrong bersama hewan',
+    tr('Kafe ramah hewan'),
+    tr('Tempat nongkrong bersama hewan'),
   ),
   MerchantCategoryInfo(
     'transport',
-    'Pet taxi & transportasi',
-    'Antar jemput hewan',
+    tr('Pet taxi & transportasi'),
+    tr('Antar jemput hewan'),
   ),
   MerchantCategoryInfo(
     'other',
-    'Layanan lainnya',
-    'Foto hewan, asuransi, dan lainnya',
+    tr('Layanan lainnya'),
+    tr('Foto hewan, asuransi, dan lainnya'),
   ),
 ];
 
@@ -201,9 +207,9 @@ String merchantCategoryTitle(String key) => merchantApplicationCategories
 const merchantFormConsentVersion = 'merchant-form-2026-12-10b';
 
 /// Applicant types and the identity document each must upload.
-const applicantTypes = {
-  'individual': (label: 'Perorangan', document: 'KTP pemilik usaha'),
-  'company': (label: 'Badan usaha (PT/CV)', document: 'Akta pendirian'),
+Map<String, ({String label, String document})> get applicantTypes => {
+  'individual': (label: tr('Perorangan'), document: tr('KTP pemilik usaha')),
+  'company': (label: tr('Badan usaha (PT/CV)'), document: tr('Akta pendirian')),
 };
 
 /// Maximum identity document size (matches the merchant-docs bucket).
@@ -225,11 +231,11 @@ class PickedDocument {
   /// Indonesian error, or null when the file can be uploaded.
   String? validate() {
     if (!const ['jpg', 'png', 'pdf'].contains(extension)) {
-      return 'Format dokumen harus JPG, PNG, atau PDF.';
+      return tr('Format dokumen harus JPG, PNG, atau PDF.');
     }
-    if (bytes.isEmpty) return 'File dokumen kosong.';
+    if (bytes.isEmpty) return tr('File dokumen kosong.');
     if (bytes.length > maxDocumentBytes) {
-      return 'Ukuran dokumen maksimal 5 MB.';
+      return tr('Ukuran dokumen maksimal 5 MB.');
     }
     if (extension == 'pdf' &&
         !(bytes.length > 4 &&
@@ -237,7 +243,7 @@ class PickedDocument {
             bytes[1] == 0x50 &&
             bytes[2] == 0x44 &&
             bytes[3] == 0x46)) {
-      return 'File PDF tidak valid.';
+      return tr('File PDF tidak valid.');
     }
     return null;
   }
@@ -266,20 +272,20 @@ class MerchantApplicationForm {
   /// Returns an Indonesian error message, or null when the form is valid.
   /// Mirrors the database checks so users see mistakes before sending.
   String? validate() {
-    if (businessName.trim().length < 2) return 'Isi nama usaha.';
-    if (categories.isEmpty) return 'Pilih minimal satu kategori.';
-    if (contactName.trim().length < 2) return 'Isi nama penanggung jawab.';
+    if (businessName.trim().length < 2) return tr('Isi nama usaha.');
+    if (categories.isEmpty) return tr('Pilih minimal satu kategori.');
+    if (contactName.trim().length < 2) return tr('Isi nama penanggung jawab.');
     if (!RegExp(r'^\+?[0-9 ()-]{8,20}$').hasMatch(phone.trim())) {
-      return 'Nomor WhatsApp/telepon tidak valid (contoh: 0812 3456 7890).';
+      return tr('Nomor WhatsApp/telepon tidak valid (contoh: 0812 3456 7890).');
     }
     final e = email?.trim() ?? '';
     if (e.isNotEmpty && !RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(e)) {
-      return 'Alamat email tidak valid.';
+      return tr('Alamat email tidak valid.');
     }
-    if (city.trim().length < 2) return 'Isi kota/kabupaten.';
-    if (area.trim().length < 2) return 'Isi kecamatan/area layanan.';
+    if (city.trim().length < 2) return tr('Isi kota/kabupaten.');
+    if (area.trim().length < 2) return tr('Isi kecamatan/area layanan.');
     if (!applicantTypes.containsKey(applicantType)) {
-      return 'Pilih jenis pendaftar: perorangan atau badan usaha.';
+      return tr('Pilih jenis pendaftar: perorangan atau badan usaha.');
     }
     return null;
   }
@@ -310,11 +316,11 @@ class OwnApplication {
   );
 }
 
-const applicationStatusLabels = {
-  'new': 'Terkirim, menunggu dihubungi tim Kumpaw',
-  'contacted': 'Sudah dihubungi tim Kumpaw',
-  'approved': 'Disetujui, siap tampil saat peluncuran',
-  'rejected': 'Belum dapat diterima',
+Map<String, String> get applicationStatusLabels => {
+  'new': tr('Terkirim, menunggu dihubungi tim Kumpaw'),
+  'contacted': tr('Sudah dihubungi tim Kumpaw'),
+  'approved': tr('Disetujui, siap tampil saat peluncuran'),
+  'rejected': tr('Belum dapat diterima'),
 };
 
 /// Merchant categories that can appear on the map (public.merchants).
@@ -329,14 +335,14 @@ const mapMerchantCategories = [
 ];
 
 /// Short chip labels for the map filter.
-const mapCategoryLabels = {
-  'vet': 'Dokter hewan',
+Map<String, String> get mapCategoryLabels => {
+  'vet': tr('Dokter hewan'),
   'grooming': 'Grooming',
   'pet_shop': 'Pet shop',
   'hotel': 'Pet hotel',
-  'trainer': 'Pelatihan',
-  'cafe': 'Kafe',
-  'other': 'Lainnya',
+  'trainer': tr('Pelatihan'),
+  'cafe': tr('Kafe'),
+  'other': tr('Lainnya'),
 };
 
 const _categoryKeywords = {

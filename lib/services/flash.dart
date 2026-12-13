@@ -6,6 +6,7 @@ import 'dart:typed_data';
 import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../l10n/language.dart';
 import 'kata_kasar.dart';
 import 'media.dart';
 
@@ -16,14 +17,23 @@ const maxFlashCaption = 100;
 const maxFlashEdge = 1080;
 const maxFlashBytes = 1024 * 1024;
 
-/// Reactions a friend can give (code, emoji, label for screen readers).
-const flashReactions = <(String, String, String)>[
-  ('love', '❤️', 'Suka sekali'),
-  ('haha', '😂', 'Lucu'),
-  ('wow', '😮', 'Wah'),
-  ('sad', '😢', 'Sedih'),
-  ('paw', '🐾', 'Tos kaki'),
+/// Reactions a friend can give (code, emoji).
+const flashReactions = <(String, String)>[
+  ('love', '❤️'),
+  ('haha', '😂'),
+  ('wow', '😮'),
+  ('sad', '😢'),
+  ('paw', '🐾'),
 ];
+
+/// Label of a reaction for screen readers.
+String reactionLabel(String code) => switch (code) {
+  'love' => tr('Suka sekali'),
+  'haha' => tr('Lucu'),
+  'wow' => tr('Wah'),
+  'sad' => tr('Sedih'),
+  _ => tr('Tos kaki'),
+};
 
 String? reactionEmoji(String? code) {
   for (final r in flashReactions) {
@@ -47,9 +57,9 @@ Future<Uint8List?> takeFlashPhoto() async {
 /// Re-encoded JPEG, max 1080 px, all EXIF (incl. GPS) removed.
 Uint8List prepareFlashPhoto(Uint8List raw) {
   final jpeg = preparePhoto(raw, maxEdge: maxFlashEdge);
-  if (jpeg == null) throw const FlashError('Foto tidak bisa dibaca.');
+  if (jpeg == null) throw FlashError(tr('Foto tidak bisa dibaca.'));
   if (jpeg.length > maxFlashBytes) {
-    throw const FlashError('Foto terlalu besar. Coba ambil lagi.');
+    throw FlashError(tr('Foto terlalu besar. Coba ambil lagi.'));
   }
   return jpeg;
 }
@@ -161,10 +171,10 @@ class FlashStatus {
 /// "3 mnt", "5 jam" since [t]; used under Flash and in the archive.
 String flashAgo(DateTime t, [DateTime? now]) {
   final d = (now ?? DateTime.now()).difference(t);
-  if (d.inMinutes < 1) return 'baru saja';
-  if (d.inHours < 1) return '${d.inMinutes} mnt';
-  if (d.inDays < 1) return '${d.inHours} jam';
-  return '${d.inDays} hari';
+  if (d.inMinutes < 1) return tr('baru saja');
+  if (d.inHours < 1) return tr('{0} mnt', [d.inMinutes]);
+  if (d.inDays < 1) return tr('{0} jam', [d.inHours]);
+  return tr('{0} hari', [d.inDays]);
 }
 
 abstract class FlashBackend {

@@ -2,9 +2,9 @@ import 'package:flutter/foundation.dart';
 
 import '../models/pet.dart';
 import '../data/demo_data.dart';
+import '../l10n/language.dart';
 
 class DemoStore extends ChangeNotifier {
-  bool english = false;
   String owner = 'Alex';
   bool onboarded = false;
   VisibilityMode visibility =
@@ -14,9 +14,12 @@ class DemoStore extends ChangeNotifier {
   final Set<String> requests = {}, blocked = {};
   final Map<String, List<String>> messages = {};
   final List<String> posts = [];
+
+  /// Follows the app-wide language choice (see lib/l10n/language.dart).
+  bool get english => AppLanguage.instance.isEnglish;
   String tr(String id, String en) => english ? en : id;
   void language() {
-    english = !english;
+    AppLanguage.instance.set(english ? AppLang.id : AppLang.en);
     notifyListeners();
   }
 

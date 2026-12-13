@@ -24,6 +24,13 @@ Kumpaw adalah tempat pencinta hewan saling kenal, berbagi, dan bertemu. Pedoman 
 - Hilang setelah dilihat bukan berarti bebas aturan: Flash yang dilaporkan dapat ditinjau admin selama 7 hari, dan pelanggaran dapat berakibat pemblokiran akun.
 - Tidak ingin melihat Flash seseorang? Pilih **Bisukan Flash**. Untuk konten yang melanggar, pilih **Laporkan Flash** atau blokir pengguna tersebut.
 
+## Pengumuman pet hilang
+
+- Buat pengumuman hanya untuk hewan peliharaan Anda sendiri yang benar-benar hilang, dengan foto dan keterangan yang jujur. Tandai **Sudah ditemukan** begitu hewan pulang.
+- Jangan menandai rumah Anda secara tepat; tandai jalan atau tempat umum terdekat.
+- Dilarang memakai pengumuman atau "Saya melihatnya" untuk menipu, misalnya meminta uang tebusan atau transfer sebelum bertemu. Bertemulah di tempat umum.
+- Pengumuman yang dilaporkan 3 pengguna berbeda (alasan: palsu/penipuan, bukan hewan peliharaan, spam, lainnya) disembunyikan otomatis sampai ditinjau.
+
 ## Yang dilarang
 
 - Pelecehan, ancaman, ujaran kebencian berdasarkan SARA, gender, atau disabilitas.

@@ -1,3 +1,5 @@
+import '../l10n/language.dart';
+
 // Pure, testable discovery helpers (no Flutter or network dependencies).
 
 /// Species accepted by the backend (must match migration 003).
@@ -120,19 +122,23 @@ String _two(int v) => v.toString().padLeft(2, '0');
 String statusLabel(DiscoveryStatus s, {DateTime? now}) {
   final until = s.expiresAt?.toLocal();
   if (!s.visible || until == null || until.isBefore(now ?? DateTime.now())) {
-    return 'Tidak terlihat / Not visible';
+    return tr('Tidak terlihat');
   }
-  return 'Terlihat (area perkiraan) sampai ${_two(until.hour)}:${_two(until.minute)}, '
-      '${_two(until.day)}/${_two(until.month)} / Visible (approximate area)';
+  return tr('Terlihat (area perkiraan) sampai {0}:{1}, {2}/{3}', [
+    _two(until.hour),
+    _two(until.minute),
+    _two(until.day),
+    _two(until.month),
+  ]);
 }
 
 /// Validates a pet or owner name before it is sent (mirrors DB constraints).
 String? validateName(String value) {
   final v = value.trim();
-  if (v.isEmpty) return 'Wajib diisi / Required';
-  if (v.length > 50) return 'Maksimal 50 karakter / Max 50 characters';
+  if (v.isEmpty) return tr('Wajib diisi');
+  if (v.length > 50) return tr('Maksimal 50 karakter');
   if (RegExp(r'[\x00-\x1F\x7F]').hasMatch(v)) {
-    return 'Karakter tidak valid / Invalid characters';
+    return tr('Karakter tidak valid');
   }
   return null;
 }

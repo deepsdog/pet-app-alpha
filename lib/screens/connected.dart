@@ -21,9 +21,12 @@ import 'area_map.dart';
 import 'invite.dart';
 import 'community_screens.dart';
 import 'legal_screens.dart';
+import 'lost_pets_screens.dart';
 import 'pet_posts_screens.dart';
 import 'services_screens.dart';
 import 'social_screens.dart';
+import '../l10n/language.dart';
+import '../l10n/language_picker.dart';
 
 /// Result of a GPS request: a position, or a user-facing error.
 typedef LocateResult = ({double? lat, double? lng, String? error});
@@ -32,11 +35,7 @@ typedef Locator = Future<LocateResult> Function();
 /// Foreground, low-accuracy location only (audit D9). No background access.
 Future<LocateResult> deviceLocator() async {
   if (!await Geolocator.isLocationServiceEnabled()) {
-    return (
-      lat: null,
-      lng: null,
-      error: 'Aktifkan layanan lokasi / Enable location services',
-    );
+    return (lat: null, lng: null, error: tr('Aktifkan layanan lokasi'));
   }
   var perm = await Geolocator.checkPermission();
   if (perm == LocationPermission.denied) {
@@ -47,7 +46,7 @@ Future<LocateResult> deviceLocator() async {
     return (
       lat: null,
       lng: null,
-      error: 'Izin lokasi ditolak; periksa pengaturan / Location permission denied',
+      error: tr('Izin lokasi ditolak; periksa pengaturan'),
     );
   }
   final p = await Geolocator.getCurrentPosition(
@@ -118,9 +117,10 @@ class _LoginState extends State<Login> {
       );
       if (mounted) {
         setState(
-          () => status =
-              'Jika $address terdaftar, tautan untuk membuat kata sandi baru '
-              'sudah dikirim. Periksa juga folder spam.',
+          () => status = tr(
+            'Jika {0} terdaftar, tautan untuk membuat kata sandi baru sudah dikirim. Periksa juga folder spam.',
+            [address],
+          ),
         );
       }
     } catch (e) {
@@ -133,14 +133,14 @@ class _LoginState extends State<Login> {
   Future<void> submit(bool signup) async {
     if (signup && !agreed) {
       setState(
-        () => status = 'Centang persetujuan Syarat & Ketentuan dan Kebijakan Privasi untuk mendaftar.',
+        () => status = tr(
+          'Centang persetujuan Syarat & Ketentuan dan Kebijakan Privasi untuk mendaftar.',
+        ),
       );
       return;
     }
     if (signup && password.text.length < 10) {
-      setState(
-        () => status = 'Kata sandi minimal 10 karakter / Password must be at least 10 characters',
-      );
+      setState(() => status = tr('Kata sandi minimal 10 karakter'));
       return;
     }
     setState(() => busy = true);
@@ -153,9 +153,7 @@ class _LoginState extends State<Login> {
           emailRedirectTo: redirect.isEmpty ? null : redirect,
         );
         if (mounted && result.session == null) {
-          setState(
-            () => status = 'Konfirmasi email lalu masuk. / Check email to confirm, then sign in.',
-          );
+          setState(() => status = tr('Konfirmasi email lalu masuk.'));
         }
       } else {
         await auth.signInWithPassword(
@@ -193,7 +191,10 @@ class _LoginState extends State<Login> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Kumpaw • Alpha')),
+    appBar: AppBar(
+      title: const Text('Kumpaw • Alpha'),
+      actions: const [LanguageButton()],
+    ),
     body: ListView(
       padding: const EdgeInsets.all(24),
       children: [
@@ -215,12 +216,12 @@ class _LoginState extends State<Login> {
           obscureText: !showPassword,
           autofillHints: const [AutofillHints.password],
           decoration: InputDecoration(
-            labelText: 'Kata sandi (min. 10 karakter)',
+            labelText: tr('Kata sandi (min. 10 karakter)'),
             suffixIcon: IconButton(
               key: const ValueKey('toggle-password'),
               tooltip: showPassword
-                  ? 'Sembunyikan kata sandi'
-                  : 'Tampilkan kata sandi',
+                  ? tr('Sembunyikan kata sandi')
+                  : tr('Tampilkan kata sandi'),
               onPressed: () => setState(() => showPassword = !showPassword),
               icon: Icon(
                 showPassword
@@ -235,7 +236,7 @@ class _LoginState extends State<Login> {
           child: TextButton(
             key: const ValueKey('forgot-password'),
             onPressed: busy ? null : forgotPassword,
-            child: const Text('Lupa kata sandi?'),
+            child: Text(tr('Lupa kata sandi?')),
           ),
         ),
         CheckboxListTile(
@@ -245,23 +246,24 @@ class _LoginState extends State<Login> {
           value: agreed,
           onChanged: (v) => setState(() => agreed = v ?? false),
           title: Text(
-            'Untuk mendaftar, saya menyetujui Syarat & Ketentuan dan '
-            'Kebijakan Privasi Kumpaw.',
+            tr(
+              'Untuk mendaftar, saya menyetujui Syarat & Ketentuan dan Kebijakan Privasi Kumpaw.',
+            ),
             style: Theme.of(context).textTheme.bodySmall,
           ),
         ),
         const SizedBox(height: 4),
         FilledButton(
           onPressed: busy ? null : () => submit(false),
-          child: const Text('Masuk / Sign in'),
+          child: Text(tr('Masuk')),
         ),
         OutlinedButton(
           onPressed: busy ? null : () => submit(true),
-          child: const Text('Daftar / Register'),
+          child: Text(tr('Daftar')),
         ),
         if (enabledSocialProviders().isNotEmpty) ...[
           const SizedBox(height: 16),
-          const Text('atau / or', textAlign: TextAlign.center),
+          Text(tr('atau'), textAlign: TextAlign.center),
           const SizedBox(height: 8),
           for (final p in enabledSocialProviders())
             Padding(
@@ -269,7 +271,7 @@ class _LoginState extends State<Login> {
               child: OutlinedButton(
                 key: ValueKey('oauth-${p.name}'),
                 onPressed: busy ? null : () => social(p),
-                child: Text('Masuk dengan ${providerLabel(p)}'),
+                child: Text(tr('Masuk dengan {0}', [providerLabel(p)])),
               ),
             ),
         ],
@@ -280,7 +282,7 @@ class _LoginState extends State<Login> {
           ),
         const SizedBox(height: 16),
         Text(
-          'Dengan masuk, Anda menyetujui:',
+          tr('Dengan masuk, Anda menyetujui:'),
           textAlign: TextAlign.center,
           style: Theme.of(context).textTheme.bodySmall
               ?.copyWith(color: KumpawColors.inkSoft),
@@ -310,13 +312,15 @@ class _ForgotPasswordDialogState extends State<ForgotPasswordDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: const Text('Lupa kata sandi'),
+    title: Text(tr('Lupa kata sandi')),
     content: Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
-          'Masukkan email akun Anda. Kami kirim tautan untuk membuat kata sandi baru.',
+        Text(
+          tr(
+            'Masukkan email akun Anda. Kami kirim tautan untuk membuat kata sandi baru.',
+          ),
         ),
         const SizedBox(height: 12),
         TextField(
@@ -331,19 +335,19 @@ class _ForgotPasswordDialogState extends State<ForgotPasswordDialog> {
     actions: [
       TextButton(
         onPressed: () => Navigator.pop(context),
-        child: const Text('Batal'),
+        child: Text(tr('Batal')),
       ),
       FilledButton(
         key: const ValueKey('send-reset'),
         onPressed: () {
           final v = email.text.trim();
           if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(v)) {
-            setState(() => error = 'Email tidak valid');
+            setState(() => error = tr('Email tidak valid'));
             return;
           }
           Navigator.pop(context, v);
         },
-        child: const Text('Kirim tautan'),
+        child: Text(tr('Kirim tautan')),
       ),
     ],
   );
@@ -372,11 +376,11 @@ class _NewPasswordScreenState extends State<NewPasswordScreen> {
 
   Future<void> submit() async {
     if (first.text.length < 10) {
-      setState(() => status = 'Kata sandi minimal 10 karakter.');
+      setState(() => status = tr('Kata sandi minimal 10 karakter.'));
       return;
     }
     if (first.text != second.text) {
-      setState(() => status = 'Kedua kata sandi tidak sama.');
+      setState(() => status = tr('Kedua kata sandi tidak sama.'));
       return;
     }
     setState(() => busy = true);
@@ -385,7 +389,7 @@ class _NewPasswordScreenState extends State<NewPasswordScreen> {
       if (mounted) {
         setState(() {
           done = true;
-          status = 'Kata sandi baru tersimpan.';
+          status = tr('Kata sandi baru tersimpan.');
         });
       }
     } catch (e) {
@@ -397,7 +401,7 @@ class _NewPasswordScreenState extends State<NewPasswordScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Kata sandi baru')),
+    appBar: AppBar(title: Text(tr('Kata sandi baru'))),
     body: ListView(
       padding: const EdgeInsets.all(24),
       children: [
@@ -407,9 +411,11 @@ class _NewPasswordScreenState extends State<NewPasswordScreen> {
           obscureText: !show,
           autofillHints: const [AutofillHints.newPassword],
           decoration: InputDecoration(
-            labelText: 'Kata sandi baru (min. 10 karakter)',
+            labelText: tr('Kata sandi baru (min. 10 karakter)'),
             suffixIcon: IconButton(
-              tooltip: show ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi',
+              tooltip: show
+                  ? tr('Sembunyikan kata sandi')
+                  : tr('Tampilkan kata sandi'),
               onPressed: () => setState(() => show = !show),
               icon: Icon(
                 show
@@ -424,7 +430,7 @@ class _NewPasswordScreenState extends State<NewPasswordScreen> {
           key: const ValueKey('repeat-password'),
           controller: second,
           obscureText: !show,
-          decoration: const InputDecoration(labelText: 'Ulangi kata sandi'),
+          decoration: InputDecoration(labelText: tr('Ulangi kata sandi')),
         ),
         const SizedBox(height: 16),
         if (done)
@@ -436,13 +442,13 @@ class _NewPasswordScreenState extends State<NewPasswordScreen> {
                   MaterialPageRoute(builder: (_) => const ConnectedGate()),
                   (_) => false,
                 ),
-            child: const Text('Lanjut'),
+            child: Text(tr('Lanjut')),
           )
         else
           FilledButton(
             key: const ValueKey('save-password'),
             onPressed: busy ? null : submit,
-            child: const Text('Simpan kata sandi'),
+            child: Text(tr('Simpan kata sandi')),
           ),
         if (status.isNotEmpty)
           Padding(
@@ -521,31 +527,31 @@ class _ConnectedHomeState extends State<ConnectedHome> {
         selectedIndex: tab,
         onDestinationSelected: (v) => setState(() => tab = v),
         destinations: [
-          const NavigationDestination(
+          NavigationDestination(
             icon: Icon(Icons.pets_outlined),
             selectedIcon: Icon(Icons.pets),
-            label: 'Beranda',
+            label: tr('Beranda'),
           ),
           if (posts != null)
-            const NavigationDestination(
+            NavigationDestination(
               icon: Icon(Icons.photo_library_outlined),
               selectedIcon: Icon(Icons.photo_library_rounded),
-              label: 'Anabul',
+              label: tr('Anabul'),
             ),
-          const NavigationDestination(
+          NavigationDestination(
             icon: Icon(Icons.chat_bubble_outline_rounded),
             selectedIcon: Icon(Icons.chat_bubble_rounded),
-            label: 'Teman',
+            label: tr('Teman'),
           ),
-          const NavigationDestination(
+          NavigationDestination(
             icon: Icon(Icons.groups_outlined),
             selectedIcon: Icon(Icons.groups_rounded),
-            label: 'Komunitas',
+            label: tr('Komunitas'),
           ),
-          const NavigationDestination(
+          NavigationDestination(
             icon: Icon(Icons.storefront_outlined),
             selectedIcon: Icon(Icons.storefront_rounded),
-            label: 'Layanan',
+            label: tr('Layanan'),
           ),
         ],
       ),
@@ -605,21 +611,20 @@ class _HomeTabState extends State<HomeTab> {
     final yes = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
-        title: const Text('Tampilkan lokasi saya?'),
-        content: const Text(
-          'Lokasi Anda dibaca di perangkat ini dan ditampilkan sebagai area '
-          'dengan radius 10 m (bukan titik tepat), hanya di peta Anda sendiri. '
-          'Lokasi ini tidak dikirim ke server dan tidak terlihat oleh pengguna lain. '
-          'Dapat dimatikan kapan saja.',
+        title: Text(tr('Tampilkan lokasi saya?')),
+        content: Text(
+          tr(
+            'Lokasi Anda dibaca di perangkat ini dan ditampilkan sebagai area dengan radius 10 m (bukan titik tepat), hanya di peta Anda sendiri. Lokasi ini tidak dikirim ke server dan tidak terlihat oleh pengguna lain. Dapat dimatikan kapan saja.',
+          ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(c, false),
-            child: const Text('Batal'),
+            child: Text(tr('Batal')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(c, true),
-            child: const Text('Izinkan'),
+            child: Text(tr('Izinkan')),
           ),
         ],
       ),
@@ -629,7 +634,7 @@ class _HomeTabState extends State<HomeTab> {
       final pos = await widget.locator();
       if (pos.lat == null || pos.lng == null) {
         if (mounted) {
-          setState(() => status = pos.error ?? 'Lokasi tidak tersedia');
+          setState(() => status = pos.error ?? tr('Lokasi tidak tersedia'));
         }
         return;
       }
@@ -738,11 +743,14 @@ class _HomeTabState extends State<HomeTab> {
       friends = f;
       if (m != null) merchants = m;
       status = rows.isEmpty
-          ? 'Belum ada kelompok di sekitar: demi privasi, orang sekitar baru '
-                'tampil bila minimal 3 orang berbagi dalam ±100 m • '
-                '${f.length} teman di peta'
-          : '${rows.map((p) => p.ownerId).toSet().length} '
-                'orang di sekitar Anda (±100 m) • ${f.length} teman di peta';
+          ? tr(
+              'Belum ada kelompok di sekitar: demi privasi, orang sekitar baru tampil bila minimal 3 orang berbagi dalam ±100 m • {0} teman di peta',
+              [f.length],
+            )
+          : tr('{0} orang di sekitar Anda (±100 m) • {1} teman di peta', [
+              rows.map((p) => p.ownerId).toSet().length,
+              f.length,
+            ]);
     });
     final first = rows.isEmpty ? null : rows.first;
     if (first != null) {
@@ -779,8 +787,11 @@ class _HomeTabState extends State<HomeTab> {
     setState(() {
       merchants = rows;
       mapNote = rows.isEmpty
-          ? 'Belum ada $label terverifikasi di Kumpaw. Merchant segera hadir.'
-          : '${rows.length} $label ditemukan';
+          ? tr(
+              'Belum ada {0} terverifikasi di Kumpaw. Merchant segera hadir.',
+              [label],
+            )
+          : tr('{0} {1} ditemukan', [rows.length, label]);
     });
     final first = rows.where((m) => m.latitude != null).firstOrNull;
     if (first != null && filter != 'all') {
@@ -842,15 +853,15 @@ class _HomeTabState extends State<HomeTab> {
               Wrap(
                 spacing: 6,
                 children: [
-                  const Chip(
+                  Chip(
                     avatar: Icon(Icons.verified_rounded, size: 18),
-                    label: Text('Terverifikasi'),
+                    label: Text(tr('Terverifikasi')),
                   ),
                   if (m.isDemo)
-                    const Chip(
+                    Chip(
                       key: Key('merchant-demo-badge'),
                       avatar: Icon(Icons.info_outline_rounded, size: 18),
-                      label: Text('Contoh (data demo)'),
+                      label: Text(tr('Contoh (data demo)')),
                     ),
                 ],
               ),
@@ -867,7 +878,7 @@ class _HomeTabState extends State<HomeTab> {
                     [m.addressText, m.city].whereType<String>().join(', '),
                   ),
                   subtitle: m.distanceKm > 0
-                      ? Text('±${m.distanceKm} km dari Anda')
+                      ? Text(tr('±{0} km dari Anda', [m.distanceKm]))
                       : null,
                 ),
               if (m.phone != null)
@@ -876,7 +887,7 @@ class _HomeTabState extends State<HomeTab> {
                   leading: const Icon(Icons.phone_outlined),
                   title: Text(m.phone!),
                   subtitle: m.isDemo
-                      ? const Text('Nomor contoh, tidak dapat dihubungi')
+                      ? Text(tr('Nomor contoh, tidak dapat dihubungi'))
                       : null,
                 ),
               if (m.website != null)
@@ -899,7 +910,7 @@ class _HomeTabState extends State<HomeTab> {
                           }),
                         ),
                         icon: const Icon(Icons.directions_rounded),
-                        label: const Text('Rute'),
+                        label: Text(tr('Rute')),
                       ),
                     ),
                   if (m.phone != null && !m.isDemo) ...[
@@ -914,7 +925,7 @@ class _HomeTabState extends State<HomeTab> {
                           ),
                         ),
                         icon: const Icon(Icons.call_rounded),
-                        label: const Text('Telepon'),
+                        label: Text(tr('Telepon')),
                       ),
                     ),
                   ],
@@ -939,16 +950,13 @@ class _HomeTabState extends State<HomeTab> {
 
   Future<void> shareAndSearch() async {
     if (validateName(name.text) != null) {
-      setState(
-        () =>
-            status = 'Simpan profil terlebih dahulu / Save your profile first',
-      );
+      setState(() => status = tr('Simpan profil terlebih dahulu'));
       return;
     }
     final yes = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
-        title: const Text('Terlihat oleh orang sekitar & teman?'),
+        title: Text(tr('Terlihat oleh orang sekitar & teman?')),
         content: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -962,15 +970,16 @@ class _HomeTabState extends State<HomeTab> {
                   color: const Color(0xFFFFF1E6),
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: const Row(
+                child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Icon(Icons.home_outlined, color: Color(0xFF8C4A2F)),
                     SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        'Jangan berbagi dari rumah. Bagikan saat di taman, '
-                        'tempat jalan-jalan hewan, atau acara komunitas.',
+                        tr(
+                          'Jangan berbagi dari rumah. Bagikan saat di taman, tempat jalan-jalan hewan, atau acara komunitas.',
+                        ),
                         style: TextStyle(
                           color: Color(0xFF8C4A2F),
                           fontWeight: FontWeight.w700,
@@ -980,16 +989,10 @@ class _HomeTabState extends State<HomeTab> {
                   ],
                 ),
               ),
-              const Text(
-                'Selama 24 jam:\n'
-                '• Orang lain dalam radius sekitar 100 m dapat melihat nama dan hewan Anda '
-                'sebagai "kelompok di sekitar", tanpa titik lokasi Anda, dan hanya bila '
-                'minimal 3 orang berbagi di sekitar situ.\n'
-                '• Teman Anda dapat melihat perkiraan lokasi Anda (sekitar 50 m) di mana pun mereka berada.\n'
-                'Lokasi GPS presisi tidak dikirim.\n\n'
-                'For 24 hours, people within about 100 m see your name and pets as a nearby group '
-                '(no point, only when at least 3 people share there); friends see your approximate '
-                'location (about 50 m) at any distance. Do not share from home.',
+              Text(
+                tr(
+                  'Selama 24 jam:\n• Orang lain dalam radius sekitar 100 m dapat melihat nama dan hewan Anda sebagai "kelompok di sekitar", tanpa titik lokasi Anda, dan hanya bila minimal 3 orang berbagi di sekitar situ.\n• Teman Anda dapat melihat perkiraan lokasi Anda (sekitar 50 m) di mana pun mereka berada.\nLokasi GPS presisi tidak dikirim.',
+                ),
               ),
             ],
           ),
@@ -997,11 +1000,11 @@ class _HomeTabState extends State<HomeTab> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(c, false),
-            child: const Text('Batal / Cancel'),
+            child: Text(tr('Batal')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(c, true),
-            child: const Text('Bagikan / Share'),
+            child: Text(tr('Bagikan')),
           ),
         ],
       ),
@@ -1011,10 +1014,7 @@ class _HomeTabState extends State<HomeTab> {
       final pos = await widget.locator();
       if (pos.error != null || pos.lat == null || pos.lng == null) {
         if (mounted) {
-          setState(
-            () => status =
-                pos.error ?? 'Lokasi tidak tersedia / Location unavailable',
-          );
+          setState(() => status = pos.error ?? tr('Lokasi tidak tersedia'));
         }
         return;
       }
@@ -1032,7 +1032,7 @@ class _HomeTabState extends State<HomeTab> {
       discovery = DiscoveryStatus.hidden;
       nearby = [];
       friends = [];
-      status = 'Lokasi disembunyikan / Location hidden';
+      status = tr('Lokasi disembunyikan');
     });
   }
 
@@ -1054,7 +1054,7 @@ class _HomeTabState extends State<HomeTab> {
     if (text == null || text.trim().isEmpty) return;
     await run(() async {
       await api.report(p.ownerId, text);
-      if (mounted) setState(() => status = 'Laporan terkirim / Report sent');
+      if (mounted) setState(() => status = tr('Laporan terkirim'));
     });
   }
 
@@ -1062,19 +1062,20 @@ class _HomeTabState extends State<HomeTab> {
     final yes = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
-        title: const Text('Hapus akun? / Delete account?'),
-        content: const Text(
-          'Profil, hewan, area yang dibagikan, dan blokir Anda dihapus permanen. '
-          '/ Your profile, pets, shared area and blocks are permanently deleted.',
+        title: Text(tr('Hapus akun?')),
+        content: Text(
+          tr(
+            'Profil, hewan, area yang dibagikan, dan blokir Anda dihapus permanen.',
+          ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(c, false),
-            child: const Text('Batal / Cancel'),
+            child: Text(tr('Batal')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(c, true),
-            child: const Text('Hapus / Delete'),
+            child: Text(tr('Hapus')),
           ),
         ],
       ),
@@ -1095,11 +1096,16 @@ class _HomeTabState extends State<HomeTab> {
           padding: const EdgeInsets.all(16),
           children: [
             Text(
-              'Kelompok di sekitar saya: ${pets.length} peliharaan (radius ±100 m)',
+              tr('Kelompok di sekitar saya: {0} peliharaan (radius ±100 m)', [
+                pets.length,
+              ]),
               style: Theme.of(context).textTheme.titleMedium,
             ),
             for (final p in pets)
-              ListTile(title: Text(p.petName), subtitle: Text(p.species)),
+              ListTile(
+                title: Text(p.petName),
+                subtitle: Text(speciesLabel(p.species)),
+              ),
           ],
         ),
       ),
@@ -1120,36 +1126,44 @@ class _HomeTabState extends State<HomeTab> {
             onSelected: (v) => switch (v) {
               'policies' => openPolicies(context),
               'password' => changePassword(context),
+              'language' => showLanguagePicker(context),
               'invite' => showInviteSheet(context),
               _ => run(signOut),
             },
-            itemBuilder: (_) => const [
+            itemBuilder: (_) => [
               PopupMenuItem(
                 value: 'invite',
                 child: ListTile(
                   leading: Icon(Icons.card_giftcard_rounded),
-                  title: Text('Undang teman'),
+                  title: Text(tr('Undang teman')),
                 ),
               ),
               PopupMenuItem(
                 value: 'policies',
                 child: ListTile(
                   leading: Icon(Icons.privacy_tip_outlined),
-                  title: Text('Kebijakan & privasi'),
+                  title: Text(tr('Kebijakan & privasi')),
+                ),
+              ),
+              PopupMenuItem(
+                value: 'language',
+                child: ListTile(
+                  leading: const Icon(Icons.translate_rounded),
+                  title: const Text('Bahasa / Language'),
                 ),
               ),
               PopupMenuItem(
                 value: 'password',
                 child: ListTile(
                   leading: Icon(Icons.password_rounded),
-                  title: Text('Ubah kata sandi'),
+                  title: Text(tr('Ubah kata sandi')),
                 ),
               ),
               PopupMenuItem(
                 value: 'signout',
                 child: ListTile(
                   leading: Icon(Icons.logout),
-                  title: Text('Keluar'),
+                  title: Text(tr('Keluar')),
                 ),
               ),
             ],
@@ -1159,17 +1173,25 @@ class _HomeTabState extends State<HomeTab> {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          const Text(
-            'Connected alpha • akun dan basis data sungguhan; live location dan transaksi belum aktif.',
+          Text(
+            tr(
+              'Connected alpha • akun dan basis data sungguhan; live location dan transaksi belum aktif.',
+            ),
           ),
           if (busy) const LinearProgressIndicator(),
           Text(status),
+          if (api.lostPets != null)
+            LostPetsBanner(
+              backend: api,
+              lost: api.lostPets!,
+              locator: widget.locator,
+              picker: widget.picker,
+              mapsEnabled: widget.mapsEnabled,
+            ),
           TextField(
             controller: name,
             maxLength: 50,
-            decoration: const InputDecoration(
-              labelText: 'Nama pemilik / Owner name',
-            ),
+            decoration: InputDecoration(labelText: tr('Nama pemilik')),
           ),
           FilledButton(
             onPressed: busy
@@ -1183,12 +1205,10 @@ class _HomeTabState extends State<HomeTab> {
                     await api.saveProfile(name.text);
                     await load();
                     if (mounted) {
-                      setState(
-                        () => status = 'Profil tersimpan / Profile saved',
-                      );
+                      setState(() => status = tr('Profil tersimpan'));
                     }
                   }),
-            child: const Text('Simpan profil / Save profile'),
+            child: Text(tr('Simpan profil')),
           ),
           Row(
             children: [
@@ -1215,7 +1235,7 @@ class _HomeTabState extends State<HomeTab> {
                           await load();
                         }),
                   icon: const Icon(Icons.photo_camera_outlined),
-                  label: const Text('Foto profil / Profile photo'),
+                  label: Text(tr('Foto profil')),
                 ),
               ),
             ],
@@ -1224,9 +1244,7 @@ class _HomeTabState extends State<HomeTab> {
             controller: bio,
             maxLength: 300,
             maxLines: 3,
-            decoration: const InputDecoration(
-              labelText: 'Tentang saya / About me',
-            ),
+            decoration: InputDecoration(labelText: tr('Tentang saya')),
           ),
           OutlinedButton(
             onPressed: busy
@@ -1239,31 +1257,34 @@ class _HomeTabState extends State<HomeTab> {
                     }
                     await api.saveBio(bio.text);
                     if (mounted) {
-                      setState(() => status = 'Bio tersimpan / Bio saved');
+                      setState(() => status = tr('Bio tersimpan'));
                     }
                   }),
-            child: const Text('Simpan bio / Save bio'),
+            child: Text(tr('Simpan bio')),
           ),
           const Divider(),
           Text(
-            'Peliharaan saya / My pets (maks. 10)',
+            tr('Peliharaan saya (maks. 10)'),
             style: Theme.of(context).textTheme.titleMedium,
           ),
           TextField(
             controller: pet,
             maxLength: 50,
-            decoration: const InputDecoration(labelText: 'Nama pet / Pet name'),
+            decoration: InputDecoration(labelText: tr('Nama pet')),
           ),
           TextField(
             controller: breed,
             maxLength: 50,
-            decoration: const InputDecoration(labelText: 'Ras / Breed'),
+            decoration: InputDecoration(labelText: tr('Ras')),
           ),
           DropdownButton<String>(
             isExpanded: true,
             value: species,
             items: backendSpecies
-                .map((s) => DropdownMenuItem(value: s, child: Text(s)))
+                .map(
+                  (s) =>
+                      DropdownMenuItem(value: s, child: Text(speciesLabel(s))),
+                )
                 .toList(),
             onChanged: busy ? null : (s) => setState(() => species = s!),
           ),
@@ -1281,7 +1302,7 @@ class _HomeTabState extends State<HomeTab> {
                     breed.clear();
                     await load();
                   }),
-            child: const Text('Tambah pet / Add pet'),
+            child: Text(tr('Tambah pet')),
           ),
           ...own.map(
             (p) => ListTile(
@@ -1304,10 +1325,10 @@ class _HomeTabState extends State<HomeTab> {
               leading: const Icon(Icons.pets),
               title: Text('${p['name']}'),
               subtitle: Text(
-                '${p['species']}${p['breed'] == null ? '' : ' • ${p['breed']}'}',
+                '${speciesLabel('${p['species']}')}${p['breed'] == null ? '' : ' • ${p['breed']}'}',
               ),
               trailing: IconButton(
-                tooltip: 'Hapus / Delete',
+                tooltip: tr('Hapus'),
                 onPressed: busy
                     ? null
                     : () => run(() async {
@@ -1319,7 +1340,7 @@ class _HomeTabState extends State<HomeTab> {
             ),
           ),
           const Divider(),
-          Text('Peta', style: Theme.of(context).textTheme.titleMedium),
+          Text(tr('Peta'), style: Theme.of(context).textTheme.titleMedium),
           Text(statusLabel(discovery), key: const Key('visibility-status')),
           // 0.5.9: one switch instead of the share/update/hide/refresh
           // buttons. Sharing is a separate consent from showing your own
@@ -1328,10 +1349,11 @@ class _HomeTabState extends State<HomeTab> {
             key: const Key('share-switch'),
             contentPadding: EdgeInsets.zero,
             secondary: const Icon(Icons.people_alt_rounded),
-            title: const Text('Terlihat oleh orang sekitar & teman'),
-            subtitle: const Text(
-              'Orang dalam ±100 m melihat Anda sebagai kelompok; teman melihat '
-              'perkiraan lokasi Anda (±50 m). Otomatis mati setelah 24 jam.',
+            title: Text(tr('Terlihat oleh orang sekitar & teman')),
+            subtitle: Text(
+              tr(
+                'Orang dalam ±100 m melihat Anda sebagai kelompok; teman melihat perkiraan lokasi Anda (±50 m). Otomatis mati setelah 24 jam.',
+              ),
             ),
             value: visible,
             onChanged: busy ? null : (on) => on ? shareAndSearch() : run(hide),
@@ -1341,12 +1363,15 @@ class _HomeTabState extends State<HomeTab> {
               isExpanded: true,
               value: speciesFilter,
               items: [
-                const DropdownMenuItem<String?>(
+                DropdownMenuItem<String?>(
                   value: null,
-                  child: Text('Semua hewan di sekitar'),
+                  child: Text(tr('Semua hewan di sekitar')),
                 ),
                 ...backendSpecies.map(
-                  (s) => DropdownMenuItem<String?>(value: s, child: Text(s)),
+                  (s) => DropdownMenuItem<String?>(
+                    value: s,
+                    child: Text(speciesLabel(s)),
+                  ),
                 ),
               ],
               onChanged: busy
@@ -1362,9 +1387,9 @@ class _HomeTabState extends State<HomeTab> {
             textInputAction: TextInputAction.search,
             decoration: InputDecoration(
               prefixIcon: const Icon(Icons.search_rounded),
-              hintText: 'Cari di peta, mis. dokter hewan',
+              hintText: tr('Cari di peta, mis. dokter hewan'),
               suffixIcon: IconButton(
-                tooltip: 'Cari',
+                tooltip: tr('Cari'),
                 icon: const Icon(Icons.arrow_forward_rounded),
                 onPressed: busy ? null : () => submitMapSearch(mapSearch.text),
               ),
@@ -1376,8 +1401,8 @@ class _HomeTabState extends State<HomeTab> {
             child: Row(
               children: [
                 for (final f in [
-                  ('all', 'Semua'),
-                  ('friends', 'Teman saya'),
+                  ('all', tr('Semua')),
+                  ('friends', tr('Teman saya')),
                   for (final c in mapMerchantCategories)
                     (c, mapCategoryLabels[c] ?? c),
                 ])
@@ -1410,9 +1435,11 @@ class _HomeTabState extends State<HomeTab> {
               key: const Key('show-my-location'),
               contentPadding: EdgeInsets.zero,
               secondary: const Icon(Icons.my_location_rounded),
-              title: const Text('Tampilkan lokasi saya (area 10 m)'),
-              subtitle: const Text(
-                'Hanya di peta Anda, berupa area radius 10 m, bukan titik tepat. Tidak dikirim.',
+              title: Text(tr('Tampilkan lokasi saya (area 10 m)')),
+              subtitle: Text(
+                tr(
+                  'Hanya di peta Anda, berupa area radius 10 m, bukan titik tepat. Tidak dikirim.',
+                ),
               ),
               value: me != null,
               onChanged: busy ? null : toggleMyLocation,
@@ -1434,9 +1461,7 @@ class _HomeTabState extends State<HomeTab> {
               ),
             ),
           ] else
-            const Text(
-              'Peta nonaktif; daftar tetap tersedia. / Map disabled; list remains available.',
-            ),
+            Text(tr('Peta nonaktif; daftar tetap tersedia.')),
           if (friends.isNotEmpty &&
               mapFilter != 'search' &&
               !mapMerchantCategories.contains(mapFilter))
@@ -1446,7 +1471,7 @@ class _HomeTabState extends State<HomeTab> {
                 onTap: () => openOwner(f.ownerId),
                 leading: const Icon(Icons.people_alt_rounded),
                 title: Text(f.name),
-                subtitle: const Text('Teman • lokasi perkiraan (±50 m)'),
+                subtitle: Text(tr('Teman • lokasi perkiraan (±50 m)')),
               ),
             ),
           if (mapFilter != 'all' && mapFilter != 'friends')
@@ -1482,19 +1507,22 @@ class _HomeTabState extends State<HomeTab> {
                   );
                 },
                 leading: const Icon(Icons.pets),
-                title: Text('${p.petName} • ${p.species}'),
+                title: Text('${p.petName} • ${speciesLabel(p.species)}'),
                 subtitle: Text(
-                  '${p.ownerName}${p.breed == null ? '' : ' • ${p.breed}'} • di sekitar Anda (±100 m)',
+                  tr('{0}{1} • di sekitar Anda (±100 m)', [
+                    p.ownerName,
+                    p.breed == null ? '' : ' • ${p.breed}',
+                  ]),
                 ),
                 trailing: Wrap(
                   children: [
                     IconButton(
-                      tooltip: 'Laporkan / Report',
+                      tooltip: tr('Laporkan'),
                       onPressed: busy ? null : () => report(p),
                       icon: const Icon(Icons.flag_outlined),
                     ),
                     IconButton(
-                      tooltip: 'Blokir / Block',
+                      tooltip: tr('Blokir'),
                       onPressed: busy
                           ? null
                           : () => run(() async {
@@ -1510,10 +1538,7 @@ class _HomeTabState extends State<HomeTab> {
           const Divider(),
           TextButton(
             onPressed: busy ? null : deleteAccount,
-            child: const Text(
-              'Hapus akun / Delete account',
-              style: TextStyle(color: Colors.red),
-            ),
+            child: Text(tr('Hapus akun'), style: TextStyle(color: Colors.red)),
           ),
           const SizedBox(height: 8),
           const PolicyFooter(),
@@ -1542,21 +1567,21 @@ class _ReportDialogState extends State<ReportDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: Text('Laporkan ${widget.ownerName}? / Report?'),
+    title: Text(tr('Laporkan {0}?', [widget.ownerName])),
     content: TextField(
       controller: reason,
       maxLength: 2000,
       maxLines: 4,
-      decoration: const InputDecoration(labelText: 'Alasan / Reason'),
+      decoration: InputDecoration(labelText: tr('Alasan')),
     ),
     actions: [
       TextButton(
         onPressed: () => Navigator.pop(context),
-        child: const Text('Batal / Cancel'),
+        child: Text(tr('Batal')),
       ),
       FilledButton(
         onPressed: () => Navigator.pop(context, reason.text.trim()),
-        child: const Text('Kirim / Send'),
+        child: Text(tr('Kirim')),
       ),
     ],
   );

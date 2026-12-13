@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
+import 'package:kumpaw/l10n/language.dart';
 import 'package:kumpaw/screens/connected.dart';
 import 'package:kumpaw/screens/flash_screens.dart';
 import 'package:kumpaw/screens/pet_posts_screens.dart' show PostTile;
@@ -246,17 +247,17 @@ void main() {
     await tester.pumpAndSettle();
     expect(api.sent.single, contains('Lucu!'));
     expect(api.sent.single, contains('Flash'));
-    await tester.tap(find.byTooltip('Lainnya'));
+    await tester.tap(find.byTooltip('Menu lainnya'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Bisukan Flash'));
     await tester.pumpAndSettle();
     expect(flash.calls, contains('mute:o2:true'));
-    await tester.tap(find.byTooltip('Lainnya'));
+    await tester.tap(find.byTooltip('Menu lainnya'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Laporkan Flash'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).last, 'Bukan hewan');
-    await tester.tap(find.text('Kirim / Send'));
+    await tester.tap(find.text('Kirim'));
     await tester.pumpAndSettle();
     expect(api.calls, contains('report:o2'));
     expect(find.text('Laporan terkirim. Terima kasih.'), findsOneWidget);
@@ -499,11 +500,32 @@ void main() {
       tester,
       OwnerProfileScreen(backend: api, ownerId: 'o2', picker: fakePicker),
     );
-    expect(find.text('Tambah teman / Add friend'), findsOneWidget);
+    expect(find.text('Tambah teman'), findsOneWidget);
     expect(find.byKey(const ValueKey('profile-menu')), findsNothing);
     expect(find.byType(FlashBadge), findsNothing);
-    await tester.tap(find.text('Tambah teman / Add friend'));
+    await tester.tap(find.text('Tambah teman'));
     await tester.pumpAndSettle();
     expect(api.calls, contains('request:o2'));
+  });
+
+  testWidgets('profile and Flash follow the English setting', (tester) async {
+    addTearDown(() => AppLanguage.instance.debugSet(AppLang.id));
+    AppLanguage.instance.debugSet(AppLang.en);
+    final api = ProfileBackend()
+      ..posts = FakePosts([])
+      ..flash = FakeFlash();
+    await pump(
+      tester,
+      Scaffold(
+        body: ProfileView(backend: api, ownerId: 'me'),
+      ),
+    );
+    expect(find.text('Edit profile'), findsOneWidget);
+    expect(find.text('Share profile'), findsOneWidget);
+    expect(find.text('Posts'), findsOneWidget);
+    expect(find.textContaining('Bruno (Dog)'), findsOneWidget);
+    expect(compactCount(1200), '1.2K');
+    await pump(tester, CreateFlashScreen(flash: FakeFlash(), camera: camera));
+    expect(find.text('Send to all friends'), findsOneWidget);
   });
 }

@@ -3,13 +3,14 @@
 // di sini hanya agar pengguna langsung dapat pesan yang jelas, dan agar foto/
 // video tidak terlanjur diunggah bila caption-nya akan ditolak.
 import 'kata_kasar_pola.dart';
+import '../l10n/language.dart';
 
 final RegExp _pola = RegExp(kataKasarPola);
 
-const pesanNamaKasar =
-    'Nama mengandung kata kasar atau tidak pantas. Silakan ganti. / The name contains offensive words.';
-const pesanTeksKasar =
-    'Teks mengandung kata kasar atau tidak pantas. Silakan ubah. / The text contains offensive words.';
+String get pesanNamaKasar =>
+    tr('Nama mengandung kata kasar atau tidak pantas. Silakan ganti.');
+String get pesanTeksKasar =>
+    tr('Teks mengandung kata kasar atau tidak pantas. Silakan ubah.');
 
 /// true bila [t] mengandung kata kasar (termasuk anj1ng, a5u, k.o.n.t.o.l).
 bool mengandungKataKasar(String? t) =>
@@ -27,8 +28,6 @@ void tolakKataKasar({
   List<String?> nama = const [],
   List<String?> teks = const [],
 }) {
-  if (nama.any(mengandungKataKasar))
-    throw const KataKasarException(pesanNamaKasar);
-  if (teks.any(mengandungKataKasar))
-    throw const KataKasarException(pesanTeksKasar);
+  if (nama.any(mengandungKataKasar)) throw KataKasarException(pesanNamaKasar);
+  if (teks.any(mengandungKataKasar)) throw KataKasarException(pesanTeksKasar);
 }

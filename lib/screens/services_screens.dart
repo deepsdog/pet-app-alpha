@@ -12,6 +12,7 @@ import '../services/payments.dart';
 import '../theme.dart';
 import 'connected.dart' show Locator;
 import 'social_screens.dart' show BusyMixin;
+import '../l10n/language.dart';
 
 /// "Layanan" tab. While the merchant directory is closed ([merchantsLive]
 /// false, the default) it lists the coming categories as "Segera hadir" and
@@ -78,10 +79,7 @@ class _ServicesTabState extends State<ServicesTab> with BusyMixin {
   Future<void> search() async {
     final pos = await widget.locator();
     if (pos.error != null || pos.lat == null) {
-      setState(
-        () => status =
-            pos.error ?? 'Lokasi tidak tersedia / Location unavailable',
-      );
+      setState(() => status = pos.error ?? tr('Lokasi tidak tersedia'));
       return;
     }
     final rows = await api.nearbyMerchants(
@@ -105,7 +103,7 @@ class _ServicesTabState extends State<ServicesTab> with BusyMixin {
   Widget bookingTile(Booking b) => Card(
     child: ListTile(
       title: Text(
-        '${b.service} • ${b.mine ? 'Pesanan saya / My booking' : 'Untuk bisnis saya / For my business'}',
+        '${b.service} • ${b.mine ? tr('Pesanan saya') : tr('Untuk bisnis saya')}',
       ),
       subtitle: Text(
         [
@@ -113,14 +111,14 @@ class _ServicesTabState extends State<ServicesTab> with BusyMixin {
           bookingStatusLabels[b.status] ?? b.status,
           if (b.priceIdr != null) rupiah(b.priceIdr!),
           if (b.status == 'confirmed' && b.paymentStatus == 'unpaid')
-            'Bayar di tempat; pembayaran online belum aktif',
+            tr('Bayar di tempat; pembayaran online belum aktif'),
         ].join(' • '),
       ),
       trailing: Wrap(
         children: [
           if (b.mine && (b.status == 'requested' || b.status == 'confirmed'))
             IconButton(
-              tooltip: 'Batalkan / Cancel',
+              tooltip: tr('Batalkan'),
               onPressed: busy
                   ? null
                   : () => run(() async {
@@ -131,12 +129,12 @@ class _ServicesTabState extends State<ServicesTab> with BusyMixin {
             ),
           if (!b.mine && b.status == 'requested') ...[
             IconButton(
-              tooltip: 'Konfirmasi / Confirm',
+              tooltip: tr('Konfirmasi'),
               onPressed: busy ? null : () => confirmBooking(b),
               icon: const Icon(Icons.check),
             ),
             IconButton(
-              tooltip: 'Tolak / Decline',
+              tooltip: tr('Tolak'),
               onPressed: busy
                   ? null
                   : () => run(() async {
@@ -176,16 +174,16 @@ class _ServicesTabState extends State<ServicesTab> with BusyMixin {
       await showDialog<void>(
         context: context,
         builder: (c) => AlertDialog(
-          title: const Text('Terima kasih!'),
-          content: const Text(
-            'Pendaftaran usaha Anda sudah kami terima. Tim Kumpaw akan '
-            'menghubungi Anda sebelum fitur merchant dibuka. Status '
-            'pendaftaran dapat dilihat di bagian "Pendaftaran usaha saya".',
+          title: Text(tr('Terima kasih!')),
+          content: Text(
+            tr(
+              'Pendaftaran usaha Anda sudah kami terima. Tim Kumpaw akan menghubungi Anda sebelum fitur merchant dibuka. Status pendaftaran dapat dilihat di bagian "Pendaftaran usaha saya".',
+            ),
           ),
           actions: [
             FilledButton(
               onPressed: () => Navigator.pop(c),
-              child: const Text('Oke'),
+              child: Text(tr('Oke')),
             ),
           ],
         ),
@@ -198,19 +196,21 @@ class _ServicesTabState extends State<ServicesTab> with BusyMixin {
     final ok = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
-        title: const Text('Tarik pendaftaran?'),
+        title: Text(tr('Tarik pendaftaran?')),
         content: Text(
-          'Pendaftaran "${a.businessName}" dan data kontaknya akan dihapus '
-          'dari Kumpaw. Anda dapat mendaftar lagi kapan saja.',
+          tr(
+            'Pendaftaran "{0}" dan data kontaknya akan dihapus dari Kumpaw. Anda dapat mendaftar lagi kapan saja.',
+            [a.businessName],
+          ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(c, false),
-            child: const Text('Batal'),
+            child: Text(tr('Batal')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(c, true),
-            child: const Text('Tarik & hapus'),
+            child: Text(tr('Tarik & hapus')),
           ),
         ],
       ),
@@ -219,14 +219,16 @@ class _ServicesTabState extends State<ServicesTab> with BusyMixin {
     await run(() async {
       await api.withdrawMerchantApplication(a.id);
       await load();
-      if (mounted) setState(() => status = 'Pendaftaran ditarik dan dihapus.');
+      if (mounted) {
+        setState(() => status = tr('Pendaftaran ditarik dan dihapus.'));
+      }
     });
   }
 
   Widget comingSoon(BuildContext context) {
     final text = Theme.of(context).textTheme;
     return Scaffold(
-      appBar: AppBar(title: const Text('Layanan')),
+      appBar: AppBar(title: Text(tr('Layanan'))),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
@@ -243,19 +245,22 @@ class _ServicesTabState extends State<ServicesTab> with BusyMixin {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Merchant Kumpaw segera hadir', style: text.titleLarge),
+                  Text(
+                    tr('Merchant Kumpaw segera hadir'),
+                    style: text.titleLarge,
+                  ),
                   const SizedBox(height: 6),
-                  const Text(
-                    'Sebentar lagi Anda dapat menemukan dan memesan layanan '
-                    'hewan terpercaya di sekitar Anda langsung dari Kumpaw. '
-                    'Saat ini kami sedang mengajak para pelaku usaha bergabung.',
+                  Text(
+                    tr(
+                      'Sebentar lagi Anda dapat menemukan dan memesan layanan hewan terpercaya di sekitar Anda langsung dari Kumpaw. Saat ini kami sedang mengajak para pelaku usaha bergabung.',
+                    ),
                   ),
                 ],
               ),
             ),
           ),
           const SizedBox(height: 12),
-          Text('Kategori merchant', style: text.titleMedium),
+          Text(tr('Kategori merchant'), style: text.titleMedium),
           const SizedBox(height: 4),
           ...merchantApplicationCategories.map(
             (c) => Card(
@@ -287,19 +292,22 @@ class _ServicesTabState extends State<ServicesTab> with BusyMixin {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Punya usaha layanan hewan?', style: text.titleMedium),
+                  Text(
+                    tr('Punya usaha layanan hewan?'),
+                    style: text.titleMedium,
+                  ),
                   const SizedBox(height: 6),
-                  const Text(
-                    'Daftarkan usaha Anda sekarang, gratis. Tim Kumpaw akan '
-                    'menghubungi Anda dan usaha Anda dapat tampil sejak hari '
-                    'pertama fitur merchant dibuka.',
+                  Text(
+                    tr(
+                      'Daftarkan usaha Anda sekarang, gratis. Tim Kumpaw akan menghubungi Anda dan usaha Anda dapat tampil sejak hari pertama fitur merchant dibuka.',
+                    ),
                   ),
                   const SizedBox(height: 10),
                   FilledButton.icon(
                     key: const Key('open-merchant-form'),
                     onPressed: busy ? null : openApplicationForm,
                     icon: const Icon(Icons.add_business_outlined),
-                    label: const Text('Daftarkan usaha Anda'),
+                    label: Text(tr('Daftarkan usaha Anda')),
                   ),
                 ],
               ),
@@ -307,7 +315,7 @@ class _ServicesTabState extends State<ServicesTab> with BusyMixin {
           ),
           if (applications.isNotEmpty) ...[
             const SizedBox(height: 12),
-            Text('Pendaftaran usaha saya', style: text.titleMedium),
+            Text(tr('Pendaftaran usaha saya'), style: text.titleMedium),
             ...applications.map(
               (a) => Card(
                 child: ListTile(
@@ -320,7 +328,7 @@ class _ServicesTabState extends State<ServicesTab> with BusyMixin {
                   ),
                   isThreeLine: true,
                   trailing: IconButton(
-                    tooltip: 'Tarik pendaftaran',
+                    tooltip: tr('Tarik pendaftaran'),
                     onPressed: busy ? null : () => withdraw(a),
                     icon: const Icon(Icons.delete_outline),
                   ),
@@ -329,7 +337,7 @@ class _ServicesTabState extends State<ServicesTab> with BusyMixin {
             ),
           ],
           const SizedBox(height: 12),
-          const Card(
+          Card(
             child: ListTile(
               leading: Icon(Icons.workspace_premium_outlined),
               title: Text('Premium'),
@@ -337,8 +345,9 @@ class _ServicesTabState extends State<ServicesTab> with BusyMixin {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Diari tanpa batas, rekam kesehatan lengkap, lencana stamboom '
-                    'terverifikasi, statistik. Fitur keamanan, chat, dan peta tetap gratis.',
+                    tr(
+                      'Diari tanpa batas, rekam kesehatan lengkap, lencana stamboom terverifikasi, statistik. Fitur keamanan, chat, dan peta tetap gratis.',
+                    ),
                   ),
                   SizedBox(height: 6),
                   ComingSoonChip(),
@@ -358,7 +367,7 @@ class _ServicesTabState extends State<ServicesTab> with BusyMixin {
       widget.merchantsLive ? liveDirectory(context) : comingSoon(context);
 
   Widget liveDirectory(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Layanan / Services')),
+    appBar: AppBar(title: Text(tr('Layanan'))),
     body: ListView(
       padding: const EdgeInsets.all(16),
       children: [
@@ -367,12 +376,11 @@ class _ServicesTabState extends State<ServicesTab> with BusyMixin {
         SwitchListTile(
           key: const Key('promo-consent'),
           contentPadding: EdgeInsets.zero,
-          title: const Text(
-            'Terima promo dari bisnis terdekat / Nearby promos',
-          ),
-          subtitle: const Text(
-            'Opsional. Promo hanya muncul saat Anda membagikan area. Bisnis tidak melihat siapa Anda. '
-            'Dapat dimatikan kapan saja.',
+          title: Text(tr('Terima promo dari bisnis terdekat')),
+          subtitle: Text(
+            tr(
+              'Opsional. Promo hanya muncul saat Anda membagikan area. Bisnis tidak melihat siapa Anda. Dapat dimatikan kapan saja.',
+            ),
           ),
           value: consent,
           onChanged: busy
@@ -388,23 +396,27 @@ class _ServicesTabState extends State<ServicesTab> with BusyMixin {
               leading: const Icon(Icons.local_offer_outlined),
               title: Text(p.title),
               subtitle: Text(
-                'Promo • ${p.merchantName} • ±${p.distanceKm} km${p.body == null ? '' : '\n${p.body}'}',
+                tr('Promo • {0} • ±{1} km{2}', [
+                  p.merchantName,
+                  p.distanceKm,
+                  p.body == null ? '' : '\n${p.body}',
+                ]),
               ),
             ),
           ),
         ),
         const Divider(),
         Text(
-          'Layanan terdekat / Nearby services',
+          tr('Layanan terdekat'),
           style: Theme.of(context).textTheme.titleMedium,
         ),
         DropdownButton<String?>(
           isExpanded: true,
           value: category,
           items: [
-            const DropdownMenuItem<String?>(
+            DropdownMenuItem<String?>(
               value: null,
-              child: Text('Semua kategori / All categories'),
+              child: Text(tr('Semua kategori')),
             ),
             ...merchantCategories.entries.map(
               (e) =>
@@ -424,7 +436,7 @@ class _ServicesTabState extends State<ServicesTab> with BusyMixin {
         OutlinedButton.icon(
           onPressed: busy ? null : () => run(search),
           icon: const Icon(Icons.search),
-          label: const Text('Cari layanan / Find services'),
+          label: Text(tr('Cari layanan')),
         ),
         ...merchants.map(
           (m) => ListTile(
@@ -432,33 +444,31 @@ class _ServicesTabState extends State<ServicesTab> with BusyMixin {
             leading: const Icon(Icons.storefront_outlined),
             title: Text(m.name),
             subtitle: Text(
-              '${m.isFeatured ? 'Bersponsor / Sponsored • ' : ''}${merchantCategories[m.category] ?? m.category} • ±${m.distanceKm} km',
+              '${m.isFeatured ? '${tr('Bersponsor')} • ' : ''}${merchantCategories[m.category] ?? m.category} • ±${m.distanceKm} km',
             ),
           ),
         ),
         const Divider(),
         Text('Booking', style: Theme.of(context).textTheme.titleMedium),
-        if (bookings.isEmpty)
-          const Text('Belum ada booking. / No bookings yet.'),
+        if (bookings.isEmpty) Text(tr('Belum ada booking.')),
         ...bookings.map(bookingTile),
         if (!widget.payments.enabled)
-          const Text(
-            'Pembayaran online belum aktif; harga dibayar langsung ke bisnis. / Online payment is not yet available.',
+          Text(
+            tr(
+              'Pembayaran online belum aktif; harga dibayar langsung ke bisnis.',
+            ),
           ),
         const Divider(),
-        Text(
-          'Bisnis saya / My business',
-          style: Theme.of(context).textTheme.titleMedium,
-        ),
+        Text(tr('Bisnis saya'), style: Theme.of(context).textTheme.titleMedium),
         ...mine.map(
           (m) => ListTile(
             leading: const Icon(Icons.store),
             title: Text(m.name),
             subtitle: Text(switch (m.verificationStatus) {
-              'pending' => 'Menunggu verifikasi / Pending verification',
-              'verified' => 'Terverifikasi / Verified',
-              'rejected' => 'Ditolak / Rejected',
-              _ => 'Ditangguhkan / Suspended',
+              'pending' => tr('Menunggu verifikasi'),
+              'verified' => tr('Terverifikasi'),
+              'rejected' => tr('Ditolak'),
+              _ => tr('Ditangguhkan'),
             }),
           ),
         ),
@@ -477,16 +487,17 @@ class _ServicesTabState extends State<ServicesTab> with BusyMixin {
                   await run(load);
                 },
           icon: const Icon(Icons.add_business_outlined),
-          label: const Text('Daftarkan bisnis / Register a business'),
+          label: Text(tr('Daftarkan bisnis')),
         ),
         const Divider(),
-        const Card(
+        Card(
           child: ListTile(
             leading: Icon(Icons.workspace_premium_outlined),
-            title: Text('Premium — segera hadir / coming soon'),
+            title: Text(tr('Premium — segera hadir')),
             subtitle: Text(
-              'Diari tanpa batas, rekam kesehatan lengkap, lencana stamboom terverifikasi, statistik. '
-              'Fitur keamanan, chat, dan peta tetap gratis.',
+              tr(
+                'Diari tanpa batas, rekam kesehatan lengkap, lencana stamboom terverifikasi, statistik. Fitur keamanan, chat, dan peta tetap gratis.',
+              ),
             ),
           ),
         ),
@@ -518,8 +529,8 @@ class ComingSoonChip extends StatelessWidget {
       color: KumpawColors.labelBg,
       borderRadius: BorderRadius.circular(8),
     ),
-    child: const Text(
-      'Segera hadir',
+    child: Text(
+      tr('Segera hadir'),
       style: TextStyle(
         color: KumpawColors.labelText,
         fontSize: 12,
@@ -535,7 +546,7 @@ class LegalLinks extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      Text('Kebijakan', style: Theme.of(context).textTheme.titleMedium),
+      Text(tr('Kebijakan'), style: Theme.of(context).textTheme.titleMedium),
       ...legalDocuments.map(
         (d) => ListTile(
           key: ValueKey('legal-${d.$1}'),
@@ -568,19 +579,19 @@ class _PriceDialogState extends State<PriceDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: const Text('Konfirmasi dengan harga / Confirm with price'),
+    title: Text(tr('Konfirmasi dengan harga')),
     content: TextField(
       controller: price,
       keyboardType: TextInputType.number,
       decoration: InputDecoration(
-        labelText: 'Harga (Rp) / Price (IDR)',
+        labelText: tr('Harga (Rp)'),
         errorText: error,
       ),
     ),
     actions: [
       TextButton(
         onPressed: () => Navigator.pop(context),
-        child: const Text('Batal / Cancel'),
+        child: Text(tr('Batal')),
       ),
       FilledButton(
         onPressed: () {
@@ -593,7 +604,7 @@ class _PriceDialogState extends State<PriceDialog> {
           }
           Navigator.pop(context, v);
         },
-        child: const Text('Konfirmasi / Confirm'),
+        child: Text(tr('Konfirmasi')),
       ),
     ],
   );
@@ -654,46 +665,44 @@ class _MerchantScreenState extends State<MerchantScreen> with BusyMixin {
           if (busy) const LinearProgressIndicator(),
           if (status.isNotEmpty) Text(status),
           if (m.isFeatured)
-            const Align(
+            Align(
               alignment: Alignment.centerLeft,
-              child: Chip(label: Text('Bersponsor / Sponsored')),
+              child: Chip(label: Text(tr('Bersponsor'))),
             ),
           Text(merchantCategories[m.category] ?? m.category),
           if (m.description != null) Text(m.description!),
-          if (m.addressText != null) Text('Alamat / Address: ${m.addressText}'),
-          if (m.phone != null) Text('Telepon / Phone: ${m.phone}'),
+          if (m.addressText != null) Text(tr('Alamat: {0}', [m.addressText])),
+          if (m.phone != null) Text(tr('Telepon: {0}', [m.phone])),
           if (m.website != null) Text('Web: ${m.website}'),
           const Divider(),
           Text(
-            'Minta booking / Request a booking',
+            tr('Minta booking'),
             style: Theme.of(context).textTheme.titleMedium,
           ),
           TextField(
             controller: service,
             maxLength: 80,
-            decoration: const InputDecoration(
-              labelText: 'Layanan, mis. vaksin, grooming / Service',
+            decoration: InputDecoration(
+              labelText: tr('Layanan, mis. vaksin, grooming'),
             ),
           ),
           ListTile(
             contentPadding: EdgeInsets.zero,
-            title: Text('Waktu / Time: ${'$slot'.substring(0, 16)}'),
+            title: Text(tr('Waktu: {0}', ['$slot'.substring(0, 16)])),
             trailing: const Icon(Icons.edit_calendar_outlined),
             onTap: pickSlot,
           ),
           TextField(
             controller: note,
             maxLength: 500,
-            decoration: const InputDecoration(
-              labelText: 'Catatan (opsional) / Note',
-            ),
+            decoration: InputDecoration(labelText: tr('Catatan (opsional)')),
           ),
           FilledButton(
             onPressed: busy
                 ? null
                 : () async {
                     if (service.text.trim().length < 2) {
-                      setState(() => status = 'Isi layanan / Enter a service');
+                      setState(() => status = tr('Isi layanan'));
                       return;
                     }
                     await run(() async {
@@ -704,16 +713,16 @@ class _MerchantScreenState extends State<MerchantScreen> with BusyMixin {
                         note.text.trim().isEmpty ? null : note.text.trim(),
                       );
                       if (mounted) {
-                        setState(
-                          () => status = 'Permintaan terkirim / Request sent',
-                        );
+                        setState(() => status = tr('Permintaan terkirim'));
                       }
                     });
                   },
-            child: const Text('Kirim permintaan / Send request'),
+            child: Text(tr('Kirim permintaan')),
           ),
-          const Text(
-            'Bisnis akan mengonfirmasi harga. Pembayaran online belum aktif.',
+          Text(
+            tr(
+              'Bisnis akan mengonfirmasi harga. Pembayaran online belum aktif.',
+            ),
           ),
         ],
       ),
@@ -764,26 +773,21 @@ class _RegisterMerchantScreenState extends State<RegisterMerchantScreen>
 
   Future<void> submit() async {
     if ((v('name') ?? '').length < 2) {
-      setState(() => status = 'Nama bisnis wajib / Business name required');
+      setState(() => status = tr('Nama bisnis wajib'));
       return;
     }
     if (v('website') != null && !v('website')!.startsWith('https://')) {
-      setState(
-        () => status =
-            'Website harus diawali https:// / Website must start with https://',
-      );
+      setState(() => status = tr('Website harus diawali https://'));
       return;
     }
     if (!agreed) {
-      setState(
-        () => status = 'Setujui Ketentuan Merchant / Accept the Merchant Terms',
-      );
+      setState(() => status = tr('Setujui Ketentuan Merchant'));
       return;
     }
     await run(() async {
       final pos = await widget.locator();
       if (pos.lat == null) {
-        setState(() => status = pos.error ?? 'Lokasi tidak tersedia');
+        setState(() => status = pos.error ?? tr('Lokasi tidak tersedia'));
         return;
       }
       await widget.backend.registerMerchant(
@@ -798,10 +802,7 @@ class _RegisterMerchantScreenState extends State<RegisterMerchantScreen>
         city: v('city'),
       );
       if (mounted) {
-        setState(
-          () => status =
-              'Terkirim; menunggu verifikasi / Submitted; pending verification',
-        );
+        setState(() => status = tr('Terkirim; menunggu verifikasi'));
       }
     });
   }
@@ -817,13 +818,13 @@ class _RegisterMerchantScreenState extends State<RegisterMerchantScreen>
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Daftarkan bisnis / Register a business')),
+    appBar: AppBar(title: Text(tr('Daftarkan bisnis'))),
     body: ListView(
       padding: const EdgeInsets.all(16),
       children: [
         if (busy) const LinearProgressIndicator(),
         if (status.isNotEmpty) Text(status),
-        field('name', 'Nama bisnis / Business name'),
+        field('name', tr('Nama bisnis')),
         DropdownButton<String>(
           isExpanded: true,
           value: category,
@@ -832,32 +833,33 @@ class _RegisterMerchantScreenState extends State<RegisterMerchantScreen>
               .toList(),
           onChanged: (x) => setState(() => category = x!),
         ),
-        field('description', 'Deskripsi / Description', max: 1000, lines: 3),
-        field('phone', 'Telepon bisnis / Business phone', max: 20),
+        field('description', tr('Deskripsi'), max: 1000, lines: 3),
+        field('phone', tr('Telepon bisnis'), max: 20),
         field('website', 'Website (https://)', max: 200),
-        field('address', 'Alamat bisnis / Business address', max: 300),
-        field('city', 'Kota / City'),
-        const Text(
-          'Lokasi bisnis diambil dari GPS perangkat saat ini dan ditampilkan publik di peta. '
-          'Daftarkan dari lokasi usaha, bukan dari rumah.',
+        field('address', tr('Alamat bisnis'), max: 300),
+        field('city', tr('Kota')),
+        Text(
+          tr(
+            'Lokasi bisnis diambil dari GPS perangkat saat ini dan ditampilkan publik di peta. Daftarkan dari lokasi usaha, bukan dari rumah.',
+          ),
         ),
         CheckboxListTile(
           contentPadding: EdgeInsets.zero,
           value: agreed,
           onChanged: (x) => setState(() => agreed = x ?? false),
-          title: const Text('Saya menyetujui Ketentuan Merchant'),
+          title: Text(tr('Saya menyetujui Ketentuan Merchant')),
         ),
         Align(
           alignment: Alignment.centerLeft,
           child: TextButton(
             key: const ValueKey('read-merchant-terms'),
             onPressed: () => openPolicy(context, 'merchant'),
-            child: const Text('Baca Ketentuan Merchant'),
+            child: Text(tr('Baca Ketentuan Merchant')),
           ),
         ),
         FilledButton(
           onPressed: busy ? null : submit,
-          child: const Text('Kirim untuk verifikasi / Submit for verification'),
+          child: Text(tr('Kirim untuk verifikasi')),
         ),
       ],
     ),
@@ -965,15 +967,17 @@ class _MerchantApplicationScreenState extends State<MerchantApplicationScreen>
     final doc = document;
     if (doc == null) {
       setState(
-        () => status =
-            'Unggah ${applicantTypes[applicantType]!.document} terlebih dahulu.',
+        () => status = tr('Unggah {0} terlebih dahulu.', [
+          applicantTypes[applicantType]!.document,
+        ]),
       );
       return;
     }
     if (!authorised || !consent) {
       setState(
-        () => status =
-            'Centang kedua pernyataan di bawah untuk mengirim pendaftaran.',
+        () => status = tr(
+          'Centang kedua pernyataan di bawah untuk mengirim pendaftaran.',
+        ),
       );
       return;
     }
@@ -1019,21 +1023,25 @@ class _MerchantApplicationScreenState extends State<MerchantApplicationScreen>
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     return Scaffold(
-      appBar: AppBar(title: const Text('Daftarkan usaha')),
+      appBar: AppBar(title: Text(tr('Daftarkan usaha'))),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
           if (busy) const LinearProgressIndicator(),
-          const Text(
-            'Fitur merchant Kumpaw segera hadir. Isi formulir ini agar tim '
-            'Kumpaw dapat menghubungi Anda sebelum peluncuran. Gratis dan '
-            'tanpa pembayaran apa pun. Tanda * wajib diisi.',
+          Text(
+            tr(
+              'Fitur merchant Kumpaw segera hadir. Isi formulir ini agar tim Kumpaw dapat menghubungi Anda sebelum peluncuran. Gratis dan tanpa pembayaran apa pun. Tanda * wajib diisi.',
+            ),
           ),
           const SizedBox(height: 12),
-          Text('Tentang usaha', style: text.titleMedium),
+          Text(tr('Tentang usaha'), style: text.titleMedium),
           const SizedBox(height: 6),
-          field('business', 'Nama usaha *', hint: 'mis. Klinik Hewan Sehat'),
-          const Text('Kategori layanan * (boleh lebih dari satu)'),
+          field(
+            'business',
+            tr('Nama usaha *'),
+            hint: tr('mis. Klinik Hewan Sehat'),
+          ),
+          Text(tr('Kategori layanan * (boleh lebih dari satu)')),
           const SizedBox(height: 6),
           Wrap(
             spacing: 8,
@@ -1053,49 +1061,49 @@ class _MerchantApplicationScreenState extends State<MerchantApplicationScreen>
           const SizedBox(height: 12),
           field(
             'description',
-            'Ceritakan singkat usaha Anda',
-            hint: 'Layanan, jam buka, hewan yang dilayani',
+            tr('Ceritakan singkat usaha Anda'),
+            hint: tr('Layanan, jam buka, hewan yang dilayani'),
             max: 1000,
             lines: 3,
           ),
           field(
             'social',
-            'Instagram atau website',
-            hint: '@namausaha atau https://…',
+            tr('Instagram atau website'),
+            hint: tr('@namausaha atau https://…'),
             max: 200,
           ),
-          Text('Lokasi', style: text.titleMedium),
+          Text(tr('Lokasi'), style: text.titleMedium),
           const SizedBox(height: 6),
           field(
             'city',
-            'Kota/kabupaten *',
-            hint: 'mis. Jakarta Selatan',
+            tr('Kota/kabupaten *'),
+            hint: tr('mis. Jakarta Selatan'),
             max: 80,
           ),
           field(
             'area',
-            'Kecamatan / area layanan *',
-            hint: 'mis. Kebayoran Baru, Cilandak',
+            tr('Kecamatan / area layanan *'),
+            hint: tr('mis. Kebayoran Baru, Cilandak'),
           ),
-          field('address', 'Alamat usaha', max: 300, lines: 2),
-          Text('Kontak', style: text.titleMedium),
+          field('address', tr('Alamat usaha'), max: 300, lines: 2),
+          Text(tr('Kontak'), style: text.titleMedium),
           const SizedBox(height: 6),
-          field('contact', 'Nama penanggung jawab *'),
+          field('contact', tr('Nama penanggung jawab *')),
           field(
             'phone',
-            'Nomor WhatsApp/telepon *',
+            tr('Nomor WhatsApp/telepon *'),
             hint: '0812 3456 7890',
             max: 20,
             keyboard: TextInputType.phone,
           ),
           field(
             'email',
-            'Email usaha',
+            tr('Email usaha'),
             max: 254,
             keyboard: TextInputType.emailAddress,
           ),
           const SizedBox(height: 6),
-          Text('Dokumen identitas *', style: text.titleMedium),
+          Text(tr('Dokumen identitas *'), style: text.titleMedium),
           const SizedBox(height: 6),
           Wrap(
             spacing: 8,
@@ -1115,10 +1123,17 @@ class _MerchantApplicationScreenState extends State<MerchantApplicationScreen>
           const SizedBox(height: 6),
           Text(
             applicantType == null
-                ? 'Pilih jenis pendaftar untuk mengunggah dokumen.'
-                : 'Unggah ${applicantTypes[applicantType]!.document} '
-                      '(foto JPG/PNG atau PDF, maks. 5 MB). '
-                      '${applicantType == 'individual' ? 'Anda boleh menutupi data yang tidak diperlukan, seperti agama dan status perkawinan, asalkan nama dan NIK terbaca.' : 'Cukup halaman yang memuat nama badan usaha, nomor akta, dan pengesahan.'}',
+                ? tr('Pilih jenis pendaftar untuk mengunggah dokumen.')
+                : tr('Unggah {0} (foto JPG/PNG atau PDF, maks. 5 MB). {1}', [
+                    applicantTypes[applicantType]!.document,
+                    applicantType == 'individual'
+                        ? tr(
+                            'Anda boleh menutupi data yang tidak diperlukan, seperti agama dan status perkawinan, asalkan nama dan NIK terbaca.',
+                          )
+                        : tr(
+                            'Cukup halaman yang memuat nama badan usaha, nomor akta, dan pengesahan.',
+                          ),
+                  ]),
           ),
           const SizedBox(height: 6),
           OutlinedButton.icon(
@@ -1131,8 +1146,15 @@ class _MerchantApplicationScreenState extends State<MerchantApplicationScreen>
             ),
             label: Text(
               document == null
-                  ? 'Pilih file ${applicantType == null ? 'dokumen' : applicantTypes[applicantType]!.document}'
-                  : '${document!.name} (${(document!.bytes.length / 1024).ceil()} KB) - ganti',
+                  ? tr('Pilih file {0}', [
+                      applicantType == null
+                          ? 'dokumen'
+                          : applicantTypes[applicantType]!.document,
+                    ])
+                  : tr('{0} ({1} KB) - ganti', [
+                      document!.name,
+                      (document!.bytes.length / 1024).ceil(),
+                    ]),
               overflow: TextOverflow.ellipsis,
             ),
           ),
@@ -1144,8 +1166,10 @@ class _MerchantApplicationScreenState extends State<MerchantApplicationScreen>
             controlAffinity: ListTileControlAffinity.leading,
             value: authorised,
             onChanged: (v) => setState(() => authorised = v ?? false),
-            title: const Text(
-              'Saya berwenang mewakili usaha ini, dan data yang saya isi benar.',
+            title: Text(
+              tr(
+                'Saya berwenang mewakili usaha ini, dan data yang saya isi benar.',
+              ),
             ),
           ),
           CheckboxListTile(
@@ -1154,21 +1178,21 @@ class _MerchantApplicationScreenState extends State<MerchantApplicationScreen>
             controlAffinity: ListTileControlAffinity.leading,
             value: consent,
             onChanged: (v) => setState(() => consent = v ?? false),
-            title: const Text(
-              'Saya menyetujui pemrosesan data pada formulir ini, termasuk '
-              'KTP/akta yang saya unggah, untuk tujuan yang dijelaskan di '
-              'atas, sesuai Kebijakan Privasi Kumpaw.',
+            title: Text(
+              tr(
+                'Saya menyetujui pemrosesan data pada formulir ini, termasuk KTP/akta yang saya unggah, untuk tujuan yang dijelaskan di atas, sesuai Kebijakan Privasi Kumpaw.',
+              ),
             ),
           ),
           Wrap(
             children: [
               TextButton(
                 onPressed: () => openPolicy(context, 'privacy'),
-                child: const Text('Baca Kebijakan Privasi'),
+                child: Text(tr('Baca Kebijakan Privasi')),
               ),
               TextButton(
                 onPressed: () => openPolicy(context, 'merchant'),
-                child: const Text('Baca Ketentuan Merchant'),
+                child: Text(tr('Baca Ketentuan Merchant')),
               ),
             ],
           ),
@@ -1184,7 +1208,7 @@ class _MerchantApplicationScreenState extends State<MerchantApplicationScreen>
           FilledButton(
             key: const Key('apply-submit'),
             onPressed: busy ? null : submit,
-            child: const Text('Kirim pendaftaran'),
+            child: Text(tr('Kirim pendaftaran')),
           ),
           const SizedBox(height: 24),
         ],
@@ -1206,29 +1230,14 @@ class PrivacyNoticeCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Pemberitahuan pelindungan data pribadi',
+            tr('Pemberitahuan pelindungan data pribadi'),
             style: Theme.of(context).textTheme.titleSmall,
           ),
           const SizedBox(height: 6),
-          const Text(
-            '• Pengendali data: PT Qode Tech Indonesia (Kumpaw).\n'
-            '• Data: isi formulir ini (nama usaha, kategori, lokasi, nama '
-            'penanggung jawab, WhatsApp/telepon, email, akun media sosial), '
-            'salinan KTP (perorangan) atau akta pendirian (badan usaha), '
-            'beserta akun Kumpaw Anda.\n'
-            '• Tujuan: memverifikasi identitas pemilik atau badan usaha dan '
-            'menghubungi Anda tentang kemitraan merchant Kumpaw. Tidak untuk '
-            'iklan pihak lain dan tidak dijual.\n'
-            '• Akses: hanya tim admin Kumpaw. KTP/akta disimpan di penyimpanan '
-            'privat yang tidak dapat dibuka pengguna lain. Data tidak '
-            'ditampilkan ke publik; profil merchant baru tampil setelah Anda '
-            'menyetujuinya.\n'
-            '• Masa simpan: paling lama 12 bulan sejak pembaruan terakhir, '
-            'atau sampai Anda menarik pendaftaran (KTP/akta ikut dihapus).\n'
-            '• Hak Anda (UU No. 27 Tahun 2022 tentang Pelindungan Data '
-            'Pribadi): Anda dapat menarik persetujuan dan menghapus '
-            'pendaftaran kapan saja di "Pendaftaran usaha saya", atau '
-            'menghubungi Kami melalui kontak di Kebijakan Privasi.',
+          Text(
+            tr(
+              '• Pengendali data: PT Qode Tech Indonesia (Kumpaw).\n• Data: isi formulir ini (nama usaha, kategori, lokasi, nama penanggung jawab, WhatsApp/telepon, email, akun media sosial), salinan KTP (perorangan) atau akta pendirian (badan usaha), beserta akun Kumpaw Anda.\n• Tujuan: memverifikasi identitas pemilik atau badan usaha dan menghubungi Anda tentang kemitraan merchant Kumpaw. Tidak untuk iklan pihak lain dan tidak dijual.\n• Akses: hanya tim admin Kumpaw. KTP/akta disimpan di penyimpanan privat yang tidak dapat dibuka pengguna lain. Data tidak ditampilkan ke publik; profil merchant baru tampil setelah Anda menyetujuinya.\n• Masa simpan: paling lama 12 bulan sejak pembaruan terakhir, atau sampai Anda menarik pendaftaran (KTP/akta ikut dihapus).\n• Hak Anda (UU No. 27 Tahun 2022 tentang Pelindungan Data Pribadi): Anda dapat menarik persetujuan dan menghapus pendaftaran kapan saja di "Pendaftaran usaha saya", atau menghubungi Kami melalui kontak di Kebijakan Privasi.',
+            ),
           ),
         ],
       ),
