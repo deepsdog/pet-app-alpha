@@ -216,7 +216,7 @@ void main() {
     await tester.pump();
     expect(tester.widget<EditableText>(field).obscureText, isFalse);
 
-    await tester.tap(find.text('Daftar / Register'));
+    await tester.tap(find.text('Daftar'));
     await tester.pump();
     expect(find.textContaining('Centang persetujuan'), findsOneWidget);
 

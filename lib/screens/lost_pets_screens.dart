@@ -25,6 +25,7 @@ import 'area_map.dart' show mapStyle, appPackage;
 import 'connected.dart' show Locator;
 import 'invite.dart';
 import 'social_screens.dart' show PhotoPicker;
+import '../l10n/language.dart' show tr;
 
 /// Radius drawn around an announced area (the stored cell is ~220 m wide).
 const lostAreaRadiusM = 250.0;
@@ -40,11 +41,11 @@ Color _statusColor(LostPetAlert a) {
 }
 
 String statusText(LostPetAlert a) {
-  if (a.hidden) return 'Disembunyikan (ditinjau)';
-  if (a.status == 'found') return 'Sudah ditemukan';
-  if (a.status == 'closed') return 'Ditutup';
-  if (a.expired()) return 'Kedaluwarsa';
-  return 'HILANG';
+  if (a.hidden) return tr('Disembunyikan (ditinjau)');
+  if (a.status == 'found') return tr('Sudah ditemukan');
+  if (a.status == 'closed') return tr('Ditutup');
+  if (a.expired()) return tr('Kedaluwarsa');
+  return tr('HILANG');
 }
 
 class _StatusLabel extends StatelessWidget {
@@ -187,15 +188,22 @@ class _LostPetsBannerState extends State<LostPetsBanner> {
     final mine = rows.where((a) => a.isMine && a.live()).toList();
     final urgent = others > 0;
     final title = urgent
-        ? '$others pet hilang di sekitar Anda / dari teman'
+        ? tr('{0} pet hilang di sekitar Anda / dari teman', [others])
         : mine.isNotEmpty
-        ? 'Pengumuman Anda aktif: ${mine.map((a) => a.petName).join(', ')}'
-        : 'Pet hilang?';
+        ? tr('Pengumuman Anda aktif: {0}', [
+            mine.map((a) => a.petName).join(', '),
+          ])
+        : tr('Pet hilang?');
     final subtitle = urgent
-        ? 'Bantu cari: lihat foto dan kabari pemiliknya.'
+        ? tr('Bantu cari: lihat foto dan kabari pemiliknya.')
         : mine.isNotEmpty
-        ? '${mine.fold<int>(0, (n, a) => n + a.sightingCount)} laporan "saya melihatnya"'
-        : 'Umumkan ke pengguna Kumpaw dalam ±$lostRadiusKm km, atau lihat pengumuman di sekitar.';
+        ? tr('{0} laporan "saya melihatnya"', [
+            mine.fold<int>(0, (n, a) => n + a.sightingCount),
+          ])
+        : tr(
+            'Umumkan ke pengguna Kumpaw dalam ±{0} km, atau lihat pengumuman di sekitar.',
+            [lostRadiusKm],
+          );
     return Card(
       key: const Key('lost-banner'),
       color: urgent ? KumpawColors.peach : KumpawColors.labelBg,
@@ -286,20 +294,21 @@ class _LostPetsScreenState extends State<LostPetsScreen> {
     final yes = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
-        title: const Text('Cari di sekitar lokasi saya?'),
-        content: const Text(
-          'Lokasi perangkat dipakai sekali untuk mencari pengumuman dalam '
-          '±$lostRadiusKm km. Server membulatkannya ke ±1 km dan tidak '
-          'menyimpannya; orang lain tidak melihat lokasi Anda.',
+        title: Text(tr('Cari di sekitar lokasi saya?')),
+        content: Text(
+          tr(
+            'Lokasi perangkat dipakai sekali untuk mencari pengumuman dalam ±{0} km. Server membulatkannya ke ±1 km dan tidak menyimpannya; orang lain tidak melihat lokasi Anda.',
+            [lostRadiusKm],
+          ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(c, false),
-            child: const Text('Batal'),
+            child: Text(tr('Batal')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(c, true),
-            child: const Text('Izinkan'),
+            child: Text(tr('Izinkan')),
           ),
         ],
       ),
@@ -309,7 +318,7 @@ class _LostPetsScreenState extends State<LostPetsScreen> {
       final pos = await widget.locator();
       if (pos.lat == null || pos.lng == null) {
         if (mounted) {
-          setState(() => status = pos.error ?? 'Lokasi tidak tersedia');
+          setState(() => status = pos.error ?? tr('Lokasi tidak tersedia'));
         }
         return;
       }
@@ -333,8 +342,9 @@ class _LostPetsScreenState extends State<LostPetsScreen> {
     );
     if (id == null || !mounted) return;
     setState(
-      () => status =
-          'Pengumuman terbit. Bagikan agar lebih banyak yang membantu.',
+      () => status = tr(
+        'Pengumuman terbit. Bagikan agar lebih banyak yang membantu.',
+      ),
     );
     await run(load);
     if (!mounted) return;
@@ -372,17 +382,18 @@ class _LostPetsScreenState extends State<LostPetsScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Sekitar ${a.areaText}',
+            tr('Sekitar {0}', [a.areaText]),
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
           ),
           Text(
             [
-              'terlihat ${agoLabel(a.lastSeenAt)}',
+              tr('terlihat {0}', [agoLabel(a.lastSeenAt)]),
               if (a.distanceKm != null && !a.isMine)
                 distanceLabel(a.distanceKm),
               if (a.isFriend) 'teman',
-              if (a.isMine && a.sightingCount > 0) '${a.sightingCount} laporan',
+              if (a.isMine && a.sightingCount > 0)
+                tr('{0} laporan', [a.sightingCount]),
             ].join(' • '),
           ),
           const SizedBox(height: 4),
@@ -398,7 +409,7 @@ class _LostPetsScreenState extends State<LostPetsScreen> {
     final mine = rows.where((a) => a.isMine).toList();
     final others = rows.where((a) => !a.isMine).toList();
     return Scaffold(
-      appBar: AppBar(title: const Text('Pet hilang')),
+      appBar: AppBar(title: Text(tr('Pet hilang'))),
       body: RefreshIndicator(
         onRefresh: load,
         child: ListView(
@@ -414,7 +425,7 @@ class _LostPetsScreenState extends State<LostPetsScreen> {
               key: const Key('lost-create'),
               onPressed: busy ? null : create,
               icon: const Icon(Icons.campaign_rounded),
-              label: const Text('Umumkan pet hilang'),
+              label: Text(tr('Umumkan pet hilang')),
             ),
             const SizedBox(height: 8),
             OutlinedButton.icon(
@@ -423,21 +434,23 @@ class _LostPetsScreenState extends State<LostPetsScreen> {
               icon: const Icon(Icons.my_location_rounded),
               label: Text(
                 usedLocation
-                    ? 'Perbarui dari lokasi saya (±$lostRadiusKm km)'
-                    : 'Cari di sekitar lokasi saya (±$lostRadiusKm km)',
+                    ? tr('Perbarui dari lokasi saya (±{0} km)', [lostRadiusKm])
+                    : tr('Cari di sekitar lokasi saya (±{0} km)', [
+                        lostRadiusKm,
+                      ]),
               ),
             ),
             if (mine.isNotEmpty) ...[
               const SizedBox(height: 16),
               Text(
-                'Pengumuman saya',
+                tr('Pengumuman saya'),
                 style: Theme.of(context).textTheme.titleMedium,
               ),
               ...mine.map(_tile),
             ],
             const SizedBox(height: 16),
             Text(
-              'Di sekitar & dari teman',
+              tr('Di sekitar & dari teman'),
               style: Theme.of(context).textTheme.titleMedium,
             ),
             if (others.isEmpty && loaded)
@@ -445,9 +458,14 @@ class _LostPetsScreenState extends State<LostPetsScreen> {
                 padding: const EdgeInsets.symmetric(vertical: 12),
                 child: Text(
                   usedLocation
-                      ? 'Tidak ada pengumuman pet hilang dalam ±$lostRadiusKm km. Semoga tetap begitu!'
-                      : 'Belum ada pengumuman dari teman. Tekan "Cari di sekitar lokasi saya" '
-                            'untuk melihat pengumuman dalam ±$lostRadiusKm km.',
+                      ? tr(
+                          'Tidak ada pengumuman pet hilang dalam ±{0} km. Semoga tetap begitu!',
+                          [lostRadiusKm],
+                        )
+                      : tr(
+                          'Belum ada pengumuman dari teman. Tekan "Cari di sekitar lokasi saya" untuk melihat pengumuman dalam ±{0} km.',
+                          [lostRadiusKm],
+                        ),
                   key: const Key('lost-empty'),
                 ),
               ),
@@ -568,7 +586,9 @@ class _LostPetDetailScreenState extends State<LostPetDetailScreen> {
 
   Future<void> openUri(Uri uri) async {
     if (!await widget.open(uri) && mounted) {
-      setState(() => status = 'Tidak dapat membuka aplikasi untuk tautan ini.');
+      setState(
+        () => status = tr('Tidak dapat membuka aplikasi untuk tautan ini.'),
+      );
     }
   }
 
@@ -585,7 +605,7 @@ class _LostPetDetailScreenState extends State<LostPetDetailScreen> {
         final pos = await widget.locator();
         if (pos.lat == null || pos.lng == null) {
           if (mounted) {
-            setState(() => status = pos.error ?? 'Lokasi tidak tersedia');
+            setState(() => status = pos.error ?? tr('Lokasi tidak tersedia'));
           }
           return;
         }
@@ -601,8 +621,10 @@ class _LostPetDetailScreenState extends State<LostPetDetailScreen> {
       );
       if (mounted) {
         setState(
-          () => status =
-              'Terima kasih! Laporan Anda terkirim ke pemilik ${a.petName}.',
+          () => status = tr(
+            'Terima kasih! Laporan Anda terkirim ke pemilik {0}.',
+            [a.petName],
+          ),
         );
       }
     });
@@ -616,7 +638,8 @@ class _LostPetDetailScreenState extends State<LostPetDetailScreen> {
     if (r == null || !mounted) return;
     await run(() async {
       await lost.report(a.id, r.$1, r.$2);
-      if (mounted) setState(() => status = 'Laporan terkirim. Terima kasih.');
+      if (mounted)
+        setState(() => status = tr('Laporan terkirim. Terima kasih.'));
     });
   }
 
@@ -629,7 +652,7 @@ class _LostPetDetailScreenState extends State<LostPetDetailScreen> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(c, false),
-              child: const Text('Batal'),
+              child: Text(tr('Batal')),
             ),
             FilledButton(
               onPressed: () => Navigator.pop(c, true),
@@ -642,9 +665,12 @@ class _LostPetDetailScreenState extends State<LostPetDetailScreen> {
 
   Future<void> found() async {
     if (!await confirm(
-      '${a.petName} sudah ditemukan?',
-      'Pengumuman langsung hilang dari daftar pengguna lain. Semoga ${a.petName} sehat!',
-      'Ya, sudah ditemukan',
+      tr('{0} sudah ditemukan?', [a.petName]),
+      tr(
+        'Pengumuman langsung hilang dari daftar pengguna lain. Semoga {0} sehat!',
+        [a.petName],
+      ),
+      tr('Ya, sudah ditemukan'),
     )) {
       return;
     }
@@ -653,7 +679,8 @@ class _LostPetDetailScreenState extends State<LostPetDetailScreen> {
       await reload();
       if (mounted) {
         setState(
-          () => status = 'Syukurlah! Pengumuman ditandai "Sudah ditemukan".',
+          () =>
+              status = tr('Syukurlah! Pengumuman ditandai "Sudah ditemukan".'),
         );
       }
     });
@@ -661,9 +688,9 @@ class _LostPetDetailScreenState extends State<LostPetDetailScreen> {
 
   Future<void> close() async {
     if (!await confirm(
-      'Tutup pengumuman?',
-      'Pengumuman tidak lagi terlihat oleh pengguna lain.',
-      'Tutup',
+      tr('Tutup pengumuman?'),
+      tr('Pengumuman tidak lagi terlihat oleh pengguna lain.'),
+      tr('Tutup'),
     )) {
       return;
     }
@@ -675,9 +702,11 @@ class _LostPetDetailScreenState extends State<LostPetDetailScreen> {
 
   Future<void> delete() async {
     if (!await confirm(
-      'Hapus pengumuman?',
-      'Pengumuman, foto, dan semua laporan "saya melihatnya" dihapus permanen.',
-      'Hapus',
+      tr('Hapus pengumuman?'),
+      tr(
+        'Pengumuman, foto, dan semua laporan "saya melihatnya" dihapus permanen.',
+      ),
+      tr('Hapus'),
     )) {
       return;
     }
@@ -702,21 +731,22 @@ class _LostPetDetailScreenState extends State<LostPetDetailScreen> {
         contactPhone: r.phone,
       );
       await reload();
-      if (mounted) setState(() => status = 'Perubahan tersimpan.');
+      if (mounted) setState(() => status = tr('Perubahan tersimpan.'));
     });
   }
 
   Future<void> extend() => run(() async {
     await lost.extend(a.id);
     await reload();
-    if (mounted) setState(() => status = 'Diperpanjang $lostActiveDays hari.');
+    if (mounted)
+      setState(() => status = tr('Diperpanjang {0} hari.', [lostActiveDays]));
   });
 
   void share() => showInviteSheet(
     context,
     message: lostShareMessage(a, appUrl: inviteUrl),
-    subject: '${speciesLabel(a.species)} hilang: ${a.petName}',
-    title: 'Bagikan pengumuman',
+    subject: tr('{0} hilang: {1}', [speciesLabel(a.species), a.petName]),
+    title: tr('Bagikan pengumuman'),
     open: widget.open,
   );
 
@@ -751,7 +781,7 @@ class _LostPetDetailScreenState extends State<LostPetDetailScreen> {
                 TextButton.icon(
                   onPressed: () => openUri(mapsUri(s.lat!, s.lng!)),
                   icon: const Icon(Icons.map_outlined),
-                  label: const Text('Lihat area (±100 m)'),
+                  label: Text(tr('Lihat area (±100 m)')),
                 ),
               if (s.contactPhone != null) ...[
                 TextButton.icon(
@@ -780,12 +810,14 @@ class _LostPetDetailScreenState extends State<LostPetDetailScreen> {
         a.expiresAt.isBefore(DateTime.now().add(const Duration(days: 7)));
     return Scaffold(
       appBar: AppBar(
-        title: Text('${speciesLabel(a.species)} hilang: ${a.petName}'),
+        title: Text(
+          tr('{0} hilang: {1}', [speciesLabel(a.species), a.petName]),
+        ),
         actions: [
           if (live || a.isMine)
             IconButton(
               key: const Key('lost-share'),
-              tooltip: 'Bagikan',
+              tooltip: tr('Bagikan'),
               onPressed: share,
               icon: const Icon(Icons.share_rounded),
             ),
@@ -793,8 +825,8 @@ class _LostPetDetailScreenState extends State<LostPetDetailScreen> {
             PopupMenuButton<String>(
               key: const Key('lost-menu'),
               onSelected: (_) => report(),
-              itemBuilder: (_) => const [
-                PopupMenuItem(value: 'report', child: Text('Laporkan')),
+              itemBuilder: (_) => [
+                PopupMenuItem(value: 'report', child: Text(tr('Laporkan'))),
               ],
             ),
           if (a.isMine)
@@ -809,21 +841,21 @@ class _LostPetDetailScreenState extends State<LostPetDetailScreen> {
               },
               itemBuilder: (_) => [
                 if (a.isActive)
-                  const PopupMenuItem(
+                  PopupMenuItem(
                     value: 'edit',
-                    child: Text('Ubah keterangan'),
+                    child: Text(tr('Ubah keterangan')),
                   ),
                 if (a.isActive)
-                  const PopupMenuItem(
+                  PopupMenuItem(
                     value: 'extend',
-                    child: Text('Perpanjang $lostActiveDays hari'),
+                    child: Text(tr('Perpanjang {0} hari', [lostActiveDays])),
                   ),
                 if (a.isActive)
-                  const PopupMenuItem(
+                  PopupMenuItem(
                     value: 'close',
-                    child: Text('Tutup pengumuman'),
+                    child: Text(tr('Tutup pengumuman')),
                   ),
-                const PopupMenuItem(value: 'delete', child: Text('Hapus')),
+                PopupMenuItem(value: 'delete', child: Text(tr('Hapus'))),
               ],
             ),
         ],
@@ -868,13 +900,21 @@ class _LostPetDetailScreenState extends State<LostPetDetailScreen> {
             ],
           ),
           Text(
-            '${speciesLabel(a.species)}${a.breed == null ? '' : ' • ${a.breed}'} • pemilik: ${a.ownerName}',
+            tr('{0}{1} • pemilik: {2}', [
+              speciesLabel(a.species),
+              a.breed == null ? '' : ' • ${a.breed}',
+              a.ownerName,
+            ]),
           ),
           const SizedBox(height: 8),
           _row(
             Icons.place_outlined,
-            'Terakhir terlihat sekitar ${a.areaText}'
-            '${a.distanceKm == null || a.isMine ? '' : ' (${distanceLabel(a.distanceKm)} dari Anda)'}',
+            tr('Terakhir terlihat sekitar {0}{1}', [
+              a.areaText,
+              a.distanceKm == null || a.isMine
+                  ? ''
+                  : ' (${tr('{0} dari Anda', [distanceLabel(a.distanceKm)])})',
+            ]),
           ),
           _row(
             Icons.schedule_rounded,
@@ -885,16 +925,16 @@ class _LostPetDetailScreenState extends State<LostPetDetailScreen> {
           if (a.isMine && a.isActive)
             _row(
               Icons.timer_outlined,
-              'Aktif sampai ${dateTimeLabel(a.expiresAt)}',
+              tr('Aktif sampai {0}', [dateTimeLabel(a.expiresAt)]),
             ),
           if (widget.mapsEnabled) ...[
             const SizedBox(height: 8),
             _AreaPreview(a.areaLat, a.areaLng),
           ],
-          const Padding(
+          Padding(
             padding: EdgeInsets.only(top: 4),
             child: Text(
-              'Area perkiraan (±250 m), bukan titik tepat.',
+              tr('Area perkiraan (±250 m), bukan titik tepat.'),
               style: TextStyle(color: KumpawColors.inkSoft, fontSize: 13),
             ),
           ),
@@ -904,7 +944,7 @@ class _LostPetDetailScreenState extends State<LostPetDetailScreen> {
               key: const Key('lost-sighting'),
               onPressed: busy ? null : sighting,
               icon: const Icon(Icons.visibility_rounded),
-              label: const Text('Saya melihatnya'),
+              label: Text(tr('Saya melihatnya')),
             ),
             if (a.contactPhone != null)
               Row(
@@ -915,7 +955,10 @@ class _LostPetDetailScreenState extends State<LostPetDetailScreen> {
                       onPressed: () => openUri(
                         whatsappUri(
                           a.contactPhone!,
-                          'Halo, saya melihat pengumuman ${a.petName} yang hilang di Kumpaw.',
+                          tr(
+                            'Halo, saya melihat pengumuman {0} yang hilang di Kumpaw.',
+                            [a.petName],
+                          ),
                         ),
                       ),
                       icon: const Icon(Icons.chat_rounded),
@@ -927,15 +970,16 @@ class _LostPetDetailScreenState extends State<LostPetDetailScreen> {
                     child: OutlinedButton.icon(
                       onPressed: () => openUri(telUri(a.contactPhone!)),
                       icon: const Icon(Icons.call_rounded),
-                      label: const Text('Telepon'),
+                      label: Text(tr('Telepon')),
                     ),
                   ),
                 ],
               ),
             const SizedBox(height: 8),
-            const Text(
-              'Waspada penipuan: jangan transfer uang sebelum bertemu dan melihat hewannya. '
-              'Bertemulah di tempat umum.',
+            Text(
+              tr(
+                'Waspada penipuan: jangan transfer uang sebelum bertemu dan melihat hewannya. Bertemulah di tempat umum.',
+              ),
               style: TextStyle(
                 color: KumpawColors.labelText,
                 fontWeight: FontWeight.w700,
@@ -948,7 +992,7 @@ class _LostPetDetailScreenState extends State<LostPetDetailScreen> {
                 key: const Key('lost-found'),
                 onPressed: busy ? null : found,
                 icon: const Icon(Icons.celebration_rounded),
-                label: const Text('Sudah ditemukan'),
+                label: Text(tr('Sudah ditemukan')),
               ),
             if (a.isActive && soon)
               OutlinedButton.icon(
@@ -957,21 +1001,22 @@ class _LostPetDetailScreenState extends State<LostPetDetailScreen> {
                 icon: const Icon(Icons.update_rounded),
                 label: Text(
                   a.expired()
-                      ? 'Aktifkan lagi $lostActiveDays hari'
-                      : 'Perpanjang $lostActiveDays hari',
+                      ? tr('Aktifkan lagi {0} hari', [lostActiveDays])
+                      : tr('Perpanjang {0} hari', [lostActiveDays]),
                 ),
               ),
             const SizedBox(height: 16),
             Text(
-              'Laporan "saya melihatnya" (${sightings.length})',
+              tr('Laporan "saya melihatnya" ({0})', [sightings.length]),
               style: Theme.of(context).textTheme.titleMedium,
             ),
             if (sightings.isEmpty)
-              const Padding(
+              Padding(
                 padding: EdgeInsets.symmetric(vertical: 8),
                 child: Text(
-                  'Belum ada laporan. Bagikan pengumuman ke grup WhatsApp warga, '
-                  'komunitas, dan teman agar lebih banyak yang membantu.',
+                  tr(
+                    'Belum ada laporan. Bagikan pengumuman ke grup WhatsApp warga, komunitas, dan teman agar lebih banyak yang membantu.',
+                  ),
                 ),
               ),
             ...sightings.map(_sightingTile),
@@ -1031,7 +1076,7 @@ class _SightingDialogState extends State<SightingDialog> {
   void submit() {
     final n = note.text.trim();
     if (n.isEmpty) {
-      setState(() => error = 'Tulis di mana dan kapan Anda melihatnya.');
+      setState(() => error = tr('Tulis di mana dan kapan Anda melihatnya.'));
       return;
     }
     String? p;
@@ -1046,7 +1091,7 @@ class _SightingDialogState extends State<SightingDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: Text('Saya melihat ${widget.petName}'),
+    title: Text(tr('Saya melihat {0}', [widget.petName])),
     content: SingleChildScrollView(
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -1056,9 +1101,11 @@ class _SightingDialogState extends State<SightingDialog> {
             controller: note,
             maxLength: maxSightingNote,
             maxLines: 3,
-            decoration: const InputDecoration(
-              labelText: 'Di mana dan kapan?',
-              hintText: 'mis. Tadi jam 7 pagi di dekat warung Bu Sri, lari ke arah gang',
+            decoration: InputDecoration(
+              labelText: tr('Di mana dan kapan?'),
+              hintText: tr(
+                'mis. Tadi jam 7 pagi di dekat warung Bu Sri, lari ke arah gang',
+              ),
             ),
           ),
           SwitchListTile(
@@ -1066,16 +1113,16 @@ class _SightingDialogState extends State<SightingDialog> {
             contentPadding: EdgeInsets.zero,
             value: withLocation,
             onChanged: (v) => setState(() => withLocation = v),
-            title: const Text('Sertakan lokasi saya sekarang'),
-            subtitle: const Text('Dibulatkan ±100 m, hanya untuk pemilik.'),
+            title: Text(tr('Sertakan lokasi saya sekarang')),
+            subtitle: Text(tr('Dibulatkan ±100 m, hanya untuk pemilik.')),
           ),
           TextField(
             key: const Key('sighting-phone'),
             controller: phone,
             keyboardType: TextInputType.phone,
-            decoration: const InputDecoration(
-              labelText: 'No. WhatsApp saya (opsional)',
-              helperText: 'Hanya terlihat oleh pemilik.',
+            decoration: InputDecoration(
+              labelText: tr('No. WhatsApp saya (opsional)'),
+              helperText: tr('Hanya terlihat oleh pemilik.'),
             ),
           ),
           if (error != null)
@@ -1092,12 +1139,12 @@ class _SightingDialogState extends State<SightingDialog> {
     actions: [
       TextButton(
         onPressed: () => Navigator.pop(context),
-        child: const Text('Batal'),
+        child: Text(tr('Batal')),
       ),
       FilledButton(
         key: const Key('sighting-send'),
         onPressed: submit,
-        child: const Text('Kirim ke pemilik'),
+        child: Text(tr('Kirim ke pemilik')),
       ),
     ],
   );
@@ -1120,7 +1167,7 @@ class _LostReportDialogState extends State<LostReportDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: const Text('Laporkan pengumuman'),
+    title: Text(tr('Laporkan pengumuman')),
     content: SingleChildScrollView(
       child: RadioGroup<String>(
         groupValue: reason,
@@ -1137,9 +1184,7 @@ class _LostReportDialogState extends State<LostReportDialog> {
             TextField(
               controller: note,
               maxLength: 500,
-              decoration: const InputDecoration(
-                labelText: 'Catatan (opsional)',
-              ),
+              decoration: InputDecoration(labelText: tr('Catatan (opsional)')),
             ),
           ],
         ),
@@ -1148,13 +1193,13 @@ class _LostReportDialogState extends State<LostReportDialog> {
     actions: [
       TextButton(
         onPressed: () => Navigator.pop(context),
-        child: const Text('Batal'),
+        child: Text(tr('Batal')),
       ),
       FilledButton(
         onPressed: reason == null
             ? null
             : () => Navigator.pop(context, (reason!, note.text)),
-        child: const Text('Kirim'),
+        child: Text(tr('Kirim')),
       ),
     ],
   );
@@ -1187,7 +1232,7 @@ class _LostEditDialogState extends State<LostEditDialog> {
 
   void submit() {
     if (area.text.trim().length < 3) {
-      setState(() => error = 'Tulis nama area (min. 3 huruf).');
+      setState(() => error = tr('Tulis nama area (min. 3 huruf).'));
       return;
     }
     String? p;
@@ -1206,7 +1251,7 @@ class _LostEditDialogState extends State<LostEditDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: const Text('Ubah keterangan'),
+    title: Text(tr('Ubah keterangan')),
     content: SingleChildScrollView(
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -1214,24 +1259,25 @@ class _LostEditDialogState extends State<LostEditDialog> {
           TextField(
             controller: area,
             maxLength: 120,
-            decoration: const InputDecoration(
-              labelText: 'Area terakhir terlihat',
+            decoration: InputDecoration(
+              labelText: tr('Area terakhir terlihat'),
             ),
           ),
           TextField(
             controller: description,
             maxLength: maxLostDescription,
             maxLines: 3,
-            decoration: const InputDecoration(
-              labelText: 'Ciri-ciri & keterangan',
+            decoration: InputDecoration(
+              labelText: tr('Ciri-ciri & keterangan'),
             ),
           ),
           TextField(
             controller: phone,
             keyboardType: TextInputType.phone,
-            decoration: const InputDecoration(
-              labelText:
-                  'No. WhatsApp/telepon (kosongkan untuk menyembunyikan)',
+            decoration: InputDecoration(
+              labelText: tr(
+                'No. WhatsApp/telepon (kosongkan untuk menyembunyikan)',
+              ),
             ),
           ),
           if (error != null)
@@ -1242,9 +1288,9 @@ class _LostEditDialogState extends State<LostEditDialog> {
     actions: [
       TextButton(
         onPressed: () => Navigator.pop(context),
-        child: const Text('Batal'),
+        child: Text(tr('Batal')),
       ),
-      FilledButton(onPressed: submit, child: const Text('Simpan')),
+      FilledButton(onPressed: submit, child: Text(tr('Simpan'))),
     ],
   );
 }
@@ -1326,7 +1372,7 @@ class _LostPetFormScreenState extends State<LostPetFormScreen> {
     if (!mounted) return;
     setState(() {
       if (jpeg == null) {
-        status = 'Berkas ini bukan foto yang didukung (JPG/PNG/WebP).';
+        status = tr('Berkas ini bukan foto yang didukung (JPG/PNG/WebP).');
       } else {
         photo = jpeg;
         status = '';
@@ -1338,7 +1384,7 @@ class _LostPetFormScreenState extends State<LostPetFormScreen> {
     final pos = await widget.locator();
     if (pos.lat == null || pos.lng == null) {
       if (mounted) {
-        setState(() => status = pos.error ?? 'Lokasi tidak tersedia');
+        setState(() => status = pos.error ?? tr('Lokasi tidak tersedia'));
       }
       return;
     }
@@ -1377,18 +1423,20 @@ class _LostPetFormScreenState extends State<LostPetFormScreen> {
 
   /// Returns an error message, or null when the form can be sent.
   String? validate() {
-    if (pets.isEmpty) return 'Tambahkan hewan Anda dulu di Beranda.';
-    if (petId == null) return 'Pilih hewan yang hilang.';
+    if (pets.isEmpty) return tr('Tambahkan hewan Anda dulu di Beranda.');
+    if (petId == null) return tr('Pilih hewan yang hilang.');
     if (point == null) {
-      return 'Tentukan lokasi terakhir terlihat (ketuk peta atau pakai lokasi saya).';
+      return tr(
+        'Tentukan lokasi terakhir terlihat (ketuk peta atau pakai lokasi saya).',
+      );
     }
     if (area.text.trim().length < 3) {
-      return 'Tulis nama area, mis. "Dekat Taman Suropati, Menteng".';
+      return tr('Tulis nama area, mis. "Dekat Taman Suropati, Menteng".');
     }
     if (showPhone) {
       try {
         if (cleanPhone(phone.text) == null) {
-          return 'Isi nomor WhatsApp/telepon atau matikan pilihannya.';
+          return tr('Isi nomor WhatsApp/telepon atau matikan pilihannya.');
         }
       } on FormatException catch (e) {
         return e.message;
@@ -1460,7 +1508,7 @@ class _LostPetFormScreenState extends State<LostPetFormScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Umumkan pet hilang')),
+    appBar: AppBar(title: Text(tr('Umumkan pet hilang'))),
     body: Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 600),
@@ -1469,14 +1517,16 @@ class _LostPetFormScreenState extends State<LostPetFormScreen> {
           children: [
             if (busy) const LinearProgressIndicator(),
             if (loaded && pets.isEmpty)
-              const Text(
-                'Anda belum menambahkan hewan. Tambahkan dulu di Beranda > Tambah pet.',
+              Text(
+                tr(
+                  'Anda belum menambahkan hewan. Tambahkan dulu di Beranda > Tambah pet.',
+                ),
               ),
             DropdownButtonFormField<String>(
               key: const Key('lost-pet'),
               initialValue: petId,
               isExpanded: true,
-              decoration: const InputDecoration(labelText: 'Hewan yang hilang'),
+              decoration: InputDecoration(labelText: tr('Hewan yang hilang')),
               items: [
                 for (final p in pets)
                   DropdownMenuItem(
@@ -1516,19 +1566,21 @@ class _LostPetFormScreenState extends State<LostPetFormScreen> {
                     key: const Key('lost-photo'),
                     onPressed: busy ? null : pickPhoto,
                     child: Text(
-                      photo == null ? 'Pilih foto yang jelas' : 'Ganti foto',
+                      photo == null
+                          ? tr('Pilih foto yang jelas')
+                          : tr('Ganti foto'),
                     ),
                   ),
                 ),
               ],
             ),
-            const Text(
-              'Data lokasi di foto (EXIF/GPS) dihapus sebelum diunggah.',
+            Text(
+              tr('Data lokasi di foto (EXIF/GPS) dihapus sebelum diunggah.'),
               style: TextStyle(color: KumpawColors.inkSoft, fontSize: 13),
             ),
             const SizedBox(height: 16),
             Text(
-              'Terakhir terlihat di mana?',
+              tr('Terakhir terlihat di mana?'),
               style: Theme.of(context).textTheme.titleMedium,
             ),
             Container(
@@ -1539,9 +1591,10 @@ class _LostPetFormScreenState extends State<LostPetFormScreen> {
                 color: KumpawColors.labelBg,
                 borderRadius: BorderRadius.circular(12),
               ),
-              child: const Text(
-                'Lokasi ditampilkan sebagai area ±250 m, bukan titik tepat. Bila hilang '
-                'dari rumah, tandai jalan atau tempat umum terdekat, bukan rumah Anda.',
+              child: Text(
+                tr(
+                  'Lokasi ditampilkan sebagai area ±250 m, bukan titik tepat. Bila hilang dari rumah, tandai jalan atau tempat umum terdekat, bukan rumah Anda.',
+                ),
                 style: TextStyle(
                   color: KumpawColors.labelText,
                   fontWeight: FontWeight.w700,
@@ -1549,7 +1602,7 @@ class _LostPetFormScreenState extends State<LostPetFormScreen> {
               ),
             ),
             if (widget.mapsEnabled) ...[
-              const Text('Ketuk peta untuk menandai area.'),
+              Text(tr('Ketuk peta untuk menandai area.')),
               const SizedBox(height: 4),
               _mapPicker(),
             ],
@@ -1557,28 +1610,28 @@ class _LostPetFormScreenState extends State<LostPetFormScreen> {
               key: const Key('lost-form-location'),
               onPressed: busy ? null : useMyLocation,
               icon: const Icon(Icons.my_location_rounded),
-              label: const Text('Pakai lokasi saya sekarang'),
+              label: Text(tr('Pakai lokasi saya sekarang')),
             ),
             if (point != null)
-              const Text('Area ditandai.', key: Key('lost-point-set'))
+              Text(tr('Area ditandai.'), key: Key('lost-point-set'))
             else
-              const Text('Belum ada area ditandai.'),
+              Text(tr('Belum ada area ditandai.')),
             TextField(
               key: const Key('lost-area'),
               controller: area,
               maxLength: 120,
-              decoration: const InputDecoration(
-                labelText: 'Nama area',
-                hintText: 'mis. Dekat Taman Suropati, Menteng',
+              decoration: InputDecoration(
+                labelText: tr('Nama area'),
+                hintText: tr('mis. Dekat Taman Suropati, Menteng'),
               ),
             ),
             ListTile(
               key: const Key('lost-time'),
               contentPadding: EdgeInsets.zero,
               leading: const Icon(Icons.schedule_rounded),
-              title: const Text('Waktu terakhir terlihat'),
+              title: Text(tr('Waktu terakhir terlihat')),
               subtitle: Text(dateTimeLabel(lastSeen)),
-              trailing: const Text('Ubah'),
+              trailing: Text(tr('Ubah')),
               onTap: busy ? null : pickTime,
             ),
             TextField(
@@ -1586,9 +1639,11 @@ class _LostPetFormScreenState extends State<LostPetFormScreen> {
               controller: description,
               maxLength: maxLostDescription,
               maxLines: 4,
-              decoration: const InputDecoration(
-                labelText: 'Ciri-ciri & keterangan (opsional)',
-                hintText: 'Warna, kalung, sifat (penakut/ramah), imbalan, dll.',
+              decoration: InputDecoration(
+                labelText: tr('Ciri-ciri & keterangan (opsional)'),
+                hintText: tr(
+                  'Warna, kalung, sifat (penakut/ramah), imbalan, dll.',
+                ),
               ),
             ),
             SwitchListTile(
@@ -1596,10 +1651,11 @@ class _LostPetFormScreenState extends State<LostPetFormScreen> {
               contentPadding: EdgeInsets.zero,
               value: showPhone,
               onChanged: busy ? null : (v) => setState(() => showPhone = v),
-              title: const Text('Tampilkan nomor WhatsApp/telepon saya'),
-              subtitle: const Text(
-                'Terlihat oleh pengguna Kumpaw yang melihat pengumuman ini. Tanpa nomor, '
-                'orang tetap bisa mengirim "Saya melihatnya" lewat aplikasi.',
+              title: Text(tr('Tampilkan nomor WhatsApp/telepon saya')),
+              subtitle: Text(
+                tr(
+                  'Terlihat oleh pengguna Kumpaw yang melihat pengumuman ini. Tanpa nomor, orang tetap bisa mengirim "Saya melihatnya" lewat aplikasi.',
+                ),
               ),
             ),
             if (showPhone)
@@ -1607,15 +1663,17 @@ class _LostPetFormScreenState extends State<LostPetFormScreen> {
                 key: const Key('lost-phone'),
                 controller: phone,
                 keyboardType: TextInputType.phone,
-                decoration: const InputDecoration(
-                  labelText: 'No. WhatsApp/telepon',
+                decoration: InputDecoration(
+                  labelText: tr('No. WhatsApp/telepon'),
                   hintText: '08xx…',
                 ),
               ),
             const SizedBox(height: 12),
             Text(
-              'Pengumuman terlihat oleh pengguna dalam ±$lostRadiusKm km dan teman Anda selama '
-              '$lostActiveDays hari (bisa diperpanjang). Tandai "Sudah ditemukan" bila hewan sudah pulang.',
+              tr(
+                'Pengumuman terlihat oleh pengguna dalam ±{0} km dan teman Anda selama {1} hari (bisa diperpanjang). Tandai "Sudah ditemukan" bila hewan sudah pulang.',
+                [lostRadiusKm, lostActiveDays],
+              ),
               style: const TextStyle(color: KumpawColors.inkSoft),
             ),
             const SizedBox(height: 12),
@@ -1635,7 +1693,7 @@ class _LostPetFormScreenState extends State<LostPetFormScreen> {
               key: const Key('lost-submit'),
               onPressed: busy ? null : submit,
               icon: const Icon(Icons.campaign_rounded),
-              label: const Text('Umumkan'),
+              label: Text(tr('Umumkan')),
             ),
           ],
         ),

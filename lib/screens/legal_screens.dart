@@ -3,6 +3,7 @@ import 'package:flutter/services.dart' show rootBundle;
 
 import '../config/legal.dart';
 import '../theme.dart';
+import '../l10n/language.dart';
 
 /// Opens one policy inside the app.
 Future<void> openPolicy(BuildContext context, String slug) =>
@@ -18,7 +19,7 @@ class PoliciesScreen extends StatelessWidget {
   const PoliciesScreen({super.key});
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Kebijakan & privasi')),
+    appBar: AppBar(title: Text(tr('Kebijakan & privasi'))),
     body: ListView(
       padding: const EdgeInsets.all(16),
       children: [
@@ -34,7 +35,7 @@ class PoliciesScreen extends StatelessWidget {
           ),
         const SizedBox(height: 12),
         Text(
-          'Versi web: $legalBaseUrl',
+          tr('Versi web: {0}', [legalBaseUrl]),
           style: Theme.of(context).textTheme.bodySmall
               ?.copyWith(color: KumpawColors.inkSoft),
         ),
@@ -54,7 +55,7 @@ class PolicyScreen extends StatelessWidget {
       future: (bundle ?? rootBundle).loadString(legalAsset(slug)),
       builder: (context, snap) {
         if (snap.hasError) {
-          return const Center(child: Text('Kebijakan tidak dapat dimuat.'));
+          return Center(child: Text(tr('Kebijakan tidak dapat dimuat.')));
         }
         if (!snap.hasData) {
           return const Center(child: CircularProgressIndicator());

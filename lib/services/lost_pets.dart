@@ -3,6 +3,8 @@ import 'dart:typed_data';
 
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../l10n/language.dart' show tr;
+
 const lostPetsBucket = 'lost-pets';
 
 /// Limits mirrored from the server (which checks them again).
@@ -111,11 +113,11 @@ class LostPetSighting {
 }
 
 /// Report reasons (code, label).
-const lostReportReasons = <(String, String)>[
-  ('fake', 'Palsu / penipuan (mis. minta uang)'),
-  ('not_pet', 'Bukan hewan peliharaan'),
-  ('spam', 'Spam / iklan'),
-  ('other', 'Lainnya'),
+List<(String, String)> get lostReportReasons => <(String, String)>[
+  ('fake', tr('Palsu / penipuan (mis. minta uang)')),
+  ('not_pet', tr('Bukan hewan peliharaan')),
+  ('spam', tr('Spam / iklan')),
+  ('other', tr('Lainnya')),
 ];
 
 /// Data for a new announcement.
@@ -144,7 +146,7 @@ String? cleanPhone(String? input) {
   final d = input.trim().replaceAll(RegExp(r'[\s\-().]'), '');
   if (d.isEmpty) return null;
   if (!RegExp(r'^\+?[0-9]{8,15}$').hasMatch(d)) {
-    throw const FormatException('Nomor telepon tidak valid (8-15 angka).');
+    throw FormatException(tr('Nomor telepon tidak valid (8-15 angka).'));
   }
   return d;
 }
@@ -166,21 +168,21 @@ Uri mapsUri(double lat, double lng) => Uri.https(
   {'api': '1', 'query': '${lat.toStringAsFixed(4)},${lng.toStringAsFixed(4)}'},
 );
 
-const _speciesId = {
-  'Dog': 'Anjing',
-  'Cat': 'Kucing',
-  'Bird': 'Burung',
-  'Rabbit': 'Kelinci',
-  'Fish': 'Ikan',
-  'Reptile': 'Reptil',
-  'Other': 'Hewan',
+Map<String, String> get _speciesId => {
+  'Dog': tr('Anjing'),
+  'Cat': tr('Kucing'),
+  'Bird': tr('Burung'),
+  'Rabbit': tr('Kelinci'),
+  'Fish': tr('Ikan'),
+  'Reptile': tr('Reptil'),
+  'Other': tr('Hewan'),
 };
 String speciesLabel(String s) => _speciesId[s] ?? s;
 
 String _two(int v) => v.toString().padLeft(2, '0');
-const _months = [
-  'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', //
-  'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des',
+List<String> get _months => [
+  'Jan', 'Feb', 'Mar', 'Apr', tr('Mei'), 'Jun', //
+  'Jul', tr('Agu'), 'Sep', tr('Okt'), 'Nov', tr('Des'),
 ];
 
 /// "11 Des 2026, 14.05" in local time.
@@ -192,10 +194,10 @@ String dateTimeLabel(DateTime t) {
 /// "baru saja", "15 menit lalu", "3 jam lalu", "2 hari lalu".
 String agoLabel(DateTime t, {DateTime? now}) {
   final d = (now ?? DateTime.now()).difference(t);
-  if (d.inMinutes < 1) return 'baru saja';
-  if (d.inHours < 1) return '${d.inMinutes} menit lalu';
-  if (d.inDays < 1) return '${d.inHours} jam lalu';
-  return '${d.inDays} hari lalu';
+  if (d.inMinutes < 1) return tr('baru saja');
+  if (d.inHours < 1) return tr('{0} menit lalu', [d.inMinutes]);
+  if (d.inDays < 1) return tr('{0} jam lalu', [d.inHours]);
+  return tr('{0} hari lalu', [d.inDays]);
 }
 
 String distanceLabel(double? km) {
@@ -213,17 +215,23 @@ String lostShareMessage(
   String appUrl = 'https://kumpaw.pages.dev',
 }) {
   final b = StringBuffer()
-    ..writeln('PENGUMUMAN: ${speciesLabel(a.species).toUpperCase()} HILANG')
     ..writeln(
-      'Nama: ${a.petName} (${speciesLabel(a.species)}${a.breed == null ? '' : ', ${a.breed}'})',
+      tr('PENGUMUMAN: {0} HILANG', [speciesLabel(a.species).toUpperCase()]),
     )
-    ..writeln('Terakhir terlihat: sekitar ${a.areaText}')
-    ..writeln('Waktu: ${dateTimeLabel(a.lastSeenAt)}');
+    ..writeln(
+      tr('Nama: {0} ({1}{2})', [
+        a.petName,
+        speciesLabel(a.species),
+        a.breed == null ? '' : ', ${a.breed}',
+      ]),
+    )
+    ..writeln(tr('Terakhir terlihat: sekitar {0}', [a.areaText]))
+    ..writeln(tr('Waktu: {0}', [dateTimeLabel(a.lastSeenAt)]));
   if ((a.description ?? '').isNotEmpty) {
-    b.writeln('Ciri-ciri: ${a.description}');
+    b.writeln(tr('Ciri-ciri: {0}', [a.description]));
   }
-  if (a.contactPhone != null) b.writeln('Hubungi: ${a.contactPhone}');
-  b.write('Lihat foto & kabari pemilik lewat Kumpaw: $appUrl');
+  if (a.contactPhone != null) b.writeln(tr('Hubungi: {0}', [a.contactPhone]));
+  b.write(tr('Lihat foto & kabari pemilik lewat Kumpaw: {0}', [appUrl]));
   return b.toString();
 }
 

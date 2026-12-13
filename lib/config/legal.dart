@@ -1,14 +1,17 @@
+import '../l10n/language.dart';
+
 /// Kumpaw's policies. Source: legal/*.md, built by tool/build_legal.py into
 /// `assets/legal/<slug>.md` (shown in the app, offline) and
 /// `branding/web/legal/<slug>.html` (published with the web app).
-const legalDocuments = <(String slug, String title)>[
-  ('privacy', 'Kebijakan Privasi'),
-  ('terms', 'Syarat & Ketentuan'),
-  ('community', 'Pedoman Komunitas'),
-  ('merchant', 'Ketentuan Merchant'),
-  ('promotions', 'Kebijakan Promo & Sponsor'),
-  ('payments', 'Pembayaran, Pembatalan & Refund'),
-];
+List<(String slug, String title)> get legalDocuments =>
+    <(String slug, String title)>[
+      ('privacy', tr('Kebijakan Privasi')),
+      ('terms', tr('Syarat & Ketentuan')),
+      ('community', tr('Pedoman Komunitas')),
+      ('merchant', tr('Ketentuan Merchant')),
+      ('promotions', tr('Kebijakan Promo & Sponsor')),
+      ('payments', tr('Pembayaran, Pembatalan & Refund')),
+    ];
 
 /// Web copies live next to the web app. Override with LEGAL_BASE_URL when the
 /// site moves (e.g. to a custom domain).

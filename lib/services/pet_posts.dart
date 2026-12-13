@@ -6,6 +6,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'kata_kasar.dart';
 import 'media.dart';
 import 'video_meta.dart';
+import '../l10n/language.dart';
 
 const postsBucket = 'pet-posts';
 
@@ -147,13 +148,13 @@ class PostComment {
 }
 
 /// Report reasons (code, label). "not_pet" enforces the pets-only rule.
-const postReportReasons = <(String, String)>[
-  ('not_pet', 'Bukan hewan peliharaan'),
-  ('animal_cruelty', 'Kekerasan / penyiksaan hewan'),
-  ('nudity', 'Pornografi / tidak senonoh'),
-  ('violence', 'Kekerasan atau konten berbahaya'),
-  ('spam', 'Spam / iklan / penipuan'),
-  ('other', 'Lainnya'),
+List<(String, String)> get postReportReasons => <(String, String)>[
+  ('not_pet', tr('Bukan hewan peliharaan')),
+  ('animal_cruelty', tr('Kekerasan / penyiksaan hewan')),
+  ('nudity', tr('Pornografi / tidak senonoh')),
+  ('violence', tr('Kekerasan atau konten berbahaya')),
+  ('spam', tr('Spam / iklan / penipuan')),
+  ('other', tr('Lainnya')),
 ];
 
 /// Thrown when a chosen file cannot be posted; [message] is shown as is.
@@ -186,8 +187,8 @@ class PreparedMedia {
 PreparedMedia preparePhotoPost(Uint8List raw) {
   final jpeg = preparePhoto(raw);
   if (jpeg == null) {
-    throw const PostMediaError(
-      'Berkas ini bukan foto yang didukung (JPG/PNG/WebP).',
+    throw PostMediaError(
+      tr('Berkas ini bukan foto yang didukung (JPG/PNG/WebP).'),
     );
   }
   return PreparedMedia(
@@ -203,19 +204,23 @@ PreparedMedia preparePhotoPost(Uint8List raw) {
 PreparedMedia prepareVideoPost(Uint8List raw, {Uint8List? thumb}) {
   final info = inspectMp4(raw);
   if (info == null) {
-    throw const PostMediaError('Video harus berformat MP4 atau MOV.');
+    throw PostMediaError(tr('Video harus berformat MP4 atau MOV.'));
   }
   final d = info.durationS;
   if (d != null && d > maxVideoSeconds + 0.5) {
     throw PostMediaError(
-      'Video ${durationLabel(d)} terlalu panjang. Maksimal $maxVideoSeconds '
-      'detik; potong dulu di galeri ponsel.',
+      tr(
+        'Video {0} terlalu panjang. Maksimal {1} detik; potong dulu di galeri ponsel.',
+        [durationLabel(d), maxVideoSeconds],
+      ),
     );
   }
   if (raw.length > maxVideoBytes) {
     throw PostMediaError(
-      'Video ${sizeLabel(raw.length)} terlalu besar. Maksimal 20 MB; '
-      'potong atau rekam dengan resolusi lebih rendah.',
+      tr(
+        'Video {0} terlalu besar. Maksimal 20 MB; potong atau rekam dengan resolusi lebih rendah.',
+        [sizeLabel(raw.length)],
+      ),
     );
   }
   final cover = thumb == null ? null : preparePhoto(thumb, maxEdge: 480);

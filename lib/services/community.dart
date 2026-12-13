@@ -2,6 +2,8 @@ import 'dart:convert';
 
 import 'package:crypto/crypto.dart';
 
+import '../l10n/language.dart';
+
 /// Someone from the user's contacts who opted in to being found.
 class ContactMatch {
   final String userId, displayName, status;
@@ -83,7 +85,8 @@ class CommunityMember {
   );
 }
 
-/// Reasons offered when reporting a message; sent as the report text.
+/// Reasons offered when reporting a message; sent as the report text
+/// (always Indonesian, for the moderators; shown translated with tr()).
 const reportReasons = <String>[
   'Spam atau promosi',
   'Pelecehan atau ujaran kebencian',
@@ -103,20 +106,20 @@ String chatTime(DateTime t, {DateTime? now}) {
   final today = DateTime(n.year, n.month, n.day);
   final diff = today.difference(day).inDays;
   if (diff == 0) return hm;
-  if (diff == 1) return 'Kemarin $hm';
-  const months = [
+  if (diff == 1) return tr('Kemarin {0}', [hm]);
+  final months = [
     'Jan',
     'Feb',
     'Mar',
     'Apr',
-    'Mei',
+    tr('Mei'),
     'Jun',
     'Jul',
-    'Agu',
+    tr('Agu'),
     'Sep',
-    'Okt',
+    tr('Okt'),
     'Nov',
-    'Des',
+    tr('Des'),
   ];
   final y = local.year == n.year ? '' : ' ${local.year}';
   return '${local.day} ${months[local.month - 1]}$y $hm';
@@ -125,8 +128,7 @@ String chatTime(DateTime t, {DateTime? now}) {
 /// Mirrors the database limits for community names and descriptions.
 String? validateCommunityName(String v) {
   final t = v.trim().replaceAll(RegExp(r'\s+'), ' ');
-  if (t.length < 3 || t.length > 60)
-    return 'Nama 3-60 karakter / Name 3-60 characters';
+  if (t.length < 3 || t.length > 60) return tr('Nama 3-60 karakter');
   return null;
 }
 

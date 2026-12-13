@@ -7,6 +7,8 @@ import '../theme.dart';
 import '../data/demo_data.dart';
 import '../models/pet.dart';
 import '../services/demo_store.dart';
+import '../l10n/language.dart';
+import '../l10n/language_picker.dart';
 
 class Home extends StatefulWidget {
   final DemoStore store;
@@ -73,9 +75,7 @@ class _HomeState extends State<Home> {
           Text('Kumpaw.'),
         ],
       ),
-      actions: [
-        TextButton(onPressed: s.language, child: Text(s.english ? 'ID' : 'EN')),
-      ],
+      actions: [const LanguageButton()],
     ),
     body: SafeArea(
       child: Column(
@@ -344,17 +344,21 @@ class _HomeState extends State<Home> {
         s.addPost(post.text);
         post.clear();
       },
-      child: const Text('Post (demo)'),
+      child: Text(t('Kirim (demo)', 'Post (demo)')),
     ),
     ...s.posts.map(
       (p) => Card(
         child: ListTile(title: Text(s.owner), subtitle: Text(p)),
       ),
     ),
-    const Card(
+    Card(
       child: ListTile(
-        title: Text('Lost & Found / Adoption'),
-        subtitle: Text('Coming later • belum tersedia'),
+        title: Text(
+          t('Hilang & Ditemukan / Adopsi', 'Lost & Found / Adoption'),
+        ),
+        subtitle: Text(
+          t('Segera hadir • belum tersedia', 'Coming later • not available'),
+        ),
       ),
     ),
   ];
@@ -364,12 +368,12 @@ class _HomeState extends State<Home> {
       style: Theme.of(context).textTheme.headlineSmall,
     ),
     ...[
-      'Vet / Dokter hewan',
+      t('Dokter hewan', 'Vet'),
       'Grooming',
       'Pet Hotel',
       'Pet Walker',
       'Marketplace',
-      'Health Records',
+      t('Rekam kesehatan', 'Health Records'),
     ].map(
       (v) => Card(
         child: ListTile(
@@ -473,7 +477,7 @@ class _HomeState extends State<Home> {
                 onPressed: s.visibility == VisibilityMode.friends
                     ? () => s.startLive(m)
                     : null,
-                child: Text('Live $m min'),
+                child: Text(t('Live $m menit', 'Live $m min')),
               ),
             )
             .toList(),
@@ -492,7 +496,7 @@ class _HomeState extends State<Home> {
         .map(
           (p) => ListTile(
             title: Text(p.owner),
-            subtitle: const Text('Pending • demo'),
+            subtitle: Text(t('Menunggu • demo', 'Pending • demo')),
           ),
         ),
   ];
@@ -594,7 +598,9 @@ class _DemoChatState extends State<DemoChat> {
                   Expanded(
                     child: TextField(
                       controller: controller,
-                      decoration: const InputDecoration(hintText: 'Message'),
+                      decoration: InputDecoration(
+                        hintText: widget.store.tr('Pesan', 'Message'),
+                      ),
                     ),
                   ),
                   IconButton(
@@ -644,23 +650,32 @@ class _AddPetDialogState extends State<AddPetDialog> {
         children: [
           TextField(
             controller: name,
-            decoration: const InputDecoration(labelText: 'Name / Nama'),
+            decoration: InputDecoration(
+              labelText: widget.store.tr('Nama', 'Name'),
+            ),
           ),
           DropdownButton<String>(
             value: type,
             items: species
-                .map((v) => DropdownMenuItem(value: v, child: Text(v)))
+                .map(
+                  (v) =>
+                      DropdownMenuItem(value: v, child: Text(speciesLabel(v))),
+                )
                 .toList(),
             onChanged: (v) => setState(() => type = v ?? 'Other'),
           ),
           TextField(
             controller: breed,
-            decoration: const InputDecoration(labelText: 'Breed / Ras'),
+            decoration: InputDecoration(
+              labelText: widget.store.tr('Ras', 'Breed'),
+            ),
           ),
           TextField(
             controller: age,
             keyboardType: TextInputType.number,
-            decoration: const InputDecoration(labelText: 'Age / Umur'),
+            decoration: InputDecoration(
+              labelText: widget.store.tr('Umur', 'Age'),
+            ),
           ),
           if (error != null) Text(error!),
         ],
@@ -669,19 +684,24 @@ class _AddPetDialogState extends State<AddPetDialog> {
     actions: [
       TextButton(
         onPressed: () => Navigator.pop(context),
-        child: const Text('Cancel'),
+        child: Text(widget.store.tr('Batal', 'Cancel')),
       ),
       FilledButton(
         onPressed: () {
           final a = int.tryParse(age.text);
           if (name.text.trim().isEmpty || a == null || a < 0 || a > 200) {
-            setState(() => error = 'Nama wajib / Name required; age 0–200');
+            setState(
+              () => error = widget.store.tr(
+                'Nama wajib diisi; umur 0–200',
+                'Name required; age 0–200',
+              ),
+            );
             return;
           }
           widget.store.addPet(name.text, type, breed.text, a);
           Navigator.pop(context);
         },
-        child: const Text('Save'),
+        child: Text(widget.store.tr('Simpan', 'Save')),
       ),
     ],
   );

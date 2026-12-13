@@ -1,9 +1,11 @@
+import '../l10n/language.dart';
+
 // Detailed pet profile (pedigree/stamboom, identity, basics). All optional.
 
-const petSexes = {
-  'male': 'Jantan / Male',
-  'female': 'Betina / Female',
-  'unknown': 'Tidak diketahui / Unknown',
+Map<String, String> get petSexes => {
+  'male': tr('Jantan'),
+  'female': tr('Betina'),
+  'unknown': tr('Tidak diketahui'),
 };
 
 class PetDetails {
@@ -80,27 +82,27 @@ class PetDetails {
   /// Returns the first validation problem (mirrors DB constraints), or null.
   String? validate({DateTime? today}) {
     String? len(String? v, int max, String label) => v != null && v.length > max
-        ? '$label maks. $max karakter / max $max characters'
+        ? tr('{0} maks. {1} karakter', [label, max, max])
         : null;
     final now = today ?? DateTime.now();
-    return len(registeredName, 100, 'Nama stamboom') ??
-        len(registry, 50, 'Registri') ??
-        len(registrationNumber, 50, 'Nomor registrasi') ??
-        len(colorMarkings, 100, 'Warna') ??
-        len(sireName, 100, 'Nama ayah') ??
-        len(damName, 100, 'Nama induk') ??
-        len(temperament, 200, 'Temperamen') ??
-        len(titles, 300, 'Gelar') ??
+    return len(registeredName, 100, tr('Nama stamboom')) ??
+        len(registry, 50, tr('Registri')) ??
+        len(registrationNumber, 50, tr('Nomor registrasi')) ??
+        len(colorMarkings, 100, tr('Warna')) ??
+        len(sireName, 100, tr('Nama ayah')) ??
+        len(damName, 100, tr('Nama induk')) ??
+        len(temperament, 200, tr('Temperamen')) ??
+        len(titles, 300, tr('Gelar')) ??
         (microchipNumber != null &&
                 !RegExp(r'^[0-9A-Za-z]{9,23}$').hasMatch(microchipNumber!)
-            ? 'Nomor mikrocip 9-23 huruf/angka / Microchip 9-23 letters/digits'
+            ? tr('Nomor mikrocip 9-23 huruf/angka')
             : null) ??
         (birthDate != null &&
                 (birthDate!.isAfter(now) || birthDate!.isBefore(DateTime(1950)))
-            ? 'Tanggal lahir tidak valid / Invalid birth date'
+            ? tr('Tanggal lahir tidak valid')
             : null) ??
         (weightKg != null && (weightKg! <= 0 || weightKg! > 200)
-            ? 'Berat 0-200 kg / Weight 0-200 kg'
+            ? tr('Berat 0-200 kg')
             : null);
   }
 }
@@ -122,24 +124,22 @@ int ageInYears(DateTime birth, {DateTime? today}) {
 /// Display lines for a showcase, skipping empty fields; private numbers only
 /// appear if the server returned them (owner opted in, or it is the owner).
 List<(String, String)> detailLines(PetDetails d) => [
-  if (d.registeredName != null)
-    ('Nama stamboom / Registered name', d.registeredName!),
-  if (d.registry != null) ('Registri / Registry', d.registry!),
+  if (d.registeredName != null) (tr('Nama stamboom'), d.registeredName!),
+  if (d.registry != null) (tr('Registri'), d.registry!),
   if (d.registrationNumber != null)
-    ('No. registrasi / Reg. no.', d.registrationNumber!),
-  if (d.sex != null) ('Jenis kelamin / Sex', petSexes[d.sex] ?? d.sex!),
+    (tr('No. registrasi'), d.registrationNumber!),
+  if (d.sex != null) (tr('Jenis kelamin'), petSexes[d.sex] ?? d.sex!),
   if (d.birthDate != null)
     (
-      'Lahir / Born',
-      '${isoDate(d.birthDate!)} (${ageInYears(d.birthDate!)} th)',
+      tr('Lahir'),
+      tr('{0} ({1} th)', [isoDate(d.birthDate!), ageInYears(d.birthDate!)]),
     ),
-  if (d.colorMarkings != null) ('Warna / Color', d.colorMarkings!),
-  if (d.sireName != null) ('Ayah / Sire', d.sireName!),
-  if (d.damName != null) ('Induk / Dam', d.damName!),
-  if (d.neutered != null)
-    ('Steril / Neutered', d.neutered! ? 'Ya / Yes' : 'Tidak / No'),
-  if (d.weightKg != null) ('Berat / Weight', '${d.weightKg} kg'),
-  if (d.temperament != null) ('Temperamen / Temperament', d.temperament!),
-  if (d.titles != null) ('Gelar / Titles', d.titles!),
-  if (d.microchipNumber != null) ('Mikrocip / Microchip', d.microchipNumber!),
+  if (d.colorMarkings != null) (tr('Warna'), d.colorMarkings!),
+  if (d.sireName != null) (tr('Ayah'), d.sireName!),
+  if (d.damName != null) (tr('Induk'), d.damName!),
+  if (d.neutered != null) (tr('Steril'), d.neutered! ? tr('Ya') : tr('Tidak')),
+  if (d.weightKg != null) (tr('Berat'), '${d.weightKg} kg'),
+  if (d.temperament != null) (tr('Temperamen'), d.temperament!),
+  if (d.titles != null) (tr('Gelar'), d.titles!),
+  if (d.microchipNumber != null) (tr('Mikrocip'), d.microchipNumber!),
 ];
