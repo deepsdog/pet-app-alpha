@@ -233,7 +233,14 @@ PreparedMedia prepareVideoPost(Uint8List raw, {Uint8List? thumb}) {
 /// it on its own.
 abstract class PostsBackend {
   String get myId;
-  Future<List<PetPost>> profilePosts(String ownerId, {DateTime? before});
+
+  /// One owner's grid; [petId] / [kind] ('photo' | 'video') filter it.
+  Future<List<PetPost>> profilePosts(
+    String ownerId, {
+    DateTime? before,
+    String? petId,
+    String? kind,
+  });
   Future<PostStats> postStats(String ownerId);
   Future<List<PetPost>> feed({DateTime? before});
 
@@ -275,6 +282,8 @@ class SupabasePosts implements PostsBackend {
   Future<List<PetPost>> profilePosts(
     String ownerId, {
     DateTime? before,
+    String? petId,
+    String? kind,
   }) async => _posts(
     await db.rpc(
       'profile_posts',
@@ -282,6 +291,9 @@ class SupabasePosts implements PostsBackend {
         'target': ownerId,
         'before': before?.toUtc().toIso8601String(),
         'lim': 30,
+        // Sent only when used, so the app still works before migration 018.
+        'only_pet': ?petId,
+        'only_kind': ?kind,
       },
     ),
   );

@@ -18,6 +18,12 @@ Kumpaw adalah tempat pencinta hewan saling kenal, berbagi, dan bertemu. Pedoman 
 - Unggahan **Publik** terlihat oleh semua pengguna Kumpaw; pilih **Teman** bila hanya untuk teman.
 - Hindari memperlihatkan alamat rumah, plat nomor, atau wajah orang lain tanpa izin.
 
+## Flash
+
+- Flash adalah foto kilat dari kamera untuk semua teman Anda, dan hilang setelah dilihat atau setelah 24 jam. Pedoman ini tetap berlaku untuk Flash: utamakan anabul, dan jangan mengirim konten yang dilarang di bawah.
+- Hilang setelah dilihat bukan berarti bebas aturan: Flash yang dilaporkan dapat ditinjau admin selama 7 hari, dan pelanggaran dapat berakibat pemblokiran akun.
+- Tidak ingin melihat Flash seseorang? Pilih **Bisukan Flash**. Untuk konten yang melanggar, pilih **Laporkan Flash** atau blokir pengguna tersebut.
+
 ## Yang dilarang
 
 - Pelecehan, ancaman, ujaran kebencian berdasarkan SARA, gender, atau disabilitas.

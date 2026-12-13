@@ -6,12 +6,15 @@ import 'package:flutter/material.dart';
 import 'package:video_player/video_player.dart';
 
 import '../services/backend.dart';
+import '../services/flash.dart';
 import '../services/community.dart' show chatTime;
 import '../services/pet_posts.dart';
 import '../services/social.dart';
 import '../services/video_meta.dart';
 import '../services/video_pick.dart';
 import '../theme.dart';
+import 'flash_screens.dart';
+import 'profile_screens.dart';
 import 'social_screens.dart';
 
 /// Signed URLs for post media, reused for 50 minutes.
@@ -238,11 +241,20 @@ class ProfilePostsSection extends StatefulWidget {
   final PostsBackend posts;
   final Backend backend;
   final String ownerId;
+
+  /// Grid filters (0.6.5): one pet ("sorotan" circle) and/or 'video'.
+  final String? petId, kind;
+
+  /// false when the profile header already shows the numbers.
+  final bool showStats;
   const ProfilePostsSection({
     super.key,
     required this.posts,
     required this.backend,
     required this.ownerId,
+    this.petId,
+    this.kind,
+    this.showStats = true,
   });
   @override
   State<ProfilePostsSection> createState() => ProfilePostsSectionState();
@@ -260,17 +272,34 @@ class ProfilePostsSectionState extends State<ProfilePostsSection> {
     reload();
   }
 
+  @override
+  void didUpdateWidget(ProfilePostsSection old) {
+    super.didUpdateWidget(old);
+    if (old.petId != widget.petId ||
+        old.kind != widget.kind ||
+        old.ownerId != widget.ownerId) {
+      reload();
+    }
+  }
+
+  Future<List<PetPost>> _page({DateTime? before}) => widget.posts.profilePosts(
+    widget.ownerId,
+    before: before,
+    petId: widget.petId,
+    kind: widget.kind,
+  );
+
   Future<void> reload() async {
     setState(() => loading = true);
     try {
       final r = await Future.wait([
-        widget.posts.profilePosts(widget.ownerId),
-        widget.posts.postStats(widget.ownerId),
+        _page(),
+        if (widget.showStats) widget.posts.postStats(widget.ownerId),
       ]);
       if (!mounted) return;
       setState(() {
         items = r[0] as List<PetPost>;
-        stats = r[1] as PostStats;
+        if (widget.showStats) stats = r[1] as PostStats;
         more = items.length >= 30;
         status = '';
       });
@@ -285,10 +314,7 @@ class ProfilePostsSectionState extends State<ProfilePostsSection> {
     if (items.isEmpty) return;
     setState(() => loading = true);
     try {
-      final next = await widget.posts.profilePosts(
-        widget.ownerId,
-        before: items.last.createdAt,
-      );
+      final next = await _page(before: items.last.createdAt);
       if (!mounted) return;
       setState(() {
         items = [...items, ...next];
@@ -318,23 +344,40 @@ class ProfilePostsSectionState extends State<ProfilePostsSection> {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      Row(
-        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-        children: [
-          _Stat(stats.posts, 'Unggahan'),
-          _Stat(stats.likes, 'Suka'),
-          if (stats.friends != null) _Stat(stats.friends!, 'Teman'),
-        ],
-      ),
-      const SizedBox(height: 12),
+      if (widget.showStats) ...[
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+          children: [
+            _Stat(stats.posts, 'Unggahan'),
+            _Stat(stats.likes, 'Suka'),
+            if (stats.friends != null) _Stat(stats.friends!, 'Teman'),
+          ],
+        ),
+        const SizedBox(height: 12),
+      ],
       if (loading) const LinearProgressIndicator(),
       if (status.isNotEmpty) Text(status),
       if (!loading && items.isEmpty && status.isEmpty)
-        const Padding(
-          padding: EdgeInsets.symmetric(vertical: 24),
-          child: Text(
-            'Belum ada foto atau video anabul.',
-            textAlign: TextAlign.center,
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 32),
+          child: Column(
+            children: [
+              Icon(
+                widget.kind == 'video'
+                    ? Icons.videocam_outlined
+                    : Icons.photo_camera_outlined,
+                size: 40,
+                color: KumpawColors.inkSoft,
+              ),
+              const SizedBox(height: 8),
+              Text(
+                widget.kind == 'video'
+                    ? 'Belum ada video anabul.'
+                    : 'Belum ada foto atau video anabul.',
+                textAlign: TextAlign.center,
+                style: const TextStyle(color: KumpawColors.inkSoft),
+              ),
+            ],
           ),
         ),
       PostGrid(posts: widget.posts, items: items, onOpen: open),
@@ -353,12 +396,14 @@ class PetPostsTab extends StatelessWidget {
   final PostsBackend posts;
   final PhotoPicker photoPicker;
   final VideoPicker videoPicker;
+  final FlashCamera flashCamera;
   const PetPostsTab({
     super.key,
     required this.backend,
     required this.posts,
     required this.photoPicker,
     this.videoPicker = pickVideo,
+    this.flashCamera = takeFlashPhoto,
   });
 
   @override
@@ -376,6 +421,7 @@ class PetPostsTab extends StatelessWidget {
         ),
       ),
       floatingActionButton: FloatingActionButton.extended(
+        heroTag: null, // several tabs with buttons stay mounted (IndexedStack)
         key: const ValueKey('new-post'),
         onPressed: () async {
           final created = await Navigator.of(context).push<bool>(
@@ -401,7 +447,12 @@ class PetPostsTab extends StatelessWidget {
         valueListenable: _refresh,
         builder: (_, n, _) => TabBarView(
           children: [
-            FeedView(key: ValueKey('feed$n'), backend: backend, posts: posts),
+            FeedView(
+              key: ValueKey('feed$n'),
+              backend: backend,
+              posts: posts,
+              flashCamera: flashCamera,
+            ),
             FeedView(
               key: ValueKey('explore$n'),
               backend: backend,
@@ -412,6 +463,7 @@ class PetPostsTab extends StatelessWidget {
               key: ValueKey('me$n'),
               backend: backend,
               posts: posts,
+              picker: photoPicker,
             ),
           ],
         ),
@@ -422,122 +474,34 @@ class PetPostsTab extends StatelessWidget {
   static final _refresh = ValueNotifier<int>(0);
 }
 
-/// My own profile, Instagram style: avatar, name, bio, pets, stats, grid.
+/// My own profile, Instagram style (0.6.5): see [ProfileView].
 class MyProfileView extends StatefulWidget {
   final Backend backend;
   final PostsBackend posts;
-  const MyProfileView({super.key, required this.backend, required this.posts});
+  final PhotoPicker picker;
+  const MyProfileView({
+    super.key,
+    required this.backend,
+    required this.posts,
+    this.picker = pickPhoto,
+  });
   @override
   State<MyProfileView> createState() => _MyProfileViewState();
 }
 
 class _MyProfileViewState extends State<MyProfileView> {
-  late Future<OwnerProfile> me;
-  final grid = GlobalKey<ProfilePostsSectionState>();
-
   @override
   void initState() {
     super.initState();
-    me = widget.backend.ownerProfile(widget.posts.myId);
     // Leftover files from cancelled uploads (best effort, silent).
     unawaited(widget.posts.cleanOrphanPostMedia().catchError((_) => 0));
   }
 
   @override
-  Widget build(BuildContext context) => RefreshIndicator(
-    onRefresh: () async {
-      setState(() => me = widget.backend.ownerProfile(widget.posts.myId));
-      await grid.currentState?.reload();
-    },
-    child: ListView(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
-      children: [
-        FutureBuilder<OwnerProfile>(
-          future: me,
-          builder: (context, snap) {
-            final p = snap.data;
-            if (p == null) {
-              return snap.hasError
-                  ? const Text(
-                      'Lengkapi nama profil dan tambahkan hewan peliharaan '
-                      'Anda di tab Beranda.',
-                    )
-                  : const LinearProgressIndicator();
-            }
-            return ProfileHeader(backend: widget.backend, profile: p);
-          },
-        ),
-        const SizedBox(height: 12),
-        ProfilePostsSection(
-          key: grid,
-          posts: widget.posts,
-          backend: widget.backend,
-          ownerId: widget.posts.myId,
-        ),
-      ],
-    ),
-  );
-}
-
-/// Avatar, name, bio and a row of pet photos.
-class ProfileHeader extends StatelessWidget {
-  final Backend backend;
-  final OwnerProfile profile;
-  const ProfileHeader({
-    super.key,
-    required this.backend,
-    required this.profile,
-  });
-  @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Row(
-        children: [
-          PhotoBox(backend: backend, path: profile.avatarPath, size: 72),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Text(
-              profile.displayName,
-              style: Theme.of(context).textTheme.titleLarge,
-            ),
-          ),
-        ],
-      ),
-      if (profile.bio != null)
-        Padding(
-          padding: const EdgeInsets.only(top: 8),
-          child: Text(profile.bio!),
-        ),
-      if (profile.pets.isNotEmpty) ...[
-        const SizedBox(height: 12),
-        SizedBox(
-          height: 92,
-          child: ListView(
-            scrollDirection: Axis.horizontal,
-            children: [
-              for (final pet in profile.pets)
-                Padding(
-                  padding: const EdgeInsets.only(right: 12),
-                  child: Column(
-                    children: [
-                      ClipOval(
-                        child: PhotoBox(
-                          backend: backend,
-                          path: pet.photoPath,
-                          size: 60,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(pet.name, style: const TextStyle(fontSize: 13)),
-                    ],
-                  ),
-                ),
-            ],
-          ),
-        ),
-      ],
-    ],
+  Widget build(BuildContext context) => ProfileView(
+    backend: widget.backend,
+    ownerId: widget.posts.myId,
+    picker: widget.picker,
   );
 }
 
@@ -548,11 +512,13 @@ class FeedView extends StatefulWidget {
 
   /// true = "Jelajah" (public posts of everyone), false = friends + mine.
   final bool explore;
+  final FlashCamera flashCamera;
   const FeedView({
     super.key,
     required this.backend,
     required this.posts,
     this.explore = false,
+    this.flashCamera = takeFlashPhoto,
   });
   @override
   State<FeedView> createState() => _FeedViewState();
@@ -593,12 +559,27 @@ class _FeedViewState extends State<FeedView> {
     setState(() => items = [for (final x in items) x.id == p.id ? p : x]);
   }
 
+  final flashRow = GlobalKey<FlashRowState>();
+
   @override
   Widget build(BuildContext context) => RefreshIndicator(
-    onRefresh: load,
+    onRefresh: () async {
+      await Future.wait([
+        load(),
+        if (flashRow.currentState != null) flashRow.currentState!.reload(),
+      ]);
+    },
     child: ListView(
       padding: const EdgeInsets.only(bottom: 96),
       children: [
+        // Flash circles above the friends' feed (not in Jelajah).
+        if (!widget.explore && widget.backend.flash != null)
+          FlashRow(
+            key: flashRow,
+            backend: widget.backend,
+            flash: widget.backend.flash!,
+            camera: widget.flashCamera,
+          ),
         if (loading) const LinearProgressIndicator(),
         if (status.isNotEmpty)
           Padding(padding: const EdgeInsets.all(16), child: Text(status)),

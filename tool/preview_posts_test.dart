@@ -1,4 +1,4 @@
-// Previews of the 0.6.1 "Anabul" screens. Run:
+// Previews of the 0.6.1 "Anabul" screens and the 0.6.5 profile + Flash. Run:
 // flutter test tool/preview_posts_test.dart --update-goldens
 import 'dart:io';
 import 'dart:typed_data';
@@ -7,12 +7,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 import 'package:kumpaw/screens/connected.dart';
+import 'package:kumpaw/screens/flash_screens.dart';
 import 'package:kumpaw/screens/pet_posts_screens.dart';
+import 'package:kumpaw/screens/social_screens.dart';
+import 'package:kumpaw/services/flash.dart';
 import 'package:kumpaw/services/pet_posts.dart';
 import 'package:kumpaw/services/social.dart';
 import 'package:kumpaw/theme.dart';
 
 import '../test/connected_test.dart' show fakeGps;
+import '../test/flash_profile_test.dart' show FakeFlash;
 import '../test/pet_posts_test.dart' show FakePosts, PetsBackend;
 import 'preview_test.dart' show shoot, loadFont;
 
@@ -79,10 +83,23 @@ class MeBackend extends PetsBackend {
     connection: 'self',
     bio: 'Papa Bruno & Kiki',
     pets: [
-      ShowcasePet(id: 'b', name: 'Bruno', species: 'Dog'),
-      ShowcasePet(id: 'k', name: 'Kiki', species: 'Cat'),
+      ShowcasePet(id: 'xBruno', name: 'Bruno', species: 'Dog'),
+      ShowcasePet(id: 'xKiki', name: 'Kiki', species: 'Cat'),
     ],
   );
+}
+
+class SariBackend extends MeBackend {
+  @override
+  Future<OwnerProfile> ownerProfile(String ownerId) async => ownerId == 'o2'
+      ? const OwnerProfile(
+          ownerId: 'o2',
+          displayName: 'Sari',
+          connection: 'accepted',
+          bio: 'Mama Mochi, suka grooming kucing',
+          pets: [ShowcasePet(id: 'xMochi', name: 'Mochi', species: 'Cat')],
+        )
+      : super.ownerProfile(ownerId);
 }
 
 void main() {
@@ -202,6 +219,190 @@ void main() {
         await tester.pumpAndSettle();
         await tester.tap(find.byKey(const ValueKey('reason-not_pet')));
       },
+    );
+  });
+
+  final now = DateTime.now();
+  FakeFlash flash() => FakeFlash(
+    trayRows: [
+      FlashTrayItem(ownerId: 'o2', ownerName: 'Sari', unseen: 2, latestAt: now),
+      FlashTrayItem(ownerId: 'o3', ownerName: 'Budi', unseen: 1, latestAt: now),
+      FlashTrayItem(ownerId: 'o4', ownerName: 'Cici', unseen: 1, latestAt: now),
+    ],
+    friends: {
+      'o2': [
+        FriendFlash(
+          id: 'f1',
+          caption: 'Mochi baru bangun 😴',
+          createdAt: now.subtract(const Duration(minutes: 12)),
+          expiresAt: now.add(const Duration(hours: 23)),
+        ),
+        FriendFlash(
+          id: 'f2',
+          createdAt: now,
+          expiresAt: now.add(const Duration(hours: 24)),
+        ),
+      ],
+    },
+    mine: [
+      MyFlash(
+        id: 'm1',
+        mediaPath: 'me/f/1.jpg',
+        caption: 'Bruno siap jalan pagi',
+        createdAt: now.subtract(const Duration(hours: 2)),
+        expiresAt: now.add(const Duration(hours: 22)),
+        views: 3,
+        reactions: 2,
+      ),
+    ],
+    viewerRows: [
+      FlashViewer(
+        viewerId: 'o2',
+        name: 'Sari',
+        viewedAt: now,
+        reaction: 'love',
+      ),
+      FlashViewer(
+        viewerId: 'o3',
+        name: 'Budi',
+        viewedAt: now.subtract(const Duration(minutes: 40)),
+        reaction: 'paw',
+      ),
+      FlashViewer(
+        viewerId: 'o4',
+        name: 'Cici',
+        viewedAt: now.subtract(const Duration(hours: 1)),
+      ),
+    ],
+  );
+
+  Widget home(MeBackend api) => MaterialApp(
+    debugShowCheckedModeBanner: false,
+    theme: kumpawTheme(),
+    home: ConnectedHome(
+      backend: api,
+      locator: fakeGps,
+      picker: catPicker,
+      mapsEnabled: false,
+    ),
+  );
+
+  testWidgets('profile instagram style', (tester) async {
+    final api = MeBackend()
+      ..posts = FakePosts(rows)
+      ..flash = flash();
+    await shoot(
+      tester,
+      home(api),
+      '15_profil_baru',
+      then: () async {
+        await tester.tap(find.text('Anabul'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Profil saya'));
+      },
+    );
+  });
+
+  testWidgets('profile filtered by pet', (tester) async {
+    final api = MeBackend()
+      ..posts = FakePosts(rows)
+      ..flash = flash();
+    await shoot(
+      tester,
+      home(api),
+      '16_profil_sorotan_bruno',
+      then: () async {
+        await tester.tap(find.text('Anabul'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Profil saya'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey('highlight-xBruno')));
+      },
+    );
+  });
+
+  testWidgets('feed with Flash row', (tester) async {
+    final api = MeBackend()
+      ..posts = FakePosts(rows)
+      ..flash = flash();
+    await shoot(
+      tester,
+      home(api),
+      '17_flash_di_kabar',
+      then: () async {
+        await tester.tap(find.text('Anabul'));
+      },
+    );
+  });
+
+  testWidgets('take a Flash', (tester) async {
+    await shoot(
+      tester,
+      MaterialApp(
+        debugShowCheckedModeBanner: false,
+        theme: kumpawTheme(),
+        home: CreateFlashScreen(flash: flash(), camera: catPicker),
+      ),
+      '18_flash_kirim',
+      then: () async {
+        await tester.enterText(
+          find.byKey(const ValueKey('flash-caption')),
+          'Bruno siap jalan pagi',
+        );
+      },
+    );
+  });
+
+  testWidgets('view a Flash', (tester) async {
+    await shoot(
+      tester,
+      MaterialApp(
+        debugShowCheckedModeBanner: false,
+        theme: kumpawTheme(),
+        home: FlashViewerScreen(
+          backend: MeBackend(),
+          flash: flash(),
+          ownerId: 'o2',
+          ownerName: 'Sari',
+        ),
+      ),
+      '19_flash_lihat',
+      then: () async {
+        await tester.tap(find.byKey(const ValueKey('react-love')));
+      },
+    );
+  });
+
+  testWidgets('my Flash: who saw it', (tester) async {
+    final api = MeBackend();
+    final f = flash();
+    await shoot(
+      tester,
+      MaterialApp(
+        debugShowCheckedModeBanner: false,
+        theme: kumpawTheme(),
+        home: MyFlashDetailScreen(backend: api, flash: f, item: f.mine.first),
+      ),
+      '20_flash_arsip',
+    );
+  });
+
+  testWidgets("friend's profile with new Flash", (tester) async {
+    final api = SariBackend()
+      ..posts = FakePosts(rows)
+      ..flash = FakeFlash(statusRow: const FlashStatus(unseen: 2));
+    await shoot(
+      tester,
+      MaterialApp(
+        debugShowCheckedModeBanner: false,
+        theme: kumpawTheme(),
+        home: OwnerProfileScreen(
+          backend: api,
+          ownerId: 'o2',
+          picker: catPicker,
+        ),
+      ),
+      '21_profil_teman',
     );
   });
 }

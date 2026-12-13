@@ -69,9 +69,24 @@ class FakePosts implements PostsBackend {
   @override
   String get myId => 'me';
   @override
-  Future<List<PetPost>> profilePosts(String ownerId, {DateTime? before}) async {
-    calls.add('profilePosts:$ownerId');
-    return rows.where((p) => p.ownerId == ownerId).toList();
+  Future<List<PetPost>> profilePosts(
+    String ownerId, {
+    DateTime? before,
+    String? petId,
+    String? kind,
+  }) async {
+    calls.add(
+      'profilePosts:$ownerId'
+      '${petId == null ? '' : ':pet=$petId'}${kind == null ? '' : ':kind=$kind'}',
+    );
+    return rows
+        .where(
+          (p) =>
+              p.ownerId == ownerId &&
+              (petId == null || p.petId == petId) &&
+              (kind == null || p.kind == kind),
+        )
+        .toList();
   }
 
   @override

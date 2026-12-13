@@ -1,6 +1,9 @@
 // cleanup-post-media — deletes files in the private "pet-posts" bucket that
 // belong to no post and are older than one day (upload cancelled, delete that
 // failed, user who never came back). Added in 0.6.2 (QA 2026-12-12).
+// Since 0.6.5 it also cleans the private "flash" bucket: Flash photos past the
+// owner's archive period (rows are deleted by admin_flash_cleanup) and files
+// that belong to no Flash.
 //
 // Supabase does not allow deleting storage files from SQL, so this runs with
 // the service role through the Storage API. It only deletes paths returned by
@@ -34,5 +37,23 @@ Deno.serve(async (req) => {
       deleted += Math.min(100, paths.length - i);
     }
   }
-  return new Response(JSON.stringify({ deleted }), { headers: { "content-type": "application/json" } });
+  // Flash (0.6.5). The function deletes expired rows and returns their paths
+  // plus leftovers; a path whose removal fails comes back as a leftover.
+  let flashDeleted = 0;
+  for (let round = 0; round < 10; round++) {
+    const { data, error } = await db.rpc("admin_flash_cleanup", { lim: 500 });
+    if (error) {
+      // Migration 018 not run yet: keep the pet-posts result.
+      if (/admin_flash_cleanup/.test(error.message)) break;
+      return new Response(JSON.stringify({ error: error.message, deleted, flashDeleted }), { status: 500 });
+    }
+    const paths = (data as string[] | null) ?? [];
+    if (paths.length === 0) break;
+    for (let i = 0; i < paths.length; i += 100) {
+      const { error: e } = await db.storage.from("flash").remove(paths.slice(i, i + 100));
+      if (e) return new Response(JSON.stringify({ error: e.message, deleted, flashDeleted }), { status: 500 });
+      flashDeleted += Math.min(100, paths.length - i);
+    }
+  }
+  return new Response(JSON.stringify({ deleted, flashDeleted }), { headers: { "content-type": "application/json" } });
 });

@@ -8,6 +8,7 @@ import 'commerce.dart';
 import 'discovery_logic.dart';
 import 'kata_kasar.dart';
 import 'pet_details.dart';
+import 'flash.dart';
 import 'pet_posts.dart';
 import 'community.dart';
 import 'social.dart';
@@ -17,6 +18,9 @@ import 'social.dart';
 abstract class Backend {
   /// Pet photo/video posts (0.6.1); null where not available (tests, demo).
   PostsBackend? get posts;
+
+  /// Flash: quick camera photos for friends (0.6.5); null where not available.
+  FlashBackend? get flash;
   Future<String?> displayName();
   Future<void> saveProfile(String name);
   Future<List<Map<String, dynamic>>> myPets();
@@ -136,6 +140,9 @@ class SupabaseBackend implements Backend {
 
   @override
   late final PostsBackend posts = SupabasePosts(db, uid);
+
+  @override
+  late final FlashBackend flash = SupabaseFlash(db, uid);
 
   @override
   Future<String?> displayName() async {
@@ -280,6 +287,16 @@ class SupabaseBackend implements Backend {
         if (files.isEmpty) break;
         await postFiles.remove(files.map((f) => '$folder/${f.name}').toList());
       }
+    }
+    // Flash photos (rows are deleted with the account).
+    final flashFiles = db.storage.from(flashBucket);
+    for (var round = 0; round < 20; round++) {
+      final files = await flashFiles.list(
+        path: '$uid/f',
+        searchOptions: const SearchOptions(limit: 100),
+      );
+      if (files.isEmpty) break;
+      await flashFiles.remove(files.map((f) => '$uid/f/${f.name}').toList());
     }
     // Merchant identity documents (KTP / akta), if any.
     final docs = db.storage.from(merchantDocsBucket);
@@ -778,6 +795,7 @@ class SupabaseBackend implements Backend {
 /// deliberately by our SQL functions (code P0001) are shown verbatim.
 String friendlyError(Object e) {
   if (e is KataKasarException) return e.message;
+  if (e is FlashError) return e.message;
   if (e is PostgrestException && e.code == 'P0001') return e.message;
   if (e is AuthException) return e.message;
   return 'Operasi gagal, coba lagi / Operation failed, please retry';

@@ -16,7 +16,7 @@ import '../services/community.dart' show chatTime;
 import '../services/media.dart';
 import '../services/pet_details.dart';
 import '../services/social.dart';
-import 'pet_posts_screens.dart' show ProfilePostsSection;
+import 'profile_screens.dart' show ProfileView;
 
 /// Returns raw image bytes chosen by the user, or null if cancelled.
 typedef PhotoPicker = Future<Uint8List?> Function();
@@ -425,160 +425,69 @@ class _OwnerProfileScreenState extends State<OwnerProfileScreen>
   OwnerProfile? profile;
   Backend get api => widget.backend;
 
+  Widget action(OwnerProfile p, Future<void> Function() reload) =>
+      switch (p.connection) {
+        'none' => FilledButton.icon(
+          onPressed: busy
+              ? null
+              : () => run(() async {
+                  await api.requestConnection(p.ownerId);
+                  await reload();
+                }),
+          icon: const Icon(Icons.person_add_alt),
+          label: const Text('Tambah teman / Add friend'),
+        ),
+        'pending_sent' => const OutlinedButton(
+          onPressed: null,
+          child: Text('Permintaan terkirim / Request sent'),
+        ),
+        'pending_received' => FilledButton(
+          onPressed: busy
+              ? null
+              : () => run(() async {
+                  await api.respondConnection(p.ownerId, true);
+                  await reload();
+                }),
+          child: const Text('Terima / Accept'),
+        ),
+        'accepted' => FilledButton.icon(
+          onPressed: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => ChatScreen(
+                backend: api,
+                otherId: p.ownerId,
+                otherName: p.displayName,
+              ),
+            ),
+          ),
+          icon: const Icon(Icons.chat_bubble_outline),
+          label: const Text('Chat'),
+        ),
+        _ => const SizedBox.shrink(),
+      };
+
   @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => run(load));
-  }
-
-  Future<void> load() async {
-    final p = await api.ownerProfile(widget.ownerId);
-    if (mounted) setState(() => profile = p);
-  }
-
-  Widget action(OwnerProfile p) => switch (p.connection) {
-    'none' => FilledButton.icon(
-      onPressed: busy
-          ? null
-          : () => run(() async {
-              await api.requestConnection(p.ownerId);
-              await load();
-            }),
-      icon: const Icon(Icons.person_add_alt),
-      label: const Text('Tambah teman / Add friend'),
-    ),
-    'pending_sent' => const OutlinedButton(
-      onPressed: null,
-      child: Text('Permintaan terkirim / Request sent'),
-    ),
-    'pending_received' => FilledButton(
-      onPressed: busy
-          ? null
-          : () => run(() async {
-              await api.respondConnection(p.ownerId, true);
-              await load();
-            }),
-      child: const Text('Terima / Accept'),
-    ),
-    'accepted' => FilledButton.icon(
-      onPressed: () => Navigator.of(context).push(
-        MaterialPageRoute<void>(
-          builder: (_) => ChatScreen(
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: Text(profile?.displayName ?? 'Profil / Profile')),
+    body: Column(
+      children: [
+        if (busy) const LinearProgressIndicator(),
+        if (status.isNotEmpty)
+          Padding(padding: const EdgeInsets.all(12), child: Text(status)),
+        Expanded(
+          child: ProfileView(
             backend: api,
-            otherId: p.ownerId,
-            otherName: p.displayName,
+            ownerId: widget.ownerId,
+            picker: widget.picker,
+            onLoaded: (p) {
+              if (mounted) setState(() => profile = p);
+            },
+            actions: (p, reload) => action(p, reload),
           ),
         ),
-      ),
-      icon: const Icon(Icons.chat_bubble_outline),
-      label: const Text('Chat'),
+      ],
     ),
-    _ => const SizedBox.shrink(),
-  };
-
-  @override
-  Widget build(BuildContext context) {
-    final p = profile;
-    return Scaffold(
-      appBar: AppBar(title: Text(p?.displayName ?? 'Profil / Profile')),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          if (busy) const LinearProgressIndicator(),
-          if (p == null && !busy && api.posts != null && status.isNotEmpty) ...[
-            // Profile closed to this viewer (not a friend, not nearby):
-            // only the owner's public posts are shown.
-            const Text(
-              'Profil ini hanya untuk teman. Berikut foto & video publiknya.',
-            ),
-            const SizedBox(height: 12),
-            ProfilePostsSection(
-              posts: api.posts!,
-              backend: api,
-              ownerId: widget.ownerId,
-            ),
-          ] else
-            Text(status),
-          if (p != null) ...[
-            Row(
-              children: [
-                PhotoBox(backend: api, path: p.avatarPath, size: 64),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    p.displayName,
-                    style: Theme.of(context).textTheme.titleLarge,
-                  ),
-                ),
-              ],
-            ),
-            if (p.bio != null)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 8),
-                child: Text(p.bio!),
-              ),
-            action(p),
-            if (api.posts != null) ...[
-              const Divider(),
-              Text(
-                'Foto & video anabul',
-                style: Theme.of(context).textTheme.titleMedium,
-              ),
-              const SizedBox(height: 8),
-              ProfilePostsSection(
-                posts: api.posts!,
-                backend: api,
-                ownerId: p.ownerId,
-              ),
-            ],
-            const Divider(),
-            Text(
-              'Peliharaan / Pets',
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
-            ...p.pets.map(
-              (pet) => Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(12),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      PhotoBox(backend: api, path: pet.photoPath),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              pet.name,
-                              style: Theme.of(context).textTheme.titleMedium,
-                            ),
-                            Text(
-                              [
-                                pet.species,
-                                if (pet.breed != null) pet.breed!,
-                              ].join(' • '),
-                            ),
-                            if (pet.bio != null) Text(pet.bio!),
-                            ...detailLines(pet.details).map(
-                              (l) => Text(
-                                '${l.$1}: ${l.$2}',
-                                style: Theme.of(context).textTheme.bodySmall,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
+  );
 }
 
 /// Friend requests and conversations.
