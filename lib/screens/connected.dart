@@ -501,44 +501,46 @@ class ConnectedHome extends StatefulWidget {
 }
 
 class _ConnectedHomeState extends State<ConnectedHome> {
-  int tab = 0;
+  /// Selected bottom tab. Null until the user picks one: the app then opens
+  /// on Anabul (leftmost), or on Beranda when the posts feature is not
+  /// available (migration 014 not run).
+  int? tab;
   @override
   Widget build(BuildContext context) {
     final posts = widget.backend.posts;
-    return Scaffold(
-      body: IndexedStack(
-        index: tab,
-        children: [
-          HomeTab(
-            backend: widget.backend,
-            locator: widget.locator,
-            picker: widget.picker,
-            mapsEnabled: widget.mapsEnabled,
-          ),
-          if (posts != null)
-            PetPostsTab(
-              backend: widget.backend,
-              posts: posts,
-              photoPicker: widget.picker,
-            ),
-          FriendsTab(backend: widget.backend, picker: widget.picker),
-          CommunitiesTab(backend: widget.backend),
-          ServicesTab(
-            backend: widget.backend,
-            locator: widget.locator,
-            merchantsLive: widget.merchantsLive,
-          ),
-        ],
+    // Order (Pak D 2026-12-13): Anabul far left and the start tab,
+    // Beranda far right.
+    final pages = <Widget>[
+      if (posts != null)
+        PetPostsTab(
+          backend: widget.backend,
+          posts: posts,
+          photoPicker: widget.picker,
+        ),
+      FriendsTab(backend: widget.backend, picker: widget.picker),
+      CommunitiesTab(backend: widget.backend),
+      ServicesTab(
+        backend: widget.backend,
+        locator: widget.locator,
+        merchantsLive: widget.merchantsLive,
       ),
+      HomeTab(
+        backend: widget.backend,
+        locator: widget.locator,
+        picker: widget.picker,
+        mapsEnabled: widget.mapsEnabled,
+      ),
+    ];
+    final selected = (tab ?? (posts != null ? 0 : pages.length - 1)).clamp(
+      0,
+      pages.length - 1,
+    );
+    return Scaffold(
+      body: IndexedStack(index: selected, children: pages),
       bottomNavigationBar: NavigationBar(
-        selectedIndex: tab,
+        selectedIndex: selected,
         onDestinationSelected: (v) => setState(() => tab = v),
         destinations: [
-          NavigationDestination(
-            icon: Icon(Icons.home_outlined),
-            selectedIcon: Icon(Icons.home_rounded),
-            label: tr('Beranda'),
-          ),
           if (posts != null)
             NavigationDestination(
               icon: Icon(Icons.pets_outlined),
@@ -559,6 +561,11 @@ class _ConnectedHomeState extends State<ConnectedHome> {
             icon: Icon(Icons.storefront_outlined),
             selectedIcon: Icon(Icons.storefront_rounded),
             label: tr('Layanan'),
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.home_outlined),
+            selectedIcon: Icon(Icons.home_rounded),
+            label: tr('Beranda'),
           ),
         ],
       ),

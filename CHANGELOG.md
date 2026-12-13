@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased — urutan tab bawah: Anabul di kiri, Beranda di kanan (2026-12-13)
+- **Tab bawah diurutkan ulang** (Pak D 2026-12-13: "tab beranda taro paling kanan saja, paling kiri ganti jadi anabul"): Anabul · Teman · Komunitas · Layanan · Beranda. Aplikasi sekarang **terbuka di tab Anabul**. Jika fitur Anabul belum aktif (migration 014 belum dijalankan) tab Anabul tetap tersembunyi dan aplikasi terbuka di Beranda (paling kanan). Ikon ikut labelnya (Anabul = tapak, Beranda = rumah, dari 0.6.9). Pilihan bahasa tidak berubah (label lewat `tr()`, tidak ada teks baru).
+- Verified: flutter test 146/146 (2 tes baru: urutan tab + tab awal), flutter analyze 0 error/warning.
+
 ## 0.6.9-dev (2026-12-13) — brand baru (kuning-cokelat)
 - Pak D (2026-12-13): "gunakan desain2 ini, aplikasikan ke tema app" with the brand pack (K icon, horizontal logo, cat-and-dog mascot, social media previews).
 - **Colours:** logo yellow `#FCC528`, cocoa brown `#4E2D17` (text), cream `#FFF7E4` (background), mascot orange `#F28C38` (accents), deep orange `#9C4A0E` (links, text buttons, destructive buttons). Main buttons and floating buttons are yellow with brown text (7.7:1); outline buttons have a brown border; the selected tab is light yellow. Placeholders, avatars and chat bubbles use the warm yellow/beige tones instead of teal and peach. Titles use Fredoka Bold like the brand previews; text stays Nunito.
