@@ -138,6 +138,19 @@ void main() {
     expect(find.text('Beranda'), findsNothing);
   });
 
+  testWidgets('signed-in home shows the language button without the menu', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    await pumpHome(tester);
+    await tester.tap(find.byKey(const ValueKey('language-button')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('lang-en')));
+    await tester.pumpAndSettle();
+    expect(find.text('Home'), findsOneWidget);
+    expect(find.text('EN'), findsOneWidget);
+  });
+
   testWidgets('demo app language button uses the same setting', (tester) async {
     SharedPreferences.setMockInitialValues({});
     await tester.pumpWidget(KumpawApp(store: DemoStore()));
