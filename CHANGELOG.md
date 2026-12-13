@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.6.9-dev (2026-12-13) — brand baru (kuning-cokelat)
+- Pak D (2026-12-13): "gunakan desain2 ini, aplikasikan ke tema app" with the brand pack (K icon, horizontal logo, cat-and-dog mascot, social media previews).
+- **Colours:** logo yellow `#FCC528`, cocoa brown `#4E2D17` (text), cream `#FFF7E4` (background), mascot orange `#F28C38` (accents), deep orange `#9C4A0E` (links, text buttons, destructive buttons). Main buttons and floating buttons are yellow with brown text (7.7:1); outline buttons have a brown border; the selected tab is light yellow. Placeholders, avatars and chat bubbles use the warm yellow/beige tones instead of teal and peach. Titles use Fredoka Bold like the brand previews; text stays Nunito.
+- **WCAG AA kept:** every text colour is >= 4.5:1 on white, cream and the light fills (checked in `test/qa_fixes_test.dart`). Three spots that used light coral for text/icons/buttons now use the deep orange. White on the mascot orange (used in the social previews' pills) is only 2.4:1, so the app never uses it.
+- **App icon** (Android launcher + round + adaptive with brown K on yellow, iOS, web favicon/PWA/apple-touch, Play Store 512), **launch screen** (brown K on yellow), **splash images and Play feature graphic** (mascot + logo on cream) regenerated from the brand pack. Web loading screen and PWA colours: cream / yellow.
+- **Sign-in and demo start screen** show the mascot and the horizontal logo; the K icon replaces the old logo in the demo top bar.
+- **Tab icons:** Anabul = paw, Beranda = house (rounded, filled when selected).
+- Policy web pages use the new colours.
+- Originals in `branding/source/brand-2026-12/`. Previews `tool/preview/*.png` re-rendered.
+
 ## 0.6.8-dev (2026-12-13) — tombol bahasa selalu terlihat
 - Pak D (2026-12-13): "versi web kumpaw belum ada pilihan bahasa". After signing in, the language choice was only inside the ⋮ menu of Beranda. The **ID/EN button now sits in the Beranda top bar** (same button as on the sign-in screen); Menu → Bahasa / Language stays.
 - Verified: flutter test 144/144 (1 new in `l10n_test.dart`), flutter analyze 0 errors/warnings.

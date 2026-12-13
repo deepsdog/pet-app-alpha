@@ -37,6 +37,13 @@ Future<void> shoot(
   addTearDown(() => debugDisableShadows = true);
   await tester.pumpWidget(app);
   await tester.pumpAndSettle();
+  // Asset images (logo, mascot) load outside fake time: decode them first.
+  await tester.runAsync(() async {
+    for (final e in find.byType(Image).evaluate()) {
+      await precacheImage((e.widget as Image).image, e);
+    }
+  });
+  await tester.pumpAndSettle();
   if (then != null) {
     await then();
     await tester.pumpAndSettle();
