@@ -48,7 +48,8 @@ atau pindahkan video ke penyimpanan lain (mis. Cloudflare R2).
 ## Pembersihan otomatis harian (0.6.2)
 Sejak 0.6.2 setiap akun hanya boleh punya 6 file yang belum menjadi unggahan dan 30 unggahan file per jam;
 kuota akun dan total proyek menghitung semua file di bucket. Sisa file dihapus tiap hari oleh Edge Function
-`cleanup-post-media` (sekali pasang):
+`cleanup-post-media`. Sejak 2026-12-13 deploy, secret dan jadwalnya dipasang otomatis oleh workflow GitHub
+"Supabase (migration + Edge Function)" (lihat `docs/SUPABASE_DEPLOY.md`). Cara manual (sekali pasang):
 1. `supabase functions deploy cleanup-post-media --no-verify-jwt`
 2. `supabase secrets set CLEANUP_TOKEN=<acak, minimal 32 karakter>`
 3. Dashboard > Integrations > Cron > Create job: harian 03.30, tipe "Supabase Edge Function",
