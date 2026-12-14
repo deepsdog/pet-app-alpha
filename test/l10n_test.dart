@@ -3,7 +3,9 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kumpaw/config/legal.dart';
 import 'package:kumpaw/l10n/language.dart';
+import 'package:kumpaw/l10n/server_messages.dart';
 import 'package:kumpaw/l10n/strings_en.dart';
 import 'package:kumpaw/main.dart';
 import 'package:kumpaw/screens/connected.dart';
@@ -161,5 +163,131 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Start demo'), findsOneWidget);
     expect(AppLanguage.instance.isEnglish, isTrue);
+  });
+
+  testWidgets('every main tab shows the language button', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    await pumpHome(tester);
+    for (final tab in ['Teman', 'Komunitas', 'Layanan', 'Beranda']) {
+      await tester.tap(find.text(tab).last);
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('language-button')),
+        findsOneWidget,
+        reason: tab,
+      );
+    }
+    // Switching from any tab changes every tab.
+    await tester.tap(find.text('Komunitas').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('language-button')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('lang-en')));
+    await tester.pumpAndSettle();
+    expect(find.text('Communities'), findsWidgets);
+    expect(find.text('Komunitas'), findsNothing);
+    expect(find.text('Home'), findsOneWidget);
+  });
+
+  testWidgets('first start asks for the language once', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    await AppLanguage.instance.load();
+    expect(AppLanguage.instance.needsChoice, isTrue);
+    await tester.pumpWidget(KumpawApp(store: DemoStore()));
+    await tester.pumpAndSettle();
+    expect(find.text('Pilih bahasa'), findsOneWidget);
+    expect(find.text('Mulai demo'), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('first-lang-en')));
+    await tester.pumpAndSettle();
+    expect(find.text('Start demo'), findsOneWidget);
+    expect(AppLanguage.instance.needsChoice, isFalse);
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getString(AppLanguage.prefsKey), 'en');
+    // Next start: remembered, not asked again.
+    await AppLanguage.instance.load();
+    expect(AppLanguage.instance.needsChoice, isFalse);
+    expect(AppLanguage.instance.lang, AppLang.en);
+  });
+
+  test('database messages show only the chosen language', () {
+    const m = 'Name already used / Nama sudah dipakai';
+    expect(serverMessage(m, english: true), 'Name already used');
+    expect(serverMessage(m, english: false), 'Nama sudah dipakai');
+    // Indonesian first in the offensive-words messages.
+    const k =
+        'Nama mengandung kata kasar atau tidak pantas. Silakan ganti. / '
+        'The name contains offensive words.';
+    expect(
+      serverMessage(k, english: true),
+      'The name contains offensive words.',
+    );
+    expect(serverMessage(k, english: false), startsWith('Nama mengandung'));
+    expect(
+      serverMessage(
+        'Video must be MP4/MOV / Video harus MP4/MOV',
+        english: false,
+      ),
+      'Video harus MP4/MOV',
+    );
+    expect(
+      serverMessage('Authentication required', english: false),
+      'Perlu masuk akun',
+    );
+    expect(
+      serverMessage('Authentication required', english: true),
+      'Authentication required',
+    );
+  });
+
+  test('every bilingual database message splits into EN and ID', () {
+    final raise = RegExp(r"raise exception '((?:[^']|'')*)'");
+    var n = 0;
+    for (final f in Directory('supabase/migrations').listSync()) {
+      if (f is! File || !f.path.endsWith('.sql')) continue;
+      for (final m in raise.allMatches(f.readAsStringSync())) {
+        final msg = m[1]!.replaceAll("''", "'");
+        if (!msg.contains(' / ')) continue;
+        n++;
+        final en = serverMessage(msg, english: true);
+        final id = serverMessage(msg, english: false);
+        expect(en, isNot(id), reason: msg);
+        expect(msg.contains(' / '), isTrue);
+        expect(en.contains(' / ') || id.contains(' / '), isFalse, reason: msg);
+      }
+    }
+    expect(n, greaterThan(50));
+  });
+
+  test('Supabase Auth messages follow the chosen language', () {
+    expect(
+      authMessage('invalid_credentials', 'Invalid login credentials'),
+      'Email atau kata sandi salah.',
+    );
+    expect(
+      authMessage('something_new', 'Some English text'),
+      'Akun tidak dapat diproses, coba lagi.',
+    );
+    AppLanguage.instance.debugSet(AppLang.en);
+    expect(
+      authMessage('invalid_credentials', 'Invalid login credentials'),
+      'Wrong email or password.',
+    );
+    expect(
+      authMessage('something_new', 'Some English text'),
+      'Some English text',
+    );
+  });
+
+  test('policies open in the chosen language', () {
+    expect(legalAsset('privacy'), 'assets/legal/privacy.md');
+    expect(legalTitle('privacy'), 'Kebijakan Privasi');
+    AppLanguage.instance.debugSet(AppLang.en);
+    expect(legalAsset('privacy'), 'assets/legal/en/privacy.md');
+    expect(legalUrl('terms').path, endsWith('/legal/en/terms.html'));
+    expect(legalTitle('privacy'), 'Privacy Policy');
+    final en = File('assets/legal/en/privacy.md').readAsStringSync();
+    expect(en, startsWith('# Kumpaw Privacy Policy'));
+    expect(en, isNot(contains('{{')));
+    expect(en, contains('December'));
   });
 }

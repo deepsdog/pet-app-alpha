@@ -13,6 +13,7 @@ import '../theme.dart';
 import 'connected.dart' show Locator;
 import 'social_screens.dart' show BusyMixin;
 import '../l10n/language.dart';
+import '../l10n/language_picker.dart';
 
 /// "Layanan" tab. While the merchant directory is closed ([merchantsLive]
 /// false, the default) it lists the coming categories as "Segera hadir" and
@@ -228,7 +229,10 @@ class _ServicesTabState extends State<ServicesTab> with BusyMixin {
   Widget comingSoon(BuildContext context) {
     final text = Theme.of(context).textTheme;
     return Scaffold(
-      appBar: AppBar(title: Text(tr('Layanan'))),
+      appBar: AppBar(
+        title: Text(tr('Layanan')),
+        actions: const [LanguageButton()],
+      ),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
@@ -367,7 +371,10 @@ class _ServicesTabState extends State<ServicesTab> with BusyMixin {
       widget.merchantsLive ? liveDirectory(context) : comingSoon(context);
 
   Widget liveDirectory(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(tr('Layanan'))),
+    appBar: AppBar(
+      title: Text(tr('Layanan')),
+      actions: const [LanguageButton()],
+    ),
     body: ListView(
       padding: const EdgeInsets.all(16),
       children: [

@@ -14,6 +14,7 @@ import 'pet_posts.dart';
 import 'community.dart';
 import 'social.dart';
 import '../l10n/language.dart';
+import '../l10n/server_messages.dart';
 
 /// Everything the connected screens need from the server. An interface so
 /// the screens can be tested without a live Supabase project.
@@ -813,7 +814,9 @@ class SupabaseBackend implements Backend {
 String friendlyError(Object e) {
   if (e is KataKasarException) return e.message;
   if (e is FlashError) return e.message;
-  if (e is PostgrestException && e.code == 'P0001') return e.message;
-  if (e is AuthException) return e.message;
+  if (e is PostgrestException && e.code == 'P0001') {
+    return serverMessage(e.message);
+  }
+  if (e is AuthException) return authMessage(e.code, e.message);
   return tr('Operasi gagal, coba lagi');
 }

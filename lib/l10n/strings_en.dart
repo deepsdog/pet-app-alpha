@@ -724,4 +724,22 @@ const stringsEn = <String, String>{
   'Nama': 'Name',
   'Bio': 'Bio',
   'Belum ada video anabul.': 'No pet videos yet.',
+  'Email atau kata sandi salah.': 'Wrong email or password.',
+  'Email belum dikonfirmasi. Buka tautan di email Anda dulu.':
+      'Email not confirmed yet. Open the link in your email first.',
+  'Email ini sudah terdaftar. Silakan masuk.':
+      'This email is already registered. Please sign in.',
+  'Kata sandi terlalu lemah. Gunakan minimal 10 karakter.':
+      'Password too weak. Use at least 10 characters.',
+  'Kata sandi baru harus berbeda dari yang lama.':
+      'The new password must be different from the old one.',
+  'Terlalu banyak percobaan. Tunggu sebentar lalu coba lagi.':
+      'Too many attempts. Wait a moment and try again.',
+  'Tautan sudah kedaluwarsa. Silakan minta yang baru.':
+      'The link has expired. Please request a new one.',
+  'Pendaftaran sedang ditutup.': 'Sign-ups are currently closed.',
+  'Akun ini sedang diblokir.': 'This account is currently blocked.',
+  'Sesi berakhir. Silakan masuk lagi.': 'Session ended. Please sign in again.',
+  'Akun tidak dapat diproses, coba lagi.':
+      'The account request could not be processed, please try again.',
 };
