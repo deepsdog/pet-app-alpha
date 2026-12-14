@@ -353,7 +353,7 @@ class ProfilePostsSectionState extends State<ProfilePostsSection> {
           mainAxisAlignment: MainAxisAlignment.spaceEvenly,
           children: [
             _Stat(stats.posts, tr('Unggahan')),
-            _Stat(stats.likes, tr('Suka')),
+            _Stat(stats.likes, tr('Reaksi')),
             if (stats.friends != null) _Stat(stats.friends!, tr('Teman')),
           ],
         ),
@@ -727,39 +727,107 @@ class _PostActions extends StatefulWidget {
 
 class _PostActionsState extends State<_PostActions> {
   bool busy = false;
+
+  /// Sends my reaction (null = remove) and updates the post locally.
+  Future<void> react(String? code) async {
+    final p = widget.post;
+    if (busy || code == p.currentReaction) return;
+    setState(() => busy = true);
+    try {
+      final now = await widget.posts.reactPost(p.id, code);
+      widget.onChanged(p.withReaction(now));
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(friendlyError(e))));
+      }
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  Future<void> pick() async {
+    final current = widget.post.currentReaction;
+    final code = await showModalBottomSheet<String>(
+      context: context,
+      builder: (c) => ReactionPicker(current: current),
+    );
+    if (code == null) return; // closed
+    await react(code.isEmpty ? null : code);
+  }
+
+  Future<void> showReactors() async {
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) => ReactorsSheet(posts: widget.posts, post: widget.post),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final p = widget.post;
+    final mine = p.currentReaction;
+    final top = p.topReactions.take(3).toList();
+    final isOwner = p.ownerId == widget.posts.myId;
     return Row(
       children: [
-        IconButton(
-          key: ValueKey('like-${p.id}'),
-          tooltip: p.likedByMe ? tr('Batal suka') : tr('Suka'),
-          onPressed: busy
-              ? null
-              : () async {
-                  setState(() => busy = true);
-                  try {
-                    final liked = await widget.posts.togglePostLike(p.id);
-                    widget.onChanged(p.withLike(liked));
-                  } catch (e) {
-                    if (context.mounted) {
-                      ScaffoldMessenger.of(
-                        context,
-                      ).showSnackBar(SnackBar(content: Text(friendlyError(e))));
-                    }
-                  } finally {
-                    if (mounted) setState(() => busy = false);
-                  }
-                },
-          icon: Icon(
-            p.likedByMe
-                ? Icons.favorite_rounded
-                : Icons.favorite_border_rounded,
-            color: p.likedByMe ? KumpawColors.coralDeep : null,
+        Semantics(
+          button: true,
+          label: mine == null
+              ? tr('Suka')
+              : tr('Batalkan reaksi {0}', [postReactionLabel(mine)]),
+          child: InkResponse(
+            key: ValueKey('like-${p.id}'),
+            radius: 24,
+            onTap: busy ? null : () => react(mine == null ? 'love' : null),
+            // Long-press opens all reactions, like other social apps.
+            onLongPress: busy ? null : pick,
+            child: SizedBox(
+              width: 48,
+              height: 48,
+              child: Center(
+                child: ExcludeSemantics(
+                  child: mine == null
+                      ? const Icon(Icons.favorite_border_rounded)
+                      : mine == 'love'
+                      ? const Icon(
+                          Icons.favorite_rounded,
+                          color: KumpawColors.coralDeep,
+                        )
+                      : Text(
+                          postReactionEmoji(mine),
+                          style: const TextStyle(fontSize: 22),
+                        ),
+                ),
+              ),
+            ),
           ),
         ),
-        Text('${p.likeCount}'),
+        IconButton(
+          key: ValueKey('react-${p.id}'),
+          tooltip: tr('Pilih reaksi'),
+          onPressed: busy ? null : pick,
+          icon: const Icon(Icons.add_reaction_outlined),
+        ),
+        Semantics(
+          label: tr('{0} reaksi', ['${p.likeCount}']),
+          button: isOwner,
+          child: InkWell(
+            key: ValueKey('reactions-${p.id}'),
+            borderRadius: BorderRadius.circular(12),
+            onTap: isOwner && p.likeCount > 0 ? showReactors : null,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+              child: Text(
+                [
+                  for (final e in top) postReactionEmoji(e.key),
+                  '${p.likeCount}',
+                ].join(' '),
+              ),
+            ),
+          ),
+        ),
         const SizedBox(width: 8),
         IconButton(
           tooltip: tr('Komentar'),
@@ -770,6 +838,133 @@ class _PostActionsState extends State<_PostActions> {
       ],
     );
   }
+}
+
+/// Bottom sheet with the six reactions. Returns the chosen code, '' to
+/// remove my reaction, or null when closed.
+class ReactionPicker extends StatelessWidget {
+  final String? current;
+  const ReactionPicker({super.key, this.current});
+
+  @override
+  Widget build(BuildContext context) => SafeArea(
+    child: Padding(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            tr('Pilih reaksi'),
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+          const SizedBox(height: 12),
+          Wrap(
+            alignment: WrapAlignment.center,
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final r in postReactions)
+                Semantics(
+                  selected: r.$1 == current,
+                  button: true,
+                  label: postReactionLabel(r.$1),
+                  child: InkWell(
+                    key: ValueKey('reaction-${r.$1}'),
+                    borderRadius: BorderRadius.circular(16),
+                    onTap: () => Navigator.pop(context, r.$1),
+                    child: Container(
+                      width: 88,
+                      padding: const EdgeInsets.symmetric(vertical: 10),
+                      decoration: BoxDecoration(
+                        color: r.$1 == current
+                            ? KumpawColors.labelBg
+                            : Colors.transparent,
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(
+                          color: r.$1 == current
+                              ? KumpawColors.coralDeep
+                              : Colors.transparent,
+                          width: 2,
+                        ),
+                      ),
+                      child: Column(
+                        children: [
+                          ExcludeSemantics(
+                            child: Text(
+                              r.$2,
+                              style: const TextStyle(fontSize: 32),
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          ExcludeSemantics(
+                            child: Text(
+                              postReactionLabel(r.$1),
+                              style: const TextStyle(fontSize: 13),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          if (current != null)
+            TextButton(
+              key: const ValueKey('reaction-remove'),
+              onPressed: () => Navigator.pop(context, ''),
+              child: Text(tr('Hapus reaksi saya')),
+            ),
+        ],
+      ),
+    ),
+  );
+}
+
+/// Owner only: who reacted with what.
+class ReactorsSheet extends StatelessWidget {
+  final PostsBackend posts;
+  final PetPost post;
+  const ReactorsSheet({super.key, required this.posts, required this.post});
+
+  @override
+  Widget build(BuildContext context) => SafeArea(
+    child: FractionallySizedBox(
+      heightFactor: 0.6,
+      child: FutureBuilder<List<PostReactor>>(
+        future: posts.postReactors(post.id),
+        builder: (context, snap) {
+          if (snap.hasError) {
+            return Center(child: Text(friendlyError(snap.error!)));
+          }
+          final rows = snap.data;
+          if (rows == null) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          return ListView(
+            padding: const EdgeInsets.all(8),
+            children: [
+              ListTile(
+                title: Text(
+                  tr('Reaksi ({0})', ['${rows.length}']),
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+              ),
+              for (final r in rows)
+                ListTile(
+                  leading: Text(
+                    postReactionEmoji(r.reaction),
+                    style: const TextStyle(fontSize: 26),
+                  ),
+                  title: Text(r.displayName),
+                  subtitle: Text(postReactionLabel(r.reaction)),
+                ),
+            ],
+          );
+        },
+      ),
+    ),
+  );
 }
 
 /// Plays a video from the pet-posts bucket; tap to play/pause; loops.

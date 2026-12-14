@@ -277,11 +277,14 @@ class ProfileViewState extends State<ProfileView> {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceAround,
                   children: [
-                    if (posts != null) ProfileStat(stats.posts, tr('Unggahan')),
-                    if (posts == null) ProfileStat(p.pets.length, tr('Anabul')),
+                    if (posts != null)
+                      Flexible(child: ProfileStat(stats.posts, tr('Unggahan'))),
+                    if (posts == null)
+                      Flexible(child: ProfileStat(p.pets.length, tr('Anabul'))),
                     if (stats.friends != null)
-                      ProfileStat(stats.friends!, tr('Teman')),
-                    if (posts != null) ProfileStat(stats.likes, tr('Suka')),
+                      Flexible(child: ProfileStat(stats.friends!, tr('Teman'))),
+                    if (posts != null)
+                      Flexible(child: ProfileStat(stats.likes, tr('Reaksi'))),
                   ],
                 ),
               ),
@@ -552,7 +555,13 @@ class ProfileStat extends StatelessWidget {
           style: Theme.of(context).textTheme.titleLarge
               ?.copyWith(fontWeight: FontWeight.w700),
         ),
-        Text(label, style: const TextStyle(color: KumpawColors.inkSoft)),
+        Text(
+          label,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          softWrap: false,
+          style: const TextStyle(color: KumpawColors.inkSoft),
+        ),
       ],
     ),
   );

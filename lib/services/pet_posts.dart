@@ -16,6 +16,34 @@ const maxVideoBytes = 20 * 1024 * 1024;
 const maxCaption = 500;
 const maxComment = 300;
 
+/// Reactions on a post (0.7.0, migration 019): code, emoji. The first one
+/// is the plain "Suka" of the heart button.
+const postReactions = <(String, String)>[
+  ('love', '❤️'),
+  ('cute', '🥰'),
+  ('haha', '😂'),
+  ('wow', '🤩'),
+  ('sad', '😢'),
+  ('paw', '🐾'),
+];
+
+/// Name of a reaction, shown in the picker and read by screen readers.
+String postReactionLabel(String code) => switch (code) {
+  'love' => tr('Suka'),
+  'cute' => tr('Gemas'),
+  'haha' => tr('Lucu'),
+  'wow' => tr('Kagum'),
+  'sad' => tr('Sedih'),
+  _ => tr('Tos kaki'),
+};
+
+String postReactionEmoji(String code) {
+  for (final r in postReactions) {
+    if (r.$1 == code) return r.$2;
+  }
+  return '❤️';
+}
+
 class PetPost {
   final String id, ownerId, ownerName, petId, petName, petSpecies, kind;
   final String mediaPath;
@@ -27,6 +55,12 @@ class PetPost {
   final DateTime createdAt;
   final int likeCount, commentCount;
   final bool likedByMe, hidden;
+
+  /// My reaction code (null = none), when known.
+  final String? myReaction;
+
+  /// Count per reaction code, when known (empty = not loaded).
+  final Map<String, int> reactions;
   const PetPost({
     required this.id,
     required this.ownerId,
@@ -46,6 +80,8 @@ class PetPost {
     this.likedByMe = false,
     this.hidden = false,
     this.visibility = 'friends',
+    this.myReaction,
+    this.reactions = const {},
   });
 
   bool get isVideo => kind == 'video';
@@ -78,6 +114,8 @@ class PetPost {
     int? commentCount,
     String? caption,
     String? visibility,
+    String? Function()? myReaction,
+    Map<String, int>? reactions,
   }) => PetPost(
     id: id,
     ownerId: ownerId,
@@ -97,7 +135,36 @@ class PetPost {
     likedByMe: likedByMe ?? this.likedByMe,
     hidden: hidden,
     visibility: visibility ?? this.visibility,
+    myReaction: myReaction == null ? this.myReaction : myReaction(),
+    reactions: reactions ?? this.reactions,
   );
+
+  /// My reaction, or 'love' for a like from an older summary.
+  String? get currentReaction => myReaction ?? (likedByMe ? 'love' : null);
+
+  /// Reaction codes with counts, most frequent first.
+  List<MapEntry<String, int>> get topReactions =>
+      reactions.entries.where((e) => e.value > 0).toList()
+        ..sort((a, b) => b.value.compareTo(a.value));
+
+  /// Applies my new reaction (null = removed) locally.
+  PetPost withReaction(String? code) {
+    final old = currentReaction;
+    if (old == code) return this;
+    final counts = Map<String, int>.of(reactions);
+    if (old != null && counts.containsKey(old)) {
+      counts[old] = counts[old]! - 1;
+      if (counts[old]! <= 0) counts.remove(old);
+    }
+    if (code != null) counts[code] = (counts[code] ?? 0) + 1;
+    final delta = (code != null ? 1 : 0) - (old != null ? 1 : 0);
+    return copyWith(
+      likedByMe: code != null,
+      myReaction: () => code,
+      likeCount: (likeCount + delta).clamp(0, 1 << 31),
+      reactions: counts,
+    );
+  }
 
   /// Applies a like/unlike result locally.
   PetPost withLike(bool liked) => liked == likedByMe
@@ -106,6 +173,45 @@ class PetPost {
           likedByMe: liked,
           likeCount: (likeCount + (liked ? 1 : -1)).clamp(0, 1 << 31),
         );
+}
+
+/// Merges rows of post_reaction_summary (post_id, reaction, n, mine).
+List<PetPost> applyReactionSummary(
+  List<PetPost> posts,
+  List<Map<String, dynamic>> summary,
+) {
+  final counts = <String, Map<String, int>>{};
+  final mine = <String, String>{};
+  for (final r in summary) {
+    final id = '${r['post_id']}', code = '${r['reaction']}';
+    (counts[id] ??= {})[code] = (r['n'] as num?)?.toInt() ?? 0;
+    if (r['mine'] == true) mine[id] = code;
+  }
+  return [
+    for (final p in posts)
+      p.copyWith(
+        reactions: counts[p.id] ?? const {},
+        myReaction: () => mine[p.id],
+        likedByMe: mine.containsKey(p.id),
+      ),
+  ];
+}
+
+class PostReactor {
+  final String userId, displayName, reaction;
+  final String? avatarPath;
+  const PostReactor({
+    required this.userId,
+    required this.displayName,
+    required this.reaction,
+    this.avatarPath,
+  });
+  factory PostReactor.fromRow(Map<String, dynamic> r) => PostReactor(
+    userId: '${r['user_id']}',
+    displayName: '${r['display_name']}',
+    reaction: '${r['reaction']}',
+    avatarPath: r['avatar_path'] as String?,
+  );
 }
 
 class PostStats {
@@ -262,6 +368,12 @@ abstract class PostsBackend {
   Future<void> updatePost(String postId, String caption, {String? visibility});
   Future<void> deletePost(String postId);
   Future<bool> togglePostLike(String postId);
+
+  /// Sets, changes or (null) removes my reaction; returns the new one.
+  Future<String?> reactPost(String postId, String? reaction);
+
+  /// Who reacted with what (owner of the post only).
+  Future<List<PostReactor>> postReactors(String postId);
   Future<List<PostComment>> postComments(String postId);
   Future<void> addPostComment(String postId, String body);
   Future<void> deletePostComment(String commentId);
@@ -278,10 +390,28 @@ class SupabasePosts implements PostsBackend {
   @override
   String get myId => uid;
 
-  List<PetPost> _posts(Object? rows) =>
+  List<PetPost> _rows(Object? rows) =>
       List<Map<String, dynamic>>.from(rows as List)
           .map(PetPost.fromRow)
           .toList();
+
+  /// Posts with reaction counts and my reaction (migration 019). Without
+  /// that migration the posts are returned as they are.
+  Future<List<PetPost>> _posts(Object? rows) async {
+    final list = _rows(rows);
+    if (list.isEmpty) return list;
+    try {
+      final summary = List<Map<String, dynamic>>.from(
+        await db.rpc(
+          'post_reaction_summary',
+          params: {'ids': list.map((p) => p.id).toList()},
+        ) as List,
+      );
+      return applyReactionSummary(list, summary);
+    } catch (_) {
+      return list;
+    }
+  }
 
   @override
   Future<List<PetPost>> profilePosts(
@@ -401,6 +531,17 @@ class SupabasePosts implements PostsBackend {
   @override
   Future<bool> togglePostLike(String postId) async =>
       await db.rpc('toggle_post_like', params: {'post': postId}) == true;
+
+  @override
+  Future<String?> reactPost(String postId, String? reaction) async =>
+      await db.rpc('react_post', params: {'post': postId, 'reaction': reaction})
+          as String?;
+
+  @override
+  Future<List<PostReactor>> postReactors(String postId) async =>
+      List<Map<String, dynamic>>.from(
+        await db.rpc('post_reactors', params: {'post': postId}) as List,
+      ).map(PostReactor.fromRow).toList();
 
   @override
   Future<List<PostComment>> postComments(String postId) async =>
