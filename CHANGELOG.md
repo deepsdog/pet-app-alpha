@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.7.0-dev (2026-12-14) — reaksi unggahan anabul selain "suka"
+- Pak D (2026-12-14): "pada page anabul, siapkan tombol lain selain love, seperti kagum, amaze, dll".
+- **Six reactions** on every pet post: ❤️ Suka, 🥰 Gemas, 😂 Lucu, 🤩 Kagum, 😢 Sedih, 🐾 Tos kaki (EN: Like, Adorable, Funny, Amazed, Sad, Paw five). One reaction per person per post; choosing another one replaces it.
+- **How:** tap the heart = Suka (tap again to remove); the new 😊+ button next to it, or a long-press on the heart, opens the reaction picker (with "Hapus reaksi saya"). When my reaction is not Suka, the heart shows my emoji. Next to it: the three most used emojis and the total, e.g. "🤩 🥰 12", in the feed, Jelajah, grid detail and profiles.
+- **Who reacted:** the post owner taps the total to see the list (name + reaction); other users only see the counts. Blocked users are hidden.
+- Profile header stat "Suka" is now "Reaksi" (counts all reactions); profile stats no longer overflow on narrow phones.
+- Migration `019_post_reactions.sql` (also in `setup_all.sql`): column `pet_post_likes.reaction` (default `love`), RPCs `react_post`, `post_reaction_summary` (max 60 posts per call), `post_reactors` (owner only). `like_count` keeps counting all reactions and `toggle_post_like` still works, so older app versions keep working.
+- Verified: pgTAP 786/786 (25 new in `post_reactions.test.sql`), flutter test 150/150 (4 new), flutter analyze 0 errors/warnings.
+
 ## 0.6.10-dev (2026-12-14) — satu bahasa, pilihan bahasa selalu terlihat
 - Pak D (2026-12-14): "pilihan bahasa juga belum terlihat, saya maunya pakai satu bahasa saja, user bisa memilih". Cause: since the tab reorder the app opens on Anabul, but the ID/EN button (0.6.8) was only on Beranda (now the far-right tab).
 - **First start asks for the language**: one screen "Pilih bahasa / Choose your language" with Bahasa Indonesia and English. Asked once; the choice is saved on the device. Indonesian stays the default for existing installs that never chose (unless the device is English, as before).

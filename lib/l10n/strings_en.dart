@@ -48,7 +48,6 @@ const stringsEn = <String, String>{
       'Help search: see the photo and let the owner know.',
   'baru saja': 'just now',
   'Batal': 'Cancel',
-  'Batal suka': 'Unlike',
   'Batalkan': 'Cancel',
   'Bayar di tempat; pembayaran online belum aktif':
       'Pay on site; online payment is not active yet',
@@ -702,7 +701,7 @@ const stringsEn = <String, String>{
       'Active • disappears for friends in {0}',
   'Berakhir • dikirim {0} lalu': 'Ended • sent {0} ago',
   'Dilihat {0} teman': 'Seen by {0} friends',
-  'Reaksi': 'Reaction',
+  'Reaksi': 'Reactions',
   'Yuk berteman dengan saya di Kumpaw, aplikasi komunitas pemilik hewan peliharaan! Nama saya di Kumpaw: {0}. Daftar gratis: {1}': "Let's be friends on Kumpaw, the community app for pet owners! My name on Kumpaw: {0}. Sign up for free: {1}",
   'Foto profil. Ketuk untuk melihat Flash saya':
       'Profile photo. Tap to see my Flash',
@@ -724,6 +723,14 @@ const stringsEn = <String, String>{
   'Nama': 'Name',
   'Bio': 'Bio',
   'Belum ada video anabul.': 'No pet videos yet.',
+  // 0.7.0 post reactions
+  'Gemas': 'Adorable',
+  'Kagum': 'Amazed',
+  'Pilih reaksi': 'Choose a reaction',
+  'Batalkan reaksi {0}': 'Remove reaction {0}',
+  '{0} reaksi': '{0} reactions',
+  'Hapus reaksi saya': 'Remove my reaction',
+  'Reaksi ({0})': 'Reactions ({0})',
   'Email atau kata sandi salah.': 'Wrong email or password.',
   'Email belum dikonfirmasi. Buka tautan di email Anda dulu.':
       'Email not confirmed yet. Open the link in your email first.',

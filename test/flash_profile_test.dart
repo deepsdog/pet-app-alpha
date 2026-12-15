@@ -411,7 +411,7 @@ void main() {
     expect(find.text('Pak D'), findsOneWidget);
     expect(find.text('Unggahan'), findsOneWidget);
     expect(find.text('Teman'), findsOneWidget);
-    expect(find.text('Suka'), findsOneWidget);
+    expect(find.text('Reaksi'), findsOneWidget);
     expect(find.text('Papa Bruno & Kiki'), findsOneWidget);
     expect(find.textContaining('Bruno (Anjing)'), findsOneWidget);
     expect(find.byType(FlashBadge), findsOneWidget, reason: 'live Flash ring');
