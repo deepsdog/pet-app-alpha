@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.6.10-dev (2026-12-14) — satu bahasa, pilihan bahasa selalu terlihat
+- Pak D (2026-12-14): "pilihan bahasa juga belum terlihat, saya maunya pakai satu bahasa saja, user bisa memilih". Cause: since the tab reorder the app opens on Anabul, but the ID/EN button (0.6.8) was only on Beranda (now the far-right tab).
+- **First start asks for the language**: one screen "Pilih bahasa / Choose your language" with Bahasa Indonesia and English. Asked once; the choice is saved on the device. Indonesian stays the default for existing installs that never chose (unless the device is English, as before).
+- **ID/EN button in the top bar of every main tab** (Anabul, Teman, Komunitas, Layanan, Beranda) and on the sign-in screen; Menu → Bahasa / Language stays.
+- **Database messages in one language**: the server sends "English / Indonesia" in one message; the app now shows only the chosen half (`lib/l10n/server_messages.dart`, every `raise exception` checked by a test). The few English-only server messages and Supabase sign-in errors (wrong password, email not confirmed, too many attempts…) are shown in Indonesian when Indonesian is chosen.
+- **Policies in English**: `legal/en/*.md` (translations, each says the Indonesian version prevails, UU 24/2009) → `assets/legal/en/` in the app and `/legal/en/*.html` on the web. In English mode the app opens the English text; Indonesian mode is unchanged.
+- Verified: flutter test, flutter analyze 0 errors/warnings, `tool/build_legal.py --check`.
+
 ## Unreleased — urutan tab bawah: Anabul di kiri, Beranda di kanan (2026-12-13)
 - **Tab bawah diurutkan ulang** (Pak D 2026-12-13: "tab beranda taro paling kanan saja, paling kiri ganti jadi anabul"): Anabul · Teman · Komunitas · Layanan · Beranda. Aplikasi sekarang **terbuka di tab Anabul**. Jika fitur Anabul belum aktif (migration 014 belum dijalankan) tab Anabul tetap tersembunyi dan aplikasi terbuka di Beranda (paling kanan). Ikon ikut labelnya (Anabul = tapak, Beranda = rumah, dari 0.6.9). Pilihan bahasa tidak berubah (label lewat `tr()`, tidak ada teks baru).
 - Verified: flutter test 146/146 (2 tes baru: urutan tab + tab awal), flutter analyze 0 error/warning.

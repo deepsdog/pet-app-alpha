@@ -24,7 +24,14 @@ String legalTitle(String slug) => legalDocuments
     .firstWhere((d) => d.$1 == slug, orElse: () => (slug, slug))
     .$2;
 
-String legalAsset(String slug) => 'assets/legal/$slug.md';
+/// English copies (translations; Indonesian prevails) live in `en/`.
+String legalAsset(String slug) => AppLanguage.instance.isEnglish
+    ? 'assets/legal/en/$slug.md'
+    : 'assets/legal/$slug.md';
 
 /// Public web address of a policy.
-Uri legalUrl(String slug) => Uri.parse('$legalBaseUrl/$slug.html');
+Uri legalUrl(String slug) => Uri.parse(
+  AppLanguage.instance.isEnglish
+      ? '$legalBaseUrl/en/$slug.html'
+      : '$legalBaseUrl/$slug.html',
+);

@@ -1,6 +1,6 @@
 # Kebijakan Kumpaw
 
-Sumber tunggal semua kebijakan (Bahasa Indonesia, Markdown sederhana).
+Sumber tunggal semua kebijakan (Bahasa Indonesia, Markdown sederhana). Terjemahan bahasa Inggris di `legal/en/` (versi Indonesia yang berlaku); ubah keduanya bersamaan.
 
 - `entity.json`: identitas Pengelola (nama badan hukum, alamat, email kontak/PIC data pribadi), tanggal berlaku dan versi. **Wajib diisi sebelum dipublikasikan.**
 - `*.md`: isi kebijakan. Placeholder `{{PENGELOLA}}`, `{{ALAMAT}}`, `{{EMAIL}}`, `{{TANGGAL_BERLAKU}}`, `{{VERSI}}` diganti otomatis.
