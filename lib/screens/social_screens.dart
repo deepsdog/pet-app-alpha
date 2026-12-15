@@ -18,6 +18,7 @@ import '../services/pet_details.dart';
 import '../services/social.dart';
 import 'profile_screens.dart' show ProfileView;
 import '../l10n/language.dart';
+import '../l10n/language_picker.dart';
 
 /// Returns raw image bytes chosen by the user, or null if cancelled.
 typedef PhotoPicker = Future<Uint8List?> Function();
@@ -525,6 +526,7 @@ class _FriendsTabState extends State<FriendsTab> with BusyMixin {
       appBar: AppBar(
         title: Text(tr('Teman & Chat')),
         actions: [
+          const LanguageButton(),
           IconButton(
             tooltip: tr('Muat ulang'),
             onPressed: busy ? null : () => run(load),

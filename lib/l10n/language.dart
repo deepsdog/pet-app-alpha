@@ -27,17 +27,26 @@ class AppLanguage extends ChangeNotifier {
 
   AppLang _lang = AppLang.id;
   AppLang get lang => _lang;
+
+  /// True on the very first start (nothing saved yet): the app then asks the
+  /// user to pick a language before anything else (Pak D 2026-12-14).
+  bool _needsChoice = false;
+  bool get needsChoice => _needsChoice;
   bool get isEnglish => _lang == AppLang.en;
   Locale get locale => Locale(_lang.name);
 
   /// Reads the saved choice (or the device language). Call before runApp.
   Future<void> load() async {
     String? saved;
+    var storageOk = true;
     try {
       saved = (await SharedPreferences.getInstance()).getString(prefsKey);
     } catch (_) {
       saved = null; // storage unavailable: fall back to the device language
+      storageOk = false;
     }
+    // Ask only when the choice can be remembered, so it is asked once.
+    _needsChoice = storageOk && !AppLang.values.any((l) => l.name == saved);
     _lang = resolve(saved, PlatformDispatcher.instance.locale.languageCode);
   }
 
@@ -50,7 +59,9 @@ class AppLanguage extends ChangeNotifier {
   }
 
   Future<void> set(AppLang lang) async {
-    if (lang == _lang) return;
+    final wasAsking = _needsChoice;
+    _needsChoice = false;
+    if (lang == _lang && !wasAsking) return;
     _lang = lang;
     notifyListeners();
     _rebuildAll();
@@ -66,8 +77,9 @@ class AppLanguage extends ChangeNotifier {
 
   /// For tests: switch language without touching device storage.
   @visibleForTesting
-  void debugSet(AppLang lang) {
+  void debugSet(AppLang lang, {bool needsChoice = false}) {
     _lang = lang;
+    _needsChoice = needsChoice;
     notifyListeners();
     _rebuildAll();
   }

@@ -32,6 +32,7 @@ flutter:
   assets:
     - assets/branding/
     - assets/legal/
+    - assets/legal/en/
   fonts:
     - family: Nunito
       fonts:

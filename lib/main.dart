@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'l10n/language.dart';
+import 'l10n/language_picker.dart';
 import 'services/demo_store.dart';
 import 'screens/home.dart';
 import 'screens/connected.dart';
@@ -33,7 +34,7 @@ Future<void> main() async {
           supportedLocales: const [Locale('id'), Locale('en')],
           localizationsDelegates: GlobalMaterialLocalizations.delegates,
           theme: kumpawTheme(),
-          home: const ConnectedGate(),
+          home: const LanguageGate(child: ConnectedGate()),
         ),
       ),
     );
@@ -67,7 +68,7 @@ class KumpawApp extends StatelessWidget {
       supportedLocales: const [Locale('id'), Locale('en')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       theme: kumpawTheme(),
-      home: Home(store: store),
+      home: LanguageGate(child: Home(store: store)),
     ),
   );
 }

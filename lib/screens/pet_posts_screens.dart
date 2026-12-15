@@ -17,6 +17,7 @@ import 'flash_screens.dart';
 import 'profile_screens.dart';
 import 'social_screens.dart';
 import '../l10n/language.dart';
+import '../l10n/language_picker.dart';
 
 /// Signed URLs for post media, reused for 50 minutes.
 class PostUrlCache {
@@ -416,6 +417,7 @@ class PetPostsTab extends StatelessWidget {
     child: Scaffold(
       appBar: AppBar(
         title: Text(tr('Anabul')),
+        actions: const [LanguageButton()],
         bottom: TabBar(
           tabs: [
             Tab(text: tr('Kabar teman')),

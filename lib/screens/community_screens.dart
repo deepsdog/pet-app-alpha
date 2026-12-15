@@ -10,6 +10,7 @@ import '../services/device_contacts.dart';
 import '../theme.dart';
 import 'social_screens.dart' show BusyMixin;
 import '../l10n/language.dart';
+import '../l10n/language_picker.dart';
 
 /// "Find friends" card: opt-in to be found, match phone contacts (hashed,
 /// after consent) or search one email/phone number.
@@ -333,7 +334,10 @@ class _CommunitiesTabState extends State<CommunitiesTab> with BusyMixin {
     final others = items.where((c) => !c.isMember).toList();
     final t = Theme.of(context).textTheme;
     return Scaffold(
-      appBar: AppBar(title: Text(tr('Komunitas'))),
+      appBar: AppBar(
+        title: Text(tr('Komunitas')),
+        actions: const [LanguageButton()],
+      ),
       floatingActionButton: FloatingActionButton.extended(
         heroTag: null, // several tabs with buttons stay mounted (IndexedStack)
         key: const ValueKey('create-community'),

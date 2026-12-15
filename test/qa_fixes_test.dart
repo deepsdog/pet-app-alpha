@@ -309,6 +309,9 @@ void main() {
     ]) {
       expect(File('assets/legal/$slug.md').existsSync(), isTrue);
       expect(File('branding/web/legal/$slug.html').existsSync(), isTrue);
+      // English translations for the English app language (2026-12-14).
+      expect(File('assets/legal/en/$slug.md').existsSync(), isTrue);
+      expect(File('branding/web/legal/en/$slug.html').existsSync(), isTrue);
     }
   });
 }
