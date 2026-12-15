@@ -6,13 +6,18 @@ import 'package:flutter/material.dart';
 import 'package:video_player/video_player.dart';
 
 import '../services/backend.dart';
+import '../services/flash.dart';
 import '../services/community.dart' show chatTime;
 import '../services/pet_posts.dart';
 import '../services/social.dart';
 import '../services/video_meta.dart';
 import '../services/video_pick.dart';
 import '../theme.dart';
+import 'flash_screens.dart';
+import 'profile_screens.dart';
 import 'social_screens.dart';
+import '../l10n/language.dart';
+import '../l10n/language_picker.dart';
 
 /// Signed URLs for post media, reused for 50 minutes.
 class PostUrlCache {
@@ -83,7 +88,7 @@ class _PostImageState extends State<PostImage> {
             snap.data!,
             fit: widget.fit,
             gaplessPlayback: true,
-            semanticLabel: 'Foto hewan peliharaan',
+            semanticLabel: tr('Foto hewan peliharaan'),
             errorBuilder: (_, _, _) => const ColoredBox(
               color: KumpawColors.mint,
               child: Center(child: Icon(Icons.broken_image_outlined)),
@@ -107,8 +112,11 @@ class PostTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Semantics(
     button: true,
-    label:
-        '${post.isVideo ? 'Video' : 'Foto'} ${post.petName}, ${post.likeCount} suka',
+    label: tr('{0} {1}, {2} suka', [
+      post.isVideo ? 'Video' : tr('Foto'),
+      post.petName,
+      post.likeCount,
+    ]),
     child: InkWell(
       onTap: onTap,
       child: Stack(
@@ -146,13 +154,13 @@ class PostTile extends StatelessWidget {
               ),
             ),
           if (post.hidden)
-            const ColoredBox(
+            ColoredBox(
               color: Color(0xaa000000),
               child: Center(
                 child: Padding(
                   padding: EdgeInsets.all(4),
                   child: Text(
-                    'Disembunyikan\n(ditinjau)',
+                    tr('Disembunyikan\n(ditinjau)'),
                     textAlign: TextAlign.center,
                     style: TextStyle(color: Colors.white, fontSize: 13),
                   ),
@@ -238,11 +246,20 @@ class ProfilePostsSection extends StatefulWidget {
   final PostsBackend posts;
   final Backend backend;
   final String ownerId;
+
+  /// Grid filters (0.6.5): one pet ("sorotan" circle) and/or 'video'.
+  final String? petId, kind;
+
+  /// false when the profile header already shows the numbers.
+  final bool showStats;
   const ProfilePostsSection({
     super.key,
     required this.posts,
     required this.backend,
     required this.ownerId,
+    this.petId,
+    this.kind,
+    this.showStats = true,
   });
   @override
   State<ProfilePostsSection> createState() => ProfilePostsSectionState();
@@ -260,17 +277,34 @@ class ProfilePostsSectionState extends State<ProfilePostsSection> {
     reload();
   }
 
+  @override
+  void didUpdateWidget(ProfilePostsSection old) {
+    super.didUpdateWidget(old);
+    if (old.petId != widget.petId ||
+        old.kind != widget.kind ||
+        old.ownerId != widget.ownerId) {
+      reload();
+    }
+  }
+
+  Future<List<PetPost>> _page({DateTime? before}) => widget.posts.profilePosts(
+    widget.ownerId,
+    before: before,
+    petId: widget.petId,
+    kind: widget.kind,
+  );
+
   Future<void> reload() async {
     setState(() => loading = true);
     try {
       final r = await Future.wait([
-        widget.posts.profilePosts(widget.ownerId),
-        widget.posts.postStats(widget.ownerId),
+        _page(),
+        if (widget.showStats) widget.posts.postStats(widget.ownerId),
       ]);
       if (!mounted) return;
       setState(() {
         items = r[0] as List<PetPost>;
-        stats = r[1] as PostStats;
+        if (widget.showStats) stats = r[1] as PostStats;
         more = items.length >= 30;
         status = '';
       });
@@ -285,10 +319,7 @@ class ProfilePostsSectionState extends State<ProfilePostsSection> {
     if (items.isEmpty) return;
     setState(() => loading = true);
     try {
-      final next = await widget.posts.profilePosts(
-        widget.ownerId,
-        before: items.last.createdAt,
-      );
+      final next = await _page(before: items.last.createdAt);
       if (!mounted) return;
       setState(() {
         items = [...items, ...next];
@@ -318,30 +349,47 @@ class ProfilePostsSectionState extends State<ProfilePostsSection> {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      Row(
-        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-        children: [
-          _Stat(stats.posts, 'Unggahan'),
-          _Stat(stats.likes, 'Suka'),
-          _Stat(stats.friends, 'Teman'),
-        ],
-      ),
-      const SizedBox(height: 12),
+      if (widget.showStats) ...[
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+          children: [
+            _Stat(stats.posts, tr('Unggahan')),
+            _Stat(stats.likes, tr('Suka')),
+            if (stats.friends != null) _Stat(stats.friends!, tr('Teman')),
+          ],
+        ),
+        const SizedBox(height: 12),
+      ],
       if (loading) const LinearProgressIndicator(),
       if (status.isNotEmpty) Text(status),
       if (!loading && items.isEmpty && status.isEmpty)
-        const Padding(
-          padding: EdgeInsets.symmetric(vertical: 24),
-          child: Text(
-            'Belum ada foto atau video anabul.',
-            textAlign: TextAlign.center,
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 32),
+          child: Column(
+            children: [
+              Icon(
+                widget.kind == 'video'
+                    ? Icons.videocam_outlined
+                    : Icons.photo_camera_outlined,
+                size: 40,
+                color: KumpawColors.inkSoft,
+              ),
+              const SizedBox(height: 8),
+              Text(
+                widget.kind == 'video'
+                    ? tr('Belum ada video anabul.')
+                    : tr('Belum ada foto atau video anabul.'),
+                textAlign: TextAlign.center,
+                style: const TextStyle(color: KumpawColors.inkSoft),
+              ),
+            ],
           ),
         ),
       PostGrid(posts: widget.posts, items: items, onOpen: open),
       if (more)
         TextButton(
           onPressed: loading ? null : loadMore,
-          child: const Text('Muat lagi'),
+          child: Text(tr('Muat lagi')),
         ),
     ],
   );
@@ -353,12 +401,14 @@ class PetPostsTab extends StatelessWidget {
   final PostsBackend posts;
   final PhotoPicker photoPicker;
   final VideoPicker videoPicker;
+  final FlashCamera flashCamera;
   const PetPostsTab({
     super.key,
     required this.backend,
     required this.posts,
     required this.photoPicker,
     this.videoPicker = pickVideo,
+    this.flashCamera = takeFlashPhoto,
   });
 
   @override
@@ -366,16 +416,18 @@ class PetPostsTab extends StatelessWidget {
     length: 3,
     child: Scaffold(
       appBar: AppBar(
-        title: const Text('Anabul'),
-        bottom: const TabBar(
+        title: Text(tr('Anabul')),
+        actions: const [LanguageButton()],
+        bottom: TabBar(
           tabs: [
-            Tab(text: 'Kabar teman'),
-            Tab(text: 'Jelajah'),
-            Tab(text: 'Profil saya'),
+            Tab(text: tr('Kabar teman')),
+            Tab(text: tr('Jelajah')),
+            Tab(text: tr('Profil saya')),
           ],
         ),
       ),
       floatingActionButton: FloatingActionButton.extended(
+        heroTag: null, // several tabs with buttons stay mounted (IndexedStack)
         key: const ValueKey('new-post'),
         onPressed: () async {
           final created = await Navigator.of(context).push<bool>(
@@ -390,18 +442,23 @@ class PetPostsTab extends StatelessWidget {
           );
           if (created == true && context.mounted) {
             ScaffoldMessenger.of(context)
-                .showSnackBar(const SnackBar(content: Text('Unggahan terbit')));
+                .showSnackBar(SnackBar(content: Text(tr('Unggahan terbit'))));
             _refresh.value++;
           }
         },
         icon: const Icon(Icons.add_a_photo_outlined),
-        label: const Text('Unggah'),
+        label: Text(tr('Unggah')),
       ),
       body: ValueListenableBuilder<int>(
         valueListenable: _refresh,
         builder: (_, n, _) => TabBarView(
           children: [
-            FeedView(key: ValueKey('feed$n'), backend: backend, posts: posts),
+            FeedView(
+              key: ValueKey('feed$n'),
+              backend: backend,
+              posts: posts,
+              flashCamera: flashCamera,
+            ),
             FeedView(
               key: ValueKey('explore$n'),
               backend: backend,
@@ -412,6 +469,7 @@ class PetPostsTab extends StatelessWidget {
               key: ValueKey('me$n'),
               backend: backend,
               posts: posts,
+              picker: photoPicker,
             ),
           ],
         ),
@@ -422,122 +480,34 @@ class PetPostsTab extends StatelessWidget {
   static final _refresh = ValueNotifier<int>(0);
 }
 
-/// My own profile, Instagram style: avatar, name, bio, pets, stats, grid.
+/// My own profile, Instagram style (0.6.5): see [ProfileView].
 class MyProfileView extends StatefulWidget {
   final Backend backend;
   final PostsBackend posts;
-  const MyProfileView({super.key, required this.backend, required this.posts});
+  final PhotoPicker picker;
+  const MyProfileView({
+    super.key,
+    required this.backend,
+    required this.posts,
+    this.picker = pickPhoto,
+  });
   @override
   State<MyProfileView> createState() => _MyProfileViewState();
 }
 
 class _MyProfileViewState extends State<MyProfileView> {
-  late Future<OwnerProfile> me;
-  final grid = GlobalKey<ProfilePostsSectionState>();
-
   @override
   void initState() {
     super.initState();
-    me = widget.backend.ownerProfile(widget.posts.myId);
     // Leftover files from cancelled uploads (best effort, silent).
     unawaited(widget.posts.cleanOrphanPostMedia().catchError((_) => 0));
   }
 
   @override
-  Widget build(BuildContext context) => RefreshIndicator(
-    onRefresh: () async {
-      setState(() => me = widget.backend.ownerProfile(widget.posts.myId));
-      await grid.currentState?.reload();
-    },
-    child: ListView(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
-      children: [
-        FutureBuilder<OwnerProfile>(
-          future: me,
-          builder: (context, snap) {
-            final p = snap.data;
-            if (p == null) {
-              return snap.hasError
-                  ? const Text(
-                      'Lengkapi nama profil dan tambahkan hewan peliharaan '
-                      'Anda di tab Beranda.',
-                    )
-                  : const LinearProgressIndicator();
-            }
-            return ProfileHeader(backend: widget.backend, profile: p);
-          },
-        ),
-        const SizedBox(height: 12),
-        ProfilePostsSection(
-          key: grid,
-          posts: widget.posts,
-          backend: widget.backend,
-          ownerId: widget.posts.myId,
-        ),
-      ],
-    ),
-  );
-}
-
-/// Avatar, name, bio and a row of pet photos.
-class ProfileHeader extends StatelessWidget {
-  final Backend backend;
-  final OwnerProfile profile;
-  const ProfileHeader({
-    super.key,
-    required this.backend,
-    required this.profile,
-  });
-  @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Row(
-        children: [
-          PhotoBox(backend: backend, path: profile.avatarPath, size: 72),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Text(
-              profile.displayName,
-              style: Theme.of(context).textTheme.titleLarge,
-            ),
-          ),
-        ],
-      ),
-      if (profile.bio != null)
-        Padding(
-          padding: const EdgeInsets.only(top: 8),
-          child: Text(profile.bio!),
-        ),
-      if (profile.pets.isNotEmpty) ...[
-        const SizedBox(height: 12),
-        SizedBox(
-          height: 92,
-          child: ListView(
-            scrollDirection: Axis.horizontal,
-            children: [
-              for (final pet in profile.pets)
-                Padding(
-                  padding: const EdgeInsets.only(right: 12),
-                  child: Column(
-                    children: [
-                      ClipOval(
-                        child: PhotoBox(
-                          backend: backend,
-                          path: pet.photoPath,
-                          size: 60,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(pet.name, style: const TextStyle(fontSize: 13)),
-                    ],
-                  ),
-                ),
-            ],
-          ),
-        ),
-      ],
-    ],
+  Widget build(BuildContext context) => ProfileView(
+    backend: widget.backend,
+    ownerId: widget.posts.myId,
+    picker: widget.picker,
   );
 }
 
@@ -548,11 +518,13 @@ class FeedView extends StatefulWidget {
 
   /// true = "Jelajah" (public posts of everyone), false = friends + mine.
   final bool explore;
+  final FlashCamera flashCamera;
   const FeedView({
     super.key,
     required this.backend,
     required this.posts,
     this.explore = false,
+    this.flashCamera = takeFlashPhoto,
   });
   @override
   State<FeedView> createState() => _FeedViewState();
@@ -593,12 +565,27 @@ class _FeedViewState extends State<FeedView> {
     setState(() => items = [for (final x in items) x.id == p.id ? p : x]);
   }
 
+  final flashRow = GlobalKey<FlashRowState>();
+
   @override
   Widget build(BuildContext context) => RefreshIndicator(
-    onRefresh: load,
+    onRefresh: () async {
+      await Future.wait([
+        load(),
+        if (flashRow.currentState != null) flashRow.currentState!.reload(),
+      ]);
+    },
     child: ListView(
       padding: const EdgeInsets.only(bottom: 96),
       children: [
+        // Flash circles above the friends' feed (not in Jelajah).
+        if (!widget.explore && widget.backend.flash != null)
+          FlashRow(
+            key: flashRow,
+            backend: widget.backend,
+            flash: widget.backend.flash!,
+            camera: widget.flashCamera,
+          ),
         if (loading) const LinearProgressIndicator(),
         if (status.isNotEmpty)
           Padding(padding: const EdgeInsets.all(16), child: Text(status)),
@@ -607,10 +594,12 @@ class _FeedViewState extends State<FeedView> {
             padding: const EdgeInsets.all(24),
             child: Text(
               widget.explore
-                  ? 'Belum ada unggahan publik. Saat mengunggah, nyalakan '
-                        '"Publik" agar semua pengguna Kumpaw bisa melihatnya.'
-                  : 'Belum ada kabar. Unggah foto atau video anabul Anda, atau '
-                        'tambah teman di tab Teman untuk melihat anabul mereka di sini.',
+                  ? tr(
+                      'Belum ada unggahan publik. Saat mengunggah, nyalakan "Publik" agar semua pengguna Kumpaw bisa melihatnya.',
+                    )
+                  : tr(
+                      'Belum ada kabar. Unggah foto atau video anabul Anda, atau tambah teman di tab Teman untuk melihat anabul mereka di sini.',
+                    ),
               textAlign: TextAlign.center,
             ),
           ),
@@ -637,7 +626,7 @@ class _FeedViewState extends State<FeedView> {
         if (more)
           TextButton(
             onPressed: loading ? null : () => load(next: true),
-            child: const Text('Muat lagi'),
+            child: Text(tr('Muat lagi')),
           ),
       ],
     ),
@@ -713,12 +702,12 @@ class _PostHeader extends StatelessWidget {
     title: Text(post.ownerName),
     subtitle: Text(
       '${post.petName} • ${chatTime(post.createdAt)} • '
-      '${post.isPublic ? 'Publik' : 'Teman'}',
+      '${post.isPublic ? tr('Publik') : tr('Teman')}',
     ),
     trailing: Icon(
       post.isPublic ? Icons.public_rounded : Icons.people_alt_outlined,
       size: 20,
-      semanticLabel: post.isPublic ? 'Publik' : 'Hanya teman',
+      semanticLabel: post.isPublic ? tr('Publik') : tr('Hanya teman'),
     ),
   );
 }
@@ -747,7 +736,7 @@ class _PostActionsState extends State<_PostActions> {
       children: [
         IconButton(
           key: ValueKey('like-${p.id}'),
-          tooltip: p.likedByMe ? 'Batal suka' : 'Suka',
+          tooltip: p.likedByMe ? tr('Batal suka') : tr('Suka'),
           onPressed: busy
               ? null
               : () async {
@@ -775,7 +764,7 @@ class _PostActionsState extends State<_PostActions> {
         Text('${p.likeCount}'),
         const SizedBox(width: 8),
         IconButton(
-          tooltip: 'Komentar',
+          tooltip: tr('Komentar'),
           onPressed: widget.onComments,
           icon: const Icon(Icons.mode_comment_outlined),
         ),
@@ -808,7 +797,7 @@ class _PostVideoState extends State<PostVideo> {
     final url = await PostUrlCache.get(widget.posts, widget.post.mediaPath);
     if (!mounted) return;
     if (url == null) {
-      setState(() => error = 'Video tidak tersedia');
+      setState(() => error = tr('Video tidak tersedia'));
       return;
     }
     final ctrl = VideoPlayerController.networkUrl(Uri.parse(url));
@@ -823,7 +812,9 @@ class _PostVideoState extends State<PostVideo> {
     } catch (_) {
       await ctrl.dispose();
       if (mounted) {
-        setState(() => error = 'Video tidak bisa diputar di perangkat ini.');
+        setState(
+          () => error = tr('Video tidak bisa diputar di perangkat ini.'),
+        );
       }
     }
   }
@@ -867,12 +858,12 @@ class _PostVideoState extends State<PostVideo> {
               valueListenable: ctrl,
               builder: (_, v, _) => v.isPlaying
                   ? const SizedBox.shrink()
-                  : const Center(
+                  : Center(
                       child: Icon(
                         Icons.play_circle_fill_rounded,
                         size: 72,
                         color: Colors.white,
-                        semanticLabel: 'Putar video',
+                        semanticLabel: tr('Putar video'),
                       ),
                     ),
             ),
@@ -963,7 +954,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
     final text = await showDialog<String>(
       context: context,
       builder: (_) => _TextDialog(
-        title: 'Ubah keterangan',
+        title: tr('Ubah keterangan'),
         initial: post.caption ?? '',
         max: maxCaption,
       ),
@@ -989,8 +980,8 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
     setState(() {
       post = post.copyWith(visibility: next);
       status = next == 'public'
-          ? 'Unggahan kini Publik: terlihat oleh semua pengguna Kumpaw.'
-          : 'Unggahan kini hanya untuk teman.';
+          ? tr('Unggahan kini Publik: terlihat oleh semua pengguna Kumpaw.')
+          : tr('Unggahan kini hanya untuk teman.');
     });
   });
 
@@ -998,18 +989,16 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
     final yes = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
-        title: const Text('Hapus unggahan?'),
-        content: const Text(
-          'Foto/video, suka dan komentarnya dihapus permanen.',
-        ),
+        title: Text(tr('Hapus unggahan?')),
+        content: Text(tr('Foto/video, suka dan komentarnya dihapus permanen.')),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(c, false),
-            child: const Text('Batal'),
+            child: Text(tr('Batal')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(c, true),
-            child: const Text('Hapus'),
+            child: Text(tr('Hapus')),
           ),
         ],
       ),
@@ -1032,8 +1021,9 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
       await widget.posts.reportPost(post.id, r.$1, r.$2);
       if (mounted) {
         setState(
-          () => status =
-              'Laporan terkirim. Terima kasih, tim Kumpaw akan meninjaunya.',
+          () => status = tr(
+            'Laporan terkirim. Terima kasih, tim Kumpaw akan meninjaunya.',
+          ),
         );
       }
     });
@@ -1043,18 +1033,18 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
     final yes = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
-        title: Text('Blokir ${post.ownerName}?'),
-        content: const Text(
-          'Anda tidak akan saling melihat profil, unggahan dan pesan.',
+        title: Text(tr('Blokir {0}?', [post.ownerName])),
+        content: Text(
+          tr('Anda tidak akan saling melihat profil, unggahan dan pesan.'),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(c, false),
-            child: const Text('Batal'),
+            child: Text(tr('Batal')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(c, true),
-            child: const Text('Blokir'),
+            child: Text(tr('Blokir')),
           ),
         ],
       ),
@@ -1083,24 +1073,29 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
           },
           itemBuilder: (_) => mine
               ? [
-                  const PopupMenuItem(
+                  PopupMenuItem(
                     value: 'edit',
-                    child: Text('Ubah keterangan'),
+                    child: Text(tr('Ubah keterangan')),
                   ),
                   PopupMenuItem(
                     value: 'visibility',
                     child: Text(
-                      post.isPublic ? 'Jadikan hanya teman' : 'Jadikan publik',
+                      post.isPublic
+                          ? tr('Jadikan hanya teman')
+                          : tr('Jadikan publik'),
                     ),
                   ),
-                  const PopupMenuItem(
+                  PopupMenuItem(
                     value: 'delete',
-                    child: Text('Hapus unggahan'),
+                    child: Text(tr('Hapus unggahan')),
                   ),
                 ]
-              : const [
-                  PopupMenuItem(value: 'report', child: Text('Laporkan')),
-                  PopupMenuItem(value: 'block', child: Text('Blokir pemilik')),
+              : [
+                  PopupMenuItem(value: 'report', child: Text(tr('Laporkan'))),
+                  PopupMenuItem(
+                    value: 'block',
+                    child: Text(tr('Blokir pemilik')),
+                  ),
                 ],
         ),
       ],
@@ -1113,11 +1108,12 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
               children: [
                 _PostHeader(backend: widget.backend, post: post),
                 if (post.hidden)
-                  const Padding(
+                  Padding(
                     padding: EdgeInsets.symmetric(horizontal: 16, vertical: 4),
                     child: Text(
-                      'Unggahan ini disembunyikan karena dilaporkan beberapa '
-                      'pengguna dan sedang ditinjau. Hanya Anda yang melihatnya.',
+                      tr(
+                        'Unggahan ini disembunyikan karena dilaporkan beberapa pengguna dan sedang ditinjau. Hanya Anda yang melihatnya.',
+                      ),
                       style: TextStyle(color: KumpawColors.labelText),
                     ),
                   ),
@@ -1165,7 +1161,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                     isThreeLine: true,
                     trailing: c.canDelete
                         ? IconButton(
-                            tooltip: 'Hapus komentar',
+                            tooltip: tr('Hapus komentar'),
                             icon: const Icon(Icons.delete_outline),
                             onPressed: busy
                                 ? null
@@ -1180,9 +1176,9 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                         : null,
                   ),
                 if (comments.isEmpty)
-                  const Padding(
+                  Padding(
                     padding: EdgeInsets.all(16),
-                    child: Text('Belum ada komentar.'),
+                    child: Text(tr('Belum ada komentar.')),
                   ),
               ],
             ),
@@ -1198,14 +1194,14 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                     maxLength: maxComment,
                     minLines: 1,
                     maxLines: 3,
-                    decoration: const InputDecoration(
-                      hintText: 'Tulis komentar…',
+                    decoration: InputDecoration(
+                      hintText: tr('Tulis komentar…'),
                       counterText: '',
                     ),
                   ),
                 ),
                 IconButton(
-                  tooltip: 'Kirim komentar',
+                  tooltip: tr('Kirim komentar'),
                   onPressed: busy ? null : send,
                   icon: const Icon(Icons.send_rounded),
                 ),
@@ -1236,13 +1232,13 @@ class _ReportPostDialogState extends State<ReportPostDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: const Text('Laporkan unggahan'),
+    title: Text(tr('Laporkan unggahan')),
     content: SingleChildScrollView(
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('Kenapa unggahan ini tidak pantas?'),
+          Text(tr('Kenapa unggahan ini tidak pantas?')),
           const SizedBox(height: 8),
           Wrap(
             spacing: 8,
@@ -1260,7 +1256,7 @@ class _ReportPostDialogState extends State<ReportPostDialog> {
           TextField(
             controller: note,
             maxLength: 500,
-            decoration: const InputDecoration(labelText: 'Catatan (opsional)'),
+            decoration: InputDecoration(labelText: tr('Catatan (opsional)')),
           ),
         ],
       ),
@@ -1268,13 +1264,13 @@ class _ReportPostDialogState extends State<ReportPostDialog> {
     actions: [
       TextButton(
         onPressed: () => Navigator.pop(context),
-        child: const Text('Batal'),
+        child: Text(tr('Batal')),
       ),
       FilledButton(
         onPressed: reason == null
             ? null
             : () => Navigator.pop(context, (reason!, note.text)),
-        child: const Text('Kirim laporan'),
+        child: Text(tr('Kirim laporan')),
       ),
     ],
   );
@@ -1312,11 +1308,11 @@ class _TextDialogState extends State<_TextDialog> {
     actions: [
       TextButton(
         onPressed: () => Navigator.pop(context),
-        child: const Text('Batal'),
+        child: Text(tr('Batal')),
       ),
       FilledButton(
         onPressed: () => Navigator.pop(context, c.text),
-        child: const Text('Simpan'),
+        child: Text(tr('Simpan')),
       ),
     ],
   );
@@ -1384,9 +1380,10 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
     } on TooLongVideo catch (e) {
       if (mounted) {
         setState(
-          () => status =
-              'Video ${durationLabel(e.seconds)} terlalu panjang. Maksimal '
-              '$maxVideoSeconds detik; potong dulu di galeri ponsel.',
+          () => status = tr(
+            'Video {0} terlalu panjang. Maksimal {1} detik; potong dulu di galeri ponsel.',
+            [durationLabel(e.seconds), maxVideoSeconds],
+          ),
         );
       }
     } catch (e) {
@@ -1424,11 +1421,13 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
   Future<void> publish() => guard(() async {
     final m = media;
     if (m == null) {
-      setState(() => status = 'Pilih foto atau video dulu.');
+      setState(() => status = tr('Pilih foto atau video dulu.'));
       return;
     }
     if (petId == null) {
-      setState(() => status = 'Pilih hewan peliharaan yang ada di foto/video.');
+      setState(
+        () => status = tr('Pilih hewan peliharaan yang ada di foto/video.'),
+      );
       return;
     }
     final err = validateText(caption.text, maxCaption);
@@ -1436,7 +1435,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
       setState(() => status = err);
       return;
     }
-    setState(() => status = 'Mengunggah ${sizeLabel(m.bytes.length)}…');
+    setState(() => status = tr('Mengunggah {0}…', [sizeLabel(m.bytes.length)]));
     await widget.posts.publishPost(
       petId: petId!,
       media: m,
@@ -1475,26 +1474,52 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
   Widget build(BuildContext context) {
     final list = pets;
     return Scaffold(
-      appBar: AppBar(title: const Text('Unggah foto/video anabul')),
+      appBar: AppBar(title: Text(tr('Unggah foto/video anabul'))),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          const Card(
+          Card(
             color: KumpawColors.labelBg,
             child: Padding(
               padding: EdgeInsets.all(12),
               child: Text(
-                'Khusus foto dan video hewan peliharaan. Unggahan yang bukan '
-                'hewan peliharaan, berisi kekerasan terhadap hewan, atau '
-                'konten tidak pantas akan disembunyikan dan dapat dihapus. '
-                'Lokasi dan data kamera dihapus otomatis sebelum diunggah. '
-                'Video maks. $maxVideoSeconds detik dan 20 MB.',
+                tr(
+                  'Khusus foto dan video hewan peliharaan. Unggahan yang bukan hewan peliharaan, berisi kekerasan terhadap hewan, atau konten tidak pantas akan disembunyikan dan dapat dihapus. Lokasi dan data kamera dihapus otomatis sebelum diunggah. Video maks. {0} detik dan 20 MB.',
+                  [maxVideoSeconds],
+                ),
                 style: TextStyle(color: KumpawColors.labelText),
               ),
             ),
           ),
           const SizedBox(height: 12),
-          if (media != null) preview(media!),
+          if (media != null)
+            preview(media!)
+          else
+            Container(
+              key: const ValueKey('post-media-placeholder'),
+              height: 160,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: KumpawColors.labelBg,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: const Color(0xfff2d6c6), width: 1.5),
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.add_a_photo_outlined,
+                    color: KumpawColors.labelText,
+                    size: 36,
+                  ),
+                  SizedBox(height: 8),
+                  Text(
+                    tr('Pilih foto atau video anabul Anda di bawah'),
+                    style: TextStyle(color: KumpawColors.labelText),
+                  ),
+                ],
+              ),
+            ),
           const SizedBox(height: 12),
           Wrap(
             spacing: 8,
@@ -1504,13 +1529,13 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                 key: const ValueKey('pick-photo'),
                 onPressed: busy ? null : choosePhoto,
                 icon: const Icon(Icons.photo_outlined),
-                label: const Text('Pilih foto'),
+                label: Text(tr('Pilih foto')),
               ),
               OutlinedButton.icon(
                 key: const ValueKey('pick-video'),
                 onPressed: busy ? null : chooseVideo,
                 icon: const Icon(Icons.videocam_outlined),
-                label: const Text('Pilih video'),
+                label: Text(tr('Pilih video')),
               ),
             ],
           ),
@@ -1518,21 +1543,24 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
           if (list == null)
             const LinearProgressIndicator()
           else if (list.isEmpty)
-            const Text(
-              'Tambahkan hewan peliharaan dulu di tab Beranda (bagian '
-              '"Peliharaan saya"), lalu kembali ke sini.',
+            Text(
+              tr(
+                'Tambahkan hewan peliharaan dulu di tab Beranda (bagian "Peliharaan saya"), lalu kembali ke sini.',
+              ),
             )
           else
             DropdownButton<String>(
               key: const ValueKey('post-pet'),
               isExpanded: true,
-              hint: const Text('Hewan di foto/video ini'),
+              hint: Text(tr('Hewan di foto/video ini')),
               value: petId,
               items: [
                 for (final p in list)
                   DropdownMenuItem(
                     value: '${p['id']}',
-                    child: Text('${p['name']} (${p['species']})'),
+                    child: Text(
+                      '${p['name']} (${speciesLabel('${p['species']}')})',
+                    ),
                   ),
               ],
               onChanged: busy ? null : (v) => setState(() => petId = v),
@@ -1543,9 +1571,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
             maxLength: maxCaption,
             maxLines: 4,
             minLines: 1,
-            decoration: const InputDecoration(
-              labelText: 'Keterangan (opsional)',
-            ),
+            decoration: InputDecoration(labelText: tr('Keterangan (opsional)')),
           ),
           SwitchListTile(
             key: const ValueKey('post-public'),
@@ -1555,11 +1581,11 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
             secondary: Icon(
               public ? Icons.public_rounded : Icons.people_alt_outlined,
             ),
-            title: const Text('Publik'),
+            title: Text(tr('Publik')),
             subtitle: Text(
               public
-                  ? 'Terlihat oleh semua pengguna Kumpaw di tab Jelajah.'
-                  : 'Mati: hanya teman Anda (dan orang di sekitar ±100 m).',
+                  ? tr('Terlihat oleh semua pengguna Kumpaw di tab Jelajah.')
+                  : tr('Mati: hanya teman Anda (dan orang di sekitar ±100 m).'),
             ),
           ),
           if (busy) const LinearProgressIndicator(),
@@ -1572,7 +1598,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
             key: const ValueKey('publish-post'),
             onPressed: busy || list == null || list.isEmpty ? null : publish,
             icon: const Icon(Icons.send_rounded),
-            label: const Text('Terbitkan'),
+            label: Text(tr('Terbitkan')),
           ),
         ],
       ),

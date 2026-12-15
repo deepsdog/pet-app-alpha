@@ -1,0 +1,29 @@
+# Delete Your Kumpaw Account
+
+Version 1.3, effective from 13 December 2026. The Kumpaw app is operated by PT Qode Tech Indonesia.
+
+*This English text is a translation provided for convenience. If it differs from the Indonesian version, the Indonesian version prevails.*
+
+## Delete your account in the app
+
+1. Open Kumpaw and sign in.
+2. Go to **Beranda** (Home) and scroll down.
+3. Tap **Hapus akun / Delete account** and confirm.
+
+Your account and data are deleted immediately.
+
+## If you cannot open the app
+
+Email **goodsamaritanscompany@gmail.com** with the subject "Delete Kumpaw account" from your registered email address (or state your registered phone number). We verify the request and delete the account within 3 x 24 hours after verification.
+
+## Data that is deleted
+
+- Account, profile, profile photo, pets and their photos and videos.
+- Messages, community posts, friends and the area location you shared.
+- Merchant applications and their ID/deed documents.
+
+## Data kept temporarily
+
+- Abuse reports that are still being handled, until resolved.
+- Records the law requires us to keep (such as transaction records), for the required period.
+- Communities you own pass to their longest-standing member so other members keep their conversation; your messages in them are deleted.

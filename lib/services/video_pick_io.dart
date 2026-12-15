@@ -2,6 +2,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:video_compress/video_compress.dart';
 
 import 'video_pick.dart';
+import '../l10n/language.dart';
 
 Future<PickedVideo?> pickVideo({
   VideoProgress? onStatus,
@@ -28,7 +29,7 @@ Future<PickedVideo?> pickVideo({
       return null;
     }
   }();
-  onStatus?.call('Mengompres video…');
+  onStatus?.call(tr('Mengompres video…'));
   try {
     final out = await VideoCompress.compressVideo(
       f.path,

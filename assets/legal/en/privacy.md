@@ -1,0 +1,111 @@
+# Kumpaw Privacy Policy
+
+Version 1.3, effective from 13 December 2026.
+
+*This English text is a translation provided for convenience. If it differs from the Indonesian version, the Indonesian version prevails.*
+
+This policy explains how PT Qode Tech Indonesia ("**We**"), as the Personal Data Controller of the Kumpaw app and website ("**Kumpaw**"), processes your personal data in accordance with Law Number 27 of 2022 on Personal Data Protection ("**PDP Law**") and its implementing regulations.
+
+Kumpaw is currently a **closed alpha**: features may change, and this policy will be updated to follow those changes.
+
+## 1. Data We process
+
+**Data you provide:**
+
+- Account: email address and password (stored as a hash), or your Google/Facebook identity if you sign in with that account (name, email, profile photo, as permitted by you).
+- Profile: display name, bio, profile photo, language.
+- Pet data: name, species, breed, sex, date of birth, weight, colour, temperament, photos, and pedigree data and microchip number. Microchip and registration numbers are private unless you choose to show them.
+- Communications: private messages, community messages, friend requests, reports and block list.
+- Services and merchants: booking requests, booking notes, and business data if you register as a merchant (business name, category, business location, phone number, website, address).
+- Merchant sign-up form (while the merchant feature is "coming soon"): business name, service categories, city and district, business address, name of the person in charge, WhatsApp/phone number, email, social media account or website, short description, and a copy of the KTP (individual applicants) or deed of establishment (business entities). You may cover KTP data that is not needed, such as religion and marital status.
+- Consents: your choices to receive promos, to be findable by friends, and to share your area.
+
+**Data processed when you use certain features:**
+
+- **Approximate area.** When you turn on "Visible to nearby people & friends", your GPS location is read on your device and rounded to the centre of a grid square of about 50 m **before** it is sent. Precise coordinates are never sent. For 24 hours: (a) other users can only detect you if they are within about 100 m of you; they see your name and pets as a "nearby group", without your location point, and a group is only shown when at least 3 people are sharing within that radius; (b) your friends (whose friend requests you accepted) can see your approximate location (about 50 m) on the map at any distance, as long as they also share their area. You can hide it at any time. To prevent location spoofing, the last position you shared is stored privately (visible to no one) so that a move of more than 5 km within 1 hour can be refused; this data is deleted together with your account.
+- **Phone contacts.** Only if you press "Connect contacts" and agree. Emails and phone numbers in your contacts are encoded (SHA-256 hash) on your device; contact names are not sent. The server only matches those codes against users who allow themselves to be found, then discards them. Only a note "A matches B" is kept, for 24 hours.
+- **My location on the map.** If you turn on "Show my location (10 m area)", your location is read on the device and shown as an area with a 10 m radius (not an exact point), only on your own map. This location is not sent to the server.
+- **Pet photos & videos.** Photos and videos of pets that you upload to your profile, their captions, the tagged pets, and related likes, comments and reports. Before upload, the app removes location data (GPS), camera/phone model and recording date from the file; photos are downsized (max. 1280 px) and videos on Android/iOS are compressed (max. 30 seconds and 20 MB).
+- **Lost pet announcements.** If you create an announcement: the missing pet, photo (location/GPS data in the photo is removed before upload), the last-seen area you mark, the area name you write, the time, description and, **only if you turn it on**, your WhatsApp/phone number. The area is stored as the centre of a grid square of about 220 m (shown as a ±250 m area, not an exact point); your shared map location is never used for announcements. When you press "Search around my location", the device location is sent once, rounded to about 1 km by the server to search for announcements within a 10 km radius, and **is not stored**. A "I saw it" report contains your note and, if you choose, your location at that time (rounded to about 100 m) and your WhatsApp number.
+- **Flash.** Photos you take directly with the camera through the Flash feature and their caption (max. 100 characters), who has opened them and their reactions, and the friends whose Flash you have muted. Before sending, the app removes location data (GPS) and camera metadata from the photo and downsizes it (max. 1080 px).
+- **Technical data.** IP address, device and browser type, and access logs recorded by Our infrastructure providers for security and troubleshooting.
+
+We do not collect location in the background, do not read address book contents other than emails and phone numbers, and do not sell personal data.
+
+## 2. Purposes and legal basis
+
+| Purpose | Legal basis (Article 20 PDP Law) |
+| --- | --- |
+| Creating and managing accounts, profiles and pet data | Performance of a contract (Terms & Conditions) |
+| Showing pets nearby based on approximate area | Your consent, which you may withdraw at any time with "Hide" |
+| Matching contacts to find friends | Your consent |
+| Messages, communities, friendships, bookings | Performance of a contract |
+| Promos from merchants | Your consent (default: off) |
+| Verifying the identity of and contacting businesses that fill in the merchant sign-up form | Your consent on the form, which you may withdraw at any time |
+| Security, abuse prevention, report moderation | Legitimate interests of Us and other users |
+| Meeting legal obligations and lawful requests from authorities | Legal obligation |
+
+## 3. Who can see your data
+
+- **Other signed-in users** can see your display name, bio, photo and pets if you share your area or are friends with them. Community members can see your name and messages in that community. Users you block cannot see you.
+- **Pet photos & videos**: you choose the audience per post. **Friends** (default): can be seen, liked and commented on by users who may view your profile (friends, friend requests, and users within about 100 m under the rules above). **Public**: can be seen by all signed-in Kumpaw users, including in the Explore tab, together with your display name, profile photo and pet name (without location). You can change this choice or delete a post at any time. Posts are never visible to users you block or to the public outside the app. Posts reported by several users are hidden automatically and reviewed by the Kumpaw admin team.
+- **Lost pet announcements** can be seen by signed-in Kumpaw users searching within about 10 km of the announcement area, and by your friends anywhere, together with your display name, the pet's name and species, photo, area name, time, description, and WhatsApp/phone number if you turn it on. Users you block cannot see them. Announcements marked "Found" or closed are immediately hidden from other users. Announcement content that you **share** yourself (WhatsApp, email, copy) can be read by anyone who receives it. "I saw it" reports can only be seen by the announcement owner.
+- **Flash** is sent to all your friends (accepted friendships), never to people who are not your friends or whom you have blocked. For each friend, a Flash disappears after it is opened (the app can still load the photo for 10 minutes) or after 24 hours if not opened. You can see who has opened your Flash and their reactions, and you can delete (withdraw) a Flash at any time. Friends can mute your Flash without notice. Kumpaw cannot prevent friends from taking screenshots.
+- **The Kumpaw admin team** alone can see the contents of the merchant sign-up form, including the KTP/deed. The KTP/deed is kept in private storage that other users cannot open, and the form contents are not shown publicly.
+- **Merchants** you book receive your display name, schedule, service and booking notes.
+- **Data Processors** working on Our behalf:
+    - Supabase (database, authentication, photo storage, realtime);
+    - GitHub Pages (hosting of the web version);
+    - Google and Meta (Facebook), only if you choose to sign in with their account;
+    - CARTO and OpenStreetMap (map images; the map servers receive your IP address when the map loads, not your location).
+- **Law enforcement authorities** where required by laws and regulations.
+
+## 4. Transfers abroad
+
+The servers of the providers above may be located outside Indonesia. We only transfer data to providers that apply equal or higher protection, including encryption in transit and access controls, in accordance with Article 56 of the PDP Law.
+
+## 5. Retention
+
+- Shared area: expires automatically after 24 hours.
+- Contact matching results: 24 hours.
+- Records of deleted community messages: 7 days.
+- Merchant sign-up form: no longer than 12 months from the last update, or until you withdraw the application in "My business registrations" (the data and KTP/deed are deleted immediately).
+- Pet photos & videos with their likes and comments: until you delete that post or your account. Leftover files from failed/cancelled uploads are deleted automatically.
+- Flash with the list of who opened it and their reactions: kept in your private archive for 7 days from sending, then deleted automatically (or sooner if you delete it or delete your account). A reported Flash may be reviewed by admins during that period.
+- Lost pet announcements with their photos and "I saw it" reports: active for 30 days (can be extended); deleted automatically 30 days after being marked found, closed or expired, or immediately when you delete them or your account.
+- Account, profile, pet, message and photo data: while the account is active. When you press **Delete account**, this data is deleted, except what We are required by law to keep (for example transaction records) or violation reports that are being handled.
+- Communities you own are transferred to the longest-standing member when your account is deleted, so that other members' conversations are not lost. Your messages in the community are deleted.
+
+## 6. Your rights (Articles 5 to 13 PDP Law)
+
+You have the right to:
+
+- obtain information about the processing of your data;
+- access and obtain a copy of your data;
+- correct inaccurate data (most of it can be done directly in the app);
+- delete data and end processing (the **Delete account** button on Home);
+- withdraw consent (e.g. turn off "Friends can find me", "Hide" your area, turn off promos, or withdraw a merchant application);
+- suspend or restrict processing;
+- object to decisions based solely on automated processing;
+- obtain your data in a commonly used format; and
+- sue and receive compensation for violations in the processing of personal data.
+
+Send requests to **goodsamaritanscompany@gmail.com**. We respond no later than 3 x 24 hours after receiving the request, in accordance with the PDP Law.
+
+## 7. Security
+
+We apply Row Level Security in the database, encryption in transit (HTTPS), request rate limits and the data minimisation principle. If a personal data protection failure occurs, We will notify you and the competent authority no later than 3 x 24 hours in accordance with Article 46 of the PDP Law.
+
+## 8. Children
+
+Kumpaw is intended for users aged 18 and over. Users under 18 may only use Kumpaw with the consent and supervision of a parent or guardian (Article 25 PDP Law). If We learn of a child's account without such consent, We will delete it.
+
+## 9. Changes to this policy
+
+Important changes will be announced in the app before they take effect. The version and effective date are shown at the top.
+
+## 10. Contact
+
+PT Qode Tech Indonesia
+Jl. Mutiara Gading City No. 99, Kp. Pulo Kendal Indah RT 002/RW 003, Tarumajaya, Bekasi Utara 17215, Indonesia
+Email: goodsamaritanscompany@gmail.com

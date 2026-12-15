@@ -1,0 +1,183 @@
+# Menerapkan migration database dan men-deploy Edge Function ke Supabase
+# PRODUKSI (project betqztaxtkyzuxjurljy), tanpa perlu komputer.
+#
+# - Push ke main yang mengubah supabase/migrations atau supabase/functions:
+#   migration baru dijalankan otomatis lalu cleanup-post-media di-deploy ulang.
+#   (Sampai workflow ini pernah dijalankan manual dengan mode "jalankan",
+#   push hanya menampilkan rencana dan tidak mengubah apa pun.)
+# - Manual: tab Actions > "Supabase (migration + Edge Function)" > Run workflow.
+#   mode "cek" = hanya lihat rencana, mode "jalankan" = terapkan.
+#
+# Secret repository yang dibutuhkan (Settings > Secrets and variables > Actions):
+#   SUPABASE_ACCESS_TOKEN  token akun Supabase (dashboard > Account > Access Tokens)
+#   SUPABASE_DB_PASSWORD   password database project
+# Opsional:
+#   CLEANUP_TOKEN          token tetap untuk cleanup-post-media (min. 32 karakter).
+#                          Bila kosong, token acak baru dibuat setiap deploy dan
+#                          dipasang sekaligus di secret fungsi dan jadwal cron.
+# Detail: docs/SUPABASE_DEPLOY.md
+name: Supabase (migration + Edge Function)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'supabase/migrations/**'
+      - 'supabase/functions/cleanup-post-media/**'
+      - 'scripts/supabase_migrate.sh'
+      - '.github/workflows/supabase-deploy.yml'
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'cek = hanya lihat rencana (aman). jalankan = terapkan ke database produksi.'
+        type: choice
+        options: [cek, jalankan]
+        default: cek
+      fungsi:
+        description: 'Deploy Edge Function cleanup-post-media + jadwal harian (hanya bila mode jalankan)'
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: supabase-production
+  cancel-in-progress: false
+
+env:
+  SUPABASE_PROJECT_REF: betqztaxtkyzuxjurljy
+  FUNCTION_NAME: cleanup-post-media
+  # 03.30 WIB setiap hari (pg_cron memakai UTC).
+  CLEANUP_CRON: '30 20 * * *'
+  DO_NOT_TRACK: '1'
+  SUPABASE_TELEMETRY_DISABLED: '1'
+
+jobs:
+  deploy:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Tentukan mode
+        id: mode
+        run: |
+          if [ "${{ github.event_name }}" = workflow_dispatch ]; then
+            echo "mode=${{ inputs.mode }}" >> "$GITHUB_OUTPUT"
+            echo "fungsi=${{ inputs.fungsi }}" >> "$GITHUB_OUTPUT"
+          else
+            echo "mode=otomatis" >> "$GITHUB_OUTPUT"
+            echo "fungsi=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Cek secret
+        id: secret
+        env:
+          TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          DBPASS: ${{ secrets.SUPABASE_DB_PASSWORD }}
+        run: |
+          missing=""
+          [ -n "$TOKEN" ] || missing="$missing SUPABASE_ACCESS_TOKEN"
+          [ -n "$DBPASS" ] || missing="$missing SUPABASE_DB_PASSWORD"
+          if [ -n "$missing" ]; then
+            msg="Secret belum diisi:$missing (Settings > Secrets and variables > Actions). Database tidak diubah."
+            echo "### $msg" >> "$GITHUB_STEP_SUMMARY"
+            if [ "${{ steps.mode.outputs.mode }}" = otomatis ]; then
+              echo "::warning::$msg"; echo "ada=false" >> "$GITHUB_OUTPUT"; exit 0
+            fi
+            echo "::error::$msg"; exit 1
+          fi
+          echo "ada=true" >> "$GITHUB_OUTPUT"
+
+      - name: Cari alamat database (connection pooler)
+        if: steps.secret.outputs.ada == 'true'
+        env:
+          TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          DBPASS: ${{ secrets.SUPABASE_DB_PASSWORD }}
+        run: |
+          set -euo pipefail
+          code=$(curl -sS -o pooler.json -w '%{http_code}' \
+            -H "Authorization: Bearer $TOKEN" \
+            "https://api.supabase.com/v1/projects/$SUPABASE_PROJECT_REF/config/database/pooler")
+          if [ "$code" != 200 ]; then
+            echo "::error::Supabase API menjawab HTTP $code. Periksa SUPABASE_ACCESS_TOKEN (token akun pemilik project, belum kedaluwarsa)."
+            exit 1
+          fi
+          host=$(jq -r '[.[] | select(.database_type == "PRIMARY")][0].db_host // empty' pooler.json)
+          user=$(jq -r '[.[] | select(.database_type == "PRIMARY")][0].db_user // empty' pooler.json)
+          rm -f pooler.json
+          [ -n "$host" ] && [ -n "$user" ] || { echo "::error::Alamat pooler tidak ditemukan di jawaban API."; exit 1; }
+          echo "::add-mask::$DBPASS"
+          {
+            echo "PGHOST=$host"
+            echo "PGPORT=5432"          # session mode: aman untuk migration
+            echo "PGUSER=$user"
+            echo "PGDATABASE=postgres"
+            echo "PGSSLMODE=require"
+          } >> "$GITHUB_ENV"
+          command -v psql >/dev/null || { sudo apt-get update -q && sudo apt-get install -y -q postgresql-client; }
+
+      - name: Migration database
+        id: migrasi
+        if: steps.secret.outputs.ada == 'true'
+        env:
+          PGPASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+        run: bash scripts/supabase_migrate.sh "${{ steps.mode.outputs.mode }}"
+
+      - uses: supabase/setup-cli@v1
+        if: steps.migrasi.outputs.diterapkan == 'true' && steps.mode.outputs.fungsi == 'true'
+        with:
+          version: 3.6.0
+
+      - name: Deploy Edge Function
+        if: steps.migrasi.outputs.diterapkan == 'true' && steps.mode.outputs.fungsi == 'true'
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: |
+          supabase functions deploy "$FUNCTION_NAME" --remote="$SUPABASE_PROJECT_REF" --no-verify-jwt --use-api --yes
+          echo "- Edge Function \`$FUNCTION_NAME\` berhasil di-deploy." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Token + jadwal harian cleanup
+        if: steps.migrasi.outputs.diterapkan == 'true' && steps.mode.outputs.fungsi == 'true'
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          PGPASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+          FIXED_TOKEN: ${{ secrets.CLEANUP_TOKEN }}
+        run: |
+          set -euo pipefail
+          url="https://$SUPABASE_PROJECT_REF.supabase.co/functions/v1/$FUNCTION_NAME"
+          # 1. Ekstensi untuk jadwal (sama seperti Dashboard > Integrations > Cron).
+          if ! psql -X -q -v ON_ERROR_STOP=1 -c "create extension if not exists pg_cron with schema pg_catalog; create extension if not exists pg_net with schema extensions;"; then
+            msg="pg_cron/pg_net tidak bisa diaktifkan; token dan jadwal tidak diubah. Aktifkan di Dashboard > Database > Extensions lalu jalankan ulang."
+            echo "::warning::$msg"; echo "- $msg" >> "$GITHUB_STEP_SUMMARY"; exit 0
+          fi
+          # 2. Token: pakai secret CLEANUP_TOKEN bila ada, kalau tidak buat baru.
+          if [ ${#FIXED_TOKEN} -ge 32 ]; then tok=$FIXED_TOKEN; else tok=$(openssl rand -hex 32); fi
+          echo "::add-mask::$tok"
+          code=$(jq -n --arg v "$tok" '[{name: "CLEANUP_TOKEN", value: $v}]' | curl -sS -o /dev/null -w '%{http_code}' \
+            -X POST -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H 'Content-Type: application/json' \
+            --data-binary @- "https://api.supabase.com/v1/projects/$SUPABASE_PROJECT_REF/secrets")
+          case "$code" in 2*) ;; *) echo "::error::Gagal memasang secret CLEANUP_TOKEN (HTTP $code)."; exit 1 ;; esac
+          # 3. Jadwal harian (nama job tetap, jadi dijalankan ulang = diperbarui).
+          psql -X -q -v ON_ERROR_STOP=1 -v url="$url" -v tok="$tok" -v jadwal="$CLEANUP_CRON" <<'SQL'
+          select cron.schedule('kumpaw-cleanup-post-media', :'jadwal',
+            format($c$select net.http_post(url := %L, headers := jsonb_build_object('Content-Type', 'application/json', 'x-cleanup-token', %L), body := '{}'::jsonb, timeout_milliseconds := 60000)$c$,
+                   :'url', :'tok'));
+          -- Job lama buatan Dashboard untuk fungsi yang sama memakai token lama: hapus.
+          select cron.unschedule(jobid) from cron.job
+           where command like '%/functions/v1/cleanup-post-media%'
+             and jobname is distinct from 'kumpaw-cleanup-post-media';
+          SQL
+          # 4. Uji panggil sekali (secret baru bisa butuh beberapa detik).
+          for i in 1 2 3 4 5 6; do
+            sleep 10
+            code=$(curl -sS -o resp.json -w '%{http_code}' -X POST -H "x-cleanup-token: $tok" -H 'Content-Type: application/json' -d '{}' "$url" || true)
+            [ "$code" = 200 ] && break
+          done
+          echo "Jawaban fungsi (HTTP $code): $(head -c 500 resp.json 2>/dev/null)"
+          rm -f resp.json
+          if [ "$code" != 200 ]; then
+            echo "::error::Uji panggil $FUNCTION_NAME gagal (HTTP $code)."; exit 1
+          fi
+          echo "- Secret CLEANUP_TOKEN dipasang, jadwal harian 03.30 WIB aktif, uji panggil berhasil." >> "$GITHUB_STEP_SUMMARY"

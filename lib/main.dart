@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
+import 'l10n/language.dart';
+import 'l10n/language_picker.dart';
 import 'services/demo_store.dart';
 import 'screens/home.dart';
 import 'screens/connected.dart';
@@ -10,6 +12,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await AppLanguage.instance.load();
   const url = String.fromEnvironment('SUPABASE_URL');
   const key = String.fromEnvironment('SUPABASE_KEY');
   if (url.isEmpty && key.isEmpty) {
@@ -22,23 +25,28 @@ Future<void> main() async {
     }
     await Supabase.initialize(url: url, publishableKey: key);
     runApp(
-      MaterialApp(
-        title: 'Kumpaw',
-        debugShowCheckedModeBanner: false,
-        locale: const Locale('id'),
-        supportedLocales: const [Locale('id'), Locale('en')],
-        localizationsDelegates: GlobalMaterialLocalizations.delegates,
-        theme: kumpawTheme(),
-        home: const ConnectedGate(),
+      ListenableBuilder(
+        listenable: AppLanguage.instance,
+        builder: (context, _) => MaterialApp(
+          title: 'Kumpaw',
+          debugShowCheckedModeBanner: false,
+          locale: AppLanguage.instance.locale,
+          supportedLocales: const [Locale('id'), Locale('en')],
+          localizationsDelegates: GlobalMaterialLocalizations.delegates,
+          theme: kumpawTheme(),
+          home: const LanguageGate(child: ConnectedGate()),
+        ),
       ),
     );
   } catch (_) {
     runApp(
-      const MaterialApp(
+      MaterialApp(
         home: Scaffold(
           body: Center(
             child: Text(
-              'Backend initialization failed. Check configuration and restart.',
+              tr(
+                'Gagal menyiapkan server. Periksa konfigurasi lalu buka ulang aplikasi.',
+              ),
             ),
           ),
         ),
@@ -52,15 +60,15 @@ class KumpawApp extends StatelessWidget {
   const KumpawApp({super.key, required this.store});
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-    listenable: store,
+    listenable: Listenable.merge([store, AppLanguage.instance]),
     builder: (context, _) => MaterialApp(
       title: 'Kumpaw',
       debugShowCheckedModeBanner: false,
-      locale: Locale(store.english ? 'en' : 'id'),
+      locale: AppLanguage.instance.locale,
       supportedLocales: const [Locale('id'), Locale('en')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       theme: kumpawTheme(),
-      home: Home(store: store),
+      home: LanguageGate(child: Home(store: store)),
     ),
   );
 }

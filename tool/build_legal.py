@@ -30,7 +30,32 @@ DOCS = [
     ("payments", "Pembayaran, Pembatalan & Refund"),
     ("delete-account", "Hapus Akun"),
 ]
+DOCS_EN = [
+    ("privacy", "Privacy Policy"),
+    ("terms", "Terms & Conditions"),
+    ("community", "Community Guidelines"),
+    ("merchant", "Merchant Terms"),
+    ("promotions", "Promo & Sponsorship Policy"),
+    ("payments", "Payments, Cancellations & Refunds"),
+    ("delete-account", "Delete Account"),
+]
 MISSING = "[belum diisi]"
+MONTHS_EN = {
+    "Januari": "January", "Februari": "February", "Maret": "March",
+    "April": "April", "Mei": "May", "Juni": "June", "Juli": "July",
+    "Agustus": "August", "September": "September", "Oktober": "October",
+    "November": "November", "Desember": "December",
+}
+
+
+def entity_en(entity):
+    """English copies (legal/en/*.md) get the effective date in English."""
+    out = dict(entity)
+    date = str(out.get("TANGGAL_BERLAKU", ""))
+    for idn, eng in MONTHS_EN.items():
+        date = date.replace(idn, eng)
+    out["TANGGAL_BERLAKU"] = date
+    return out
 
 
 def fill(text, entity):
@@ -115,14 +140,14 @@ def to_html(md):
 
 
 PAGE = """<!DOCTYPE html>
-<html lang="id">
+<html lang="{lang}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{title} · Kumpaw</title>
-<link rel="icon" href="../favicon.png">
+<link rel="icon" href="{up}favicon.png">
 <style>
-:root {{ --ink:#4a3b35; --soft:#6f5d55; --coral:#ef6f5e; --teal:#2f8f88; --cream:#fff7ec; --line:#f3d9cc; }}
+:root {{ --ink:#4e2d17; --soft:#7a5a44; --coral:#f28c38; --teal:#a94e0b; --cream:#fff7e4; --line:#f1dcb5; }}
 * {{ box-sizing:border-box; }}
 body {{ margin:0; background:var(--cream); color:var(--ink);
   font:17px/1.65 Nunito, "Segoe UI", Roboto, system-ui, -apple-system, sans-serif; }}
@@ -138,7 +163,7 @@ a {{ color:var(--teal); }}
 .t {{ overflow-x:auto; }}
 table {{ border-collapse:collapse; width:100%; background:#fff; border-radius:12px; font-size:15px; }}
 th, td {{ border:1px solid var(--line); padding:8px 10px; text-align:left; vertical-align:top; }}
-th {{ background:#ffe9e2; }}
+th {{ background:#fff0c7; }}
 nav.docs {{ margin-top:40px; padding-top:16px; border-top:1px solid var(--line); font-size:15px; color:var(--soft); }}
 nav.docs a {{ margin-right:14px; white-space:nowrap; }}
 ul.list {{ list-style:none; padding:0; }}
@@ -147,7 +172,7 @@ ul.list a {{ display:block; padding:14px 18px; color:var(--ink); text-decoration
 </style>
 </head>
 <body>
-<header><div class="w" style="padding-top:12px;padding-bottom:12px"><img src="../icons/Icon-192.png" alt=""><a href="../">Kumpaw</a></div></header>
+<header><div class="w" style="padding-top:12px;padding-bottom:12px"><img src="{up}icons/Icon-192.png" alt=""><a href="{up}">Kumpaw</a></div></header>
 <main class="w">
 {body}
 <nav class="docs">{nav}</nav>
@@ -164,9 +189,33 @@ def build():
     for slug, title in DOCS:
         md = fill((SRC / f"{slug}.md").read_text(encoding="utf-8"), entity)
         files[APP_OUT / f"{slug}.md"] = md
-        files[WEB_OUT / f"{slug}.html"] = PAGE.format(title=html.escape(title), body=to_html(md), nav=nav)
+        files[WEB_OUT / f"{slug}.html"] = PAGE.format(
+            title=html.escape(title), body=to_html(md), nav=nav, lang="id", up="../"
+        )
+    # English translations (app language English). Indonesian prevails.
+    ent_en = entity_en(entity)
+    nav_en = " ".join(f'<a href="{s}.html">{html.escape(t)}</a>' for s, t in DOCS_EN)
+    for slug, title in DOCS_EN:
+        md = fill((SRC / "en" / f"{slug}.md").read_text(encoding="utf-8"), ent_en)
+        files[APP_OUT / "en" / f"{slug}.md"] = md
+        files[WEB_OUT / "en" / f"{slug}.html"] = PAGE.format(
+            title=html.escape(title), body=to_html(md), nav=nav_en, lang="en", up="../../"
+        )
+    items_en = "".join(f'<li><a href="{s}.html">{html.escape(t)}</a></li>' for s, t in DOCS_EN)
+    files[WEB_OUT / "en" / "index.html"] = PAGE.format(
+        title="Policies",
+        body=f"<h1>Kumpaw Policies</h1><p>Version {html.escape(str(ent_en.get('VERSI', '')))}, "
+        f"effective from {html.escape(str(ent_en.get('TANGGAL_BERLAKU', '')))}. "
+        "English translation; the Indonesian version prevails.</p>"
+        f"<ul class=\"list\">{items_en}</ul>",
+        nav="",
+        lang="en",
+        up="../../",
+    )
     items = "".join(f'<li><a href="{s}.html">{html.escape(t)}</a></li>' for s, t in DOCS)
     files[WEB_OUT / "index.html"] = PAGE.format(
+        lang="id",
+        up="../",
         title="Kebijakan",
         body=f"<h1>Kebijakan Kumpaw</h1><p>Versi {html.escape(str(entity.get('VERSI', '')))}, "
         f"berlaku sejak {html.escape(str(entity.get('TANGGAL_BERLAKU', '')))}.</p><ul class=\"list\">{items}</ul>",

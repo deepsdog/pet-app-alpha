@@ -1,0 +1,42 @@
+# Kumpaw Merchant Terms
+
+Version {{VERSI}}, effective from {{TANGGAL_BERLAKU}}.
+
+*This English text is a translation provided for convenience. If it differs from the Indonesian version, the Indonesian version prevails.*
+
+These terms apply to businesses that register in the **Services** tab ("**Merchants**"), for example vet clinics, groomers, pet boarding, pet shops or trainers. These terms supplement the [Terms & Conditions](terms).
+
+## 1. Registration and verification
+
+- Merchants provide true business data: name, category, location, contacts and the required business licences (for example the NIB, and a veterinary practice licence for clinics).
+- Merchants are only shown to users after We verify them. We may request supporting documents and refuse or revoke verification.
+- The business location is taken from the device GPS at registration and shown to users on the map and as a distance. Register from the business location, not from home.
+
+## 2. Merchant obligations
+
+- Provide services as described, at the confirmed price, and to the standards of the profession.
+- Comply with the Consumer Protection Law, animal health and animal welfare regulations, and tax regulations.
+- Respond to booking requests reasonably and inform users of any schedule changes.
+- Use user data only to serve that booking, keep it confidential, and not send promotions outside Kumpaw's promo feature.
+
+## 3. Bookings and commission
+
+- Users send booking requests; the Merchant accepts with a final price or declines.
+- Kumpaw may charge a commission on completed bookings. The commission rate is announced before it applies and is calculated by the system, not by the Merchant.
+- During the alpha period, in-app payment is not active yet. Payment is made directly between the user and the Merchant, and no commission is charged yet.
+
+## 4. Promos and sponsorship
+
+Promos are only sent to users who agree to receive them and are governed by the [Promo & Sponsorship Policy](promotions). Sponsored placements are always labelled "Sponsored".
+
+## 5. Suspension
+
+We may hide or deactivate Merchants that receive repeated complaints, provide false data or violate these terms, with notice and an opportunity to respond, except in urgent circumstances.
+
+## 6. Liability
+
+Merchants are fully responsible for their services to users. Kumpaw is an intermediary platform and not a party to the service agreement.
+
+## 7. Contact
+
+{{PENGELOLA}}, email {{EMAIL}}.

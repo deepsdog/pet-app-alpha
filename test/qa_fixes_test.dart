@@ -32,11 +32,42 @@ class CountingBackend extends FakeBackend {
 
 void main() {
   group('colours (QA 2026-12-10)', () {
-    test('button coral passes WCAG AA with white text, on white and cream', () {
-      final p = kumpawTheme().colorScheme.primary;
-      expect(p, KumpawColors.coralDeep);
+    test('brand 2026-12: primary and buttons pass WCAG AA', () {
+      final theme = kumpawTheme();
+      final p = theme.colorScheme.primary;
+      expect(p, KumpawColors.ink);
       expect(contrast(Colors.white, p), greaterThanOrEqualTo(4.5));
       expect(contrast(p, KumpawColors.cream), greaterThanOrEqualTo(4.5));
+      // Filled buttons and the FAB: cocoa text on logo yellow.
+      final filled = theme.filledButtonTheme.style!;
+      expect(filled.backgroundColor!.resolve({}), KumpawColors.sun);
+      expect(filled.foregroundColor!.resolve({}), KumpawColors.ink);
+      expect(
+        contrast(KumpawColors.ink, KumpawColors.sun),
+        greaterThanOrEqualTo(4.5),
+      );
+      expect(theme.floatingActionButtonTheme.backgroundColor, KumpawColors.sun);
+      // Deep orange: white text on it, and as text on every light fill.
+      for (final bg in [
+        Colors.white,
+        KumpawColors.cream,
+        KumpawColors.butter,
+        KumpawColors.peach,
+        KumpawColors.mint,
+      ]) {
+        expect(
+          contrast(KumpawColors.coralDeep, bg),
+          greaterThanOrEqualTo(4.5),
+          reason: 'coralDeep on $bg',
+        );
+        expect(contrast(KumpawColors.ink, bg), greaterThanOrEqualTo(4.5));
+        expect(contrast(KumpawColors.inkSoft, bg), greaterThanOrEqualTo(4.5));
+        expect(contrast(KumpawColors.tealDark, bg), greaterThanOrEqualTo(4.5));
+      }
+      expect(
+        contrast(Colors.white, KumpawColors.coralDeep),
+        greaterThanOrEqualTo(4.5),
+      );
     });
     test('"Segera hadir" label is neutral and readable', () {
       expect(
@@ -216,7 +247,7 @@ void main() {
     await tester.pump();
     expect(tester.widget<EditableText>(field).obscureText, isFalse);
 
-    await tester.tap(find.text('Daftar / Register'));
+    await tester.tap(find.text('Daftar'));
     await tester.pump();
     expect(find.textContaining('Centang persetujuan'), findsOneWidget);
 
@@ -278,6 +309,9 @@ void main() {
     ]) {
       expect(File('assets/legal/$slug.md').existsSync(), isTrue);
       expect(File('branding/web/legal/$slug.html').existsSync(), isTrue);
+      // English translations for the English app language (2026-12-14).
+      expect(File('assets/legal/en/$slug.md').existsSync(), isTrue);
+      expect(File('branding/web/legal/en/$slug.html').existsSync(), isTrue);
     }
   });
 }

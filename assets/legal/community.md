@@ -1,6 +1,6 @@
 # Pedoman Komunitas Kumpaw
 
-Versi 1.1, berlaku sejak 11 Desember 2026.
+Versi 1.3, berlaku sejak 13 Desember 2026.
 
 Kumpaw adalah tempat pencinta hewan saling kenal, berbagi, dan bertemu. Pedoman ini berlaku untuk profil, pesan pribadi, komunitas, foto, dan semua interaksi di Kumpaw.
 
@@ -17,6 +17,19 @@ Kumpaw adalah tempat pencinta hewan saling kenal, berbagi, dan bertemu. Pedoman 
 - Unggah hanya foto/video milik Anda sendiri atau yang Anda berhak bagikan.
 - Unggahan **Publik** terlihat oleh semua pengguna Kumpaw; pilih **Teman** bila hanya untuk teman.
 - Hindari memperlihatkan alamat rumah, plat nomor, atau wajah orang lain tanpa izin.
+
+## Flash
+
+- Flash adalah foto kilat dari kamera untuk semua teman Anda, dan hilang setelah dilihat atau setelah 24 jam. Pedoman ini tetap berlaku untuk Flash: utamakan anabul, dan jangan mengirim konten yang dilarang di bawah.
+- Hilang setelah dilihat bukan berarti bebas aturan: Flash yang dilaporkan dapat ditinjau admin selama 7 hari, dan pelanggaran dapat berakibat pemblokiran akun.
+- Tidak ingin melihat Flash seseorang? Pilih **Bisukan Flash**. Untuk konten yang melanggar, pilih **Laporkan Flash** atau blokir pengguna tersebut.
+
+## Pengumuman pet hilang
+
+- Buat pengumuman hanya untuk hewan peliharaan Anda sendiri yang benar-benar hilang, dengan foto dan keterangan yang jujur. Tandai **Sudah ditemukan** begitu hewan pulang.
+- Jangan menandai rumah Anda secara tepat; tandai jalan atau tempat umum terdekat.
+- Dilarang memakai pengumuman atau "Saya melihatnya" untuk menipu, misalnya meminta uang tebusan atau transfer sebelum bertemu. Bertemulah di tempat umum.
+- Pengumuman yang dilaporkan 3 pengguna berbeda (alasan: palsu/penipuan, bukan hewan peliharaan, spam, lainnya) disembunyikan otomatis sampai ditinjau.
 
 ## Yang dilarang
 
@@ -37,7 +50,7 @@ Kumpaw adalah tempat pencinta hewan saling kenal, berbagi, dan bertemu. Pedoman 
 ## Melapor dan memblokir
 
 - Ketuk pesan lalu pilih **Laporkan pesan**, atau laporkan pengguna dari profilnya, dan pilih alasannya.
-- Untuk foto/video, buka unggahan lalu pilih **Laporkan** dan alasannya (mis. **Bukan hewan peliharaan**). Unggahan yang dilaporkan 3 pengguna berbeda (2 untuk unggahan publik, penyiksaan hewan, atau pornografi) disembunyikan otomatis sampai ditinjau.
+- Untuk foto/video, buka unggahan lalu pilih **Laporkan** dan alasannya (mis. **Bukan hewan peliharaan**). Unggahan disembunyikan otomatis sampai ditinjau bila dilaporkan 3 pengguna berbeda (2 untuk penyiksaan hewan atau pornografi). Yang dihitung hanya pelapor dengan akun berumur minimal 7 hari dan minimal 1 hewan terdaftar; laporan dari akun yang lebih baru tetap ditinjau tim admin.
 - Blokir menyembunyikan Anda dan pengguna tersebut satu sama lain, termasuk di komunitas.
 - Laporan ditinjau oleh tim Kami. Bila ada bahaya nyata bagi orang atau hewan, hubungi juga pihak berwenang.
 

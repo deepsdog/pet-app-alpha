@@ -69,9 +69,24 @@ class FakePosts implements PostsBackend {
   @override
   String get myId => 'me';
   @override
-  Future<List<PetPost>> profilePosts(String ownerId, {DateTime? before}) async {
-    calls.add('profilePosts:$ownerId');
-    return rows.where((p) => p.ownerId == ownerId).toList();
+  Future<List<PetPost>> profilePosts(
+    String ownerId, {
+    DateTime? before,
+    String? petId,
+    String? kind,
+  }) async {
+    calls.add(
+      'profilePosts:$ownerId'
+      '${petId == null ? '' : ':pet=$petId'}${kind == null ? '' : ':kind=$kind'}',
+    );
+    return rows
+        .where(
+          (p) =>
+              p.ownerId == ownerId &&
+              (petId == null || p.petId == petId) &&
+              (kind == null || p.kind == kind),
+        )
+        .toList();
   }
 
   @override
@@ -324,7 +339,12 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Anabul'));
+    await tester.tap(
+      find.descendant(
+        of: find.byType(NavigationBar),
+        matching: find.text('Anabul'),
+      ),
+    );
     await tester.pumpAndSettle();
     expect(find.text('Kabar teman'), findsOneWidget);
     expect(find.text('Bruno main bola'), findsNWidgets(2));
@@ -357,6 +377,45 @@ void main() {
     expect(find.text('Anabul'), findsNothing);
   });
 
+  testWidgets('Anabul is the leftmost and start tab; Beranda is rightmost', (
+    tester,
+  ) async {
+    final api = PetsBackend()..posts = FakePosts([post()]);
+    await pumpPage(
+      tester,
+      ConnectedHome(
+        backend: api,
+        locator: fakeGps,
+        picker: fakePicker,
+        mapsEnabled: false,
+      ),
+    );
+    final bar = tester.widget<NavigationBar>(find.byType(NavigationBar));
+    final labels = bar.destinations
+        .map((d) => (d as NavigationDestination).label)
+        .toList();
+    expect(labels, ['Anabul', 'Teman', 'Komunitas', 'Layanan', 'Beranda']);
+    expect(bar.selectedIndex, 0, reason: 'app opens on Anabul');
+    expect(find.text('Kabar teman'), findsOneWidget);
+  });
+
+  testWidgets('without Anabul the app opens on Beranda (rightmost)', (
+    tester,
+  ) async {
+    await pumpPage(
+      tester,
+      ConnectedHome(
+        backend: PetsBackend(),
+        locator: fakeGps,
+        picker: fakePicker,
+        mapsEnabled: false,
+      ),
+    );
+    final bar = tester.widget<NavigationBar>(find.byType(NavigationBar));
+    expect(bar.destinations.length, 4);
+    expect(bar.selectedIndex, 3);
+  });
+
   testWidgets('upload a photo: pet required, caption sent', (tester) async {
     final posts = FakePosts([]);
     final api = PetsBackend()
@@ -384,7 +443,7 @@ void main() {
     expect(posts.published, isNull);
     await tester.tap(find.byKey(const ValueKey('post-pet')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Bruno (Dog)').last);
+    await tester.tap(find.text('Bruno (Anjing)').last);
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('publish-post')));
     await tester.pumpAndSettle();

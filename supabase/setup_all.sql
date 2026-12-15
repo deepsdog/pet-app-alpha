@@ -1,5 +1,5 @@
 -- Kumpaw: complete database setup for a NEW, EMPTY Supabase project.
--- Paste everything into Supabase Dashboard > SQL Editor and press Run once. Generated from supabase/migrations/001-014.
+-- Paste everything into Supabase Dashboard > SQL Editor and press Run once. Generated from supabase/migrations/001-018.
 
 -- ===== supabase/migrations/001_foundation.sql =====
 -- Proposed development schema. Not connected to the demo client.
@@ -3245,6 +3245,1409 @@ grant execute on function
   public.delete_post_comment(uuid),
   public.report_pet_post(uuid, text, text)
 to authenticated;
+revoke all on all functions in schema private from public;
+do $$ begin
+  execute 'revoke all on all functions in schema private from anon, authenticated';
+  execute 'revoke all on all tables in schema private from anon, authenticated';
+end $$;
+
+commit;
+
+-- ===== supabase/migrations/015_post_upload_limits.sql =====
+-- 015 (0.6.2): pet-post upload limits and fairer reports, from the QA review
+-- of 2026-12-12. Run once AFTER 001-014. Safe to re-run.
+--
+-- High: the storage policy let any user upload files into their own
+-- pet-posts folder without creating a post. Quotas were checked only in
+-- create_pet_post, so 60 x 20 MB direct uploads (1.2 GB) passed and could
+-- fill the Supabase Free plan (1 GB) for everyone.
+--  * Uploads are now checked in the storage INSERT policy itself
+--    (private.can_upload_post_media): at most post_pending_max files not yet
+--    attached to a post, post_uploads_per_hour uploads per hour, and the
+--    account and project budgets count EVERY file in the bucket (attached or
+--    not), so the bucket can no longer grow past max_post_storage_mb_total.
+--  * create_pet_post also counts unattached files in the budgets.
+--  * Leftovers are deleted daily by the Edge Function cleanup-post-media
+--    (service role, Storage API); public.admin_orphan_post_media lists them.
+--
+-- Medium: two brand-new accounts could hide any public post by reporting it.
+--  * Only "trusted" reporters count towards automatic hiding: account at
+--    least report_trust_min_days old (default 7) with at least one pet.
+--  * spam / other / not_pet need report_hide_count_low (3) trusted reporters
+--    on any post; nudity / animal_cruelty need 2 trusted reporters.
+--  * Every report still reaches the admin queue (private.pet_posts_review),
+--    which now shows how many reporters are trusted.
+
+insert into private.settings(key, value, note) values
+  ('post_pending_max',        6,  'Files in pet-posts per account not (yet) attached to a post.'),
+  ('post_uploads_per_hour',  30,  'Files uploaded to pet-posts per account per hour.'),
+  ('report_trust_min_days',   7,  'Account age (days) before its post reports count towards automatic hiding.'),
+  ('report_trust_require_pet', 1, '1 = a reporter needs at least one pet to count towards automatic hiding.'),
+  ('report_hide_count_low',   3,  'Trusted reporters needed to auto-hide a post for spam / other / not a pet.'),
+  ('report_hide_count_high',  2,  'Trusted reporters needed to auto-hide a post for nudity / animal cruelty.')
+on conflict (key) do nothing;
+update private.settings set note = 'Unused since 015 (see report_hide_count_low / _high).'
+ where key in ('post_hide_report_count', 'post_hide_report_count_public');
+
+------------------------------------------------------------------------------
+-- 1. Size of files in the bucket (attached or not).
+------------------------------------------------------------------------------
+create or replace function private.post_bucket_bytes(p_owner uuid default null) returns bigint
+language sql stable security definer set search_path = '' as $$
+  select coalesce(sum(greatest(coalesce((o.metadata ->> 'size')::bigint,
+                                         (o.metadata ->> 'contentLength')::bigint, 0), 0)), 0)::bigint
+    from storage.objects o
+   where o.bucket_id = 'pet-posts'
+     and (p_owner is null or (storage.foldername(o.name))[1] = p_owner::text)
+$$;
+
+-- Storage INSERT check. Runs as the uploading user's policy, so it is a
+-- security definer function that only answers true/false.
+create or replace function private.can_upload_post_media(p_name text) returns boolean
+language plpgsql stable security definer set search_path = '' as $$
+declare
+  u uuid := auth.uid();
+  pending int; recent int;
+begin
+  if u is null or coalesce((auth.jwt() ->> 'is_anonymous')::boolean, false) then return false; end if;
+  if (storage.foldername(p_name))[1] is distinct from u::text
+     or (storage.foldername(p_name))[2] not in ('p', 't') then
+    return false;
+  end if;
+  select count(*) into pending
+    from storage.objects o
+   where o.bucket_id = 'pet-posts' and (storage.foldername(o.name))[1] = u::text
+     and not exists (select 1 from public.pet_posts p where p.media_path = o.name or p.thumb_path = o.name);
+  if pending >= private.setting('post_pending_max') then return false; end if;
+  select count(*) into recent
+    from storage.objects o
+   where o.bucket_id = 'pet-posts' and (storage.foldername(o.name))[1] = u::text
+     and o.created_at > now() - interval '1 hour';
+  if recent >= private.setting('post_uploads_per_hour') then return false; end if;
+  if private.post_bucket_bytes(u) >= private.setting('max_post_storage_mb_user') * 1048576 then return false; end if;
+  if private.post_bucket_bytes(null) >= private.setting('max_post_storage_mb_total') * 1048576 then return false; end if;
+  return true;
+end $$;
+
+-- Wrapper callable from the policy (policies run as the signed-in user).
+create or replace function public.can_upload_post_media(p_name text) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select private.can_upload_post_media(p_name)
+$$;
+revoke all on function public.can_upload_post_media(text) from public, anon;
+grant execute on function public.can_upload_post_media(text) to authenticated;
+
+drop policy if exists pet_posts_insert on storage.objects;
+create policy pet_posts_insert on storage.objects for insert to authenticated
+  with check (bucket_id = 'pet-posts' and public.can_upload_post_media(name));
+
+------------------------------------------------------------------------------
+-- 2. create_pet_post: budgets count every file in the bucket. The file being
+--    attached is already in the bucket, so it is counted once.
+------------------------------------------------------------------------------
+create or replace function public.create_pet_post(
+  pet uuid, kind text, media_path text, thumb_path text default null,
+  caption text default null, duration_s numeric default null, visibility text default 'friends')
+returns uuid
+language plpgsql security definer set search_path = '' as $$
+declare
+  u uuid := private.require_user();
+  m_size bigint; m_mime text; t_size bigint; t_mime text;
+  new_id uuid; cap text := nullif(btrim(caption), '');
+begin
+  if kind not in ('photo', 'video') then raise exception 'Invalid post type / Jenis unggahan tidak valid'; end if;
+  if coalesce(visibility, 'friends') not in ('friends', 'public') then
+    raise exception 'Invalid visibility / Pilihan tampilan tidak valid';
+  end if;
+  if not exists (select 1 from public.pets x where x.id = pet and x.owner_id = u) then
+    raise exception 'Choose one of your pets / Pilih salah satu hewan peliharaan Anda';
+  end if;
+  if media_path is null or media_path not like u::text || '/p/%' then
+    raise exception 'Invalid file / Berkas tidak valid';
+  end if;
+  if exists (select 1 from public.pet_posts p where p.media_path = create_pet_post.media_path) then
+    raise exception 'File already posted / Berkas sudah diunggah';
+  end if;
+  if cap is not null and char_length(cap) > 500 then
+    raise exception 'Caption max 500 characters / Keterangan maksimal 500 karakter';
+  end if;
+
+  select o.size_bytes, o.mime into m_size, m_mime from private.post_object(media_path) o;
+  if m_size is null then raise exception 'Upload not found, try again / Unggahan tidak ditemukan, coba lagi'; end if;
+  if kind = 'photo' then
+    if m_mime <> 'image/jpeg' then raise exception 'Photo must be JPEG / Foto harus JPEG'; end if;
+    if m_size > private.setting('post_photo_max_bytes') then raise exception 'Photo too large / Foto terlalu besar'; end if;
+    if thumb_path is not null then raise exception 'Invalid file / Berkas tidak valid'; end if;
+  else
+    if m_mime not in ('video/mp4', 'video/quicktime') then
+      raise exception 'Video must be MP4/MOV / Video harus MP4/MOV';
+    end if;
+    if m_size > private.setting('post_video_max_bytes') then
+      raise exception 'Video too large (max 20 MB) / Video terlalu besar (maks. 20 MB)';
+    end if;
+    if duration_s is not null and duration_s > private.setting('post_video_max_seconds') + 1 then
+      raise exception 'Video too long (max 30 seconds) / Video terlalu panjang (maks. 30 detik)';
+    end if;
+    if thumb_path is not null then
+      if thumb_path not like u::text || '/t/%' then raise exception 'Invalid file / Berkas tidak valid'; end if;
+      select o.size_bytes, o.mime into t_size, t_mime from private.post_object(thumb_path) o;
+      if t_size is null or t_mime <> 'image/jpeg' or t_size > private.setting('post_thumb_max_bytes') then
+        raise exception 'Invalid video cover / Sampul video tidak valid';
+      end if;
+    end if;
+  end if;
+
+  perform pg_advisory_xact_lock(hashtextextended('pet_posts_budget', 0));
+  if private.post_bucket_bytes(u) > private.setting('max_post_storage_mb_user') * 1048576 then
+    raise exception 'Your storage for posts is full; delete old posts first / Ruang unggahan Anda penuh; hapus unggahan lama dulu';
+  end if;
+  if private.post_bucket_bytes(null) > private.setting('max_post_storage_mb_total') * 1048576 then
+    raise exception 'Kumpaw storage is temporarily full, please try later / Penyimpanan Kumpaw sedang penuh, coba lagi nanti';
+  end if;
+  perform private.consume('pet_post', private.setting('max_posts_per_day'), interval '1 day');
+  if kind = 'video' then
+    perform private.consume('pet_post_video', private.setting('max_video_posts_per_day'), interval '1 day');
+  end if;
+  insert into public.pet_posts(owner_id, pet_id, kind, media_path, thumb_path, size_bytes, duration_s, caption, visibility)
+  values (u, pet, kind, media_path, thumb_path, m_size + coalesce(t_size, 0),
+          case when kind = 'video' then duration_s end, cap, coalesce(visibility, 'friends'))
+  returning id into new_id;
+  return new_id;
+end $$;
+
+------------------------------------------------------------------------------
+-- 3. Leftover files for the daily Edge Function (service role only).
+------------------------------------------------------------------------------
+create or replace function public.admin_orphan_post_media(lim int default 500) returns setof text
+language sql stable security definer set search_path = '' as $$
+  select o.name
+    from storage.objects o
+   where o.bucket_id = 'pet-posts'
+     and o.created_at < now() - interval '1 day'
+     and not exists (select 1 from public.pet_posts p where p.media_path = o.name or p.thumb_path = o.name)
+   order by o.created_at
+   limit least(greatest(coalesce(lim, 500), 1), 1000)
+$$;
+revoke all on function public.admin_orphan_post_media(int) from public, anon, authenticated;
+grant execute on function public.admin_orphan_post_media(int) to service_role;
+
+------------------------------------------------------------------------------
+-- 4. Reports: only trusted reporters hide posts automatically.
+------------------------------------------------------------------------------
+create or replace function private.trusted_reporter(u uuid) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select exists (
+    select 1 from public.profiles o
+     where o.id = u
+       and o.created_at <= now() - make_interval(days => private.setting('report_trust_min_days')::int)
+       and (private.setting('report_trust_require_pet') = 0
+            or exists (select 1 from public.pets x where x.owner_id = u)))
+$$;
+
+create or replace function public.report_pet_post(post uuid, category text, note text default null) returns void
+language plpgsql security definer set search_path = '' as $$
+declare u uuid := private.require_user(); owner uuid; n_low int; n_high int;
+begin
+  if not private.can_see_post(u, post) then raise exception 'Post not found / Unggahan tidak ditemukan'; end if;
+  select p.owner_id into owner from public.pet_posts p where p.id = post;
+  if owner = u then raise exception 'Invalid target / Target tidak valid'; end if;
+  if category not in ('not_pet', 'animal_cruelty', 'nudity', 'violence', 'spam', 'other') then
+    raise exception 'Choose a reason / Pilih alasan';
+  end if;
+  if note is not null and char_length(note) > 500 then raise exception 'Note max 500 characters / Catatan maks. 500 karakter'; end if;
+  perform private.consume('report', private.setting('max_report_per_day'), interval '1 day');
+  insert into public.pet_post_reports(post_id, reporter, category, note)
+  values (post, u, category, nullif(btrim(note), ''))
+  on conflict (post_id, reporter) do update set category = excluded.category, note = excluded.note, created_at = now();
+  insert into public.reports(reporter, target, reason)
+  values (u, owner, '[pet post ' || post::text || '] ' || category || coalesce(': ' || nullif(btrim(note), ''), ''));
+
+  select count(*) filter (where true),
+         count(*) filter (where r.category in ('nudity', 'animal_cruelty'))
+    into n_low, n_high
+    from public.pet_post_reports r
+   where r.post_id = post and private.trusted_reporter(r.reporter);
+  if n_low >= private.setting('report_hide_count_low')
+     or n_high >= private.setting('report_hide_count_high') then
+    update public.pet_posts p set hidden_at = coalesce(p.hidden_at, now()), hidden_reason = 'reports'
+     where p.id = post;
+  end if;
+end $$;
+
+drop view if exists private.pet_posts_review;
+create view private.pet_posts_review as
+  select p.id, p.owner_id, o.display_name, p.kind, p.visibility, p.media_path, p.caption, p.hidden_at, p.hidden_reason,
+         count(r.*) as reports,
+         count(r.*) filter (where private.trusted_reporter(r.reporter)) as trusted_reports,
+         string_agg(distinct r.category, ', ') as categories, max(r.created_at) as last_report
+    from public.pet_posts p
+    join public.profiles o on o.id = p.owner_id
+    left join public.pet_post_reports r on r.post_id = p.id
+   group by p.id, o.display_name
+  having count(r.*) > 0 or p.hidden_at is not null
+   order by max(r.created_at) desc nulls last;
+
+------------------------------------------------------------------------------
+-- 5. Profile header: friend count only for viewers who may see the profile.
+------------------------------------------------------------------------------
+create or replace function public.profile_post_stats(target uuid)
+returns table(posts bigint, likes bigint, friends bigint)
+language plpgsql stable security definer set search_path = '' as $$
+declare u uuid := private.require_user();
+begin
+  if private.are_blocked(u, target) then
+    raise exception 'Profile not available / Profil tidak tersedia';
+  end if;
+  return query select
+    (select count(*) from public.pet_posts p
+      where p.owner_id = target and private.post_visible(u, p.owner_id, p.visibility, p.hidden_at)),
+    (select count(*) from public.pet_post_likes l join public.pet_posts p on p.id = l.post_id
+      where p.owner_id = target and private.post_visible(u, p.owner_id, p.visibility, p.hidden_at)),
+    case when private.can_view(u, target)
+         then (select count(*) from public.connections c
+                where c.status = 'accepted' and (c.sender = target or c.receiver = target))
+    end;
+end $$;
+
+revoke all on all functions in schema private from public;
+do $$ begin
+  execute 'revoke all on all functions in schema private from anon, authenticated';
+  execute 'revoke all on all tables in schema private from anon, authenticated';
+end $$;
+
+-- ===== supabase/migrations/016_lost_pets.sql =====
+-- 016_lost_pets.sql — Version 0.6.3-dev: lost-pet announcements
+-- ("Pengumuman pet hilang"). Run once AFTER 001-015. Safe to re-run.
+--
+-- Rules
+-- * An owner announces one of their OWN pets as lost: photo (optional),
+--   last-seen area, time, description and (optional, opt-in) a WhatsApp/phone
+--   number. At most lost_max_active (3) active announcements per account,
+--   lost_max_per_day (5) new ones per 24 h.
+-- * Location privacy (in line with 013_map_privacy): the last-seen point is
+--   stored only as the centre of a ~220 m grid cell (0.002°) and shown as an
+--   area, never a point. The owner's own shared map position is never used
+--   or revealed. Distances are rounded up to 0.5 km steps.
+-- * Who sees an active announcement: every signed-in user whose search point
+--   (device location sent once, snapped server-side to ~1.1 km and NOT
+--   stored, or their shared map area) is within lost_radius_km (10 km), plus
+--   the owner's friends at any distance. Never blocked users.
+-- * "Saya melihatnya" (sightings) go to the owner only; a sighting location
+--   is snapped to ~110 m. The reporter may add a contact number.
+-- * Reports: after lost_hide_report_count (3) different TRUSTED reporters
+--   (015 rule: account >= report_trust_min_days old with a pet) the
+--   announcement is hidden until an administrator reviews it.
+-- * Direct uploads to the bucket are limited like 015 does for pet-posts:
+--   at most lost_pending_max files without an announcement and
+--   lost_uploads_per_hour uploads per account.
+-- * Found/closed announcements disappear for everyone else immediately and
+--   are deleted with their sightings after lost_keep_days (30); active ones
+--   expire after lost_active_days (30) unless the owner extends them.
+-- * All access goes through the RPCs below; the tables have RLS on and no
+--   client policies.
+begin;
+
+insert into private.settings(key, value, note) values
+  ('lost_radius_km',          10,      'Active lost-pet announcements are shown to users within this distance (km).'),
+  ('lost_max_active',         3,       'Active lost-pet announcements per account.'),
+  ('lost_max_per_day',        5,       'New lost-pet announcements per account per 24 h.'),
+  ('lost_active_days',        30,      'An announcement expires after this many days unless extended.'),
+  ('lost_keep_days',          30,      'Found/closed/expired announcements are deleted after this many days.'),
+  ('lost_photo_max_bytes',    3145728, 'Max size of the announcement photo (bytes).'),
+  ('max_lost_search_per_hour', 120,    'lost_pets_near calls per account per hour.'),
+  ('max_sightings_per_hour',  20,      'Sightings ("Saya melihatnya") per account per hour.'),
+  ('lost_hide_report_count',  3,       'Different trusted reporters before an announcement is hidden pending review.'),
+  ('lost_pending_max',        3,       'Photos in lost-pets not (yet) attached to an announcement, per account.'),
+  ('lost_uploads_per_hour',   6,       'Photo uploads to lost-pets per account per hour.')
+on conflict (key) do nothing;
+
+------------------------------------------------------------------------------
+-- 1. Tables
+------------------------------------------------------------------------------
+create table if not exists public.lost_pet_alerts(
+  id uuid primary key default gen_random_uuid(),
+  owner_id uuid not null references public.profiles(id) on delete cascade,
+  pet_id uuid not null references public.pets(id) on delete cascade,
+  photo_path text unique check (photo_path is null or photo_path like owner_id::text || '/l/%'),
+  area extensions.geography(Point, 4326) not null,
+  area_text text not null check (char_length(btrim(area_text)) between 3 and 120
+                                 and area_text !~ '[\x00-\x1F]'),
+  last_seen_at timestamptz not null,
+  description text check (description is null or (char_length(description) <= 500
+                          and description !~ '[\x00-\x08\x0B\x0C\x0E-\x1F]')),
+  contact_phone text check (contact_phone is null or contact_phone ~ '^\+?[0-9]{8,15}$'),
+  status text not null default 'active' check (status in ('active', 'found', 'closed')),
+  resolved_at timestamptz,
+  expires_at timestamptz not null default now() + interval '30 days',
+  hidden_at timestamptz,
+  hidden_reason text,
+  created_at timestamptz not null default now()
+);
+create index if not exists lost_pet_alerts_owner on public.lost_pet_alerts(owner_id, created_at desc);
+create index if not exists lost_pet_alerts_area on public.lost_pet_alerts using gist(area)
+  where status = 'active' and hidden_at is null;
+
+create table if not exists public.lost_pet_sightings(
+  id uuid primary key default gen_random_uuid(),
+  alert_id uuid not null references public.lost_pet_alerts(id) on delete cascade,
+  reporter uuid not null references public.profiles(id) on delete cascade,
+  note text not null check (char_length(btrim(note)) between 1 and 300
+                            and note !~ '[\x00-\x08\x0B\x0C\x0E-\x1F]'),
+  area extensions.geography(Point, 4326),
+  contact_phone text check (contact_phone is null or contact_phone ~ '^\+?[0-9]{8,15}$'),
+  seen_at timestamptz not null default now(),
+  created_at timestamptz not null default now()
+);
+create index if not exists lost_pet_sightings_alert on public.lost_pet_sightings(alert_id, created_at desc);
+
+create table if not exists public.lost_pet_reports(
+  alert_id uuid not null references public.lost_pet_alerts(id) on delete cascade,
+  reporter uuid not null references public.profiles(id) on delete cascade,
+  category text not null check (category in ('fake', 'not_pet', 'spam', 'other')),
+  note text check (note is null or char_length(note) <= 500),
+  created_at timestamptz not null default now(),
+  primary key (alert_id, reporter)
+);
+
+alter table public.lost_pet_alerts enable row level security;
+alter table public.lost_pet_sightings enable row level security;
+alter table public.lost_pet_reports enable row level security;
+revoke all on public.lost_pet_alerts, public.lost_pet_sightings, public.lost_pet_reports
+  from anon, authenticated;
+
+------------------------------------------------------------------------------
+-- 2. Helpers
+------------------------------------------------------------------------------
+-- Phone/WhatsApp number as digits with optional leading +; '' → null.
+-- Indonesian 08xx numbers are kept as typed (the app builds the wa.me link).
+create or replace function private.clean_phone(p text) returns text
+language plpgsql immutable set search_path = '' as $$
+declare d text;
+begin
+  if p is null or btrim(p) = '' then return null; end if;
+  d := regexp_replace(btrim(p), '[\s\-().]', '', 'g');
+  if d !~ '^\+?[0-9]{8,15}$' then
+    raise exception 'Invalid phone number / Nomor telepon tidak valid';
+  end if;
+  return d;
+end $$;
+
+-- Active and visible to others (not hidden, not expired).
+create or replace function private.lost_live(a public.lost_pet_alerts) returns boolean
+language sql stable set search_path = '' as $$
+  select a.status = 'active' and a.hidden_at is null and a.expires_at > now()
+$$;
+
+-- May viewer open announcement a? Owner always; others: live and not blocked.
+-- (The id is only handed out by lost_pets_near, which applies the distance rule.)
+create or replace function private.can_see_lost(viewer uuid, alert uuid) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select viewer is not null and exists (
+    select 1 from public.lost_pet_alerts a
+     where a.id = alert
+       and (a.owner_id = viewer
+            or (private.lost_live(a) and not private.are_blocked(viewer, a.owner_id))))
+$$;
+
+-- Deletes resolved/expired announcements past the keep period.
+create or replace function private.purge_lost() returns void
+language sql security definer set search_path = '' as $$
+  delete from public.lost_pet_alerts a
+   where (a.status <> 'active' and a.resolved_at < now() - make_interval(days => private.setting('lost_keep_days')::int))
+      or (a.status = 'active' and a.expires_at < now() - make_interval(days => private.setting('lost_keep_days')::int));
+$$;
+
+------------------------------------------------------------------------------
+-- 3. Bucket and storage policies (photo under <owner_id>/l/...)
+------------------------------------------------------------------------------
+insert into storage.buckets(id, name, public, file_size_limit, allowed_mime_types)
+values ('lost-pets', 'lost-pets', false, 3145728, array['image/jpeg'])
+on conflict (id) do update set public = false, file_size_limit = excluded.file_size_limit,
+  allowed_mime_types = excluded.allowed_mime_types;
+
+create or replace function public.can_read_lost_media(p_name text) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select not coalesce((auth.jwt() ->> 'is_anonymous')::boolean, false)
+     and auth.uid() is not null
+     and ((storage.foldername(p_name))[1] = auth.uid()::text
+          or exists (select 1 from public.lost_pet_alerts a
+                      where a.photo_path = p_name and private.can_see_lost(auth.uid(), a.id)))
+$$;
+
+-- Storage INSERT check (same idea as 015 for pet-posts): own folder <uid>/l/,
+-- few unattached files, limited uploads per hour.
+create or replace function private.can_upload_lost_media(p_name text) returns boolean
+language plpgsql stable security definer set search_path = '' as $$
+declare u uuid := auth.uid(); pending int; recent int;
+begin
+  if u is null or coalesce((auth.jwt() ->> 'is_anonymous')::boolean, false) then return false; end if;
+  if (storage.foldername(p_name))[1] is distinct from u::text
+     or (storage.foldername(p_name))[2] is distinct from 'l' then
+    return false;
+  end if;
+  select count(*) into pending
+    from storage.objects o
+   where o.bucket_id = 'lost-pets' and (storage.foldername(o.name))[1] = u::text
+     and not exists (select 1 from public.lost_pet_alerts a where a.photo_path = o.name);
+  if pending >= private.setting('lost_pending_max') then return false; end if;
+  select count(*) into recent
+    from storage.objects o
+   where o.bucket_id = 'lost-pets' and (storage.foldername(o.name))[1] = u::text
+     and o.created_at > now() - interval '1 hour';
+  return recent < private.setting('lost_uploads_per_hour');
+end $$;
+
+create or replace function public.can_upload_lost_media(p_name text) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select private.can_upload_lost_media(p_name)
+$$;
+
+drop policy if exists lost_pets_read on storage.objects;
+drop policy if exists lost_pets_insert on storage.objects;
+drop policy if exists lost_pets_delete on storage.objects;
+create policy lost_pets_read on storage.objects for select to authenticated
+  using (bucket_id = 'lost-pets' and public.can_read_lost_media(name));
+create policy lost_pets_insert on storage.objects for insert to authenticated
+  with check (bucket_id = 'lost-pets' and public.can_upload_lost_media(name));
+create policy lost_pets_delete on storage.objects for delete to authenticated
+  using (bucket_id = 'lost-pets' and (storage.foldername(name))[1] = auth.uid()::text);
+
+------------------------------------------------------------------------------
+-- 4. Owner actions
+------------------------------------------------------------------------------
+create or replace function public.create_lost_pet_alert(
+  pet uuid, lat double precision, lng double precision, area_text text,
+  last_seen_at timestamptz, description text default null,
+  contact_phone text default null, photo_path text default null)
+returns uuid
+language plpgsql security definer set search_path = '' as $$
+declare
+  u uuid := private.require_user();
+  t text := btrim(area_text); d text := nullif(btrim(description), '');
+  ph text := private.clean_phone(contact_phone);
+  sz bigint; mime text; new_id uuid;
+begin
+  if not exists (select 1 from public.pets x where x.id = pet and x.owner_id = u) then
+    raise exception 'Choose one of your pets / Pilih salah satu hewan peliharaan Anda';
+  end if;
+  if lat is null or lng is null or not (lat between -90 and 90 and lng between -180 and 180) then
+    raise exception 'Choose where the pet was last seen / Pilih lokasi terakhir terlihat';
+  end if;
+  if t is null or char_length(t) not between 3 and 120 then
+    raise exception 'Describe the area (3-120 characters) / Tulis nama area (3-120 karakter)';
+  end if;
+  if last_seen_at is null or last_seen_at > now() + interval '1 hour' or last_seen_at < now() - interval '30 days' then
+    raise exception 'Last-seen time must be within the last 30 days / Waktu terakhir terlihat harus dalam 30 hari terakhir';
+  end if;
+  if d is not null and char_length(d) > 500 then
+    raise exception 'Description max 500 characters / Keterangan maksimal 500 karakter';
+  end if;
+  if exists (select 1 from public.lost_pet_alerts a where a.pet_id = pet and a.status = 'active' and a.expires_at > now()) then
+    raise exception 'This pet already has an active announcement / Hewan ini sudah punya pengumuman aktif';
+  end if;
+  if (select count(*) from public.lost_pet_alerts a
+       where a.owner_id = u and a.status = 'active' and a.expires_at > now()) >= private.setting('lost_max_active') then
+    raise exception 'Too many active announcements / Terlalu banyak pengumuman aktif';
+  end if;
+  if photo_path is not null then
+    if photo_path not like u::text || '/l/%' then raise exception 'Invalid file / Berkas tidak valid'; end if;
+    select coalesce((o.metadata ->> 'size')::bigint, (o.metadata ->> 'contentLength')::bigint, -1),
+           lower(coalesce(o.metadata ->> 'mimetype', ''))
+      into sz, mime
+      from storage.objects o where o.bucket_id = 'lost-pets' and o.name = photo_path;
+    if sz is null then raise exception 'Upload not found, try again / Unggahan tidak ditemukan, coba lagi'; end if;
+    if mime <> 'image/jpeg' or sz > private.setting('lost_photo_max_bytes') then
+      raise exception 'Photo must be JPEG up to 3 MB / Foto harus JPEG maks. 3 MB';
+    end if;
+    if exists (select 1 from public.lost_pet_alerts a where a.photo_path = create_lost_pet_alert.photo_path) then
+      raise exception 'Invalid file / Berkas tidak valid';
+    end if;
+  end if;
+  perform private.consume('lost_alert', private.setting('lost_max_per_day'), interval '1 day');
+  perform private.purge_lost();
+  insert into public.lost_pet_alerts(owner_id, pet_id, photo_path, area, area_text, last_seen_at,
+                                     description, contact_phone, expires_at)
+  values (u, pet, photo_path,
+          private.point(private.snap(lat, 0.002, 90), private.snap(lng, 0.002, 180)),
+          t, least(last_seen_at, now()), d, ph,
+          now() + make_interval(days => private.setting('lost_active_days')::int))
+  returning id into new_id;
+  return new_id;
+end $$;
+
+-- Owner edits the texts and contact (area and time stay as announced).
+create or replace function public.update_lost_pet_alert(alert uuid, area_text text, description text,
+                                                        contact_phone text) returns void
+language plpgsql security definer set search_path = '' as $$
+declare u uuid := private.require_user(); t text := btrim(area_text); d text := nullif(btrim(description), '');
+        ph text := private.clean_phone(contact_phone);
+begin
+  if t is null or char_length(t) not between 3 and 120 then
+    raise exception 'Describe the area (3-120 characters) / Tulis nama area (3-120 karakter)';
+  end if;
+  if d is not null and char_length(d) > 500 then
+    raise exception 'Description max 500 characters / Keterangan maksimal 500 karakter';
+  end if;
+  update public.lost_pet_alerts a set area_text = t, description = d, contact_phone = ph
+   where a.id = alert and a.owner_id = u;
+  if not found then raise exception 'Announcement not found / Pengumuman tidak ditemukan'; end if;
+end $$;
+
+-- 'found' = pet is home; 'closed' = withdrawn. Hidden from others at once.
+create or replace function public.resolve_lost_pet_alert(alert uuid, outcome text) returns void
+language plpgsql security definer set search_path = '' as $$
+declare u uuid := private.require_user();
+begin
+  if outcome not in ('found', 'closed') then raise exception 'Invalid choice / Pilihan tidak valid'; end if;
+  update public.lost_pet_alerts a set status = outcome, resolved_at = now()
+   where a.id = alert and a.owner_id = u and a.status = 'active';
+  if not found then raise exception 'Announcement not found / Pengumuman tidak ditemukan'; end if;
+end $$;
+
+-- Another lost_active_days from now (also revives an expired announcement).
+create or replace function public.extend_lost_pet_alert(alert uuid) returns void
+language plpgsql security definer set search_path = '' as $$
+declare u uuid := private.require_user();
+begin
+  update public.lost_pet_alerts a
+     set expires_at = now() + make_interval(days => private.setting('lost_active_days')::int)
+   where a.id = alert and a.owner_id = u and a.status = 'active';
+  if not found then raise exception 'Announcement not found / Pengumuman tidak ditemukan'; end if;
+end $$;
+
+-- Deletes the announcement and its sightings; returns the photo path for
+-- the app to remove from storage (leftovers: my_orphan_lost_media).
+create or replace function public.delete_lost_pet_alert(alert uuid) returns setof text
+language plpgsql security definer set search_path = '' as $$
+declare u uuid := private.require_user(); p text; n int;
+begin
+  delete from public.lost_pet_alerts a where a.id = alert and a.owner_id = u returning a.photo_path into p;
+  get diagnostics n = row_count;
+  if n = 0 then raise exception 'Announcement not found / Pengumuman tidak ditemukan'; end if;
+  if p is not null then return next p; end if;
+end $$;
+
+create or replace function public.my_orphan_lost_media() returns setof text
+language sql stable security definer set search_path = '' as $$
+  select o.name
+    from storage.objects o
+   where o.bucket_id = 'lost-pets'
+     and (storage.foldername(o.name))[1] = auth.uid()::text
+     and o.created_at < now() - interval '1 hour'
+     and not exists (select 1 from public.lost_pet_alerts a where a.photo_path = o.name)
+   order by o.created_at
+   limit 50
+$$;
+
+create or replace view private.lost_pets_orphans as
+  select o.name, o.created_at
+    from storage.objects o
+   where o.bucket_id = 'lost-pets'
+     and o.created_at < now() - interval '1 day'
+     and not exists (select 1 from public.lost_pet_alerts a where a.photo_path = o.name);
+
+------------------------------------------------------------------------------
+-- 5. Reading
+------------------------------------------------------------------------------
+drop function if exists public.lost_pets_near(double precision, double precision);
+drop function if exists public.lost_pet_alert(uuid);
+
+-- Rows as the viewer sees them. distance_km is from the (snapped) search
+-- point, rounded UP to 0.5 km; null when there is no search point.
+create or replace function private.lost_rows(viewer uuid, ids uuid[], origin extensions.geography)
+returns table(id uuid, owner_id uuid, owner_name text, pet_id uuid, pet_name text, species text,
+              breed text, photo_path text, area_lat double precision, area_lng double precision,
+              area_text text, last_seen_at timestamptz, description text, contact_phone text,
+              status text, expires_at timestamptz, created_at timestamptz, distance_km double precision,
+              is_mine boolean, is_friend boolean, sighting_count bigint, hidden boolean)
+language sql stable security definer set search_path = '' as $$
+  select a.id, a.owner_id, o.display_name, a.pet_id, x.name, x.species, x.breed, a.photo_path,
+         extensions.st_y(a.area::extensions.geometry), extensions.st_x(a.area::extensions.geometry),
+         a.area_text, a.last_seen_at, a.description, a.contact_phone, a.status, a.expires_at, a.created_at,
+         case when origin is null then null
+              else greatest(0.5, ceil(extensions.st_distance(origin, a.area) / 500.0) * 0.5) end,
+         a.owner_id = viewer,
+         coalesce(private.connection_status(viewer, a.owner_id) = 'accepted', false),
+         case when a.owner_id = viewer
+              then (select count(*) from public.lost_pet_sightings s where s.alert_id = a.id) else 0 end,
+         a.hidden_at is not null
+    from public.lost_pet_alerts a
+    join public.profiles o on o.id = a.owner_id
+    join public.pets x on x.id = a.pet_id
+   where a.id = any(ids)
+   order by (a.owner_id = viewer) desc, (a.status = 'active') desc, a.last_seen_at desc, a.id
+$$;
+
+-- Own announcements (last lost_keep_days), friends' live ones at any
+-- distance and live ones within lost_radius_km of the search point. The
+-- point is the device location (lat/lng, snapped to ~1.1 km, not stored) or,
+-- when null, the caller's shared map area; without either only own and
+-- friends' announcements are returned.
+create or replace function public.lost_pets_near(lat double precision default null, lng double precision default null)
+returns table(id uuid, owner_id uuid, owner_name text, pet_id uuid, pet_name text, species text,
+              breed text, photo_path text, area_lat double precision, area_lng double precision,
+              area_text text, last_seen_at timestamptz, description text, contact_phone text,
+              status text, expires_at timestamptz, created_at timestamptz, distance_km double precision,
+              is_mine boolean, is_friend boolean, sighting_count bigint, hidden boolean)
+language plpgsql security definer set search_path = '' as $$
+declare
+  u uuid := private.require_user();
+  origin extensions.geography;
+  r double precision := private.setting('lost_radius_km') * 1000;
+begin
+  if (lat is null) <> (lng is null) or (lat is not null and not (lat between -90 and 90 and lng between -180 and 180)) then
+    raise exception 'Invalid coordinates / Koordinat tidak valid';
+  end if;
+  perform private.consume('lost_search', private.setting('max_lost_search_per_hour'), interval '1 hour');
+  perform private.purge_lost();
+  origin := case when lat is not null
+                 then private.point(private.snap(lat, 0.01, 90), private.snap(lng, 0.01, 180))
+                 else private.my_position(u) end;
+  return query
+  select * from private.lost_rows(u, array(
+    select a.id from public.lost_pet_alerts a
+     where a.owner_id = u
+        or (private.lost_live(a)
+            and not private.are_blocked(u, a.owner_id)
+            and (private.connection_status(u, a.owner_id) = 'accepted'
+                 or (origin is not null and extensions.st_dwithin(origin, a.area, r))))
+     order by (a.owner_id = u) desc, a.last_seen_at desc
+     limit 60), origin);
+end $$;
+
+create or replace function public.lost_pet_alert(alert uuid)
+returns table(id uuid, owner_id uuid, owner_name text, pet_id uuid, pet_name text, species text,
+              breed text, photo_path text, area_lat double precision, area_lng double precision,
+              area_text text, last_seen_at timestamptz, description text, contact_phone text,
+              status text, expires_at timestamptz, created_at timestamptz, distance_km double precision,
+              is_mine boolean, is_friend boolean, sighting_count bigint, hidden boolean)
+language plpgsql stable security definer set search_path = '' as $$
+declare u uuid := private.require_user();
+begin
+  if not private.can_see_lost(u, alert) then
+    raise exception 'Announcement not found / Pengumuman tidak ditemukan';
+  end if;
+  return query select * from private.lost_rows(u, array[alert], private.my_position(u));
+end $$;
+
+------------------------------------------------------------------------------
+-- 6. Sightings and reports
+------------------------------------------------------------------------------
+create or replace function public.add_lost_pet_sighting(
+  alert uuid, note text, lat double precision default null, lng double precision default null,
+  contact_phone text default null, seen_at timestamptz default null)
+returns uuid
+language plpgsql security definer set search_path = '' as $$
+declare u uuid := private.require_user(); n text := btrim(note); ph text := private.clean_phone(contact_phone);
+        owner uuid; new_id uuid;
+begin
+  if not private.can_see_lost(u, alert) then raise exception 'Announcement not found / Pengumuman tidak ditemukan'; end if;
+  select a.owner_id into owner from public.lost_pet_alerts a where a.id = alert;
+  if owner = u then raise exception 'Invalid target / Target tidak valid'; end if;
+  if not exists (select 1 from public.lost_pet_alerts a where a.id = alert and private.lost_live(a)) then
+    raise exception 'Announcement is closed / Pengumuman sudah ditutup';
+  end if;
+  if n is null or char_length(n) not between 1 and 300 then
+    raise exception 'Note 1-300 characters / Catatan 1-300 karakter';
+  end if;
+  if (lat is null) <> (lng is null) or (lat is not null and not (lat between -90 and 90 and lng between -180 and 180)) then
+    raise exception 'Invalid coordinates / Koordinat tidak valid';
+  end if;
+  if seen_at is not null and (seen_at > now() + interval '1 hour' or seen_at < now() - interval '30 days') then
+    raise exception 'Invalid time / Waktu tidak valid';
+  end if;
+  perform private.consume('lost_sighting', private.setting('max_sightings_per_hour'), interval '1 hour');
+  insert into public.lost_pet_sightings(alert_id, reporter, note, area, contact_phone, seen_at)
+  values (alert, u, n,
+          case when lat is not null then private.point(private.snap(lat, 0.001, 90), private.snap(lng, 0.001, 180)) end,
+          ph, least(coalesce(seen_at, now()), now()))
+  returning id into new_id;
+  return new_id;
+end $$;
+
+-- Owner only: every sighting of their announcement, newest first.
+create or replace function public.lost_pet_sightings(alert uuid)
+returns table(id uuid, reporter_id uuid, reporter_name text, note text, lat double precision,
+              lng double precision, contact_phone text, seen_at timestamptz, created_at timestamptz)
+language plpgsql stable security definer set search_path = '' as $$
+declare u uuid := private.require_user();
+begin
+  if not exists (select 1 from public.lost_pet_alerts a where a.id = alert and a.owner_id = u) then
+    raise exception 'Announcement not found / Pengumuman tidak ditemukan';
+  end if;
+  return query
+  select s.id, s.reporter, o.display_name, s.note,
+         extensions.st_y(s.area::extensions.geometry), extensions.st_x(s.area::extensions.geometry),
+         s.contact_phone, s.seen_at, s.created_at
+    from public.lost_pet_sightings s
+    join public.profiles o on o.id = s.reporter
+   where s.alert_id = alert and not private.are_blocked(u, s.reporter)
+   order by s.created_at desc
+   limit 200;
+end $$;
+
+create or replace function public.report_lost_pet_alert(alert uuid, category text, note text default null) returns void
+language plpgsql security definer set search_path = '' as $$
+declare u uuid := private.require_user(); owner uuid; n int;
+begin
+  if not private.can_see_lost(u, alert) then raise exception 'Announcement not found / Pengumuman tidak ditemukan'; end if;
+  select a.owner_id into owner from public.lost_pet_alerts a where a.id = alert;
+  if owner = u then raise exception 'Invalid target / Target tidak valid'; end if;
+  if category not in ('fake', 'not_pet', 'spam', 'other') then raise exception 'Choose a reason / Pilih alasan'; end if;
+  if note is not null and char_length(note) > 500 then raise exception 'Note max 500 characters / Catatan maks. 500 karakter'; end if;
+  perform private.consume('report', private.setting('max_report_per_day'), interval '1 day');
+  insert into public.lost_pet_reports(alert_id, reporter, category, note)
+  values (alert, u, category, nullif(btrim(note), ''))
+  on conflict (alert_id, reporter) do update set category = excluded.category, note = excluded.note, created_at = now();
+  insert into public.reports(reporter, target, reason)
+  values (u, owner, '[lost pet ' || alert::text || '] ' || category || coalesce(': ' || nullif(btrim(note), ''), ''));
+  select count(*) into n from public.lost_pet_reports r
+   where r.alert_id = alert and private.trusted_reporter(r.reporter);
+  if n >= private.setting('lost_hide_report_count') then
+    update public.lost_pet_alerts a set hidden_at = coalesce(a.hidden_at, now()), hidden_reason = 'reports'
+     where a.id = alert;
+  end if;
+end $$;
+
+-- Admin review queue (Dashboard > SQL Editor):
+--   select * from private.lost_pets_review;
+--   restore: update public.lost_pet_alerts set hidden_at = null, hidden_reason = null where id = '...';
+--   remove:  delete from public.lost_pet_alerts where id = '...';
+create or replace view private.lost_pets_review as
+  select a.id, a.owner_id, o.display_name, a.area_text, a.status, a.photo_path, a.description,
+         a.hidden_at, count(r.*) as reports,
+         count(r.*) filter (where private.trusted_reporter(r.reporter)) as trusted_reports, string_agg(distinct r.category, ', ') as categories,
+         max(r.created_at) as last_report
+    from public.lost_pet_alerts a
+    join public.profiles o on o.id = a.owner_id
+    left join public.lost_pet_reports r on r.alert_id = a.id
+   group by a.id, o.display_name
+  having count(r.*) > 0 or a.hidden_at is not null
+   order by max(r.created_at) desc nulls last;
+
+------------------------------------------------------------------------------
+-- 7. Privileges
+------------------------------------------------------------------------------
+revoke all on function
+  public.can_read_lost_media(text),
+  public.can_upload_lost_media(text),
+  public.create_lost_pet_alert(uuid, double precision, double precision, text, timestamptz, text, text, text),
+  public.update_lost_pet_alert(uuid, text, text, text),
+  public.resolve_lost_pet_alert(uuid, text),
+  public.extend_lost_pet_alert(uuid),
+  public.delete_lost_pet_alert(uuid),
+  public.my_orphan_lost_media(),
+  public.lost_pets_near(double precision, double precision),
+  public.lost_pet_alert(uuid),
+  public.add_lost_pet_sighting(uuid, text, double precision, double precision, text, timestamptz),
+  public.lost_pet_sightings(uuid),
+  public.report_lost_pet_alert(uuid, text, text)
+from public, anon;
+grant execute on function
+  public.can_read_lost_media(text),
+  public.can_upload_lost_media(text),
+  public.create_lost_pet_alert(uuid, double precision, double precision, text, timestamptz, text, text, text),
+  public.update_lost_pet_alert(uuid, text, text, text),
+  public.resolve_lost_pet_alert(uuid, text),
+  public.extend_lost_pet_alert(uuid),
+  public.delete_lost_pet_alert(uuid),
+  public.my_orphan_lost_media(),
+  public.lost_pets_near(double precision, double precision),
+  public.lost_pet_alert(uuid),
+  public.add_lost_pet_sighting(uuid, text, double precision, double precision, text, timestamptz),
+  public.lost_pet_sightings(uuid),
+  public.report_lost_pet_alert(uuid, text, text)
+to authenticated;
+revoke all on all functions in schema private from public;
+do $$ begin
+  execute 'revoke all on all functions in schema private from anon, authenticated';
+  execute 'revoke all on all tables in schema private from anon, authenticated';
+end $$;
+
+-- Kata kasar (017): when 017 already ran before this file, install its
+-- triggers here too (017 installs them itself when 016 ran first).
+do $kk$ begin
+  if to_regprocedure('private.tolak_kata_kasar()') is not null then
+    execute 'drop trigger if exists tolak_kata_kasar on public.lost_pet_alerts';
+    execute $t$create trigger tolak_kata_kasar before insert or update on public.lost_pet_alerts for each row execute function private.tolak_kata_kasar('area_text:teks', 'description:teks')$t$;
+    execute 'drop trigger if exists tolak_kata_kasar on public.lost_pet_sightings';
+    execute $t$create trigger tolak_kata_kasar before insert or update on public.lost_pet_sightings for each row execute function private.tolak_kata_kasar('note:teks')$t$;
+  end if;
+end $kk$;
+
+commit;
+
+-- ===== supabase/migrations/017_kata_kasar.sql =====
+-- 0.6.4-dev (migration 017_kata_kasar.sql): tolak kata kasar / offensive words.
+-- Nama (profil, hewan, komunitas, usaha, promo) dan teks publik (bio, postingan,
+-- caption, komentar, deskripsi) yang mengandung kata kasar ditolak di server,
+-- termasuk variasi leetspeak (anj1ng, a5u, k0nt0l), huruf berulang (bangsaaat)
+-- dan tanda baca/spasi di antara huruf (k.o.n.t.o.l, k o n t o l).
+-- Pola dibuat oleh tool/kata_kasar/generate.py dari tool/kata_kasar/daftar.json
+-- (versi 2026-12-12.1); untuk menambah kata: edit daftar.json, jalankan generator,
+-- lalu buat migration baru yang mengganti fungsi ini.
+-- Kata hewan (anjing, babi, monyet, kirik) TIDAK diblok di Kumpaw karena wajar di
+-- app hewan; hanya frasa hinaan seperti "dasar anjing" yang diblok.
+-- Pesan langsung (DM), alasan laporan, dan catatan booking sengaja tidak difilter
+-- (percakapan pribadi; laporan perlu mengutip kata kasar).
+-- Data lama tidak diubah. Baris lama hanya diperiksa ketika kolomnya diubah.
+begin;
+
+create or replace function public.mengandung_kata_kasar(t text, mode text default 'teks')
+returns boolean language sql immutable parallel safe set search_path = '' as $kk$
+  -- mode 'nama' dan 'teks' memakai pola yang sama di Kumpaw (lihat catatan di atas).
+  select coalesce(lower(t) ~ '(k+[^a-z0-9 ]?[o0]+[^a-z0-9 ]?n+[^a-z0-9 ]?[t7]+[^a-z0-9 ]?[o0]+[^a-z0-9 ]?[l1|]+|(^|[^a-z])k[^a-z0-9]{1,3}[o0][^a-z0-9]{1,3}n[^a-z0-9]{1,3}[t7][^a-z0-9]{1,3}[o0][^a-z0-9]{1,3}[l1|]([^a-z]|$)|n+[^a-z0-9 ]?[g9]+[^a-z0-9 ]?[e3]+[^a-z0-9 ]?n+[^a-z0-9 ]?[t7]+[^a-z0-9 ]?[o0]+[^a-z0-9 ]?[t7]+|(^|[^a-z])n[^a-z0-9]{1,3}[g9][^a-z0-9]{1,3}[e3][^a-z0-9]{1,3}n[^a-z0-9]{1,3}[t7][^a-z0-9]{1,3}[o0][^a-z0-9]{1,3}[t7]([^a-z]|$)|n+[^a-z0-9 ]?[g9]+[^a-z0-9 ]?[e3]+[^a-z0-9 ]?n+[^a-z0-9 ]?[t7]+[^a-z0-9 ]?[o0]+[^a-z0-9 ]?d+|(^|[^a-z])n[^a-z0-9]{1,3}[g9][^a-z0-9]{1,3}[e3][^a-z0-9]{1,3}n[^a-z0-9]{1,3}[t7][^a-z0-9]{1,3}[o0][^a-z0-9]{1,3}d([^a-z]|$)|n+[^a-z0-9 ]?[g9]+[^a-z0-9 ]?[e3]+[^a-z0-9 ]?w+[^a-z0-9 ]?[e3]+|(^|[^a-z])n[^a-z0-9]{1,3}[g9][^a-z0-9]{1,3}[e3][^a-z0-9]{1,3}w[^a-z0-9]{1,3}[e3]([^a-z]|$)|[e3]+[^a-z0-9 ]?n+[^a-z0-9 ]?[t7]+[^a-z0-9 ]?[o0]+[^a-z0-9 ]?[t7]+|(^|[^a-z])[e3][^a-z0-9]{1,3}n[^a-z0-9]{1,3}[t7][^a-z0-9]{1,3}[o0][^a-z0-9]{1,3}[t7]([^a-z]|$)|[e3]+[^a-z0-9 ]?n+[^a-z0-9 ]?[t7]+[^a-z0-9 ]?[o0]+[^a-z0-9 ]?d+|(^|[^a-z])[e3][^a-z0-9]{1,3}n[^a-z0-9]{1,3}[t7][^a-z0-9]{1,3}[o0][^a-z0-9]{1,3}d([^a-z]|$)|m+[^a-z0-9 ]?[e3]+[^a-z0-9 ]?m+[^a-z0-9 ]?[e3]+[^a-z0-9 ]?k+|(^|[^a-z])m[^a-z0-9]{1,3}[e3][^a-z0-9]{1,3}m[^a-z0-9]{1,3}[e3][^a-z0-9]{1,3}k([^a-z]|$)|j+[^a-z0-9 ]?[e3]+[^a-z0-9 ]?m+[^a-z0-9 ]?[b8]+[^a-z0-9 ]?[uv]+[^a-z0-9 ]?[t7]+|(^|[^a-z])j[^a-z0-9]{1,3}[e3][^a-z0-9]{1,3}m[^a-z0-9]{1,3}[b8][^a-z0-9]{1,3}[uv][^a-z0-9]{1,3}[t7]([^a-z]|$)|j+[^a-z0-9 ]?[e3]+[^a-z0-9 ]?m+[^a-z0-9 ]?[b8]+[^a-z0-9 ]?[uv]+[^a-z0-9 ]?d+|(^|[^a-z])j[^a-z0-9]{1,3}[e3][^a-z0-9]{1,3}m[^a-z0-9]{1,3}[b8][^a-z0-9]{1,3}[uv][^a-z0-9]{1,3}d([^a-z]|$)|p+[^a-z0-9 ]?[e3]+[^a-z0-9 ]?p+[^a-z0-9 ]?[e3]+[^a-z0-9 ]?k+|(^|[^a-z])p[^a-z0-9]{1,3}[e3][^a-z0-9]{1,3}p[^a-z0-9]{1,3}[e3][^a-z0-9]{1,3}k([^a-z]|$)|p+[^a-z0-9 ]?[uv]+[^a-z0-9 ]?k+[^a-z0-9 ]?[i1!|]+[^a-z0-9 ]?m+[^a-z0-9 ]?[a4@]+[^a-z0-9 ]?k+|(^|[^a-z])p[^a-z0-9]{1,3}[uv][^a-z0-9]{1,3}k[^a-z0-9]{1,3}[i1!|][^a-z0-9]{1,3}m[^a-z0-9]{1,3}[a4@][^a-z0-9]{1,3}k([^a-z]|$)|p+[^a-z0-9 ]?[uv]+[^a-z0-9 ]?k+[^a-z0-9 ]?[i1!|]+[^a-z0-9 ]?m+[^a-z0-9 ]?[a4@]+[^a-z0-9 ]?[i1!|]+|(^|[^a-z])p[^a-z0-9]{1,3}[uv][^a-z0-9]{1,3}k[^a-z0-9]{1,3}[i1!|][^a-z0-9]{1,3}m[^a-z0-9]{1,3}[a4@][^a-z0-9]{1,3}[i1!|]([^a-z]|$)|c+[^a-z0-9 ]?[uv]+[^a-z0-9 ]?k+[^a-z0-9 ]?[i1!|]+[^a-z0-9 ]?m+[^a-z0-9 ]?[a4@]+[^a-z0-9 ]?[i1!|]+|(^|[^a-z])c[^a-z0-9]{1,3}[uv][^a-z0-9]{1,3}k[^a-z0-9]{1,3}[i1!|][^a-z0-9]{1,3}m[^a-z0-9]{1,3}[a4@][^a-z0-9]{1,3}[i1!|]([^a-z]|$)|k+[^a-z0-9 ]?[i1!|]+[^a-z0-9 ]?m+[^a-z0-9 ]?[a4@]+[^a-z0-9 ]?k+|(^|[^a-z])k[^a-z0-9]{1,3}[i1!|][^a-z0-9]{1,3}m[^a-z0-9]{1,3}[a4@][^a-z0-9]{1,3}k([^a-z]|$)|[b8]+[^a-z0-9 ]?[a4@]+[^a-z0-9 ]?n+[^a-z0-9 ]?[g9]+[^a-z0-9 ]?[s5$]+[^a-z0-9 ]?[a4@]+[^a-z0-9 ]?[t7]+|(^|[^a-z])[b8][^a-z0-9]{1,3}[a4@][^a-z0-9]{1,3}n[^a-z0-9]{1,3}[g9][^a-z0-9]{1,3}[s5$][^a-z0-9]{1,3}[a4@][^a-z0-9]{1,3}[t7]([^a-z]|$)|[b8]+[^a-z0-9 ]?[a4@]+[^a-z0-9 ]?j+[^a-z0-9 ]?[i1!|]+[^a-z0-9 ]?n+[^a-z0-9 ]?[g9]+[^a-z0-9 ]?[a4@]+[^a-z0-9 ]?n+|(^|[^a-z])[b8][^a-z0-9]{1,3}[a4@][^a-z0-9]{1,3}j[^a-z0-9]{1,3}[i1!|][^a-z0-9]{1,3}n[^a-z0-9]{1,3}[g9][^a-z0-9]{1,3}[a4@][^a-z0-9]{1,3}n([^a-z]|$)|k+[^a-z0-9 ]?[e3]+[^a-z0-9 ]?p+[^a-z0-9 ]?[a4@]+[^a-z0-9 ]?r+[^a-z0-9 ]?[a4@]+[^a-z0-9 ]?[t7]+|(^|[^a-z])k[^a-z0-9]{1,3}[e3][^a-z0-9]{1,3}p[^a-z0-9]{1,3}[a4@][^a-z0-9]{1,3}r[^a-z0-9]{1,3}[a4@][^a-z0-9]{1,3}[t7]([^a-z]|$)|k+[^a-z0-9 ]?[a4@]+[^a-z0-9 ]?m+[^a-z0-9 ]?p+[^a-z0-9 ]?r+[^a-z0-9 ]?[e3]+[^a-z0-9 ]?[t7]+|(^|[^a-z])k[^a-z0-9]{1,3}[a4@][^a-z0-9]{1,3}m[^a-z0-9]{1,3}p[^a-z0-9]{1,3}r[^a-z0-9]{1,3}[e3][^a-z0-9]{1,3}[t7]([^a-z]|$)|j+[^a-z0-9 ]?[a4@]+[^a-z0-9 ]?n+[^a-z0-9 ]?c+[^a-z0-9 ]?[o0]+[^a-z0-9 ]?k+|(^|[^a-z])j[^a-z0-9]{1,3}[a4@][^a-z0-9]{1,3}n[^a-z0-9]{1,3}c[^a-z0-9]{1,3}[o0][^a-z0-9]{1,3}k([^a-z]|$)|j+[^a-z0-9 ]?[a4@]+[^a-z0-9 ]?n+[^a-z0-9 ]?c+[^a-z0-9 ]?[uv]+[^a-z0-9 ]?k+|(^|[^a-z])j[^a-z0-9]{1,3}[a4@][^a-z0-9]{1,3}n[^a-z0-9]{1,3}c[^a-z0-9]{1,3}[uv][^a-z0-9]{1,3}k([^a-z]|$)|d+[^a-z0-9 ]?[i1!|]+[^a-z0-9 ]?[a4@]+[^a-z0-9 ]?n+[^a-z0-9 ]?c+[^a-z0-9 ]?[o0]+[^a-z0-9 ]?k+|(^|[^a-z])d[^a-z0-9]{1,3}[i1!|][^a-z0-9]{1,3}[a4@][^a-z0-9]{1,3}n[^a-z0-9]{1,3}c[^a-z0-9]{1,3}[o0][^a-z0-9]{1,3}k([^a-z]|$)|d+[^a-z0-9 ]?[a4@]+[^a-z0-9 ]?n+[^a-z0-9 ]?c+[^a-z0-9 ]?[o0]+[^a-z0-9 ]?k+|(^|[^a-z])d[^a-z0-9]{1,3}[a4@][^a-z0-9]{1,3}n[^a-z0-9]{1,3}c[^a-z0-9]{1,3}[o0][^a-z0-9]{1,3}k([^a-z]|$)|d+[^a-z0-9 ]?[a4@]+[^a-z0-9 ]?n+[^a-z0-9 ]?c+[^a-z0-9 ]?[uv]+[^a-z0-9 ]?k+|(^|[^a-z])d[^a-z0-9]{1,3}[a4@][^a-z0-9]{1,3}n[^a-z0-9]{1,3}c[^a-z0-9]{1,3}[uv][^a-z0-9]{1,3}k([^a-z]|$)|[g9]+[^a-z0-9 ]?[o0]+[^a-z0-9 ]?[b8]+[^a-z0-9 ]?[l1|]+[^a-z0-9 ]?[o0]+[^a-z0-9 ]?k+|(^|[^a-z])[g9][^a-z0-9]{1,3}[o0][^a-z0-9]{1,3}[b8][^a-z0-9]{1,3}[l1|][^a-z0-9]{1,3}[o0][^a-z0-9]{1,3}k([^a-z]|$)|[g9]+[^a-z0-9 ]?[o0]+[^a-z0-9 ]?[b8]+[^a-z0-9 ]?[l1|]+[^a-z0-9 ]?[o0]+[^a-z0-9 ]?[g9]+|(^|[^a-z])[g9][^a-z0-9]{1,3}[o0][^a-z0-9]{1,3}[b8][^a-z0-9]{1,3}[l1|][^a-z0-9]{1,3}[o0][^a-z0-9]{1,3}[g9]([^a-z]|$)|[t7]+[^a-z0-9 ]?[o0]+[^a-z0-9 ]?[l1|]+[^a-z0-9 ]?[o0]+[^a-z0-9 ]?[l1|]+|(^|[^a-z])[t7][^a-z0-9]{1,3}[o0][^a-z0-9]{1,3}[l1|][^a-z0-9]{1,3}[o0][^a-z0-9]{1,3}[l1|]([^a-z]|$)|[l1|]+[^a-z0-9 ]?[o0]+[^a-z0-9 ]?n+[^a-z0-9 ]?[t7]+[^a-z0-9 ]?[e3]+|(^|[^a-z])[l1|][^a-z0-9]{1,3}[o0][^a-z0-9]{1,3}n[^a-z0-9]{1,3}[t7][^a-z0-9]{1,3}[e3]([^a-z]|$)|p+[^a-z0-9 ]?[e3]+[^a-z0-9 ]?[l1|]+[^a-z0-9 ]?[a4@]+[^a-z0-9 ]?c+[^a-z0-9 ]?[uv]+[^a-z0-9 ]?r+|(^|[^a-z])p[^a-z0-9]{1,3}[e3][^a-z0-9]{1,3}[l1|][^a-z0-9]{1,3}[a4@][^a-z0-9]{1,3}c[^a-z0-9]{1,3}[uv][^a-z0-9]{1,3}r([^a-z]|$)|[s5$]+[^a-z0-9 ]?[uv]+[^a-z0-9 ]?n+[^a-z0-9 ]?d+[^a-z0-9 ]?[a4@]+[^a-z0-9 ]?[l1|]+|(^|[^a-z])[s5$][^a-z0-9]{1,3}[uv][^a-z0-9]{1,3}n[^a-z0-9]{1,3}d[^a-z0-9]{1,3}[a4@][^a-z0-9]{1,3}[l1|]([^a-z]|$)|[b8]+[^a-z0-9 ]?[e3]+[^a-z0-9 ]?n+[^a-z0-9 ]?c+[^a-z0-9 ]?[o0]+[^a-z0-9 ]?n+[^a-z0-9 ]?[g9]+|(^|[^a-z])[b8][^a-z0-9]{1,3}[e3][^a-z0-9]{1,3}n[^a-z0-9]{1,3}c[^a-z0-9]{1,3}[o0][^a-z0-9]{1,3}n[^a-z0-9]{1,3}[g9]([^a-z]|$)|[t7]+[^a-z0-9 ]?[o0]+[^a-z0-9 ]?k+[^a-z0-9 ]?[e3]+[^a-z0-9 ]?[t7]+|(^|[^a-z])[t7][^a-z0-9]{1,3}[o0][^a-z0-9]{1,3}k[^a-z0-9]{1,3}[e3][^a-z0-9]{1,3}[t7]([^a-z]|$)|[b8]+[^a-z0-9 ]?[o0]+[^a-z0-9 ]?k+[^a-z0-9 ]?[e3]+[^a-z0-9 ]?p+|(^|[^a-z])[b8][^a-z0-9]{1,3}[o0][^a-z0-9]{1,3}k[^a-z0-9]{1,3}[e3][^a-z0-9]{1,3}p([^a-z]|$)|j+[^a-z0-9 ]?[a4@]+[^a-z0-9 ]?[b8]+[^a-z0-9 ]?[l1|]+[^a-z0-9 ]?[a4@]+[^a-z0-9 ]?y+|(^|[^a-z])j[^a-z0-9]{1,3}[a4@][^a-z0-9]{1,3}[b8][^a-z0-9]{1,3}[l1|][^a-z0-9]{1,3}[a4@][^a-z0-9]{1,3}y([^a-z]|$)|c+[^a-z0-9 ]?[o0]+[^a-z0-9 ]?[l1|]+[^a-z0-9 ]?m+[^a-z0-9 ]?[e3]+[^a-z0-9 ]?k+|(^|[^a-z])c[^a-z0-9]{1,3}[o0][^a-z0-9]{1,3}[l1|][^a-z0-9]{1,3}m[^a-z0-9]{1,3}[e3][^a-z0-9]{1,3}k([^a-z]|$)|[t7]+[^a-z0-9 ]?[a4@]+[^a-z0-9 ]?[i1!|]+[^a-z0-9 ]?[l1|]+[^a-z0-9 ]?[a4@]+[^a-z0-9 ]?[s5$]+[^a-z0-9 ]?[o0]+|(^|[^a-z])[t7][^a-z0-9]{1,3}[a4@][^a-z0-9]{1,3}[i1!|][^a-z0-9]{1,3}[l1|][^a-z0-9]{1,3}[a4@][^a-z0-9]{1,3}[s5$][^a-z0-9]{1,3}[o0]([^a-z]|$)|f+[^a-z0-9 ]?[uv]+[^a-z0-9 ]?c+[^a-z0-9 ]?k+|(^|[^a-z])f[^a-z0-9]{1,3}[uv][^a-z0-9]{1,3}c[^a-z0-9]{1,3}k([^a-z]|$)|[b8]+[^a-z0-9 ]?[i1!|]+[^a-z0-9 ]?[t7]+[^a-z0-9 ]?c+[^a-z0-9 ]?h+|(^|[^a-z])[b8][^a-z0-9]{1,3}[i1!|][^a-z0-9]{1,3}[t7][^a-z0-9]{1,3}c[^a-z0-9]{1,3}h([^a-z]|$)|[a4@]+[^a-z0-9 ]?[s5$]+[^a-z0-9 ]?h+[^a-z0-9 ]?[o0]+[^a-z0-9 ]?[l1|]+[^a-z0-9 ]?[e3]+|(^|[^a-z])[a4@][^a-z0-9]{1,3}[s5$][^a-z0-9]{1,3}h[^a-z0-9]{1,3}[o0][^a-z0-9]{1,3}[l1|][^a-z0-9]{1,3}[e3]([^a-z]|$)|[b8]+[^a-z0-9 ]?[uv]+[^a-z0-9 ]?[l1|]+[^a-z0-9 ]?[s5$]+[^a-z0-9 ]?h+[^a-z0-9 ]?[i1!|]+[^a-z0-9 ]?[t7]+|(^|[^a-z])[b8][^a-z0-9]{1,3}[uv][^a-z0-9]{1,3}[l1|][^a-z0-9]{1,3}[s5$][^a-z0-9]{1,3}h[^a-z0-9]{1,3}[i1!|][^a-z0-9]{1,3}[t7]([^a-z]|$)|[b8]+[^a-z0-9 ]?[a4@]+[^a-z0-9 ]?[s5$]+[^a-z0-9 ]?[t7]+[^a-z0-9 ]?[a4@]+[^a-z0-9 ]?r+[^a-z0-9 ]?d+|(^|[^a-z])[b8][^a-z0-9]{1,3}[a4@][^a-z0-9]{1,3}[s5$][^a-z0-9]{1,3}[t7][^a-z0-9]{1,3}[a4@][^a-z0-9]{1,3}r[^a-z0-9]{1,3}d([^a-z]|$)|n+[^a-z0-9 ]?[i1!|]+[^a-z0-9 ]?[g9]+[^a-z0-9 ]?[e3]+[^a-z0-9 ]?r+|(^|[^a-z])n[^a-z0-9]{1,3}[i1!|][^a-z0-9]{1,3}[g9][^a-z0-9]{1,3}[e3][^a-z0-9]{1,3}r([^a-z]|$)|n+[^a-z0-9 ]?[i1!|]+[^a-z0-9 ]?[g9]+[^a-z0-9 ]?[a4@]+|(^|[^a-z])n[^a-z0-9]{1,3}[i1!|][^a-z0-9]{1,3}[g9][^a-z0-9]{1,3}[a4@]([^a-z]|$)|f+[^a-z0-9 ]?[a4@]+[^a-z0-9 ]?[g9]+[^a-z0-9 ]?[o0]+[^a-z0-9 ]?[t7]+|(^|[^a-z])f[^a-z0-9]{1,3}[a4@][^a-z0-9]{1,3}[g9][^a-z0-9]{1,3}[o0][^a-z0-9]{1,3}[t7]([^a-z]|$)|w+[^a-z0-9 ]?h+[^a-z0-9 ]?[o0]+[^a-z0-9 ]?r+[^a-z0-9 ]?[e3]+|(^|[^a-z])w[^a-z0-9]{1,3}h[^a-z0-9]{1,3}[o0][^a-z0-9]{1,3}r[^a-z0-9]{1,3}[e3]([^a-z]|$)|[s5$]+[^a-z0-9 ]?[l1|]+[^a-z0-9 ]?[uv]+[^a-z0-9 ]?[t7]+|(^|[^a-z])[s5$][^a-z0-9]{1,3}[l1|][^a-z0-9]{1,3}[uv][^a-z0-9]{1,3}[t7]([^a-z]|$)|p+[^a-z0-9 ]?[o0]+[^a-z0-9 ]?r+[^a-z0-9 ]?n+|(^|[^a-z])p[^a-z0-9]{1,3}[o0][^a-z0-9]{1,3}r[^a-z0-9]{1,3}n([^a-z]|$)|[s5$]+[^a-z0-9 ]?h+[^a-z0-9 ]?[i1!|]+[^a-z0-9 ]?[t7]+[^a-z0-9 ]?h+[^a-z0-9 ]?[e3]+[^a-z0-9 ]?[a4@]+[^a-z0-9 ]?d+|(^|[^a-z])[s5$][^a-z0-9]{1,3}h[^a-z0-9]{1,3}[i1!|][^a-z0-9]{1,3}[t7][^a-z0-9]{1,3}h[^a-z0-9]{1,3}[e3][^a-z0-9]{1,3}[a4@][^a-z0-9]{1,3}d([^a-z]|$)|d+[^a-z0-9 ]?[i1!|]+[^a-z0-9 ]?c+[^a-z0-9 ]?k+[^a-z0-9 ]?h+[^a-z0-9 ]?[e3]+[^a-z0-9 ]?[a4@]+[^a-z0-9 ]?d+|(^|[^a-z])d[^a-z0-9]{1,3}[i1!|][^a-z0-9]{1,3}c[^a-z0-9]{1,3}k[^a-z0-9]{1,3}h[^a-z0-9]{1,3}[e3][^a-z0-9]{1,3}[a4@][^a-z0-9]{1,3}d([^a-z]|$)|d+[^a-z0-9 ]?[uv]+[^a-z0-9 ]?m+[^a-z0-9 ]?[b8]+[^a-z0-9 ]?[a4@]+[^a-z0-9 ]?[s5$]+|(^|[^a-z])d[^a-z0-9]{1,3}[uv][^a-z0-9]{1,3}m[^a-z0-9]{1,3}[b8][^a-z0-9]{1,3}[a4@][^a-z0-9]{1,3}[s5$]([^a-z]|$)|j+[^a-z0-9 ]?[a4@]+[^a-z0-9 ]?c+[^a-z0-9 ]?k+[^a-z0-9 ]?[a4@]+[^a-z0-9 ]?[s5$]+|(^|[^a-z])j[^a-z0-9]{1,3}[a4@][^a-z0-9]{1,3}c[^a-z0-9]{1,3}k[^a-z0-9]{1,3}[a4@][^a-z0-9]{1,3}[s5$]([^a-z]|$)|d+[^a-z0-9 ]?[o0]+[^a-z0-9 ]?[uv]+[^a-z0-9 ]?c+[^a-z0-9 ]?h+[^a-z0-9 ]?[e3]+[^a-z0-9 ]?[b8]+[^a-z0-9 ]?[a4@]+[^a-z0-9 ]?[g9]+|(^|[^a-z])d[^a-z0-9]{1,3}[o0][^a-z0-9]{1,3}[uv][^a-z0-9]{1,3}c[^a-z0-9]{1,3}h[^a-z0-9]{1,3}[e3][^a-z0-9]{1,3}[b8][^a-z0-9]{1,3}[a4@][^a-z0-9]{1,3}[g9]([^a-z]|$)|w+[^a-z0-9 ]?[a4@]+[^a-z0-9 ]?n+[^a-z0-9 ]?k+[^a-z0-9 ]?[e3]+[^a-z0-9 ]?r+|(^|[^a-z])w[^a-z0-9]{1,3}[a4@][^a-z0-9]{1,3}n[^a-z0-9]{1,3}k[^a-z0-9]{1,3}[e3][^a-z0-9]{1,3}r([^a-z]|$)|[b8]+[^a-z0-9 ]?[o0]+[^a-z0-9 ]?[l1|]+[^a-z0-9 ]?[o0]+[^a-z0-9 ]?c+[^a-z0-9 ]?k+[^a-z0-9 ]?[s5$]+|(^|[^a-z])[b8][^a-z0-9]{1,3}[o0][^a-z0-9]{1,3}[l1|][^a-z0-9]{1,3}[o0][^a-z0-9]{1,3}c[^a-z0-9]{1,3}k[^a-z0-9]{1,3}[s5$]([^a-z]|$)|(^|[^a-z])k+[^a-z0-9 ]?n+[^a-z0-9 ]?[t7]+[^a-z0-9 ]?[l1|]+([^a-z]|$)|(^|[^a-z])k[^a-z0-9]{1,3}n[^a-z0-9]{1,3}[t7][^a-z0-9]{1,3}[l1|]([^a-z]|$)|(^|[^a-z])k+[^a-z0-9 ]?n+[^a-z0-9 ]?[t7]+[^a-z0-9 ]?[o0]+[^a-z0-9 ]?[l1|]+([^a-z]|$)|(^|[^a-z])k[^a-z0-9]{1,3}n[^a-z0-9]{1,3}[t7][^a-z0-9]{1,3}[o0][^a-z0-9]{1,3}[l1|]([^a-z]|$)|(^|[^a-z])m+[^a-z0-9 ]?k+([^a-z]|$)|(^|[^a-z])[a4@]+[^a-z0-9 ]?j+[^a-z0-9 ]?[g9]+([^a-z]|$)|(^|[^a-z])[a4@]+[^a-z0-9 ]?n+[^a-z0-9 ]?j+[^a-z0-9 ]?[g9]+([^a-z]|$)|(^|[^a-z])[a4@][^a-z0-9]{1,3}n[^a-z0-9]{1,3}j[^a-z0-9]{1,3}[g9]([^a-z]|$)|(^|[^a-z])[b8]+[^a-z0-9 ]?[g9]+[^a-z0-9 ]?[s5$]+[^a-z0-9 ]?[t7]+([^a-z]|$)|(^|[^a-z])[b8][^a-z0-9]{1,3}[g9][^a-z0-9]{1,3}[s5$][^a-z0-9]{1,3}[t7]([^a-z]|$)|(^|[^a-z])[b8]+[^a-z0-9 ]?n+[^a-z0-9 ]?[g9]+[^a-z0-9 ]?[s5$]+[^a-z0-9 ]?[t7]+([^a-z]|$)|(^|[^a-z])[b8][^a-z0-9]{1,3}n[^a-z0-9]{1,3}[g9][^a-z0-9]{1,3}[s5$][^a-z0-9]{1,3}[t7]([^a-z]|$)|(^|[^a-z])[g9]+[^a-z0-9 ]?[b8]+[^a-z0-9 ]?[l1|]+[^a-z0-9 ]?k+([^a-z]|$)|(^|[^a-z])[g9][^a-z0-9]{1,3}[b8][^a-z0-9]{1,3}[l1|][^a-z0-9]{1,3}k([^a-z]|$)|(^|[^a-z])[g9]+[^a-z0-9 ]?[o0]+[^a-z0-9 ]?[b8]+[^a-z0-9 ]?[l1|]+[^a-z0-9 ]?k+([^a-z]|$)|(^|[^a-z])[g9][^a-z0-9]{1,3}[o0][^a-z0-9]{1,3}[b8][^a-z0-9]{1,3}[l1|][^a-z0-9]{1,3}k([^a-z]|$)|(^|[^a-z])[a4@]+[^a-z0-9 ]?[s5$]+[^a-z0-9 ]?[uv]+([^a-z]|$)|(^|[^a-z])[t7]+[^a-z0-9 ]?[a4@]+[^a-z0-9 ]?[i1!|]+([^a-z]|$)|(^|[^a-z])[t7]+[^a-z0-9 ]?[a4@]+[^a-z0-9 ]?[i1!|]+[^a-z0-9 ]?k+([^a-z]|$)|(^|[^a-z])[t7][^a-z0-9]{1,3}[a4@][^a-z0-9]{1,3}[i1!|][^a-z0-9]{1,3}k([^a-z]|$)|(^|[^a-z])c+[^a-z0-9 ]?[uv]+[^a-z0-9 ]?k+([^a-z]|$)|(^|[^a-z])p+[^a-z0-9 ]?[uv]+[^a-z0-9 ]?k+[^a-z0-9 ]?[i1!|]+([^a-z]|$)|(^|[^a-z])p[^a-z0-9]{1,3}[uv][^a-z0-9]{1,3}k[^a-z0-9]{1,3}[i1!|]([^a-z]|$)|(^|[^a-z])c+[^a-z0-9 ]?[uv]+[^a-z0-9 ]?k+[^a-z0-9 ]?[i1!|]+([^a-z]|$)|(^|[^a-z])c[^a-z0-9]{1,3}[uv][^a-z0-9]{1,3}k[^a-z0-9]{1,3}[i1!|]([^a-z]|$)|(^|[^a-z])p+[^a-z0-9 ]?[e3]+[^a-z0-9 ]?[l1|]+[^a-z0-9 ]?[e3]+[^a-z0-9 ]?r+([^a-z]|$)|(^|[^a-z])p[^a-z0-9]{1,3}[e3][^a-z0-9]{1,3}[l1|][^a-z0-9]{1,3}[e3][^a-z0-9]{1,3}r([^a-z]|$)|(^|[^a-z])p+[^a-z0-9 ]?[l1|]+[^a-z0-9 ]?[e3]+[^a-z0-9 ]?r+([^a-z]|$)|(^|[^a-z])p[^a-z0-9]{1,3}[l1|][^a-z0-9]{1,3}[e3][^a-z0-9]{1,3}r([^a-z]|$)|(^|[^a-z])[t7]+[^a-z0-9 ]?[i1!|]+[^a-z0-9 ]?[t7]+[^a-z0-9 ]?[i1!|]+[^a-z0-9 ]?[t7]+([^a-z]|$)|(^|[^a-z])[t7][^a-z0-9]{1,3}[i1!|][^a-z0-9]{1,3}[t7][^a-z0-9]{1,3}[i1!|][^a-z0-9]{1,3}[t7]([^a-z]|$)|(^|[^a-z])[i1!|]+[^a-z0-9 ]?[t7]+[^a-z0-9 ]?[i1!|]+[^a-z0-9 ]?[l1|]+([^a-z]|$)|(^|[^a-z])[i1!|][^a-z0-9]{1,3}[t7][^a-z0-9]{1,3}[i1!|][^a-z0-9]{1,3}[l1|]([^a-z]|$)|(^|[^a-z])[t7]+[^a-z0-9 ]?[e3]+[^a-z0-9 ]?m+[^a-z0-9 ]?p+[^a-z0-9 ]?[i1!|]+[^a-z0-9 ]?k+([^a-z]|$)|(^|[^a-z])[t7][^a-z0-9]{1,3}[e3][^a-z0-9]{1,3}m[^a-z0-9]{1,3}p[^a-z0-9]{1,3}[i1!|][^a-z0-9]{1,3}k([^a-z]|$)|(^|[^a-z])[b8]+[^a-z0-9 ]?[e3]+[^a-z0-9 ]?[g9]+[^a-z0-9 ]?[o0]+([^a-z]|$)|(^|[^a-z])[b8][^a-z0-9]{1,3}[e3][^a-z0-9]{1,3}[g9][^a-z0-9]{1,3}[o0]([^a-z]|$)|(^|[^a-z])[i1!|]+[^a-z0-9 ]?d+[^a-z0-9 ]?[i1!|]+[^a-z0-9 ]?[o0]+[^a-z0-9 ]?[t7]+([^a-z]|$)|(^|[^a-z])[i1!|][^a-z0-9]{1,3}d[^a-z0-9]{1,3}[i1!|][^a-z0-9]{1,3}[o0][^a-z0-9]{1,3}[t7]([^a-z]|$)|(^|[^a-z])d+[^a-z0-9 ]?[uv]+[^a-z0-9 ]?n+[^a-z0-9 ]?[g9]+[^a-z0-9 ]?[uv]+([^a-z]|$)|(^|[^a-z])d[^a-z0-9]{1,3}[uv][^a-z0-9]{1,3}n[^a-z0-9]{1,3}[g9][^a-z0-9]{1,3}[uv]([^a-z]|$)|(^|[^a-z])k+[^a-z0-9 ]?[uv]+[^a-z0-9 ]?n+[^a-z0-9 ]?y+[^a-z0-9 ]?[uv]+[^a-z0-9 ]?k+([^a-z]|$)|(^|[^a-z])k[^a-z0-9]{1,3}[uv][^a-z0-9]{1,3}n[^a-z0-9]{1,3}y[^a-z0-9]{1,3}[uv][^a-z0-9]{1,3}k([^a-z]|$)|(^|[^a-z])[b8]+[^a-z0-9 ]?[o0]+[^a-z0-9 ]?d+[^a-z0-9 ]?[a4@]+[^a-z0-9 ]?[t7]+([^a-z]|$)|(^|[^a-z])[b8][^a-z0-9]{1,3}[o0][^a-z0-9]{1,3}d[^a-z0-9]{1,3}[a4@][^a-z0-9]{1,3}[t7]([^a-z]|$)|(^|[^a-z])j+[^a-z0-9 ]?[a4@]+[^a-z0-9 ]?m+[^a-z0-9 ]?p+[^a-z0-9 ]?[uv]+[^a-z0-9 ]?[t7]+([^a-z]|$)|(^|[^a-z])j[^a-z0-9]{1,3}[a4@][^a-z0-9]{1,3}m[^a-z0-9]{1,3}p[^a-z0-9]{1,3}[uv][^a-z0-9]{1,3}[t7]([^a-z]|$)|(^|[^a-z])d+[^a-z0-9 ]?[i1!|]+[^a-z0-9 ]?[a4@]+[^a-z0-9 ]?m+[^a-z0-9 ]?p+[^a-z0-9 ]?[uv]+[^a-z0-9 ]?[t7]+([^a-z]|$)|(^|[^a-z])d[^a-z0-9]{1,3}[i1!|][^a-z0-9]{1,3}[a4@][^a-z0-9]{1,3}m[^a-z0-9]{1,3}p[^a-z0-9]{1,3}[uv][^a-z0-9]{1,3}[t7]([^a-z]|$)|(^|[^a-z])d+[^a-z0-9 ]?[a4@]+[^a-z0-9 ]?m+[^a-z0-9 ]?p+[^a-z0-9 ]?[uv]+[^a-z0-9 ]?[t7]+([^a-z]|$)|(^|[^a-z])d[^a-z0-9]{1,3}[a4@][^a-z0-9]{1,3}m[^a-z0-9]{1,3}p[^a-z0-9]{1,3}[uv][^a-z0-9]{1,3}[t7]([^a-z]|$)|(^|[^a-z])[g9]+[^a-z0-9 ]?[a4@]+[^a-z0-9 ]?[t7]+[^a-z0-9 ]?h+[^a-z0-9 ]?[e3]+[^a-z0-9 ]?[l1|]+([^a-z]|$)|(^|[^a-z])[g9][^a-z0-9]{1,3}[a4@][^a-z0-9]{1,3}[t7][^a-z0-9]{1,3}h[^a-z0-9]{1,3}[e3][^a-z0-9]{1,3}[l1|]([^a-z]|$)|(^|[^a-z])n+[^a-z0-9 ]?d+[^a-z0-9 ]?[a4@]+[^a-z0-9 ]?[s5$]+[^a-z0-9 ]?m+[^a-z0-9 ]?[uv]+([^a-z]|$)|(^|[^a-z])n[^a-z0-9]{1,3}d[^a-z0-9]{1,3}[a4@][^a-z0-9]{1,3}[s5$][^a-z0-9]{1,3}m[^a-z0-9]{1,3}[uv]([^a-z]|$)|(^|[^a-z])k+[^a-z0-9 ]?[e3]+[^a-z0-9 ]?h+[^a-z0-9 ]?[e3]+[^a-z0-9 ]?d+([^a-z]|$)|(^|[^a-z])k[^a-z0-9]{1,3}[e3][^a-z0-9]{1,3}h[^a-z0-9]{1,3}[e3][^a-z0-9]{1,3}d([^a-z]|$)|(^|[^a-z])[b8]+[^a-z0-9 ]?[e3]+[^a-z0-9 ]?[l1|]+[^a-z0-9 ]?[e3]+[^a-z0-9 ]?[g9]+[^a-z0-9 ]?[uv]+[^a-z0-9 ]?[g9]+([^a-z]|$)|(^|[^a-z])[b8][^a-z0-9]{1,3}[e3][^a-z0-9]{1,3}[l1|][^a-z0-9]{1,3}[e3][^a-z0-9]{1,3}[g9][^a-z0-9]{1,3}[uv][^a-z0-9]{1,3}[g9]([^a-z]|$)|(^|[^a-z])[s5$]+[^a-z0-9 ]?[o0]+[^a-z0-9 ]?m+[^a-z0-9 ]?p+[^a-z0-9 ]?r+[^a-z0-9 ]?[e3]+[^a-z0-9 ]?[t7]+([^a-z]|$)|(^|[^a-z])[s5$][^a-z0-9]{1,3}[o0][^a-z0-9]{1,3}m[^a-z0-9]{1,3}p[^a-z0-9]{1,3}r[^a-z0-9]{1,3}[e3][^a-z0-9]{1,3}[t7]([^a-z]|$)|(^|[^a-z])p+[^a-z0-9 ]?[a4@]+[^a-z0-9 ]?n+[^a-z0-9 ]?[t7]+[^a-z0-9 ]?[e3]+[^a-z0-9 ]?k+([^a-z]|$)|(^|[^a-z])p[^a-z0-9]{1,3}[a4@][^a-z0-9]{1,3}n[^a-z0-9]{1,3}[t7][^a-z0-9]{1,3}[e3][^a-z0-9]{1,3}k([^a-z]|$)|(^|[^a-z])k+[^a-z0-9 ]?[a4@]+[^a-z0-9 ]?m+[^a-z0-9 ]?p+[^a-z0-9 ]?[a4@]+[^a-z0-9 ]?n+[^a-z0-9 ]?[g9]+([^a-z]|$)|(^|[^a-z])k[^a-z0-9]{1,3}[a4@][^a-z0-9]{1,3}m[^a-z0-9]{1,3}p[^a-z0-9]{1,3}[a4@][^a-z0-9]{1,3}n[^a-z0-9]{1,3}[g9]([^a-z]|$)|(^|[^a-z])c+[^a-z0-9 ]?[i1!|]+[^a-z0-9 ]?[b8]+[^a-z0-9 ]?[a4@]+[^a-z0-9 ]?[i1!|]+([^a-z]|$)|(^|[^a-z])c[^a-z0-9]{1,3}[i1!|][^a-z0-9]{1,3}[b8][^a-z0-9]{1,3}[a4@][^a-z0-9]{1,3}[i1!|]([^a-z]|$)|(^|[^a-z])[t7]+[^a-z0-9 ]?[e3]+[^a-z0-9 ]?[l1|]+[^a-z0-9 ]?[a4@]+[^a-z0-9 ]?[s5$]+[^a-z0-9 ]?[o0]+([^a-z]|$)|(^|[^a-z])[t7][^a-z0-9]{1,3}[e3][^a-z0-9]{1,3}[l1|][^a-z0-9]{1,3}[a4@][^a-z0-9]{1,3}[s5$][^a-z0-9]{1,3}[o0]([^a-z]|$)|(^|[^a-z])[a4@]+[^a-z0-9 ]?n+[^a-z0-9 ]?y+[^a-z0-9 ]?[i1!|]+[^a-z0-9 ]?n+[^a-z0-9 ]?[g9]+([^a-z]|$)|(^|[^a-z])[a4@][^a-z0-9]{1,3}n[^a-z0-9]{1,3}y[^a-z0-9]{1,3}[i1!|][^a-z0-9]{1,3}n[^a-z0-9]{1,3}[g9]([^a-z]|$)|(^|[^a-z])p+[^a-z0-9 ]?[e3]+[^a-z0-9 ]?r+[^a-z0-9 ]?[e3]+[^a-z0-9 ]?k+([^a-z]|$)|(^|[^a-z])p[^a-z0-9]{1,3}[e3][^a-z0-9]{1,3}r[^a-z0-9]{1,3}[e3][^a-z0-9]{1,3}k([^a-z]|$)|(^|[^a-z])p+[^a-z0-9 ]?[e3]+[^a-z0-9 ]?c+[^a-z0-9 ]?[uv]+[^a-z0-9 ]?n+([^a-z]|$)|(^|[^a-z])p[^a-z0-9]{1,3}[e3][^a-z0-9]{1,3}c[^a-z0-9]{1,3}[uv][^a-z0-9]{1,3}n([^a-z]|$)|(^|[^a-z])[g9]+[^a-z0-9 ]?[e3]+[^a-z0-9 ]?r+[^a-z0-9 ]?m+[^a-z0-9 ]?[o0]+([^a-z]|$)|(^|[^a-z])[g9][^a-z0-9]{1,3}[e3][^a-z0-9]{1,3}r[^a-z0-9]{1,3}m[^a-z0-9]{1,3}[o0]([^a-z]|$)|(^|[^a-z])[s5$]+[^a-z0-9 ]?[a4@]+[^a-z0-9 ]?n+[^a-z0-9 ]?[g9]+[^a-z0-9 ]?[e3]+([^a-z]|$)|(^|[^a-z])[s5$][^a-z0-9]{1,3}[a4@][^a-z0-9]{1,3}n[^a-z0-9]{1,3}[g9][^a-z0-9]{1,3}[e3]([^a-z]|$)|(^|[^a-z])[s5$]+[^a-z0-9 ]?[a4@]+[^a-z0-9 ]?n+[^a-z0-9 ]?[g9]+[^a-z0-9 ]?[e3]+[^a-z0-9 ]?[a4@]+[^a-z0-9 ]?n+([^a-z]|$)|(^|[^a-z])[s5$][^a-z0-9]{1,3}[a4@][^a-z0-9]{1,3}n[^a-z0-9]{1,3}[g9][^a-z0-9]{1,3}[e3][^a-z0-9]{1,3}[a4@][^a-z0-9]{1,3}n([^a-z]|$)|(^|[^a-z])c+[^a-z0-9 ]?[o0]+[^a-z0-9 ]?[l1|]+[^a-z0-9 ]?[i1!|]+([^a-z]|$)|(^|[^a-z])c[^a-z0-9]{1,3}[o0][^a-z0-9]{1,3}[l1|][^a-z0-9]{1,3}[i1!|]([^a-z]|$)|(^|[^a-z])[b8]+[^a-z0-9 ]?[uv]+[^a-z0-9 ]?[g9]+[^a-z0-9 ]?[i1!|]+[^a-z0-9 ]?[l1|]+([^a-z]|$)|(^|[^a-z])[b8][^a-z0-9]{1,3}[uv][^a-z0-9]{1,3}[g9][^a-z0-9]{1,3}[i1!|][^a-z0-9]{1,3}[l1|]([^a-z]|$)|(^|[^a-z])f+[^a-z0-9 ]?c+[^a-z0-9 ]?k+([^a-z]|$)|(^|[^a-z])f+[^a-z0-9 ]?[uv]+[^a-z0-9 ]?k+([^a-z]|$)|(^|[^a-z])[s5$]+[^a-z0-9 ]?[t7]+[^a-z0-9 ]?f+[^a-z0-9 ]?[uv]+([^a-z]|$)|(^|[^a-z])[s5$][^a-z0-9]{1,3}[t7][^a-z0-9]{1,3}f[^a-z0-9]{1,3}[uv]([^a-z]|$)|(^|[^a-z])k+[^a-z0-9 ]?y+[^a-z0-9 ]?[s5$]+([^a-z]|$)|(^|[^a-z])[s5$]+[^a-z0-9 ]?h+[^a-z0-9 ]?[i1!|]+[^a-z0-9 ]?[t7]+([^a-z]|$)|(^|[^a-z])[s5$][^a-z0-9]{1,3}h[^a-z0-9]{1,3}[i1!|][^a-z0-9]{1,3}[t7]([^a-z]|$)|(^|[^a-z])d+[^a-z0-9 ]?[i1!|]+[^a-z0-9 ]?c+[^a-z0-9 ]?k+([^a-z]|$)|(^|[^a-z])d[^a-z0-9]{1,3}[i1!|][^a-z0-9]{1,3}c[^a-z0-9]{1,3}k([^a-z]|$)|(^|[^a-z])c+[^a-z0-9 ]?[o0]+[^a-z0-9 ]?c+[^a-z0-9 ]?k+([^a-z]|$)|(^|[^a-z])c[^a-z0-9]{1,3}[o0][^a-z0-9]{1,3}c[^a-z0-9]{1,3}k([^a-z]|$)|(^|[^a-z])c+[^a-z0-9 ]?[uv]+[^a-z0-9 ]?n+[^a-z0-9 ]?[t7]+([^a-z]|$)|(^|[^a-z])c[^a-z0-9]{1,3}[uv][^a-z0-9]{1,3}n[^a-z0-9]{1,3}[t7]([^a-z]|$)|(^|[^a-z])p+[^a-z0-9 ]?[uv]+[^a-z0-9 ]?[s5$]+[^a-z0-9 ]?y+([^a-z]|$)|(^|[^a-z])p[^a-z0-9]{1,3}[uv][^a-z0-9]{1,3}[s5$][^a-z0-9]{1,3}y([^a-z]|$)|(^|[^a-z])[t7]+[^a-z0-9 ]?w+[^a-z0-9 ]?[a4@]+[^a-z0-9 ]?[t7]+([^a-z]|$)|(^|[^a-z])[t7][^a-z0-9]{1,3}w[^a-z0-9]{1,3}[a4@][^a-z0-9]{1,3}[t7]([^a-z]|$)|(^|[^a-z])r+[^a-z0-9 ]?[a4@]+[^a-z0-9 ]?p+[^a-z0-9 ]?[e3]+([^a-z]|$)|(^|[^a-z])r[^a-z0-9]{1,3}[a4@][^a-z0-9]{1,3}p[^a-z0-9]{1,3}[e3]([^a-z]|$)|(^|[^a-z])r+[^a-z0-9 ]?[e3]+[^a-z0-9 ]?[t7]+[^a-z0-9 ]?[a4@]+[^a-z0-9 ]?r+[^a-z0-9 ]?d+([^a-z]|$)|(^|[^a-z])r[^a-z0-9]{1,3}[e3][^a-z0-9]{1,3}[t7][^a-z0-9]{1,3}[a4@][^a-z0-9]{1,3}r[^a-z0-9]{1,3}d([^a-z]|$)|(^|[^a-z])m+[^a-z0-9 ]?[o0]+[^a-z0-9 ]?r+[^a-z0-9 ]?[o0]+[^a-z0-9 ]?n+([^a-z]|$)|(^|[^a-z])m[^a-z0-9]{1,3}[o0][^a-z0-9]{1,3}r[^a-z0-9]{1,3}[o0][^a-z0-9]{1,3}n([^a-z]|$)|(^|[^a-z])d+[^a-z0-9 ]?[a4@]+[^a-z0-9 ]?[s5$]+[^a-z0-9 ]?[a4@]+[^a-z0-9 ]?r+[^a-z0-9]+[a4@]+[^a-z0-9 ]?n+[^a-z0-9 ]?j+[^a-z0-9 ]?[i1!|]+[^a-z0-9 ]?n+[^a-z0-9 ]?[g9]+([^a-z]|$)|(^|[^a-z])d+[^a-z0-9 ]?[a4@]+[^a-z0-9 ]?[s5$]+[^a-z0-9 ]?[a4@]+[^a-z0-9 ]?r+[^a-z0-9]+[b8]+[^a-z0-9 ]?[a4@]+[^a-z0-9 ]?[b8]+[^a-z0-9 ]?[i1!|]+([^a-z]|$)|(^|[^a-z])d+[^a-z0-9 ]?[a4@]+[^a-z0-9 ]?[s5$]+[^a-z0-9 ]?[a4@]+[^a-z0-9 ]?r+[^a-z0-9]+m+[^a-z0-9 ]?[o0]+[^a-z0-9 ]?n+[^a-z0-9 ]?y+[^a-z0-9 ]?[e3]+[^a-z0-9 ]?[t7]+([^a-z]|$)|(^|[^a-z])d+[^a-z0-9 ]?[a4@]+[^a-z0-9 ]?[s5$]+[^a-z0-9 ]?[a4@]+[^a-z0-9 ]?r+[^a-z0-9]+[a4@]+[^a-z0-9 ]?[s5$]+[^a-z0-9 ]?[uv]+([^a-z]|$)|(^|[^a-z])d+[^a-z0-9 ]?[a4@]+[^a-z0-9 ]?[s5$]+[^a-z0-9 ]?[a4@]+[^a-z0-9 ]?r+[^a-z0-9]+k+[^a-z0-9 ]?[uv]+[^a-z0-9 ]?n+[^a-z0-9 ]?y+[^a-z0-9 ]?[uv]+[^a-z0-9 ]?k+([^a-z]|$)|(^|[^a-z])[a4@]+[^a-z0-9 ]?n+[^a-z0-9 ]?[a4@]+[^a-z0-9 ]?k+[^a-z0-9]+h+[^a-z0-9 ]?[a4@]+[^a-z0-9 ]?r+[^a-z0-9 ]?[a4@]+[^a-z0-9 ]?m+([^a-z]|$)|(^|[^a-z])k+[^a-z0-9 ]?[i1!|]+[^a-z0-9 ]?[l1|]+[^a-z0-9]+y+[^a-z0-9 ]?[o0]+[^a-z0-9 ]?[uv]+[^a-z0-9 ]?r+[^a-z0-9 ]?[s5$]+[^a-z0-9 ]?[e3]+[^a-z0-9 ]?[l1|]+[^a-z0-9 ]?f+([^a-z]|$)|(^|[^a-z])[s5$]+[^a-z0-9 ]?[o0]+[^a-z0-9 ]?n+[^a-z0-9]+[o0]+[^a-z0-9 ]?f+[^a-z0-9]+[a4@]+[^a-z0-9]+[b8]+[^a-z0-9 ]?[i1!|]+[^a-z0-9 ]?[t7]+[^a-z0-9 ]?c+[^a-z0-9 ]?h+([^a-z]|$))', false)
+$kk$;
+comment on function public.mengandung_kata_kasar(text, text) is
+  'true bila teks mengandung kata kasar (daftar versi 2026-12-12.1). Dipakai trigger tolak_kata_kasar.';
+grant execute on function public.mengandung_kata_kasar(text, text) to anon, authenticated, service_role;
+
+-- Argumen trigger: 'kolom:mode'. Hanya kolom yang berubah yang diperiksa (UPDATE),
+-- sehingga baris lama dengan nama bermasalah tetap bisa diubah kolom lainnya.
+create or replace function private.tolak_kata_kasar() returns trigger
+language plpgsql set search_path = '' as $kk$
+declare
+  r jsonb := to_jsonb(new);
+  o jsonb := case when tg_op = 'UPDATE' then to_jsonb(old) end;
+  i int; col text; m text;
+begin
+  for i in 0 .. tg_nargs - 1 loop
+    col := split_part(tg_argv[i], ':', 1);
+    m := split_part(tg_argv[i], ':', 2);
+    if (o is null or (r ->> col) is distinct from (o ->> col))
+       and public.mengandung_kata_kasar(r ->> col, m) then
+      if m = 'nama' then
+        raise exception 'Nama mengandung kata kasar atau tidak pantas. Silakan ganti. / The name contains offensive words.'
+          using errcode = 'P0001', hint = 'kata_kasar:' || tg_table_name || '.' || col;
+      else
+        raise exception 'Teks mengandung kata kasar atau tidak pantas. Silakan ubah. / The text contains offensive words.'
+          using errcode = 'P0001', hint = 'kata_kasar:' || tg_table_name || '.' || col;
+      end if;
+    end if;
+  end loop;
+  return new;
+end $kk$;
+revoke all on function private.tolak_kata_kasar() from public;
+
+drop trigger if exists tolak_kata_kasar on public.profiles;
+create trigger tolak_kata_kasar before insert or update on public.profiles
+  for each row execute function private.tolak_kata_kasar('display_name:nama', 'bio:teks');
+drop trigger if exists tolak_kata_kasar on public.pets;
+create trigger tolak_kata_kasar before insert or update on public.pets
+  for each row execute function private.tolak_kata_kasar('name:nama', 'breed:nama', 'registered_name:nama', 'sire_name:nama', 'dam_name:nama', 'bio:teks', 'color_markings:teks', 'temperament:teks', 'titles:teks');
+drop trigger if exists tolak_kata_kasar on public.communities;
+create trigger tolak_kata_kasar before insert or update on public.communities
+  for each row execute function private.tolak_kata_kasar('name:nama', 'description:teks');
+drop trigger if exists tolak_kata_kasar on public.merchants;
+create trigger tolak_kata_kasar before insert or update on public.merchants
+  for each row execute function private.tolak_kata_kasar('name:nama', 'description:teks');
+drop trigger if exists tolak_kata_kasar on public.merchant_applications;
+create trigger tolak_kata_kasar before insert or update on public.merchant_applications
+  for each row execute function private.tolak_kata_kasar('business_name:nama', 'description:teks');
+drop trigger if exists tolak_kata_kasar on public.merchant_promos;
+create trigger tolak_kata_kasar before insert or update on public.merchant_promos
+  for each row execute function private.tolak_kata_kasar('title:nama', 'body:teks');
+drop trigger if exists tolak_kata_kasar on public.sponsored_campaigns;
+create trigger tolak_kata_kasar before insert or update on public.sponsored_campaigns
+  for each row execute function private.tolak_kata_kasar('title:nama', 'description:teks');
+drop trigger if exists tolak_kata_kasar on public.posts;
+create trigger tolak_kata_kasar before insert or update on public.posts
+  for each row execute function private.tolak_kata_kasar('body:teks');
+drop trigger if exists tolak_kata_kasar on public.community_posts;
+create trigger tolak_kata_kasar before insert or update on public.community_posts
+  for each row execute function private.tolak_kata_kasar('body:teks');
+drop trigger if exists tolak_kata_kasar on public.pet_posts;
+create trigger tolak_kata_kasar before insert or update on public.pet_posts
+  for each row execute function private.tolak_kata_kasar('caption:teks');
+drop trigger if exists tolak_kata_kasar on public.pet_post_comments;
+create trigger tolak_kata_kasar before insert or update on public.pet_post_comments
+  for each row execute function private.tolak_kata_kasar('body:teks');
+
+-- Pet hilang (016): dipasang bila tabelnya sudah ada.
+do $kk$ begin
+  if to_regclass('public.lost_pet_alerts') is not null then
+    execute 'drop trigger if exists tolak_kata_kasar on public.lost_pet_alerts';
+    execute $t$create trigger tolak_kata_kasar before insert or update on public.lost_pet_alerts for each row execute function private.tolak_kata_kasar('area_text:teks', 'description:teks')$t$;
+  end if;
+  if to_regclass('public.lost_pet_sightings') is not null then
+    execute 'drop trigger if exists tolak_kata_kasar on public.lost_pet_sightings';
+    execute $t$create trigger tolak_kata_kasar before insert or update on public.lost_pet_sightings for each row execute function private.tolak_kata_kasar('note:teks')$t$;
+  end if;
+end $kk$;
+
+commit;
+
+-- ===== supabase/migrations/018_flash.sql =====
+-- 018_flash.sql — Version 0.6.5-dev: "Flash" (quick camera photos for friends)
+-- and an Instagram-style profile (filter the grid by pet or by videos).
+-- Run once AFTER 001-015 and 017 (016 = lost pets may come before or after).
+-- Written to be safely re-runnable.
+--
+-- Flash (Pak D 2026-12-13: "lebih seperti instant, tapi namanya flash"):
+-- * A photo taken with the camera right now (the app opens the camera, not the
+--   gallery), optional short caption (100), no editing.
+-- * Sent to all accepted friends (never blocked users, never strangers).
+-- * Disappears for a friend after they have opened it (a 10-minute grace so
+--   the picture can finish loading), and for everyone after flash_ttl_hours
+--   (24 h). Friends can react with one emoji and reply by chat.
+-- * The owner keeps a private archive for flash_archive_days (7) with who saw
+--   it and the reactions; then row and file are deleted. The owner can delete
+--   (unsend) a Flash at any time.
+-- * A friend's Flash can be muted ("Bisukan Flash").
+-- * Storage: private bucket "flash", JPEG only, max 1 MB per photo. Checked in
+--   the storage INSERT policy itself (unattached files, uploads per hour,
+--   per-account and project budgets), like pet-posts since 015.
+-- * Leftovers and expired archives are deleted by the app (own files) and by
+--   the daily Edge Function cleanup-post-media (all users).
+begin;
+
+insert into private.settings(key, value, note) values
+  ('flash_max_bytes',          1048576, 'Max size of one Flash photo (bytes). The app sends ~1080 px JPEG (~200-400 KB).'),
+  ('flash_ttl_hours',          24,      'Hours a Flash stays visible to friends (if they have not opened it).'),
+  ('flash_view_grace_minutes', 10,      'Minutes a friend can still load a Flash after opening it.'),
+  ('flash_archive_days',       7,       'Days the owner keeps a Flash in their private archive before it is deleted.'),
+  ('max_flash_per_day',        30,      'Flash photos per account per 24 h.'),
+  ('flash_pending_max',        3,       'Files in the flash bucket per account not (yet) attached to a Flash.'),
+  ('flash_uploads_per_hour',   20,      'Files uploaded to the flash bucket per account per hour.'),
+  ('max_flash_storage_mb_user', 30,     'Total Flash photos per account (MB), archive included.'),
+  ('max_flash_storage_mb_total', 100,   'Total of all Flash photos (MB). Free plan = 1 GB for everything.'),
+  ('max_flash_reactions_per_hour', 200, 'Flash reactions per account per hour.')
+on conflict (key) do nothing;
+
+------------------------------------------------------------------------------
+-- 1. Tables
+------------------------------------------------------------------------------
+create table if not exists public.flashes(
+  id uuid primary key default gen_random_uuid(),
+  owner_id uuid not null references public.profiles(id) on delete cascade,
+  media_path text not null unique,
+  size_bytes bigint not null default 0 check (size_bytes >= 0),
+  caption text check (caption is null or (char_length(caption) <= 100 and caption !~ '[\x00-\x08\x0B\x0C\x0E-\x1F]')),
+  created_at timestamptz not null default now(),
+  expires_at timestamptz not null,
+  check (media_path like owner_id::text || '/f/%'),
+  check (expires_at > created_at)
+);
+create index if not exists flashes_owner on public.flashes(owner_id, created_at desc);
+create index if not exists flashes_expires on public.flashes(expires_at);
+
+-- One row per friend who opened a Flash; reaction is optional.
+create table if not exists public.flash_views(
+  flash_id uuid not null references public.flashes(id) on delete cascade,
+  viewer uuid not null references public.profiles(id) on delete cascade,
+  viewed_at timestamptz not null default now(),
+  reaction text check (reaction is null or reaction in ('love', 'haha', 'wow', 'sad', 'paw')),
+  primary key (flash_id, viewer)
+);
+create index if not exists flash_views_viewer on public.flash_views(viewer);
+
+-- user_id does not want to see muted's Flash.
+create table if not exists public.flash_mutes(
+  user_id uuid not null references public.profiles(id) on delete cascade,
+  muted uuid not null references public.profiles(id) on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key (user_id, muted),
+  check (user_id <> muted)
+);
+
+alter table public.flashes enable row level security;
+alter table public.flash_views enable row level security;
+alter table public.flash_mutes enable row level security;
+revoke all on public.flashes, public.flash_views, public.flash_mutes from anon, authenticated;
+
+drop trigger if exists tolak_kata_kasar on public.flashes;
+create trigger tolak_kata_kasar before insert or update on public.flashes
+  for each row execute function private.tolak_kata_kasar('caption:teks');
+
+------------------------------------------------------------------------------
+-- 2. Helpers
+------------------------------------------------------------------------------
+create or replace function private.are_friends(a uuid, b uuid) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from public.connections c
+                  where c.status = 'accepted'
+                    and ((c.sender = a and c.receiver = b) or (c.sender = b and c.receiver = a)))
+$$;
+
+-- May viewer still see flash f (not counting the "already opened" rule)?
+create or replace function private.flash_open_for(viewer uuid, owner uuid, expires timestamptz) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select viewer is not null and viewer <> owner
+     and expires > now()
+     and private.are_friends(viewer, owner)
+     and not private.are_blocked(viewer, owner)
+$$;
+
+create or replace function private.flash_bucket_bytes(p_owner uuid default null) returns bigint
+language sql stable security definer set search_path = '' as $$
+  select coalesce(sum(greatest(coalesce((o.metadata ->> 'size')::bigint,
+                                         (o.metadata ->> 'contentLength')::bigint, 0), 0)), 0)::bigint
+    from storage.objects o
+   where o.bucket_id = 'flash'
+     and (p_owner is null or (storage.foldername(o.name))[1] = p_owner::text)
+$$;
+
+------------------------------------------------------------------------------
+-- 3. Bucket and storage policies
+------------------------------------------------------------------------------
+insert into storage.buckets(id, name, public, file_size_limit, allowed_mime_types)
+values ('flash', 'flash', false, 1048576, array['image/jpeg'])
+on conflict (id) do update set public = false, file_size_limit = excluded.file_size_limit,
+  allowed_mime_types = excluded.allowed_mime_types;
+
+-- Read: own files; a friend's Flash until it expires, and only until shortly
+-- after the friend opened it.
+create or replace function public.can_read_flash_media(p_name text) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select not coalesce((auth.jwt() ->> 'is_anonymous')::boolean, false)
+     and auth.uid() is not null
+     and ((storage.foldername(p_name))[1] = auth.uid()::text
+          or exists (
+            select 1 from public.flashes f
+             where f.media_path = p_name
+               and private.flash_open_for(auth.uid(), f.owner_id, f.expires_at)
+               and not exists (
+                 select 1 from public.flash_views v
+                  where v.flash_id = f.id and v.viewer = auth.uid()
+                    and v.viewed_at < now() - make_interval(mins => private.setting('flash_view_grace_minutes')::int))))
+$$;
+
+create or replace function private.can_upload_flash_media(p_name text) returns boolean
+language plpgsql stable security definer set search_path = '' as $$
+declare u uuid := auth.uid(); pending int; recent int;
+begin
+  if u is null or coalesce((auth.jwt() ->> 'is_anonymous')::boolean, false) then return false; end if;
+  if (storage.foldername(p_name))[1] is distinct from u::text
+     or (storage.foldername(p_name))[2] is distinct from 'f' then
+    return false;
+  end if;
+  select count(*) into pending
+    from storage.objects o
+   where o.bucket_id = 'flash' and (storage.foldername(o.name))[1] = u::text
+     and not exists (select 1 from public.flashes f where f.media_path = o.name);
+  if pending >= private.setting('flash_pending_max') then return false; end if;
+  select count(*) into recent
+    from storage.objects o
+   where o.bucket_id = 'flash' and (storage.foldername(o.name))[1] = u::text
+     and o.created_at > now() - interval '1 hour';
+  if recent >= private.setting('flash_uploads_per_hour') then return false; end if;
+  if private.flash_bucket_bytes(u) >= private.setting('max_flash_storage_mb_user') * 1048576 then return false; end if;
+  if private.flash_bucket_bytes(null) >= private.setting('max_flash_storage_mb_total') * 1048576 then return false; end if;
+  return true;
+end $$;
+
+create or replace function public.can_upload_flash_media(p_name text) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select private.can_upload_flash_media(p_name)
+$$;
+
+drop policy if exists flash_read on storage.objects;
+drop policy if exists flash_insert on storage.objects;
+drop policy if exists flash_delete on storage.objects;
+create policy flash_read on storage.objects for select to authenticated
+  using (bucket_id = 'flash' and public.can_read_flash_media(name));
+create policy flash_insert on storage.objects for insert to authenticated
+  with check (bucket_id = 'flash' and public.can_upload_flash_media(name));
+create policy flash_delete on storage.objects for delete to authenticated
+  using (bucket_id = 'flash' and (storage.foldername(name))[1] = auth.uid()::text);
+
+------------------------------------------------------------------------------
+-- 4. Send, delete, clean up
+------------------------------------------------------------------------------
+create or replace function public.create_flash(media_path text, caption text default null) returns uuid
+language plpgsql security definer set search_path = '' as $$
+declare
+  u uuid := private.require_user();
+  m_size bigint; m_mime text; new_id uuid; cap text := nullif(btrim(caption), '');
+begin
+  if media_path is null or media_path not like u::text || '/f/%' then
+    raise exception 'Invalid file / Berkas tidak valid';
+  end if;
+  if exists (select 1 from public.flashes f where f.media_path = create_flash.media_path) then
+    raise exception 'File already sent / Berkas sudah dikirim';
+  end if;
+  if cap is not null and char_length(cap) > 100 then
+    raise exception 'Caption max 100 characters / Keterangan maksimal 100 karakter';
+  end if;
+  select coalesce((o.metadata ->> 'size')::bigint, (o.metadata ->> 'contentLength')::bigint, -1),
+         lower(coalesce(o.metadata ->> 'mimetype', ''))
+    into m_size, m_mime
+    from storage.objects o where o.bucket_id = 'flash' and o.name = create_flash.media_path;
+  if m_size is null then raise exception 'Upload not found, try again / Unggahan tidak ditemukan, coba lagi'; end if;
+  if m_mime <> 'image/jpeg' then raise exception 'Photo must be JPEG / Foto harus JPEG'; end if;
+  if m_size > private.setting('flash_max_bytes') then raise exception 'Photo too large / Foto terlalu besar'; end if;
+
+  perform pg_advisory_xact_lock(hashtextextended('flash_budget', 0));
+  if private.flash_bucket_bytes(u) > private.setting('max_flash_storage_mb_user') * 1048576 then
+    raise exception 'Your Flash storage is full; delete old Flash first / Ruang Flash Anda penuh; hapus Flash lama dulu';
+  end if;
+  if private.flash_bucket_bytes(null) > private.setting('max_flash_storage_mb_total') * 1048576 then
+    raise exception 'Kumpaw storage is temporarily full, please try later / Penyimpanan Kumpaw sedang penuh, coba lagi nanti';
+  end if;
+  perform private.consume('flash', private.setting('max_flash_per_day'), interval '1 day');
+  insert into public.flashes(owner_id, media_path, size_bytes, caption, expires_at)
+  values (u, media_path, greatest(m_size, 0), cap,
+          now() + make_interval(hours => private.setting('flash_ttl_hours')::int))
+  returning id into new_id;
+  return new_id;
+end $$;
+
+-- Owner deletes (unsends) a Flash; returns the file path for the app to remove.
+create or replace function public.delete_flash(flash uuid) returns text
+language plpgsql security definer set search_path = '' as $$
+declare u uuid := private.require_user(); m text;
+begin
+  delete from public.flashes f where f.id = flash and f.owner_id = u returning f.media_path into m;
+  if m is null then raise exception 'Flash not found / Flash tidak ditemukan'; end if;
+  return m;
+end $$;
+
+-- Own files to remove: Flash past the archive period (rows deleted here) and
+-- files that belong to no Flash and are older than 1 hour.
+create or replace function public.my_flash_cleanup() returns setof text
+language plpgsql security definer set search_path = '' as $$
+declare u uuid := private.require_user();
+begin
+  return query
+  with gone as (
+    delete from public.flashes f
+     where f.owner_id = u
+       and f.created_at < now() - make_interval(days => private.setting('flash_archive_days')::int)
+    returning f.media_path)
+  select g.media_path from gone g
+  union
+  (select o.name from storage.objects o
+    where o.bucket_id = 'flash'
+      and (storage.foldername(o.name))[1] = u::text
+      and o.created_at < now() - interval '1 hour'
+      and not exists (select 1 from public.flashes f where f.media_path = o.name)
+    order by o.created_at
+    limit 50);
+end $$;
+
+-- Same for all users, for the daily Edge Function (service role only).
+create or replace function public.admin_flash_cleanup(lim int default 500) returns setof text
+language plpgsql security definer set search_path = '' as $$
+begin
+  return query
+  with gone as (
+    delete from public.flashes f
+     where f.id in (select x.id from public.flashes x
+                     where x.created_at < now() - make_interval(days => private.setting('flash_archive_days')::int)
+                     order by x.created_at
+                     limit least(greatest(coalesce(lim, 500), 1), 1000))
+    returning f.media_path)
+  select g.media_path from gone g
+  union
+  (select o.name from storage.objects o
+    where o.bucket_id = 'flash'
+      and o.created_at < now() - interval '1 day'
+      and not exists (select 1 from public.flashes f where f.media_path = o.name)
+    order by o.created_at
+    limit least(greatest(coalesce(lim, 500), 1), 1000));
+end $$;
+
+------------------------------------------------------------------------------
+-- 5. Reading
+------------------------------------------------------------------------------
+-- Friends with at least one Flash I have not opened yet (the circles above
+-- the feed), newest first. Muted friends are left out.
+create or replace function public.flash_tray()
+returns table(owner_id uuid, owner_name text, owner_avatar text, unseen bigint, latest_at timestamptz)
+language plpgsql stable security definer set search_path = '' as $$
+declare u uuid := private.require_user();
+begin
+  return query
+  select f.owner_id, o.display_name, o.avatar_path, count(*), max(f.created_at)
+    from public.flashes f
+    join public.profiles o on o.id = f.owner_id
+   where private.flash_open_for(u, f.owner_id, f.expires_at)
+     and not exists (select 1 from public.flash_views v where v.flash_id = f.id and v.viewer = u)
+     and not exists (select 1 from public.flash_mutes m where m.user_id = u and m.muted = f.owner_id)
+   group by f.owner_id, o.display_name, o.avatar_path
+   order by max(f.created_at) desc
+   limit 100;
+end $$;
+
+-- One friend's unopened Flash, oldest first (media path comes from open_flash).
+create or replace function public.friend_flashes(owner uuid)
+returns table(id uuid, caption text, created_at timestamptz, expires_at timestamptz)
+language plpgsql stable security definer set search_path = '' as $$
+declare u uuid := private.require_user();
+begin
+  return query
+  select f.id, f.caption, f.created_at, f.expires_at
+    from public.flashes f
+   where f.owner_id = owner
+     and private.flash_open_for(u, f.owner_id, f.expires_at)
+     and not exists (select 1 from public.flash_views v where v.flash_id = f.id and v.viewer = u)
+   order by f.created_at, f.id
+   limit 50;
+end $$;
+
+-- Marks a Flash as opened and returns its file path. After this, the friend
+-- can load the picture for flash_view_grace_minutes, then it is gone for them.
+create or replace function public.open_flash(flash uuid) returns text
+language plpgsql security definer set search_path = '' as $$
+declare u uuid := private.require_user(); f record; seen timestamptz;
+begin
+  select x.id, x.owner_id, x.media_path, x.expires_at into f from public.flashes x where x.id = flash;
+  if f.id is null or not private.flash_open_for(u, f.owner_id, f.expires_at) then
+    raise exception 'Flash not available / Flash tidak tersedia';
+  end if;
+  select v.viewed_at into seen from public.flash_views v where v.flash_id = flash and v.viewer = u;
+  if seen is not null and seen < now() - make_interval(mins => private.setting('flash_view_grace_minutes')::int) then
+    raise exception 'Flash already seen / Flash sudah dilihat';
+  end if;
+  insert into public.flash_views(flash_id, viewer) values (flash, u) on conflict do nothing;
+  return f.media_path;
+end $$;
+
+-- A friend who opened a Flash reacts (null removes the reaction).
+create or replace function public.react_flash(flash uuid, reaction text) returns void
+language plpgsql security definer set search_path = '' as $$
+declare u uuid := private.require_user();
+begin
+  if reaction is not null and reaction not in ('love', 'haha', 'wow', 'sad', 'paw') then
+    raise exception 'Invalid reaction / Reaksi tidak valid';
+  end if;
+  if not exists (select 1 from public.flashes f where f.id = flash
+                  and f.owner_id <> u and private.are_friends(u, f.owner_id)
+                  and not private.are_blocked(u, f.owner_id)) then
+    raise exception 'Flash not available / Flash tidak tersedia';
+  end if;
+  perform private.consume('flash_reaction', private.setting('max_flash_reactions_per_hour'), interval '1 hour');
+  update public.flash_views v set reaction = react_flash.reaction where v.flash_id = flash and v.viewer = u;
+  if not found then raise exception 'Open the Flash first / Buka Flash dulu'; end if;
+end $$;
+
+-- My own Flash (archive), newest first, with view and reaction counts.
+create or replace function public.my_flashes()
+returns table(id uuid, media_path text, caption text, created_at timestamptz, expires_at timestamptz,
+              views bigint, reactions bigint)
+language plpgsql stable security definer set search_path = '' as $$
+declare u uuid := private.require_user();
+begin
+  return query
+  select f.id, f.media_path, f.caption, f.created_at, f.expires_at,
+         (select count(*) from public.flash_views v where v.flash_id = f.id),
+         (select count(*) from public.flash_views v where v.flash_id = f.id and v.reaction is not null)
+    from public.flashes f
+   where f.owner_id = u
+     and f.created_at >= now() - make_interval(days => private.setting('flash_archive_days')::int)
+   order by f.created_at desc, f.id
+   limit 200;
+end $$;
+
+-- Who opened my Flash, and their reaction (owner only).
+create or replace function public.flash_viewers(flash uuid)
+returns table(viewer uuid, display_name text, avatar_path text, viewed_at timestamptz, reaction text)
+language plpgsql stable security definer set search_path = '' as $$
+declare u uuid := private.require_user();
+begin
+  if not exists (select 1 from public.flashes f where f.id = flash and f.owner_id = u) then
+    raise exception 'Flash not found / Flash tidak ditemukan';
+  end if;
+  return query
+  select v.viewer, o.display_name, o.avatar_path, v.viewed_at, v.reaction
+    from public.flash_views v
+    join public.profiles o on o.id = v.viewer
+   where v.flash_id = flash and not private.are_blocked(u, v.viewer)
+   order by v.viewed_at desc;
+end $$;
+
+-- For the profile header ring: unopened Flash of target and whether I muted them.
+create or replace function public.flash_status(target uuid)
+returns table(unseen bigint, muted boolean)
+language plpgsql stable security definer set search_path = '' as $$
+declare u uuid := private.require_user();
+begin
+  return query select
+    (select count(*) from public.flashes f
+      where f.owner_id = target
+        and private.flash_open_for(u, f.owner_id, f.expires_at)
+        and not exists (select 1 from public.flash_views v where v.flash_id = f.id and v.viewer = u)),
+    exists (select 1 from public.flash_mutes m where m.user_id = u and m.muted = target);
+end $$;
+
+create or replace function public.set_flash_mute(target uuid, mute boolean) returns void
+language plpgsql security definer set search_path = '' as $$
+declare u uuid := private.require_user();
+begin
+  if target is null or target = u then raise exception 'Invalid target / Target tidak valid'; end if;
+  if mute then
+    insert into public.flash_mutes(user_id, muted) values (u, target) on conflict do nothing;
+  else
+    delete from public.flash_mutes m where m.user_id = u and m.muted = target;
+  end if;
+end $$;
+
+------------------------------------------------------------------------------
+-- 6. Profile grid: optional filter by pet ("sorotan" circles) and by videos.
+------------------------------------------------------------------------------
+drop function if exists public.profile_posts(uuid, timestamptz, int);
+create or replace function public.profile_posts(target uuid, before timestamptz default null, lim int default 30,
+                                                only_pet uuid default null, only_kind text default null)
+returns table(id uuid, owner_id uuid, owner_name text, owner_avatar text, pet_id uuid, pet_name text,
+              pet_species text, kind text, media_path text, thumb_path text, duration_s numeric,
+              caption text, visibility text, created_at timestamptz, like_count bigint,
+              comment_count bigint, liked_by_me boolean, hidden boolean)
+language plpgsql stable security definer set search_path = '' as $$
+declare u uuid := private.require_user();
+begin
+  if private.are_blocked(u, target) then
+    raise exception 'Profile not available / Profil tidak tersedia';
+  end if;
+  return query
+  select * from private.post_rows(u, array(
+    select p.id from public.pet_posts p
+     where p.owner_id = target
+       and private.post_visible(u, p.owner_id, p.visibility, p.hidden_at)
+       and (before is null or p.created_at < before)
+       and (only_pet is null or p.pet_id = only_pet)
+       and (only_kind is null or p.kind = only_kind)
+     order by p.created_at desc, p.id
+     limit least(greatest(coalesce(lim, 30), 1), 60)));
+end $$;
+
+------------------------------------------------------------------------------
+-- 7. Privileges
+------------------------------------------------------------------------------
+revoke all on function
+  public.can_read_flash_media(text),
+  public.can_upload_flash_media(text),
+  public.create_flash(text, text),
+  public.delete_flash(uuid),
+  public.my_flash_cleanup(),
+  public.admin_flash_cleanup(int),
+  public.flash_tray(),
+  public.friend_flashes(uuid),
+  public.open_flash(uuid),
+  public.react_flash(uuid, text),
+  public.my_flashes(),
+  public.flash_viewers(uuid),
+  public.flash_status(uuid),
+  public.set_flash_mute(uuid, boolean),
+  public.profile_posts(uuid, timestamptz, int, uuid, text)
+from public, anon;
+grant execute on function
+  public.can_read_flash_media(text),
+  public.can_upload_flash_media(text),
+  public.create_flash(text, text),
+  public.delete_flash(uuid),
+  public.my_flash_cleanup(),
+  public.flash_tray(),
+  public.friend_flashes(uuid),
+  public.open_flash(uuid),
+  public.react_flash(uuid, text),
+  public.my_flashes(),
+  public.flash_viewers(uuid),
+  public.flash_status(uuid),
+  public.set_flash_mute(uuid, boolean),
+  public.profile_posts(uuid, timestamptz, int, uuid, text)
+to authenticated;
+revoke all on function public.admin_flash_cleanup(int) from authenticated;
+grant execute on function public.admin_flash_cleanup(int) to service_role;
 revoke all on all functions in schema private from public;
 do $$ begin
   execute 'revoke all on all functions in schema private from anon, authenticated';

@@ -3,8 +3,10 @@ import 'dart:typed_data';
 
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'kata_kasar.dart';
 import 'media.dart';
 import 'video_meta.dart';
+import '../l10n/language.dart';
 
 const postsBucket = 'pet-posts';
 
@@ -107,12 +109,16 @@ class PetPost {
 }
 
 class PostStats {
-  final int posts, likes, friends;
+  final int posts, likes;
+
+  /// Null when the viewer may not see the profile (0.6.2: the server no
+  /// longer tells strangers how many friends someone has).
+  final int? friends;
   const PostStats({this.posts = 0, this.likes = 0, this.friends = 0});
   factory PostStats.fromRow(Map<String, dynamic> r) => PostStats(
     posts: (r['posts'] as num?)?.toInt() ?? 0,
     likes: (r['likes'] as num?)?.toInt() ?? 0,
-    friends: (r['friends'] as num?)?.toInt() ?? 0,
+    friends: (r['friends'] as num?)?.toInt(),
   );
 }
 
@@ -142,13 +148,13 @@ class PostComment {
 }
 
 /// Report reasons (code, label). "not_pet" enforces the pets-only rule.
-const postReportReasons = <(String, String)>[
-  ('not_pet', 'Bukan hewan peliharaan'),
-  ('animal_cruelty', 'Kekerasan / penyiksaan hewan'),
-  ('nudity', 'Pornografi / tidak senonoh'),
-  ('violence', 'Kekerasan atau konten berbahaya'),
-  ('spam', 'Spam / iklan / penipuan'),
-  ('other', 'Lainnya'),
+List<(String, String)> get postReportReasons => <(String, String)>[
+  ('not_pet', tr('Bukan hewan peliharaan')),
+  ('animal_cruelty', tr('Kekerasan / penyiksaan hewan')),
+  ('nudity', tr('Pornografi / tidak senonoh')),
+  ('violence', tr('Kekerasan atau konten berbahaya')),
+  ('spam', tr('Spam / iklan / penipuan')),
+  ('other', tr('Lainnya')),
 ];
 
 /// Thrown when a chosen file cannot be posted; [message] is shown as is.
@@ -181,8 +187,8 @@ class PreparedMedia {
 PreparedMedia preparePhotoPost(Uint8List raw) {
   final jpeg = preparePhoto(raw);
   if (jpeg == null) {
-    throw const PostMediaError(
-      'Berkas ini bukan foto yang didukung (JPG/PNG/WebP).',
+    throw PostMediaError(
+      tr('Berkas ini bukan foto yang didukung (JPG/PNG/WebP).'),
     );
   }
   return PreparedMedia(
@@ -198,19 +204,23 @@ PreparedMedia preparePhotoPost(Uint8List raw) {
 PreparedMedia prepareVideoPost(Uint8List raw, {Uint8List? thumb}) {
   final info = inspectMp4(raw);
   if (info == null) {
-    throw const PostMediaError('Video harus berformat MP4 atau MOV.');
+    throw PostMediaError(tr('Video harus berformat MP4 atau MOV.'));
   }
   final d = info.durationS;
   if (d != null && d > maxVideoSeconds + 0.5) {
     throw PostMediaError(
-      'Video ${durationLabel(d)} terlalu panjang. Maksimal $maxVideoSeconds '
-      'detik; potong dulu di galeri ponsel.',
+      tr(
+        'Video {0} terlalu panjang. Maksimal {1} detik; potong dulu di galeri ponsel.',
+        [durationLabel(d), maxVideoSeconds],
+      ),
     );
   }
   if (raw.length > maxVideoBytes) {
     throw PostMediaError(
-      'Video ${sizeLabel(raw.length)} terlalu besar. Maksimal 20 MB; '
-      'potong atau rekam dengan resolusi lebih rendah.',
+      tr(
+        'Video {0} terlalu besar. Maksimal 20 MB; potong atau rekam dengan resolusi lebih rendah.',
+        [sizeLabel(raw.length)],
+      ),
     );
   }
   final cover = thumb == null ? null : preparePhoto(thumb, maxEdge: 480);
@@ -228,7 +238,14 @@ PreparedMedia prepareVideoPost(Uint8List raw, {Uint8List? thumb}) {
 /// it on its own.
 abstract class PostsBackend {
   String get myId;
-  Future<List<PetPost>> profilePosts(String ownerId, {DateTime? before});
+
+  /// One owner's grid; [petId] / [kind] ('photo' | 'video') filter it.
+  Future<List<PetPost>> profilePosts(
+    String ownerId, {
+    DateTime? before,
+    String? petId,
+    String? kind,
+  });
   Future<PostStats> postStats(String ownerId);
   Future<List<PetPost>> feed({DateTime? before});
 
@@ -270,6 +287,8 @@ class SupabasePosts implements PostsBackend {
   Future<List<PetPost>> profilePosts(
     String ownerId, {
     DateTime? before,
+    String? petId,
+    String? kind,
   }) async => _posts(
     await db.rpc(
       'profile_posts',
@@ -277,6 +296,9 @@ class SupabasePosts implements PostsBackend {
         'target': ownerId,
         'before': before?.toUtc().toIso8601String(),
         'lim': 30,
+        // Sent only when used, so the app still works before migration 018.
+        'only_pet': ?petId,
+        'only_kind': ?kind,
       },
     ),
   );
@@ -312,6 +334,7 @@ class SupabasePosts implements PostsBackend {
     String? caption,
     bool public = false,
   }) async {
+    tolakKataKasar(teks: [caption]); // sebelum unggah, agar file tidak terbuang
     final bucket = db.storage.from(postsBucket);
     final stamp = DateTime.now().millisecondsSinceEpoch;
     final mediaPath = '$uid/p/$stamp.${media.extension}';
@@ -352,14 +375,17 @@ class SupabasePosts implements PostsBackend {
     String postId,
     String caption, {
     String? visibility,
-  }) => db.rpc(
-    'update_pet_post',
-    params: {
-      'post': postId,
-      'caption': caption.trim(),
-      'visibility': visibility,
-    },
-  );
+  }) async {
+    tolakKataKasar(teks: [caption]);
+    await db.rpc(
+      'update_pet_post',
+      params: {
+        'post': postId,
+        'caption': caption.trim(),
+        'visibility': visibility,
+      },
+    );
+  }
 
   @override
   Future<void> deletePost(String postId) async {
@@ -383,8 +409,13 @@ class SupabasePosts implements PostsBackend {
       ).map(PostComment.fromRow).toList();
 
   @override
-  Future<void> addPostComment(String postId, String body) =>
-      db.rpc('add_post_comment', params: {'post': postId, 'body': body.trim()});
+  Future<void> addPostComment(String postId, String body) async {
+    tolakKataKasar(teks: [body]);
+    await db.rpc(
+      'add_post_comment',
+      params: {'post': postId, 'body': body.trim()},
+    );
+  }
 
   @override
   Future<void> deletePostComment(String commentId) =>

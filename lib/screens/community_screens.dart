@@ -9,6 +9,8 @@ import '../services/community.dart';
 import '../services/device_contacts.dart';
 import '../theme.dart';
 import 'social_screens.dart' show BusyMixin;
+import '../l10n/language.dart';
+import '../l10n/language_picker.dart';
 
 /// "Find friends" card: opt-in to be found, match phone contacts (hashed,
 /// after consent) or search one email/phone number.
@@ -70,24 +72,20 @@ class _FindFriendsCardState extends State<FindFriendsCard> with BusyMixin {
     final ok = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Sambungkan kontak?'),
-        content: const Text(
-          'Kumpaw akan mencocokkan email dan nomor HP di kontak Anda dengan '
-          'pengguna Kumpaw yang mengizinkan dirinya ditemukan.\n\n'
-          '• Nomor dan email disandikan (hash SHA-256) di HP Anda sebelum '
-          'dikirim; nama kontak tidak pernah dikirim.\n'
-          '• Server hanya mencocokkan, lalu membuang data kontak. Yang '
-          'disimpan hanya daftar kecocokan selama 24 jam.\n'
-          '• Anda bisa berhenti kapan saja.',
+        title: Text(tr('Sambungkan kontak?')),
+        content: Text(
+          tr(
+            'Kumpaw akan mencocokkan email dan nomor HP di kontak Anda dengan pengguna Kumpaw yang mengizinkan dirinya ditemukan.\n\n• Nomor dan email disandikan (hash SHA-256) di HP Anda sebelum dikirim; nama kontak tidak pernah dikirim.\n• Server hanya mencocokkan, lalu membuang data kontak. Yang disimpan hanya daftar kecocokan selama 24 jam.\n• Anda bisa berhenti kapan saja.',
+          ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Batal'),
+            child: Text(tr('Batal')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Setuju'),
+            child: Text(tr('Setuju')),
           ),
         ],
       ),
@@ -97,15 +95,13 @@ class _FindFriendsCardState extends State<FindFriendsCard> with BusyMixin {
       final c = await widget.contactReader!();
       if (c == null) {
         if (mounted) {
-          setState(
-            () => status = 'Izin kontak tidak diberikan. / Contacts permission not granted.',
-          );
+          setState(() => status = tr('Izin kontak tidak diberikan.'));
         }
         return;
       }
       await search(
         contactHashes(c.emails, c.phones),
-        'Belum ada kontak Anda yang memakai Kumpaw. Ajak mereka bergabung!',
+        tr('Belum ada kontak Anda yang memakai Kumpaw. Ajak mereka bergabung!'),
       );
     });
   }
@@ -113,13 +109,15 @@ class _FindFriendsCardState extends State<FindFriendsCard> with BusyMixin {
   Future<void> searchOne() async {
     final hashes = hashesForQuery(query.text);
     if (hashes.isEmpty) {
-      setState(() => status = 'Masukkan email atau nomor HP yang valid.');
+      setState(() => status = tr('Masukkan email atau nomor HP yang valid.'));
       return;
     }
     await run(
       () => search(
         hashes,
-        'Tidak ditemukan. Mungkin teman Anda belum mengizinkan dirinya ditemukan.',
+        tr(
+          'Tidak ditemukan. Mungkin teman Anda belum mengizinkan dirinya ditemukan.',
+        ),
         single: true,
       ),
     );
@@ -158,7 +156,7 @@ class _FindFriendsCardState extends State<FindFriendsCard> with BusyMixin {
               children: [
                 const Icon(Icons.pets, color: KumpawColors.coral),
                 const SizedBox(width: 8),
-                Expanded(child: Text('Cari teman', style: t.titleLarge)),
+                Expanded(child: Text(tr('Cari teman'), style: t.titleLarge)),
               ],
             ),
             const SizedBox(height: 8),
@@ -167,7 +165,7 @@ class _FindFriendsCardState extends State<FindFriendsCard> with BusyMixin {
                 key: const ValueKey('sync-contacts'),
                 onPressed: busy ? null : syncContacts,
                 icon: const Icon(Icons.contacts_rounded),
-                label: const Text('Sambungkan kontak'),
+                label: Text(tr('Sambungkan kontak')),
               ),
             const SizedBox(height: 8),
             Row(
@@ -177,8 +175,8 @@ class _FindFriendsCardState extends State<FindFriendsCard> with BusyMixin {
                     key: const ValueKey('friend-query'),
                     controller: query,
                     keyboardType: TextInputType.emailAddress,
-                    decoration: const InputDecoration(
-                      hintText: 'Email / no. HP teman',
+                    decoration: InputDecoration(
+                      hintText: tr('Email / no. HP teman'),
                       prefixIcon: Icon(Icons.search_rounded),
                     ),
                     onSubmitted: (_) => searchOne(),
@@ -186,7 +184,7 @@ class _FindFriendsCardState extends State<FindFriendsCard> with BusyMixin {
                 ),
                 const SizedBox(width: 8),
                 IconButton.filled(
-                  tooltip: 'Cari',
+                  tooltip: tr('Cari'),
                   onPressed: busy ? null : searchOne,
                   icon: const Icon(Icons.arrow_forward_rounded),
                 ),
@@ -202,9 +200,11 @@ class _FindFriendsCardState extends State<FindFriendsCard> with BusyMixin {
                       await api.setContactDiscoverable(v);
                       if (mounted) setState(() => discoverable = v);
                     }),
-              title: const Text('Teman bisa menemukan saya'),
-              subtitle: const Text(
-                'Lewat email atau nomor HP terverifikasi yang mereka simpan.',
+              title: Text(tr('Teman bisa menemukan saya')),
+              subtitle: Text(
+                tr(
+                  'Lewat email atau nomor HP terverifikasi yang mereka simpan.',
+                ),
               ),
             ),
             if (busy) const LinearProgressIndicator(),
@@ -222,17 +222,15 @@ class _FindFriendsCardState extends State<FindFriendsCard> with BusyMixin {
                 ),
                 title: Text(m.displayName),
                 trailing: switch (m.status) {
-                  'accepted' => const Chip(label: Text('Teman')),
-                  'pending_sent' => const Chip(label: Text('Menunggu')),
-                  'pending_received' => const Chip(
-                    label: Text('Minta berteman'),
-                  ),
+                  'accepted' => Chip(label: Text(tr('Teman'))),
+                  'pending_sent' => Chip(label: Text(tr('Menunggu'))),
+                  'pending_received' => Chip(label: Text(tr('Minta berteman'))),
                   _ => FilledButton(
                     style: FilledButton.styleFrom(
                       minimumSize: const Size(0, 40),
                     ),
                     onPressed: busy ? null : () => add(m),
-                    child: const Text('Tambah'),
+                    child: Text(tr('Tambah')),
                   ),
                 },
               ),
@@ -248,8 +246,8 @@ class _FindFriendsCardState extends State<FindFriendsCard> with BusyMixin {
 Future<void> shareCommunity(BuildContext context, Community c) =>
     showInviteSheet(
       context,
-      title: 'Bagikan komunitas',
-      subject: 'Gabung komunitas ${c.name} di Kumpaw',
+      title: tr('Bagikan komunitas'),
+      subject: tr('Gabung komunitas {0} di Kumpaw', [c.name]),
       message: communityInviteMessage(c.name),
     );
 
@@ -297,20 +295,22 @@ class _CommunitiesTabState extends State<CommunitiesTab> with BusyMixin {
     final share = await showDialog<bool>(
       context: context,
       builder: (d) => AlertDialog(
-        title: const Text('Komunitas dibuat! 🎉'),
+        title: Text(tr('Komunitas dibuat! 🎉')),
         content: Text(
-          'Ajak teman bergabung ke "${c.name}" lewat WhatsApp atau email.',
+          tr('Ajak teman bergabung ke "{0}" lewat WhatsApp atau email.', [
+            c.name,
+          ]),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(d, false),
-            child: const Text('Nanti saja'),
+            child: Text(tr('Nanti saja')),
           ),
           FilledButton.icon(
             key: const ValueKey('share-new-community'),
             onPressed: () => Navigator.pop(d, true),
             icon: const Icon(Icons.share_rounded),
-            label: const Text('Bagikan'),
+            label: Text(tr('Bagikan')),
           ),
         ],
       ),
@@ -334,12 +334,16 @@ class _CommunitiesTabState extends State<CommunitiesTab> with BusyMixin {
     final others = items.where((c) => !c.isMember).toList();
     final t = Theme.of(context).textTheme;
     return Scaffold(
-      appBar: AppBar(title: const Text('Komunitas')),
+      appBar: AppBar(
+        title: Text(tr('Komunitas')),
+        actions: const [LanguageButton()],
+      ),
       floatingActionButton: FloatingActionButton.extended(
+        heroTag: null, // several tabs with buttons stay mounted (IndexedStack)
         key: const ValueKey('create-community'),
         onPressed: busy ? null : create,
         icon: const Icon(Icons.add_rounded),
-        label: const Text('Buat komunitas'),
+        label: Text(tr('Buat komunitas')),
       ),
       body: RefreshIndicator(
         onRefresh: () => run(load),
@@ -348,8 +352,8 @@ class _CommunitiesTabState extends State<CommunitiesTab> with BusyMixin {
           children: [
             TextField(
               controller: search,
-              decoration: const InputDecoration(
-                hintText: 'Cari komunitas',
+              decoration: InputDecoration(
+                hintText: tr('Cari komunitas'),
                 prefixIcon: Icon(Icons.search_rounded),
               ),
               onSubmitted: (_) => run(load),
@@ -358,16 +362,18 @@ class _CommunitiesTabState extends State<CommunitiesTab> with BusyMixin {
             if (status.isNotEmpty) Text(status),
             const SizedBox(height: 12),
             if (mine.isNotEmpty) ...[
-              Text('Komunitas saya', style: t.titleMedium),
+              Text(tr('Komunitas saya'), style: t.titleMedium),
               for (final c in mine) _tile(c),
               const SizedBox(height: 12),
             ],
-            Text('Jelajahi', style: t.titleMedium),
+            Text(tr('Jelajahi'), style: t.titleMedium),
             if (others.isEmpty && !busy)
-              const Padding(
+              Padding(
                 padding: EdgeInsets.symmetric(vertical: 24),
                 child: Text(
-                  'Belum ada komunitas lain. Jadilah yang pertama membuatnya! 🐶🐱',
+                  tr(
+                    'Belum ada komunitas lain. Jadilah yang pertama membuatnya! 🐶🐱',
+                  ),
                   textAlign: TextAlign.center,
                 ),
               ),
@@ -387,7 +393,7 @@ class _CommunitiesTabState extends State<CommunitiesTab> with BusyMixin {
       title: Text(c.name),
       subtitle: Text(
         [
-          '${c.memberCount} anggota',
+          tr('{0} anggota', [c.memberCount]),
           if ((c.description ?? '').isNotEmpty) c.description!,
         ].join(' • '),
         maxLines: 2,
@@ -412,7 +418,7 @@ class _CommunitiesTabState extends State<CommunitiesTab> with BusyMixin {
                       await api.joinCommunity(c.id);
                       await load();
                     }),
-              child: const Text('Gabung'),
+              child: Text(tr('Gabung')),
             ),
       onTap: c.isMember ? () => open(c) : null,
     ),
@@ -483,10 +489,10 @@ class _CommunityFormScreenState extends State<CommunityFormScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final label = editing ? 'Simpan' : 'Buat';
+    final label = editing ? tr('Simpan') : tr('Buat');
     return Scaffold(
       appBar: AppBar(
-        title: Text(editing ? 'Ubah info komunitas' : 'Buat komunitas'),
+        title: Text(editing ? tr('Ubah info komunitas') : tr('Buat komunitas')),
       ),
       body: SafeArea(
         child: Center(
@@ -501,8 +507,8 @@ class _CommunityFormScreenState extends State<CommunityFormScreen> {
                   maxLength: 60,
                   textInputAction: TextInputAction.next,
                   decoration: InputDecoration(
-                    labelText: 'Nama komunitas',
-                    hintText: 'mis. Kucing Bekasi',
+                    labelText: tr('Nama komunitas'),
+                    hintText: tr('mis. Kucing Bekasi'),
                     errorText: error,
                   ),
                 ),
@@ -511,9 +517,11 @@ class _CommunityFormScreenState extends State<CommunityFormScreen> {
                   controller: description,
                   maxLength: 500,
                   maxLines: 4,
-                  decoration: const InputDecoration(
-                    labelText: 'Deskripsi (opsional)',
-                    hintText: 'Untuk siapa komunitas ini, jadwal kumpul, dll.',
+                  decoration: InputDecoration(
+                    labelText: tr('Deskripsi (opsional)'),
+                    hintText: tr(
+                      'Untuk siapa komunitas ini, jadwal kumpul, dll.',
+                    ),
                   ),
                 ),
                 if (serverError != null)
@@ -604,13 +612,13 @@ class _CommunityChatScreenState extends State<CommunityChatScreen>
             if (m.mine || c.isOwner)
               ListTile(
                 leading: const Icon(Icons.delete_outline_rounded),
-                title: const Text('Hapus pesan'),
+                title: Text(tr('Hapus pesan')),
                 onTap: () => Navigator.pop(context, 'delete'),
               ),
             if (!m.mine)
               ListTile(
                 leading: const Icon(Icons.flag_outlined),
-                title: const Text('Laporkan pesan'),
+                title: Text(tr('Laporkan pesan')),
                 onTap: () => Navigator.pop(context, 'report'),
               ),
           ],
@@ -628,7 +636,9 @@ class _CommunityChatScreenState extends State<CommunityChatScreen>
       if (reason == null) return;
       await run(() async {
         await api.reportCommunityMessage(m.id, reason);
-        if (mounted) setState(() => status = 'Terima kasih, laporan terkirim.');
+        if (mounted) {
+          setState(() => status = tr('Terima kasih, laporan terkirim.'));
+        }
       });
     }
   }
@@ -655,13 +665,13 @@ class _CommunityChatScreenState extends State<CommunityChatScreen>
       actions: [
         IconButton(
           key: const ValueKey('community-share'),
-          tooltip: 'Bagikan komunitas',
+          tooltip: tr('Bagikan komunitas'),
           onPressed: () => shareCommunity(context, c),
           icon: const Icon(Icons.share_rounded),
         ),
         IconButton(
           key: const ValueKey('community-info'),
-          tooltip: 'Info komunitas',
+          tooltip: tr('Info komunitas'),
           onPressed: busy ? null : openInfo,
           icon: const Icon(Icons.info_outline_rounded),
         ),
@@ -674,11 +684,11 @@ class _CommunityChatScreenState extends State<CommunityChatScreen>
           Padding(padding: const EdgeInsets.all(8), child: Text(status)),
         Expanded(
           child: messages.isEmpty
-              ? const Center(
+              ? Center(
                   child: Padding(
                     padding: EdgeInsets.all(32),
                     child: Text(
-                      'Belum ada pesan. Sapa anggota lain! 👋',
+                      tr('Belum ada pesan. Sapa anggota lain! 👋'),
                       textAlign: TextAlign.center,
                     ),
                   ),
@@ -750,15 +760,15 @@ class _CommunityChatScreenState extends State<CommunityChatScreen>
                     maxLength: 2000,
                     minLines: 1,
                     maxLines: 4,
-                    decoration: const InputDecoration(
-                      hintText: 'Tulis pesan…',
+                    decoration: InputDecoration(
+                      hintText: tr('Tulis pesan…'),
                       counterText: '',
                     ),
                   ),
                 ),
                 const SizedBox(width: 8),
                 IconButton.filled(
-                  tooltip: 'Kirim',
+                  tooltip: tr('Kirim'),
                   onPressed: busy ? null : send,
                   icon: const Icon(Icons.send_rounded),
                 ),
@@ -779,11 +789,11 @@ Future<String?> pickReportReason(BuildContext context) =>
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const ListTile(title: Text('Kenapa dilaporkan?')),
+            ListTile(title: Text(tr('Kenapa dilaporkan?'))),
             for (final r in reportReasons)
               ListTile(
                 leading: const Icon(Icons.flag_outlined),
-                title: Text(r),
+                title: Text(tr(r)),
                 onTap: () => Navigator.pop(context, r),
               ),
           ],
@@ -823,7 +833,7 @@ class _CommunityInfoScreenState extends State<CommunityInfoScreen>
     if (updated == null || !mounted) return;
     setState(() {
       c = updated;
-      status = 'Info komunitas disimpan.';
+      status = tr('Info komunitas disimpan.');
     });
     widget.onChanged?.call(updated);
   }
@@ -843,20 +853,21 @@ class _CommunityInfoScreenState extends State<CommunityInfoScreen>
     final ok = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text('Keluarkan ${m.displayName}?'),
-        content: const Text(
-          'Anggota ini dikeluarkan dan diblokir dari komunitas, sehingga tidak '
-          'bisa bergabung lagi atau membaca pesan.',
+        title: Text(tr('Keluarkan {0}?', [m.displayName])),
+        content: Text(
+          tr(
+            'Anggota ini dikeluarkan dan diblokir dari komunitas, sehingga tidak bisa bergabung lagi atau membaca pesan.',
+          ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Batal'),
+            child: Text(tr('Batal')),
           ),
           FilledButton(
             key: const ValueKey('confirm-remove'),
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Keluarkan'),
+            child: Text(tr('Keluarkan')),
           ),
         ],
       ),
@@ -866,7 +877,7 @@ class _CommunityInfoScreenState extends State<CommunityInfoScreen>
       await api.removeCommunityMember(c.id, m.userId);
       await load();
       if (mounted) {
-        setState(() => status = '${m.displayName} dikeluarkan.');
+        setState(() => status = tr('{0} dikeluarkan.', [m.displayName]));
       }
     });
   }
@@ -876,24 +887,28 @@ class _CommunityInfoScreenState extends State<CommunityInfoScreen>
     final ok = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text(owner ? 'Hapus komunitas?' : 'Keluar dari komunitas?'),
+        title: Text(
+          owner ? tr('Hapus komunitas?') : tr('Keluar dari komunitas?'),
+        ),
         content: Text(
           owner
-              ? 'Semua pesan di "${c.name}" akan terhapus untuk semua anggota.'
-              : 'Anda tidak akan melihat pesan "${c.name}" lagi.',
+              ? tr('Semua pesan di "{0}" akan terhapus untuk semua anggota.', [
+                  c.name,
+                ])
+              : tr('Anda tidak akan melihat pesan "{0}" lagi.', [c.name]),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Batal'),
+            child: Text(tr('Batal')),
           ),
           FilledButton(
             style: FilledButton.styleFrom(
               minimumSize: const Size(0, 44),
-              backgroundColor: KumpawColors.coral,
+              backgroundColor: KumpawColors.coralDeep,
             ),
             onPressed: () => Navigator.pop(context, true),
-            child: Text(owner ? 'Hapus' : 'Keluar'),
+            child: Text(owner ? tr('Hapus') : tr('Keluar')),
           ),
         ],
       ),
@@ -909,7 +924,7 @@ class _CommunityInfoScreenState extends State<CommunityInfoScreen>
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
     return Scaffold(
-      appBar: AppBar(title: const Text('Info komunitas')),
+      appBar: AppBar(title: Text(tr('Info komunitas'))),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
@@ -924,13 +939,13 @@ class _CommunityInfoScreenState extends State<CommunityInfoScreen>
               key: const ValueKey('edit-community'),
               onPressed: busy ? null : edit,
               icon: const Icon(Icons.edit_rounded),
-              label: const Text('Ubah nama & deskripsi'),
+              label: Text(tr('Ubah nama & deskripsi')),
             ),
           ],
           const SizedBox(height: 16),
           if (busy) const LinearProgressIndicator(),
           if (status.isNotEmpty) Text(status),
-          Text('Anggota (${members.length})', style: t.titleMedium),
+          Text(tr('Anggota ({0})', [members.length]), style: t.titleMedium),
           for (final m in members)
             ListTile(
               contentPadding: EdgeInsets.zero,
@@ -939,11 +954,11 @@ class _CommunityInfoScreenState extends State<CommunityInfoScreen>
                 child: Text(m.displayName.characters.first.toUpperCase()),
               ),
               title: Text(m.displayName),
-              subtitle: m.isOwner ? const Text('Pemilik') : null,
+              subtitle: m.isOwner ? Text(tr('Pemilik')) : null,
               trailing: c.isOwner && !m.isOwner && m.userId != api.myId
                   ? IconButton(
                       key: ValueKey('remove-${m.userId}'),
-                      tooltip: 'Keluarkan ${m.displayName}',
+                      tooltip: tr('Keluarkan {0}', [m.displayName]),
                       onPressed: busy ? null : () => remove(m),
                       icon: const Icon(Icons.person_remove_outlined),
                     )
@@ -957,7 +972,7 @@ class _CommunityInfoScreenState extends State<CommunityInfoScreen>
               c.isOwner ? Icons.delete_outline_rounded : Icons.logout_rounded,
             ),
             label: Text(
-              c.isOwner ? 'Hapus komunitas' : 'Keluar dari komunitas',
+              c.isOwner ? tr('Hapus komunitas') : tr('Keluar dari komunitas'),
             ),
           ),
         ],
