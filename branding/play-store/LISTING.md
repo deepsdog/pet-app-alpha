@@ -1,4 +1,4 @@
-# Google Play: store listing and forms (Kumpaw 0.6.2, testing)
+# Google Play: store listing and forms (Kumpaw 0.7.0, testing)
 
 Package: `com.qodetech.kumpaw` (permanent once uploaded). Developer: PT Qode Tech Indonesia.
 Default language: Indonesian (id-ID); English (en-US) added.
@@ -16,7 +16,9 @@ Default language: Indonesian (id-ID); English (en-US) added.
 
 Kumpaw adalah tempat berkumpul pemilik anabul (anak bulu) di Indonesia.
 
+- Anabul: unggah foto dan video anabul, beri reaksi (Gemas, Lucu, Kagum, Tos kaki), dan komentar. Atur siapa yang bisa melihat: teman saja atau publik.
 - Profil hewan: pamerkan kucing, anjing, kelinci, dan hewan kesayanganmu.
+- Anabul hilang: umumkan hewan yang hilang ke pemilik hewan di sekitar.
 - Teman & chat: temukan teman yang juga memakai Kumpaw, lalu ngobrol langsung.
 - Komunitas: gabung atau buat komunitas, misalnya "Kucing Bekasi" atau "Corgi Lovers".
 - Peta sekitar: lihat kelompok pemilik hewan di dekatmu tanpa membuka lokasi tepat. Berbagi area selalu atas pilihanmu dan bisa dimatikan kapan saja.
@@ -24,7 +26,7 @@ Kumpaw adalah tempat berkumpul pemilik anabul (anak bulu) di Indonesia.
 
 Privasi diutamakan: lokasi hanya berupa area perkiraan, buku kontak tidak disimpan, dan akun bisa dihapus kapan saja dari aplikasi.
 
-Kumpaw sedang dalam tahap uji coba. Masukan Anda sangat membantu.
+Tersedia dalam Bahasa Indonesia dan English. Kumpaw sedang dalam tahap uji coba. Masukan Anda sangat membantu.
 
 ## Store listing (en-US)
 - App name: `Kumpaw - Pet Owner Community`
@@ -33,7 +35,9 @@ Kumpaw sedang dalam tahap uji coba. Masukan Anda sangat membantu.
 
 Kumpaw is where pet owners in Indonesia meet.
 
+- Anabul feed: post photos and videos of your pets, react (Cute, Funny, Wow, Paw five) and comment. Choose who sees each post: friends only or public.
 - Pet profiles: show off your cats, dogs, rabbits and other pets.
+- Lost pets: alert nearby pet owners when a pet goes missing.
 - Friends & chat: find friends who already use Kumpaw and chat with them.
 - Communities: join or start communities such as "Kucing Bekasi" or "Corgi Lovers".
 - Nearby map: see groups of pet owners near you without revealing your exact location. Sharing is always your choice and can be turned off anytime.
@@ -41,12 +45,12 @@ Kumpaw is where pet owners in Indonesia meet.
 
 Privacy first: location is only an approximate area, your address book is never stored, and you can delete your account anytime in the app.
 
-Kumpaw is in testing. Your feedback helps a lot.
+Available in Indonesian and English. Kumpaw is in testing. Your feedback helps a lot.
 
 ## Graphics (branding/play-store/)
 - App icon 512x512: `icon-512.png`
 - Feature graphic 1024x500: `feature-graphic-1024x500.png`
-- Phone screenshots 1080x1920: `screenshots/1..6_*.png`
+- Phone screenshots 1080x1920: `screenshots/1..7_*.png`
 
 ## App category and tags
 - Category: Social (alternative: Lifestyle). Tags: pets, community.
