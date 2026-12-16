@@ -145,6 +145,19 @@ class FakePosts implements PostsBackend {
   }
 
   @override
+  Future<String?> reactPost(String postId, String? reaction) async {
+    calls.add('react:$postId:$reaction');
+    return reaction;
+  }
+
+  List<PostReactor> reactors = const [];
+  @override
+  Future<List<PostReactor>> postReactors(String postId) async {
+    calls.add('reactors:$postId');
+    return reactors;
+  }
+
+  @override
   Future<List<PostComment>> postComments(String postId) async => comments;
   @override
   Future<void> addPostComment(String postId, String body) async {
@@ -295,6 +308,41 @@ void main() {
         () => prepareVideoPost(Uint8List.fromList(List.filled(100, 0))),
         throwsA(isA<PostMediaError>()),
       );
+    });
+
+    test('reactions: change, remove, counts and summary', () {
+      final p = post(); // 3 reactions, none mine
+      final wow = p.withReaction('wow');
+      expect(wow.likeCount, 4);
+      expect(wow.currentReaction, 'wow');
+      expect(wow.reactions, {'wow': 1});
+      final cute = wow.withReaction('cute');
+      expect(cute.likeCount, 4, reason: 'changing is not a new reaction');
+      expect(cute.reactions, {'cute': 1});
+      final none = cute.withReaction(null);
+      expect(none.likeCount, 3);
+      expect(none.likedByMe, isFalse);
+      expect(none.reactions, isEmpty);
+      final merged = applyReactionSummary(
+        [p, post(id: 'p2')],
+        [
+          {'post_id': 'p1', 'reaction': 'wow', 'n': 2, 'mine': false},
+          {'post_id': 'p1', 'reaction': 'haha', 'n': 1, 'mine': true},
+        ],
+      );
+      expect(merged[0].myReaction, 'haha');
+      expect(merged[0].likedByMe, isTrue);
+      expect(merged[0].topReactions.first.key, 'wow');
+      expect(merged[1].reactions, isEmpty);
+      expect(postReactions.map((r) => r.$1), [
+        'love',
+        'cute',
+        'haha',
+        'wow',
+        'sad',
+        'paw',
+      ]);
+      expect(postReactionLabel('wow'), 'Kagum');
     });
 
     test('like toggle updates count', () {
@@ -548,8 +596,8 @@ void main() {
     );
     await tester.tap(find.byKey(const ValueKey('like-p1')));
     await tester.pumpAndSettle();
-    expect(posts.calls, contains('like:p1'));
-    expect(find.text('4'), findsOneWidget);
+    expect(posts.calls, contains('react:p1:love'));
+    expect(find.text('❤️ 4'), findsOneWidget);
     await tester.enterText(
       find.byKey(const ValueKey('comment-field')),
       ' Lucu! ',
@@ -627,5 +675,76 @@ void main() {
       ),
     );
     expect(find.textContaining('Disembunyikan'), findsOneWidget);
+  });
+
+  testWidgets('reaction picker: choose Kagum, change, remove', (tester) async {
+    final posts = FakePosts([post()]);
+    await pumpPage(
+      tester,
+      PostDetailScreen(posts: posts, backend: PetsBackend(), post: post()),
+    );
+    await tester.tap(find.byKey(const ValueKey('react-p1')));
+    await tester.pumpAndSettle();
+    for (final label in [
+      'Suka',
+      'Gemas',
+      'Lucu',
+      'Kagum',
+      'Sedih',
+      'Tos kaki',
+    ]) {
+      expect(find.text(label), findsOneWidget);
+    }
+    expect(find.byKey(const ValueKey('reaction-remove')), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('reaction-wow')));
+    await tester.pumpAndSettle();
+    expect(posts.calls, contains('react:p1:wow'));
+    expect(find.text('🤩 4'), findsOneWidget);
+    expect(
+      find.byWidgetPredicate(
+        (w) => w is Semantics && w.properties.label == 'Batalkan reaksi Kagum',
+      ),
+      findsOneWidget,
+    );
+    // Long-press the main button also opens the picker.
+    await tester.longPress(find.byKey(const ValueKey('like-p1')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('reaction-cute')));
+    await tester.pumpAndSettle();
+    expect(find.text('🥰 4'), findsOneWidget);
+    // Tapping the main button removes my reaction.
+    await tester.tap(find.byKey(const ValueKey('like-p1')));
+    await tester.pumpAndSettle();
+    expect(posts.calls.last, 'react:p1:null');
+    expect(find.text('3'), findsOneWidget);
+  });
+
+  testWidgets('owner sees who reacted', (tester) async {
+    final mine = post(id: 'm1', owner: 'me');
+    final posts = FakePosts([mine])
+      ..reactors = const [
+        PostReactor(userId: 'u1', displayName: 'Budi', reaction: 'wow'),
+        PostReactor(userId: 'u2', displayName: 'Sari', reaction: 'cute'),
+      ];
+    await pumpPage(
+      tester,
+      PostDetailScreen(posts: posts, backend: PetsBackend(), post: mine),
+    );
+    await tester.tap(find.byKey(const ValueKey('reactions-m1')));
+    await tester.pumpAndSettle();
+    expect(find.text('Reaksi (2)'), findsOneWidget);
+    expect(find.text('Budi'), findsOneWidget);
+    expect(find.text('Kagum'), findsOneWidget);
+  });
+
+  testWidgets('others cannot open the list of who reacted', (tester) async {
+    final other = FakePosts([post()]);
+    await pumpPage(
+      tester,
+      PostDetailScreen(posts: other, backend: PetsBackend(), post: post()),
+    );
+    await tester.tap(find.byKey(const ValueKey('reactions-p1')));
+    await tester.pumpAndSettle();
+    expect(other.calls, isNot(contains('reactors:p1')));
   });
 }

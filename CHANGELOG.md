@@ -1,11 +1,20 @@
 # Changelog
 
-## Google Play testing build (Play branch, 2026-12-15)
+## 0.7.0+36 — Google Play testing build (2026-12-16)
 - New workflow "Android AAB (Google Play)" (manual run) builds a signed app bundle with the Play upload key from repository secrets (PLAY_UPLOAD_KEYSTORE_B64, PLAY_UPLOAD_STORE_PASSWORD, PLAY_UPLOAD_KEY_PASSWORD, PLAY_UPLOAD_KEY_ALIAS); fails if the key is missing or debug. Pull requests build it unsigned as a check.
 - bootstrap.sh: release signing from android/key.properties (CI only, never committed), compile/target SDK at least 36 for Play.
 - New public page "Hapus Akun" (legal/delete-account.md, ID + EN) for Play's account deletion URL: https://kumpaw.pages.dev/legal/delete-account.html
 - branding/play-store: listing text (ID + EN), data safety and content rating answers (LISTING.md), six 1080x1920 screenshots.
 - Play version code 36 (above main builds). No database change.
+
+## 0.7.0-dev (2026-12-14) — reaksi unggahan anabul selain "suka"
+- Pak D (2026-12-14): "pada page anabul, siapkan tombol lain selain love, seperti kagum, amaze, dll".
+- **Six reactions** on every pet post: ❤️ Suka, 🥰 Gemas, 😂 Lucu, 🤩 Kagum, 😢 Sedih, 🐾 Tos kaki (EN: Like, Adorable, Funny, Amazed, Sad, Paw five). One reaction per person per post; choosing another one replaces it.
+- **How:** tap the heart = Suka (tap again to remove); the new 😊+ button next to it, or a long-press on the heart, opens the reaction picker (with "Hapus reaksi saya"). When my reaction is not Suka, the heart shows my emoji. Next to it: the three most used emojis and the total, e.g. "🤩 🥰 12", in the feed, Jelajah, grid detail and profiles.
+- **Who reacted:** the post owner taps the total to see the list (name + reaction); other users only see the counts. Blocked users are hidden.
+- Profile header stat "Suka" is now "Reaksi" (counts all reactions); profile stats no longer overflow on narrow phones.
+- Migration `019_post_reactions.sql` (also in `setup_all.sql`): column `pet_post_likes.reaction` (default `love`), RPCs `react_post`, `post_reaction_summary` (max 60 posts per call), `post_reactors` (owner only). `like_count` keeps counting all reactions and `toggle_post_like` still works, so older app versions keep working.
+- Verified: pgTAP 786/786 (25 new in `post_reactions.test.sql`), flutter test 150/150 (4 new), flutter analyze 0 errors/warnings.
 
 ## 0.6.10-dev (2026-12-14) — satu bahasa, pilihan bahasa selalu terlihat
 - Pak D (2026-12-14): "pilihan bahasa juga belum terlihat, saya maunya pakai satu bahasa saja, user bisa memilih". Cause: since the tab reorder the app opens on Anabul, but the ID/EN button (0.6.8) was only on Beranda (now the far-right tab).
