@@ -28,6 +28,7 @@ DOCS = [
     ("merchant", "Ketentuan Merchant"),
     ("promotions", "Kebijakan Promo & Sponsor"),
     ("payments", "Pembayaran, Pembatalan & Refund"),
+    ("delete-account", "Hapus Akun"),
 ]
 DOCS_EN = [
     ("privacy", "Privacy Policy"),
@@ -36,6 +37,7 @@ DOCS_EN = [
     ("merchant", "Merchant Terms"),
     ("promotions", "Promo & Sponsorship Policy"),
     ("payments", "Payments, Cancellations & Refunds"),
+    ("delete-account", "Delete Account"),
 ]
 MISSING = "[belum diisi]"
 MONTHS_EN = {

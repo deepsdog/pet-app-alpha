@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.7.0+36 — Google Play testing build (2026-12-16)
+- New workflow "Android AAB (Google Play)" (manual run) builds a signed app bundle with the Play upload key from repository secrets (PLAY_UPLOAD_KEYSTORE_B64, PLAY_UPLOAD_STORE_PASSWORD, PLAY_UPLOAD_KEY_PASSWORD, PLAY_UPLOAD_KEY_ALIAS); fails if the key is missing or debug. Pull requests build it unsigned as a check.
+- bootstrap.sh: release signing from android/key.properties (CI only, never committed), compile/target SDK at least 36 for Play.
+- New public page "Hapus Akun" (legal/delete-account.md, ID + EN) for Play's account deletion URL: https://kumpaw.pages.dev/legal/delete-account.html
+- branding/play-store: listing text (ID + EN), data safety and content rating answers (LISTING.md), seven 1080x1920 screenshots.
+- Play version code 36 (above main builds). No database change.
+
 ## 0.7.0-dev (2026-12-14) — reaksi unggahan anabul selain "suka"
 - Pak D (2026-12-14): "pada page anabul, siapkan tombol lain selain love, seperti kagum, amaze, dll".
 - **Six reactions** on every pet post: ❤️ Suka, 🥰 Gemas, 😂 Lucu, 🤩 Kagum, 😢 Sedih, 🐾 Tos kaki (EN: Like, Adorable, Funny, Amazed, Sad, Paw five). One reaction per person per post; choosing another one replaces it.
