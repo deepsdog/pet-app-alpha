@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased — child safety standards page (Google Play)
+- New policy page "Standar Keselamatan Anak" / "Child Safety Standards" (legal/child-safety.md + legal/en), required by Google Play for social apps: CSAE/CSAM ban, 18+, in-app Laporkan + email reporting, removal, reporting to Polri/NCMEC, contact point. Listed in the app with the other policies.
+
 ## 0.7.0+36 — Google Play testing build (2026-12-16)
 - New workflow "Android AAB (Google Play)" (manual run) builds a signed app bundle with the Play upload key from repository secrets (PLAY_UPLOAD_KEYSTORE_B64, PLAY_UPLOAD_STORE_PASSWORD, PLAY_UPLOAD_KEY_PASSWORD, PLAY_UPLOAD_KEY_ALIAS); fails if the key is missing or debug. Pull requests build it unsigned as a check.
 - bootstrap.sh: release signing from android/key.properties (CI only, never committed), compile/target SDK at least 36 for Play.
