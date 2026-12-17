@@ -29,6 +29,7 @@ DOCS = [
     ("promotions", "Kebijakan Promo & Sponsor"),
     ("payments", "Pembayaran, Pembatalan & Refund"),
     ("delete-account", "Hapus Akun"),
+    ("child-safety", "Standar Keselamatan Anak"),
 ]
 DOCS_EN = [
     ("privacy", "Privacy Policy"),
@@ -38,6 +39,7 @@ DOCS_EN = [
     ("promotions", "Promo & Sponsorship Policy"),
     ("payments", "Payments, Cancellations & Refunds"),
     ("delete-account", "Delete Account"),
+    ("child-safety", "Child Safety Standards"),
 ]
 MISSING = "[belum diisi]"
 MONTHS_EN = {
