@@ -107,7 +107,7 @@ const stringsEn = <String, String>{
   'Ciri-ciri & keterangan': 'Features & details',
   'Ciri-ciri & keterangan (opsional)': 'Features & details (optional)',
   'Ciri-ciri: {0}': 'Features: {0}',
-  'Connected alpha • akun dan basis data sungguhan; live location dan transaksi belum aktif.': 'Connected alpha • real accounts and database; live location and transactions are not active yet.',
+  'Lokasi langsung dan pembayaran online belum tersedia.': 'Live location and online payments are not available yet.',
   'Contoh (data demo)': 'Sample (demo data)',
   'Cukup halaman yang memuat nama badan usaha, nomor akta, dan pengesahan.': 'Only the pages showing the entity name, deed number and ratification are needed.',
   'Daftar': 'Register',
