@@ -94,6 +94,8 @@ XML
     perl -pi -e 's#^(\s*)(INFOPLIST_FILE = Runner/Info.plist;)#$1CODE_SIGN_ENTITLEMENTS = Runner/Runner.entitlements;\n$1$2#' $PBX
   fi
   grep -q 'CODE_SIGN_ENTITLEMENTS = Runner/Runner.entitlements' $PBX || { echo "Entitlements patch did not apply to $PBX"; exit 1; }
+  # iPhone only (the layout is phone-first; avoids required iPad screenshots and iPad review).
+  perl -pi -e 's#TARGETED_DEVICE_FAMILY = "1,2";#TARGETED_DEVICE_FAMILY = 1;#' $PBX
 fi
 # Google Play: release signing from android/key.properties (written by CI from
 # repository secrets, never committed) and target/compile SDK at least 36.
