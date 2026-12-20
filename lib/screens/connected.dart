@@ -174,6 +174,10 @@ class _LoginState extends State<Login> {
       status = '';
     });
     try {
+      if (provider == OAuthProvider.apple && isIosApp) {
+        await signInWithAppleNative(Supabase.instance.client);
+        return;
+      }
       await Supabase.instance.client.auth.signInWithOAuth(
         provider,
         // Web returns to the current site; mobile returns via deep link.
@@ -183,6 +187,7 @@ class _LoginState extends State<Login> {
             : LaunchMode.externalApplication,
       );
     } catch (e) {
+      if (isAppleCancel(e)) return;
       if (mounted) setState(() => status = friendlyError(e));
     } finally {
       if (mounted) setState(() => busy = false);
@@ -192,7 +197,7 @@ class _LoginState extends State<Login> {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
-      title: const Text('Kumpaw • Alpha'),
+      title: const Text('Kumpaw'),
       actions: const [LanguageButton()],
     ),
     body: ListView(
@@ -1189,11 +1194,7 @@ class _HomeTabState extends State<HomeTab> {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          Text(
-            tr(
-              'Connected alpha • akun dan basis data sungguhan; live location dan transaksi belum aktif.',
-            ),
-          ),
+          Text(tr('Lokasi langsung dan pembayaran online belum tersedia.')),
           if (busy) const LinearProgressIndicator(),
           Text(status),
           if (api.lostPets != null)

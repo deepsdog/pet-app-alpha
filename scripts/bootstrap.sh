@@ -71,6 +71,30 @@ fi
 if [[ -f $PLIST ]] && ! grep -q 'NSContactsUsageDescription' $PLIST; then
   perl -0pi -e 's#</dict>\s*</plist>\s*$#\t<key>NSContactsUsageDescription</key>\n\t<string>Kumpaw mencocokkan kontak Anda (dalam bentuk kode acak) untuk menemukan teman yang juga memakai Kumpaw. Buku alamat tidak disimpan.</string>\n</dict>\n</plist>\n#' $PLIST
 fi
+# iOS / App Store: microphone (video with sound), export-compliance answer
+# (only standard HTTPS encryption), and the Sign in with Apple entitlement.
+if [[ -f $PLIST ]] && ! grep -q 'NSMicrophoneUsageDescription' $PLIST; then
+  perl -0pi -e 's#</dict>\s*</plist>\s*$#\t<key>NSMicrophoneUsageDescription</key>\n\t<string>Kumpaw memakai mikrofon hanya saat Anda merekam video hewan peliharaan.</string>\n\t<key>ITSAppUsesNonExemptEncryption</key>\n\t<false/>\n</dict>\n</plist>\n#' $PLIST
+fi
+PBX=ios/Runner.xcodeproj/project.pbxproj
+if [[ -f $PBX ]]; then
+  cat > ios/Runner/Runner.entitlements <<'XML'
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>com.apple.developer.applesignin</key>
+	<array>
+		<string>Default</string>
+	</array>
+</dict>
+</plist>
+XML
+  if ! grep -q 'CODE_SIGN_ENTITLEMENTS' $PBX; then
+    perl -pi -e 's#^(\s*)(INFOPLIST_FILE = Runner/Info.plist;)#$1CODE_SIGN_ENTITLEMENTS = Runner/Runner.entitlements;\n$1$2#' $PBX
+  fi
+  grep -q 'CODE_SIGN_ENTITLEMENTS = Runner/Runner.entitlements' $PBX || { echo "Entitlements patch did not apply to $PBX"; exit 1; }
+fi
 # Google Play: release signing from android/key.properties (written by CI from
 # repository secrets, never committed) and target/compile SDK at least 36.
 # Without key.properties the release build keeps Flutter's default signing.

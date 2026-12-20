@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.7.0 — iOS / App Store preparation (2026-12-21)
+- Pak D (2026-12-21): "saya sekarang sudah jadi Apple developer, siapkan semua app saya untuk rilis di app store jg".
+- New workflow "iOS (TestFlight)" (manual run or ios-* tag) on macos-26 / Xcode 26: bootstrap, analyze, test, archive with automatic signing through an App Store Connect API key and upload to App Store Connect. Build number = 1000 + run number (unique per upload). Secrets: APPLE_TEAM_ID, ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8. Pull requests build iOS unsigned as a check.
+- **Sign in with Apple** (App Store guideline 4.8, required because Google/Facebook are offered): the iOS app always shows "Masuk dengan Apple" first and uses the native Apple sheet (`sign_in_with_apple` 8.2.0, nonce, `signInWithIdToken`). Supabase Apple provider must list `com.qodetech.kumpaw` under Client IDs. Android/web unchanged (still from OAUTH_PROVIDERS).
+- bootstrap.sh (iOS): NSMicrophoneUsageDescription (video with sound), ITSAppUsesNonExemptEncryption=false, Runner.entitlements with Sign in with Apple.
+- Removed "Alpha" from the sign-in title and the "Connected alpha" note (App Store guideline 2.2 rejects beta/alpha labels).
+- Verified: flutter test 157/157 (1 new), flutter analyze 0 errors/warnings, bootstrap generates the iOS project with the entitlement and plist keys. No database change.
+
 ## 0.7.0+36 — Google Play testing build (2026-12-16)
 - New workflow "Android AAB (Google Play)" (manual run) builds a signed app bundle with the Play upload key from repository secrets (PLAY_UPLOAD_KEYSTORE_B64, PLAY_UPLOAD_STORE_PASSWORD, PLAY_UPLOAD_KEY_PASSWORD, PLAY_UPLOAD_KEY_ALIAS); fails if the key is missing or debug. Pull requests build it unsigned as a check.
 - bootstrap.sh: release signing from android/key.properties (CI only, never committed), compile/target SDK at least 36 for Play.
