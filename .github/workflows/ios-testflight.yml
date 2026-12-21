@@ -137,10 +137,13 @@ jobs:
                 -authenticationKeyPath "$RUNNER_TEMP/asc/AuthKey.p8"
                 -authenticationKeyID "$KEY_ID"
                 -authenticationKeyIssuerID "$ISSUER")
+          # Sign the archive for distribution directly: a development profile
+          # needs registered devices, which an App Store-only team lacks.
           xcodebuild -workspace ios/Runner.xcworkspace -scheme Runner \
             -configuration Release -destination 'generic/platform=iOS' \
             -archivePath "$RUNNER_TEMP/Runner.xcarchive" archive \
-            "${AUTH[@]}" DEVELOPMENT_TEAM="$TEAM" CODE_SIGN_STYLE=Automatic
+            "${AUTH[@]}" DEVELOPMENT_TEAM="$TEAM" CODE_SIGN_STYLE=Automatic \
+            CODE_SIGN_IDENTITY="Apple Distribution"
           xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/Runner.xcarchive" \
             -exportOptionsPlist "$RUNNER_TEMP/asc/ExportOptions.plist" \
             -exportPath "$RUNNER_TEMP/export" "${AUTH[@]}"
