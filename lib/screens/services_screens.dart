@@ -252,52 +252,52 @@ class _ServicesTabState extends State<ServicesTab> with BusyMixin {
           if (api.merchantInbox != null)
             MerchantInboxCard(inbox: api.merchantInbox!),
           if (!ios) ...[
-          Card(
-            color: KumpawColors.mint,
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    tr('Merchant Kumpaw segera hadir'),
-                    style: text.titleLarge,
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    tr(
-                      'Sebentar lagi Anda dapat menemukan dan memesan layanan hewan terpercaya di sekitar Anda langsung dari Kumpaw. Saat ini kami sedang mengajak para pelaku usaha bergabung.',
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 12),
-          Text(tr('Kategori merchant'), style: text.titleMedium),
-          const SizedBox(height: 4),
-          ...merchantApplicationCategories.map(
-            (c) => Card(
-              key: ValueKey('category-${c.key}'),
-              child: ListTile(
-                leading: CircleAvatar(
-                  backgroundColor: KumpawColors.peach,
-                  foregroundColor: KumpawColors.coralDeep,
-                  child: Icon(merchantCategoryIcons[c.key] ?? Icons.pets),
-                ),
-                title: Text(c.title),
-                // Label under the text so long titles keep one line.
-                subtitle: Column(
+            Card(
+              color: KumpawColors.mint,
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(c.subtitle),
+                    Text(
+                      tr('Merchant Kumpaw segera hadir'),
+                      style: text.titleLarge,
+                    ),
                     const SizedBox(height: 6),
-                    const ComingSoonChip(),
+                    Text(
+                      tr(
+                        'Sebentar lagi Anda dapat menemukan dan memesan layanan hewan terpercaya di sekitar Anda langsung dari Kumpaw. Saat ini kami sedang mengajak para pelaku usaha bergabung.',
+                      ),
+                    ),
                   ],
                 ),
               ),
             ),
-          ),
+            const SizedBox(height: 12),
+            Text(tr('Kategori merchant'), style: text.titleMedium),
+            const SizedBox(height: 4),
+            ...merchantApplicationCategories.map(
+              (c) => Card(
+                key: ValueKey('category-${c.key}'),
+                child: ListTile(
+                  leading: CircleAvatar(
+                    backgroundColor: KumpawColors.peach,
+                    foregroundColor: KumpawColors.coralDeep,
+                    child: Icon(merchantCategoryIcons[c.key] ?? Icons.pets),
+                  ),
+                  title: Text(c.title),
+                  // Label under the text so long titles keep one line.
+                  subtitle: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(c.subtitle),
+                      const SizedBox(height: 6),
+                      const ComingSoonChip(),
+                    ],
+                  ),
+                ),
+              ),
+            ),
           ],
           const SizedBox(height: 12),
           Card(
@@ -357,24 +357,24 @@ class _ServicesTabState extends State<ServicesTab> with BusyMixin {
           ],
           const SizedBox(height: 12),
           if (!ios)
-          Card(
-            child: ListTile(
-              leading: Icon(Icons.workspace_premium_outlined),
-              title: Text('Premium'),
-              subtitle: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    tr(
-                      'Diari tanpa batas, rekam kesehatan lengkap, lencana stamboom terverifikasi, statistik. Fitur keamanan, chat, dan peta tetap gratis.',
+            Card(
+              child: ListTile(
+                leading: Icon(Icons.workspace_premium_outlined),
+                title: Text('Premium'),
+                subtitle: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      tr(
+                        'Diari tanpa batas, rekam kesehatan lengkap, lencana stamboom terverifikasi, statistik. Fitur keamanan, chat, dan peta tetap gratis.',
+                      ),
                     ),
-                  ),
-                  SizedBox(height: 6),
-                  ComingSoonChip(),
-                ],
+                    SizedBox(height: 6),
+                    ComingSoonChip(),
+                  ],
+                ),
               ),
             ),
-          ),
           const Divider(),
           const LegalLinks(),
         ],

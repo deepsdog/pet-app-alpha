@@ -29,12 +29,16 @@ PLIST=ios/Runner/Info.plist
 if [[ -f $PLIST ]] && ! grep -q 'com.qodetech.kumpaw</string>' $PLIST; then
   perl -0pi -e 's#</dict>\s*</plist>\s*$#\t<key>CFBundleURLTypes</key>\n\t<array>\n\t\t<dict>\n\t\t\t<key>CFBundleURLSchemes</key>\n\t\t\t<array>\n\t\t\t\t<string>com.qodetech.kumpaw</string>\n\t\t\t</array>\n\t\t</dict>\n\t</array>\n</dict>\n</plist>\n#' $PLIST
 fi
-# Permissions: internet, approximate location only (no fine/background location).
+# Permissions: internet, approximate location; fine location only for live sharing (no background location).
 if [[ -f $MANIFEST ]] && ! grep -q 'ACCESS_COARSE_LOCATION' $MANIFEST; then
   perl -0pi -e 's#(<manifest[^>]*>)#$1\n    <uses-permission android:name="android.permission.INTERNET"/>\n    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>#' $MANIFEST
 fi
+# 0.7.1: live location for friends needs precise location (foreground only).
+if [[ -f $MANIFEST ]] && ! grep -q 'ACCESS_FINE_LOCATION' $MANIFEST; then
+  perl -0pi -e 's#(<uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>)#$1\n    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>#' $MANIFEST
+fi
 if [[ -f $PLIST ]] && ! grep -q 'NSLocationWhenInUseUsageDescription' $PLIST; then
-  perl -0pi -e 's#</dict>\s*</plist>\s*$#\t<key>NSLocationWhenInUseUsageDescription</key>\n\t<string>Kumpaw memakai perkiraan area Anda (bukan lokasi tepat) saat Anda memilih berbagi area.</string>\n\t<key>NSPhotoLibraryUsageDescription</key>\n\t<string>Kumpaw memakai foto yang Anda pilih untuk profil dan hewan peliharaan.</string>\n\t<key>NSCameraUsageDescription</key>\n\t<string>Kumpaw memakai kamera bila Anda memotret hewan peliharaan.</string>\n</dict>\n</plist>\n#' $PLIST
+  perl -0pi -e 's#</dict>\s*</plist>\s*$#\t<key>NSLocationWhenInUseUsageDescription</key>\n\t<string>Kumpaw memakai lokasi Anda saat Anda memilih berbagi area (dibulatkan) atau membagikan lokasi live ke teman (lokasi tepat, hanya selama aplikasi terbuka).</string>\n\t<key>NSPhotoLibraryUsageDescription</key>\n\t<string>Kumpaw memakai foto yang Anda pilih untuk profil dan hewan peliharaan.</string>\n\t<key>NSCameraUsageDescription</key>\n\t<string>Kumpaw memakai kamera bila Anda memotret hewan peliharaan.</string>\n</dict>\n</plist>\n#' $PLIST
 fi
 # Branding: launcher icons, iOS app icon and launch screen from branding/ (re-applied on every run).
 if [[ -d android/app/src/main/res ]]; then

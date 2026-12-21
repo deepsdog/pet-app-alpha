@@ -359,7 +359,8 @@ class _MerchantApplicationDetailState extends State<MerchantApplicationDetail> {
                     Uri(
                       scheme: 'mailto',
                       path: a.email,
-                      query: 'subject=${Uri.encodeComponent(tr('Pendaftaran merchant Kumpaw'))}',
+                      query:
+                          'subject=${Uri.encodeComponent(tr('Pendaftaran merchant Kumpaw'))}',
                     ),
                   ),
                   icon: const Icon(Icons.email_outlined),

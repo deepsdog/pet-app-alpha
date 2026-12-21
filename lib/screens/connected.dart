@@ -805,7 +805,12 @@ class _HomeTabState extends State<HomeTab> {
   /// Map merchants; demo listings are left out of the iOS build.
   Future<List<Merchant>> mapMerchants(String? category, String? query) async {
     final rows = await api.mapMerchants(category, query);
-    return widget.hideDemo ? [for (final m in rows) if (!m.isDemo) m] : rows;
+    return widget.hideDemo
+        ? [
+            for (final m in rows)
+              if (!m.isDemo) m,
+          ]
+        : rows;
   }
 
   /// Applies a map filter chip or a typed search such as "dokter hewan".

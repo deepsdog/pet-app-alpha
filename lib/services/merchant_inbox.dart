@@ -54,7 +54,9 @@ class AdminApplication {
 Uri whatsAppUri(String phone, [String? text]) {
   var digits = phone.replaceAll(RegExp(r'[^0-9]'), '');
   if (digits.startsWith('0')) digits = '62${digits.substring(1)}';
-  return Uri.https('wa.me', '/$digits', {'text': ?text});
+  return text == null
+      ? Uri.https('wa.me', '/$digits')
+      : Uri.https('wa.me', '/$digits', {'text': text});
 }
 
 abstract class MerchantInboxBackend {
@@ -78,12 +80,10 @@ class SupabaseMerchantInbox implements MerchantInboxBackend {
 
   @override
   Future<List<AdminApplication>> applications({String? status}) async {
-    final rows =
-        await db.rpc(
-              'admin_merchant_applications',
-              params: {'status_filter': status},
-            )
-            as List;
+    final rows = await db.rpc(
+      'admin_merchant_applications',
+      params: {'status_filter': status},
+    ) as List;
     return rows
         .map(
           (r) => AdminApplication.fromRow(Map<String, dynamic>.from(r as Map)),

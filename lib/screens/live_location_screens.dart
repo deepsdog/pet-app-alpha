@@ -52,12 +52,7 @@ Future<PreciseFix> preciseDeviceLocator() async {
       timeLimit: Duration(seconds: 20),
     ),
   );
-  return (
-    lat: p.latitude,
-    lng: p.longitude,
-    accuracy: p.accuracy,
-    error: null,
-  );
+  return (lat: p.latitude, lng: p.longitude, accuracy: p.accuracy, error: null);
 }
 
 /// Card on Beranda: start/stop own live location and list live friends.
@@ -303,8 +298,7 @@ class _LiveLocationCardState extends State<LiveLocationCard> {
                   trailing: const Icon(Icons.chevron_right_rounded),
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute<void>(
-                      builder: (_) =>
-                          LiveFriendMapScreen(live: api, friend: f),
+                      builder: (_) => LiveFriendMapScreen(live: api, friend: f),
                     ),
                   ),
                 ),
