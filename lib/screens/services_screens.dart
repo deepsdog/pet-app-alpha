@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../config/legal.dart';
 import 'legal_screens.dart' show openPolicy;
+import 'merchant_inbox_screen.dart';
 import '../services/backend.dart';
 import '../services/commerce.dart';
 import '../services/media.dart' show preparePhoto;
@@ -26,6 +27,10 @@ class ServicesTab extends StatefulWidget {
   final PaymentGateway payments;
   final bool merchantsLive;
   final DocumentPicker pickDocument;
+
+  /// iOS build: only the business sign-up form, without "segera hadir"
+  /// categories or Premium (App Store 2.1/2.2).
+  final bool iosVariant;
   const ServicesTab({
     super.key,
     required this.backend,
@@ -33,6 +38,7 @@ class ServicesTab extends StatefulWidget {
     this.payments = const PaymentsNotEnabled(),
     this.merchantsLive = merchantsLiveDefault,
     this.pickDocument = pickDocumentFile,
+    this.iosVariant = false,
   });
   @override
   State<ServicesTab> createState() => _ServicesTabState();
@@ -228,6 +234,7 @@ class _ServicesTabState extends State<ServicesTab> with BusyMixin {
 
   Widget comingSoon(BuildContext context) {
     final text = Theme.of(context).textTheme;
+    final ios = widget.iosVariant;
     return Scaffold(
       appBar: AppBar(
         title: Text(tr('Layanan')),
@@ -242,6 +249,9 @@ class _ServicesTabState extends State<ServicesTab> with BusyMixin {
               padding: const EdgeInsets.only(bottom: 8),
               child: Text(status, key: const Key('services-status')),
             ),
+          if (api.merchantInbox != null)
+            MerchantInboxCard(inbox: api.merchantInbox!),
+          if (!ios) ...[
           Card(
             color: KumpawColors.mint,
             child: Padding(
@@ -288,6 +298,7 @@ class _ServicesTabState extends State<ServicesTab> with BusyMixin {
               ),
             ),
           ),
+          ],
           const SizedBox(height: 12),
           Card(
             color: KumpawColors.butter,
@@ -302,9 +313,13 @@ class _ServicesTabState extends State<ServicesTab> with BusyMixin {
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    tr(
-                      'Daftarkan usaha Anda sekarang, gratis. Tim Kumpaw akan menghubungi Anda dan usaha Anda dapat tampil sejak hari pertama fitur merchant dibuka.',
-                    ),
+                    ios
+                        ? tr(
+                            'Klinik hewan, grooming, pet shop, penitipan, dan layanan hewan lainnya dapat mendaftar gratis. Tim Kumpaw akan menghubungi Anda lewat WhatsApp atau telepon.',
+                          )
+                        : tr(
+                            'Daftarkan usaha Anda sekarang, gratis. Tim Kumpaw akan menghubungi Anda dan usaha Anda dapat tampil sejak hari pertama fitur merchant dibuka.',
+                          ),
                   ),
                   const SizedBox(height: 10),
                   FilledButton.icon(
@@ -341,6 +356,7 @@ class _ServicesTabState extends State<ServicesTab> with BusyMixin {
             ),
           ],
           const SizedBox(height: 12),
+          if (!ios)
           Card(
             child: ListTile(
               leading: Icon(Icons.workspace_premium_outlined),

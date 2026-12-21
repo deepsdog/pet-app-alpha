@@ -13,6 +13,8 @@ import 'flash.dart';
 import 'pet_posts.dart';
 import 'community.dart';
 import 'social.dart';
+import 'live_location.dart';
+import 'merchant_inbox.dart';
 import '../l10n/language.dart';
 import '../l10n/server_messages.dart';
 
@@ -27,6 +29,13 @@ abstract class Backend {
 
   /// Lost-pet announcements (0.6.2); null where not available (tests, demo).
   LostPetsBackend? get lostPets;
+
+  /// Live location for friends (0.7.1); null where not available.
+  LiveLocationBackend? get live;
+
+  /// Merchant application inbox for administrators (0.7.1); null where not
+  /// available.
+  MerchantInboxBackend? get merchantInbox;
   Future<String?> displayName();
   Future<void> saveProfile(String name);
   Future<List<Map<String, dynamic>>> myPets();
@@ -151,6 +160,12 @@ class SupabaseBackend implements Backend {
 
   @override
   late final FlashBackend flash = SupabaseFlash(db, uid);
+
+  @override
+  late final LiveLocationBackend live = SupabaseLiveLocation(db);
+
+  @override
+  late final MerchantInboxBackend merchantInbox = SupabaseMerchantInbox(db);
 
   @override
   Future<String?> displayName() async {
