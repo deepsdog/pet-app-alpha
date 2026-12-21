@@ -4989,9 +4989,9 @@ commit;
 -- Sent straight from the database with pg_net to the Resend API. Nothing is
 -- sent until two Vault secrets exist (Dashboard > Integrations > Vault):
 --   resend_api_key          Resend API key (re_...), "Sending access"
---   merchant_notify_email   address that receives the email (on the free
+--   kumpaw_notify_email     address that receives the email (on the free
 --                           Resend plan without a domain: the Resend account
---                           email)
+--                           email). merchant_notify_email also works.
 -- The email holds the business, contact, phone (WhatsApp link), city and
 -- categories; documents stay in the private bucket (open them in the app's
 -- "Pendaftar merchant" inbox). A failed send never blocks the application.
@@ -5015,9 +5015,9 @@ begin
     return new;
   end if;
   execute $q$select max(decrypted_secret) filter (where name = 'resend_api_key'),
-                    max(decrypted_secret) filter (where name = 'merchant_notify_email')
+                    max(decrypted_secret) filter (where name in ('kumpaw_notify_email', 'merchant_notify_email'))
              from vault.decrypted_secrets
-             where name in ('resend_api_key', 'merchant_notify_email')$q$
+             where name in ('resend_api_key', 'kumpaw_notify_email', 'merchant_notify_email')$q$
     into api_key, recipient;
   if coalesce(api_key, '') = '' or coalesce(recipient, '') = '' then
     return new;
