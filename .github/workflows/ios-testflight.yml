@@ -100,7 +100,10 @@ jobs:
           # every upload is unique, as App Store Connect requires.
           name=$(grep '^version:' pubspec.yaml | awk '{print $2}' | cut -d+ -f1)
           build=$((1000 + GITHUB_RUN_NUMBER))
-          flutter build ios --release --config-only \
+          # --no-codesign: the runner has no certificate in its keychain;
+          # xcodebuild below signs with the App Store Connect API key
+          # (cloud-managed signing), which flutter itself cannot use.
+          flutter build ios --release --config-only --no-codesign \
             --build-name "$name" --build-number "$build" \
             --dart-define-from-file=config/connected.json
           (cd ios && pod install)

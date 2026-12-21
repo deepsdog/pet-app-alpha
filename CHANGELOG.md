@@ -6,6 +6,7 @@
 - **Kotak masuk pendaftar merchant** (Layanan > "Pendaftar merchant", hanya untuk admin di private.admins): jumlah pendaftar baru, filter status, detail, tombol WhatsApp (dengan salam), telepon, email, lihat dokumen (signed URL 10 menit), ubah status (dihubungi/disetujui/ditolak) dengan catatan internal. RPC admin_* (migration 020) + storage policy merchant_docs_admin_read. Admin ditambahkan lewat SQL editor: `insert into private.admins(user_id) values ('<uuid>')`.
 - **Email instan** untuk setiap pendaftar merchant baru (migration 021): trigger memanggil Resend lewat pg_net. Aktif setelah dua secret Vault dibuat: resend_api_key dan kumpaw_notify_email. Tanpa secret: tidak ada yang dikirim, pendaftaran tetap jalan.
 - **Varian iOS** (App Store 2.1/2.2): build iOS menyembunyikan merchant demo di peta, kartu "Merchant segera hadir", kategori "Segera hadir", dan Premium; formulir pendaftaran usaha tetap ada dengan teks netral. Android/web tidak berubah.
+- iOS TestFlight workflow: `flutter build ios --config-only --no-codesign` (first run failed: "No valid code signing certificates were found"; signing is done by xcodebuild with the ASC API key).
 - bootstrap.sh: Android ACCESS_FINE_LOCATION, teks izin lokasi iOS menyebut lokasi live. Kebijakan Privasi v1.4 (lokasi live, Resend sebagai prosesor). LISTING.md: izin lokasi presisi untuk Play.
 - Verified: flutter test 168/168 (11 baru), flutter analyze 0 errors/warnings, pgTAP 840/840 (54 baru: 020 49, 021 5).
 
