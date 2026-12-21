@@ -86,6 +86,7 @@ Data processed ephemerally: contacts (hash only, kept up to 24 h).
 
 ## Permissions to justify
 - `ACCESS_COARSE_LOCATION`: nearby map, opt-in, approximate only.
+- `ACCESS_FINE_LOCATION` (0.7.1): "Share live location" with friends, opt-in for 15/30/60 min, foreground only, visible to accepted friends only. Data safety: Location > Precise location = collected, shared with other users (friends) at the user's request, optional, app functionality.
 - `READ_CONTACTS`: find friends after in-app consent screen; only hashes leave the device. Prominent disclosure is the in-app consent screen.
 - `INTERNET`.
 

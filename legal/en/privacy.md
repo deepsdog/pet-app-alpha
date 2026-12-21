@@ -27,10 +27,11 @@ Kumpaw is currently a **closed alpha**: features may change, and this policy wil
 - **My location on the map.** If you turn on "Show my location (10 m area)", your location is read on the device and shown as an area with a 10 m radius (not an exact point), only on your own map. This location is not sent to the server.
 - **Pet photos & videos.** Photos and videos of pets that you upload to your profile, their captions, the tagged pets, and related likes, comments and reports. Before upload, the app removes location data (GPS), camera/phone model and recording date from the file; photos are downsized (max. 1280 px) and videos on Android/iOS are compressed (max. 30 seconds and 20 MB).
 - **Lost pet announcements.** If you create an announcement: the missing pet, photo (location/GPS data in the photo is removed before upload), the last-seen area you mark, the area name you write, the time, description and, **only if you turn it on**, your WhatsApp/phone number. The area is stored as the centre of a grid square of about 220 m (shown as a ±250 m area, not an exact point); your shared map location is never used for announcements. When you press "Search around my location", the device location is sent once, rounded to about 1 km by the server to search for announcements within a 10 km radius, and **is not stored**. A "I saw it" report contains your note and, if you choose, your location at that time (rounded to about 100 m) and your WhatsApp number.
+- **Live location for friends.** Only if you tap "Share live location" and choose 15, 30 or 60 minutes: your device's exact location (with its estimated accuracy) is sent about every 15 seconds while the app is open and can only be seen by your friends (accepted friend requests, not blocked). Only the latest position is stored; no travel history is kept. It is deleted when you tap Stop and no longer shown once the time is up.
 - **Flash.** Photos you take directly with the camera through the Flash feature and their caption (max. 100 characters), who has opened them and their reactions, and the friends whose Flash you have muted. Before sending, the app removes location data (GPS) and camera metadata from the photo and downsizes it (max. 1080 px).
 - **Technical data.** IP address, device and browser type, and access logs recorded by Our infrastructure providers for security and troubleshooting.
 
-We do not collect location in the background, do not read address book contents other than emails and phone numbers, and do not sell personal data.
+We do not collect location in the background (live location is only sent while the app is open), do not read address book contents other than emails and phone numbers, and do not sell personal data.
 
 ## 2. Purposes and legal basis
 
@@ -57,6 +58,7 @@ We do not collect location in the background, do not read address book contents 
     - Supabase (database, authentication, photo storage, realtime);
     - GitHub Pages (hosting of the web version);
     - Google and Meta (Facebook), only if you choose to sign in with their account;
+    - Resend (sending merchant application notification emails to the Kumpaw admin team; contains the business and contact details from the form, without ID cards/deeds);
     - CARTO and OpenStreetMap (map images; the map servers receive your IP address when the map loads, not your location).
 - **Law enforcement authorities** where required by laws and regulations.
 
