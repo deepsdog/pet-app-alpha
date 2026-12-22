@@ -65,6 +65,9 @@ abstract class Backend {
   Future<void> savePetBio(String petId, String bio);
   Future<PetDetails> petDetails(String petId);
   Future<void> savePetDetails(String petId, PetDetails details);
+
+  /// Writes only the chip number; its visibility stays as the owner set it.
+  Future<void> savePetMicrochip(String petId, String number);
   Future<String> uploadPhoto(String kind, Uint8List jpeg);
   Future<void> setPetPhoto(String petId, String path);
   Future<void> setAvatar(String path);
@@ -380,6 +383,17 @@ class SupabaseBackend implements Backend {
       teks: [details.colorMarkings, details.temperament, details.titles],
     );
     await db.from('pets').update(details.toRow()).eq('id', petId);
+  }
+
+  @override
+  Future<void> savePetMicrochip(String petId, String number) async {
+    // select().single() fails when no row changed (deleted or not my pet).
+    await db
+        .from('pets')
+        .update({'microchip_number': number})
+        .eq('id', petId)
+        .select('id')
+        .single();
   }
 
   @override

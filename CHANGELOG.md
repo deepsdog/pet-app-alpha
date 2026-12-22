@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.7.2 — pindai mikrocip hewan (2026-12-22)
+- Pak D (2026-12-22): "adakan fitur untuk baca chip peliharaan, dan langsung menulis datanya di profile pet tersebut".
+- **Pindai mikrocip** (edit hewan > tombol "Pindai mikrocip"): alat baca chip Bluetooth/USB dalam mode keyboard (HID) mengetik nomor, aplikasi memeriksanya dan langsung menyimpannya ke profil hewan itu. Nomor juga bisa diketik manual. Mengganti nomor lama, atau menyimpan nomor pendek (9-10 karakter, chip non-ISO), meminta konfirmasi.
+- Ponsel tidak bisa membaca chip langsung: chip hewan 134,2 kHz (ISO 11784/11785), NFC ponsel 13,56 MHz. Chip hanya berisi nomor, bukan nama atau data pemilik.
+- Pemeriksaan nomor: 15 angka, kode 999 (chip uji) dan nomor di atas batas 38 bit ditolak, pindaian ganda digabung.
+- Nomor tetap privat kecuali pemilik menampilkannya. Tidak ada perubahan database (kolom sudah ada sejak migration 005) dan tidak ada izin perangkat baru.
+
 ## 0.7.1 — lokasi live, kotak masuk pendaftar merchant, varian iOS (2026-12-21)
 - Pak D (2026-12-21): "lokasi live saya perlu diaktifkan ... pastikan merchant2 bisa daftar beneran, setidaknya formnya masuk ke saya" and "saya setuju ... bedakan versi ios".
 - **Lokasi live untuk teman** (Beranda, kartu "Lokasi live"): opt-in 15/30/60 menit, lokasi tepat dikirim tiap 15 detik selama aplikasi terbuka, hanya teman (diterima, tidak diblokir) yang melihat; daftar "Teman yang sedang live" membuka peta dengan lingkar akurasi dan tombol rute (Google Maps). Hanya posisi terakhir disimpan (tidak ada riwayat), dihapus saat Hentikan / akun dihapus. Migration 020: table live_locations, RPC start/update/stop/my/friends_live_location(s), settings live_min_update_seconds 5, live_stale_minutes 10, max_live_starts_per_day 30.

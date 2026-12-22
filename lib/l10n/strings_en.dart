@@ -365,6 +365,34 @@ const stringsEn = <String, String>{
       'WhatsApp/phone no. (leave empty to hide)',
   'Nomor contoh, tidak dapat dihubungi': 'Sample number, cannot be called',
   'Nomor mikrocip': 'Microchip number',
+  'Nomor ini bukan nomor mikrocip yang sah. Pindai sekali lagi.':
+      'This is not a valid microchip number. Please scan again.',
+  'Nomor tidak terbaca utuh. Mikrocip standar berisi 15 angka.':
+      'The number was not read completely. A standard microchip has 15 digits.',
+  'Pindai mikrocip':
+      'Scan microchip',
+  'Pindai mikrocip {0}':
+      'Scan {0}\'s microchip',
+  '1. Sambungkan alat baca mikrocip ke perangkat ini lewat Bluetooth atau USB (mode keyboard/HID).':
+      '1. Connect a microchip reader to this device by Bluetooth or USB (keyboard/HID mode).',
+  '2. Dekatkan alat ke tengkuk atau bahu hewan, lalu tekan tombol pindai pada alat.':
+      '2. Hold the reader near the pet\'s neck or shoulders and press its scan button.',
+  '3. Nomor langsung tersimpan di profil hewan.':
+      '3. The number is saved to the pet\'s profile right away.',
+  'Pindai atau ketik nomor':
+      'Scan or type the number',
+  'Simpan ke profil':
+      'Save to profile',
+  'Ponsel tidak bisa membaca mikrocip tanpa alat, karena frekuensinya berbeda dengan NFC. Belum punya alat? Minta nomornya dari dokter hewan, lalu ketik di sini.':
+      'A phone cannot read a microchip without a reader, because the chip uses a different frequency from NFC. No reader? Ask your vet for the number and type it here.',
+  'Profil {0} sudah berisi nomor {1}. Ganti dengan {2}?':
+      '{0}\'s profile already has number {1}. Replace it with {2}?',
+  'Nomor {0} hanya {1} karakter, sedangkan mikrocip standar 15 angka. Simpan nomor ini?':
+      'Number {0} has only {1} characters, while a standard microchip has 15 digits. Save this number?',
+  'Nomor mikrocip {0} tersimpan di profil {1}':
+      'Microchip number {0} saved to {1}\'s profile',
+  'Simpan nomor mikrocip?':
+      'Save the microchip number?',
   'Nomor mikrocip 9-23 huruf/angka': 'Microchip 9-23 letters/digits',
   'Nomor registrasi': 'Registration number',
   'Nomor telepon tidak valid (8-15 angka).':
