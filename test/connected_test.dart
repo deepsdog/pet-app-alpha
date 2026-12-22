@@ -724,6 +724,7 @@ void main() {
     await tester.tap(find.byTooltip('Laporkan'));
     await tester.pumpAndSettle();
     await tester.enterText(find.widgetWithText(TextField, 'Alasan'), 'spam');
+    await tester.pump();
     await tester.tap(find.text('Kirim'));
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Blokir'));
