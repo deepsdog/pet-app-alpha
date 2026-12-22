@@ -1,5 +1,11 @@
 # Changelog
 
+## Belum dirilis — pembayaran online lewat DOKU, masih MATI (2026-12-22)
+- Pak D (2026-12-22): "ok pasang semua fitur itu agar bisa bekerja real".
+- Migration `025_payments_doku.sql`: table payment_orders, RPC payment_options / create_payment_order, service-only RPCs, settings payments_mode (0 = off), listing_price_idr 199000, listing_days 30. Edge Functions `payment-checkout` and `payment-webhook` (501 until the DOKU secrets are set). Not deployed.
+- Booking dibayar online: DOKU membagi dana langsung ke rekening bisnis dan komisi Kumpaw. "Tampil utama" dijual di web saja (aturan Apple 3.1.3(g)). Premium tidak lewat DOKU.
+- Tombol batal tidak lagi muncul pada booking yang sudah lunas. Details: docs/PAYMENTS.md.
+
 ## Belum dirilis — profil otomatis untuk akun baru (2026-12-22)
 - Akun yang belum menekan "Simpan profil" tidak punya baris `profiles`, sehingga menambah hewan dan mengirim Flash gagal, dan bio tidak tersimpan.
 - Migration `022_profile_on_signup.sql` (also in `setup_all.sql`): trigger on `auth.users` creates the profile (first name from the provider, else "Pemilik anabul"), and existing accounts without a profile get one. No app update needed.

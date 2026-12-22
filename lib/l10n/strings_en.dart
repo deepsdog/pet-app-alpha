@@ -49,7 +49,7 @@ const stringsEn = <String, String>{
   'baru saja': 'just now',
   'Batal': 'Cancel',
   'Batalkan': 'Cancel',
-  'Bayar di tempat; pembayaran online belum aktif':
+  'Bayar langsung ke bisnis':
       'Pay on site; online payment is not active yet',
   'Belum ada area ditandai.': 'No area marked yet.',
   'Belum ada booking.': 'No bookings yet.',
@@ -383,7 +383,6 @@ const stringsEn = <String, String>{
   'Pelatih': 'Trainer',
   'Pelatihan': 'Training',
   'Peliharaan saya (maks. 10)': 'My pets (max. 10)',
-  'Pembayaran online belum aktif': 'Online payment not yet available',
   'Pembayaran online belum aktif; harga dibayar langsung ke bisnis.': 'Online payment is not active yet; the price is paid directly to the business.',
   'Pembayaran, Pembatalan & Refund': 'Payments, Cancellations & Refunds',
   'Hapus Akun': 'Delete Account',
@@ -795,4 +794,12 @@ const stringsEn = <String, String>{
       'Applicants see their status in the app but not this note.',
   'Klinik hewan, grooming, pet shop, penitipan, dan layanan hewan lainnya dapat mendaftar gratis. Tim Kumpaw akan menghubungi Anda lewat WhatsApp atau telepon.': 'Vet clinics, groomers, pet shops, pet hotels and other pet services can register for free. The Kumpaw team will contact you by WhatsApp or phone.',
   'Belum ada {0} terverifikasi di Kumpaw.': 'No verified {0} on Kumpaw yet.',
+  'Bayar online': 'Pay online',
+  'Lunas': 'Paid',
+  'Dana dikembalikan': 'Refunded',
+  'Halaman pembayaran tidak bisa dibuka.':
+      'The payment page could not be opened.',
+  'Mode uji pembayaran: tidak ada uang sungguhan.':
+      'Payment test mode: no real money.',
+  'Tampil utama {0} hari: {1}': 'Featured for {0} days: {1}',
 };

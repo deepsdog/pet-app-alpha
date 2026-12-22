@@ -15,6 +15,7 @@ import 'community.dart';
 import 'social.dart';
 import 'live_location.dart';
 import 'merchant_inbox.dart';
+import 'payments.dart';
 import '../l10n/language.dart';
 import '../l10n/server_messages.dart';
 
@@ -36,6 +37,9 @@ abstract class Backend {
   /// Merchant application inbox for administrators (0.7.1); null where not
   /// available.
   MerchantInboxBackend? get merchantInbox;
+
+  /// Online payments (migration 025); null where not available.
+  PaymentGateway? get payments;
   Future<String?> displayName();
   Future<void> saveProfile(String name);
   Future<List<Map<String, dynamic>>> myPets();
@@ -166,6 +170,9 @@ class SupabaseBackend implements Backend {
 
   @override
   late final MerchantInboxBackend merchantInbox = SupabaseMerchantInbox(db);
+
+  @override
+  late final PaymentGateway payments = SupabasePayments(db);
 
   @override
   Future<String?> displayName() async {

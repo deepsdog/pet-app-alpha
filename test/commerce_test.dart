@@ -11,10 +11,16 @@ void main() {
     expect(rupiah(100000000), 'Rp100.000.000');
   });
 
-  test('online payment is disabled and refuses checkout', () async {
-    const gw = PaymentsNotEnabled();
-    expect(gw.enabled, isFalse);
-    await expectLater(gw.checkoutUrl('b1'), throwsUnsupportedError);
+  test('payment options are off unless the server enables them', () {
+    expect(PaymentOptions.fromJson({'enabled': false}).enabled, isFalse);
+    final o = PaymentOptions.fromJson({
+      'enabled': true,
+      'listing_price_idr': 199000,
+      'payable_bookings': ['b1'],
+    });
+    expect(o.payableBookings, {'b1'});
+    expect(o.listingPriceIdr, 199000);
+    expect(o.sandbox, isFalse);
   });
 
   test('policies have bundled files and public web addresses', () {
