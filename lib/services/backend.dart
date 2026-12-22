@@ -11,6 +11,7 @@ import 'lost_pets.dart';
 import 'pet_details.dart';
 import 'flash.dart';
 import 'pet_posts.dart';
+import 'push.dart';
 import 'community.dart';
 import 'social.dart';
 import 'live_location.dart';
@@ -36,6 +37,9 @@ abstract class Backend {
   /// Merchant application inbox for administrators (0.7.1); null where not
   /// available.
   MerchantInboxBackend? get merchantInbox;
+
+  /// Push notifications; null where not available (tests, demo).
+  PushBackend? get push;
   Future<String?> displayName();
   Future<void> saveProfile(String name);
   Future<List<Map<String, dynamic>>> myPets();
@@ -166,6 +170,9 @@ class SupabaseBackend implements Backend {
 
   @override
   late final MerchantInboxBackend merchantInbox = SupabaseMerchantInbox(db);
+
+  @override
+  late final PushBackend push = SupabasePush(db);
 
   @override
   Future<String?> displayName() async {
@@ -345,7 +352,10 @@ class SupabaseBackend implements Backend {
   }
 
   @override
-  Future<void> signOut() => db.auth.signOut();
+  Future<void> signOut() async {
+    await PushSession.current?.signOut();
+    await db.auth.signOut();
+  }
 
   @override
   String get myId => uid;

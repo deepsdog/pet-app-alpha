@@ -631,6 +631,9 @@ class ChatScreen extends StatefulWidget {
     required this.otherId,
     required this.otherName,
   });
+
+  /// The friend whose conversation is open now (no banner for it).
+  static String? openWith;
   @override
   State<ChatScreen> createState() => _ChatScreenState();
 }
@@ -644,12 +647,14 @@ class _ChatScreenState extends State<ChatScreen> with BusyMixin {
   @override
   void initState() {
     super.initState();
+    ChatScreen.openWith = widget.otherId;
     WidgetsBinding.instance.addPostFrameCallback((_) => run(load));
     sub = api.messageEvents().listen((_) => load().catchError((_) {}));
   }
 
   @override
   void dispose() {
+    if (ChatScreen.openWith == widget.otherId) ChatScreen.openWith = null;
     sub?.cancel();
     input.dispose();
     super.dispose();

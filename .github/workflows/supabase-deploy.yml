@@ -2,7 +2,7 @@
 # PRODUKSI (project betqztaxtkyzuxjurljy), tanpa perlu komputer.
 #
 # - Push ke main yang mengubah supabase/migrations atau supabase/functions:
-#   migration baru dijalankan otomatis lalu cleanup-post-media di-deploy ulang.
+#   migration baru dijalankan otomatis lalu cleanup-post-media dan send-push di-deploy ulang.
 #   (Sampai workflow ini pernah dijalankan manual dengan mode "jalankan",
 #   push hanya menampilkan rencana dan tidak mengubah apa pun.)
 # - Manual: tab Actions > "Supabase (migration + Edge Function)" > Run workflow.
@@ -24,6 +24,7 @@ on:
     paths:
       - 'supabase/migrations/**'
       - 'supabase/functions/cleanup-post-media/**'
+      - 'supabase/functions/send-push/**'
       - 'scripts/supabase_migrate.sh'
       - '.github/workflows/supabase-deploy.yml'
   workflow_dispatch:
@@ -135,8 +136,10 @@ jobs:
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
         run: |
-          supabase functions deploy "$FUNCTION_NAME" --remote="$SUPABASE_PROJECT_REF" --no-verify-jwt --use-api --yes
-          echo "- Edge Function \`$FUNCTION_NAME\` berhasil di-deploy." >> "$GITHUB_STEP_SUMMARY"
+          for fn in "$FUNCTION_NAME" send-push; do
+            supabase functions deploy "$fn" --remote="$SUPABASE_PROJECT_REF" --no-verify-jwt --use-api --yes
+            echo "- Edge Function \`$fn\` berhasil di-deploy." >> "$GITHUB_STEP_SUMMARY"
+          done
 
       - name: Token + jadwal harian cleanup
         if: steps.migrasi.outputs.diterapkan == 'true' && steps.mode.outputs.fungsi == 'true'

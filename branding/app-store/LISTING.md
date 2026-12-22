@@ -162,6 +162,7 @@ Tracking: **No** (no data used for tracking, no third-party ads or analytics SDK
 | Identifiers > User ID | Yes | Yes | App Functionality |
 | Other Data | Yes (merchant applicants only: business details, KTP/deed document) | Yes | App Functionality |
 | Health, Financial, Purchases, Browsing/Search history, Usage data, Diagnostics, Sensitive info | No | | |
+| Device ID (notification installation ID) | Yes | Yes | App functionality |
 
 ## 5. Pricing, availability, export
 - Price: Free. Availability: Indonesia (add more countries later).

@@ -1,6 +1,6 @@
 # Kumpaw Privacy Policy
 
-Version 1.4, effective from 21 December 2026.
+Version 1.5, effective from 22 December 2026.
 
 *This English text is a translation provided for convenience. If it differs from the Indonesian version, the Indonesian version prevails.*
 
@@ -24,11 +24,13 @@ Kumpaw is currently a **closed alpha**: features may change, and this policy wil
 
 - **Approximate area.** When you turn on "Visible to nearby people & friends", your GPS location is read on your device and rounded to the centre of a grid square of about 50 m **before** it is sent. Precise coordinates are never sent. For 24 hours: (a) other users can only detect you if they are within about 100 m of you; they see your name and pets as a "nearby group", without your location point, and a group is only shown when at least 3 people are sharing within that radius; (b) your friends (whose friend requests you accepted) can see your approximate location (about 50 m) on the map at any distance, as long as they also share their area. You can hide it at any time. To prevent location spoofing, the last position you shared is stored privately (visible to no one) so that a move of more than 5 km within 1 hour can be refused; this data is deleted together with your account.
 - **Phone contacts.** Only if you press "Connect contacts" and agree. Emails and phone numbers in your contacts are encoded (SHA-256 hash) on your device; contact names are not sent. The server only matches those codes against users who allow themselves to be found, then discards them. Only a note "A matches B" is kept, for 24 hours.
+- Installation code for notifications: until you sign out, delete the app or your account, or after 270 days without use. Notification queue: deleted once sent, after about 6 hours at the latest.
 - **My location on the map.** If you turn on "Show my location (10 m area)", your location is read on the device and shown as an area with a 10 m radius (not an exact point), only on your own map. This location is not sent to the server.
 - **Pet photos & videos.** Photos and videos of pets that you upload to your profile, their captions, the tagged pets, and related likes, comments and reports. Before upload, the app removes location data (GPS), camera/phone model and recording date from the file; photos are downsized (max. 1280 px) and videos on Android/iOS are compressed (max. 30 seconds and 20 MB).
 - **Lost pet announcements.** If you create an announcement: the missing pet, photo (location/GPS data in the photo is removed before upload), the last-seen area you mark, the area name you write, the time, description and, **only if you turn it on**, your WhatsApp/phone number. The area is stored as the centre of a grid square of about 220 m (shown as a ±250 m area, not an exact point); your shared map location is never used for announcements. When you press "Search around my location", the device location is sent once, rounded to about 1 km by the server to search for announcements within a 10 km radius, and **is not stored**. A "I saw it" report contains your note and, if you choose, your location at that time (rounded to about 100 m) and your WhatsApp number.
 - **Live location for friends.** Only if you tap "Share live location" and choose 15, 30 or 60 minutes: your device's exact location (with its estimated accuracy) is sent about every 15 seconds while the app is open and can only be seen by your friends (accepted friend requests, not blocked). Only the latest position is stored; no travel history is kept. It is deleted when you tap Stop and no longer shown once the time is up.
 - **Flash.** Photos you take directly with the camera through the Flash feature and their caption (max. 100 characters), who has opened them and their reactions, and the friends whose Flash you have muted. Before sending, the app removes location data (GPS) and camera metadata from the photo and downsizes it (max. 1080 px).
+- **Notifications.** Only if you allow notifications: the app installation code on your phone (Firebase installation ID), phone type (Android/iOS), app language, and the notification types you choose. A notification contains the sender's display name and the kind of event (for example "Sent you a new message"), never the text of messages or comments, or photos.
 - **Technical data.** IP address, device and browser type, and access logs recorded by Our infrastructure providers for security and troubleshooting.
 
 We do not collect location in the background (live location is only sent while the app is open), do not read address book contents other than emails and phone numbers, and do not sell personal data.
@@ -59,6 +61,7 @@ We do not collect location in the background (live location is only sent while t
     - GitHub Pages (hosting of the web version);
     - Google and Meta (Facebook), only if you choose to sign in with their account;
     - Resend (sending merchant application notification emails to the Kumpaw admin team; contains the business and contact details from the form, without ID cards/deeds);
+    - Google (Firebase Cloud Messaging) and, for iPhone, Apple (Apple Push Notification service), to deliver notifications; they receive the app installation code, the sender's display name and the kind of event, without message text;
     - CARTO and OpenStreetMap (map images; the map servers receive your IP address when the map loads, not your location).
 - **Law enforcement authorities** where required by laws and regulations.
 

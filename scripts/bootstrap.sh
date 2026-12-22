@@ -87,6 +87,8 @@ if [[ -f $PBX ]]; then
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>aps-environment</key>
+	<string>production</string>
 	<key>com.apple.developer.applesignin</key>
 	<array>
 		<string>Default</string>
@@ -100,6 +102,63 @@ XML
   grep -q 'CODE_SIGN_ENTITLEMENTS = Runner/Runner.entitlements' $PBX || { echo "Entitlements patch did not apply to $PBX"; exit 1; }
   # iPhone only (the layout is phone-first; avoids required iPad screenshots and iPad review).
   perl -pi -e 's#TARGETED_DEVICE_FAMILY = "1,2";#TARGETED_DEVICE_FAMILY = 1;#' $PBX
+fi
+# Push notifications. Firebase is used for delivery only and is set up
+# from Dart with the public values in config/connected.json. Android also needs
+# them as resources, so a notification shows while the app is closed.
+# Registration uses the Firebase installation ID and starts only when the app
+# asks for it (after sign-in and permission), never on its own.
+if [[ -f $MANIFEST ]] && ! grep -q 'firebase_messaging_installation_id_enabled' $MANIFEST; then
+  perl -0pi -e 's#</application>#    <meta-data android:name="firebase_messaging_installation_id_enabled" android:value="true"/>\n        <meta-data android:name="firebase_messaging_auto_init_enabled" android:value="false"/>\n        <meta-data android:name="com.google.firebase.messaging.default_notification_icon" android:resource="\@drawable/ic_stat_kumpaw"/>\n        <meta-data android:name="com.google.firebase.messaging.default_notification_channel_id" android:value="kumpaw_umum"/>\n    </application>#' $MANIFEST
+  grep -q 'firebase_messaging_installation_id_enabled' $MANIFEST || { echo "Push patch did not apply to $MANIFEST"; exit 1; }
+fi
+if [[ -d android/app/src/main/res/values ]]; then
+  python3 - config/connected.json android/app/src/main/res/values/kumpaw_firebase.xml <<'PY'
+import json, os, sys
+from xml.sax.saxutils import escape
+src, out = sys.argv[1:]
+c = json.load(open(src)) if os.path.exists(src) else {}
+names = {"google_app_id": "FIREBASE_ANDROID_APP_ID", "gcm_defaultSenderId": "FIREBASE_SENDER_ID",
+         "google_api_key": "FIREBASE_ANDROID_API_KEY", "project_id": "FIREBASE_PROJECT_ID"}
+if all(c.get(k) for k in names.values()):
+    rows = "".join(f'    <string name="{n}" translatable="false">{escape(c[k])}</string>\n' for n, k in names.items())
+    open(out, "w").write(f'<?xml version="1.0" encoding="utf-8"?>\n<resources>\n{rows}</resources>\n')
+elif os.path.exists(out):
+    os.remove(out)
+PY
+fi
+ACTIVITY=android/app/src/main/kotlin/com/qodetech/kumpaw/MainActivity.kt
+if [[ -f $ACTIVITY ]] && ! grep -q 'kumpaw_umum' $ACTIVITY; then
+  cat > $ACTIVITY <<'KT'
+package com.qodetech.kumpaw
+
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.os.Build
+import android.os.Bundle
+import io.flutter.embedding.android.FlutterActivity
+
+class MainActivity : FlutterActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        // Channel for push notifications: sound and heads-up banner.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            getSystemService(NotificationManager::class.java).createNotificationChannel(
+                NotificationChannel("kumpaw_umum", "Kumpaw", NotificationManager.IMPORTANCE_HIGH)
+            )
+        }
+    }
+}
+KT
+fi
+if [[ -f $PLIST ]] && ! grep -q 'FirebaseMessagingInstallationIdEnabled' $PLIST; then
+  perl -0pi -e 's#</dict>\s*</plist>\s*$#\t<key>FirebaseMessagingInstallationIdEnabled</key>\n\t<true/>\n\t<key>FirebaseMessagingAutoInitEnabled</key>\n\t<false/>\n</dict>\n</plist>\n#' $PLIST
+fi
+# iOS: taps on a notification reach the app also when it was closed (UIScene).
+DELEGATE=ios/Runner/AppDelegate.swift
+if [[ -f $DELEGATE ]] && ! grep -q 'configureNotificationCenterDelegate' $DELEGATE; then
+  perl -0pi -e 's#import UIKit\n#import UIKit\nimport firebase_messaging\n#; s#(\n\s*)(return super\.application\(application, didFinishLaunchingWithOptions: launchOptions\))#$1FLTFirebaseMessagingPlugin.configureNotificationCenterDelegate()$1$2#' $DELEGATE
+  grep -q 'configureNotificationCenterDelegate' $DELEGATE || { echo "Push patch did not apply to $DELEGATE"; exit 1; }
 fi
 # Google Play: release signing from android/key.properties (written by CI from
 # repository secrets, never committed) and target/compile SDK at least 36.

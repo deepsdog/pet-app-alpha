@@ -1,0 +1,7 @@
+// Run: node --experimental-strip-types --test supabase/functions/send-push/message_test.mjs
+import test from 'node:test'; import a from 'node:assert/strict';
+const m = await import('./message.ts');
+const j={id:1,device_id:'dev-1',platform:'ios',locale:'en',kind:'message',actor_id:'00000000-0000-0000-0000-0000000000b1',actor_name:'Ani',ref:null};
+test('payload',()=>{const x=m.buildMessage(j).message;a.equal(x.fid,'dev-1');a.equal(x.notification.title,'Ani');a.equal(x.notification.body,'Sent you a new message');a.ok(!('ref' in x.data));a.ok(Object.values(x.data).every(v=>typeof v==='string'));for(const kind of ['message','friend_request','friend_accepted','flash','comment','sighting'])for(const locale of ['id','en']){const y=m.buildMessage({...j,kind,locale}).message;a.ok(y.notification.body);a.ok(y.apns.headers['apns-collapse-id'].length<=64)}});
+test('classify',()=>{const e=c=>({error:{details:[{errorCode:c}]}});a.equal(m.classify(200,{}),'sent');a.equal(m.classify(404,e('UNREGISTERED')),'dead');a.equal(m.classify(403,e('SENDER_ID_MISMATCH')),'dead');a.equal(m.classify(404,null),'retry');a.equal(m.classify(400,e('INVALID_ARGUMENT')),'drop');a.equal(m.classify(503,null),'retry');a.equal(m.classify(401,e('THIRD_PARTY_AUTH_ERROR')),'retry')});
+test('finished',()=>{a.deepEqual(m.finished([{id:1,outcome:'sent'},{id:1,outcome:'retry'},{id:2,outcome:'retry'},{id:2,outcome:'dead'},{id:3,outcome:'dead'}]),[1,3])});
