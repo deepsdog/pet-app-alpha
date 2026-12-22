@@ -80,6 +80,7 @@ Encrypted in transit: Yes. Users can request deletion: Yes (in app and the URL a
 | Messages (in-app) | Yes | Optional | App functionality (chat, communities) |
 | Contacts | Yes (hashed, matched then discarded within 24 h) | Optional | App functionality (find friends) |
 | Other user-generated content (pet profiles, community posts) | Yes | Optional | App functionality |
+| Device or other IDs (Firebase installation ID) | Yes | Optional | App functionality (notifications) |
 | Crash logs / analytics | No | | |
 
 Data processed ephemerally: contacts (hash only, kept up to 24 h).
@@ -88,6 +89,7 @@ Data processed ephemerally: contacts (hash only, kept up to 24 h).
 - `ACCESS_COARSE_LOCATION`: nearby map, opt-in, approximate only.
 - `ACCESS_FINE_LOCATION` (0.7.1): "Share live location" with friends, opt-in for 15/30/60 min, foreground only, visible to accepted friends only. Data safety: Location > Precise location = collected, shared with other users (friends) at the user's request, optional, app functionality.
 - `READ_CONTACTS`: find friends after in-app consent screen; only hashes leave the device. Prominent disclosure is the in-app consent screen.
+- `POST_NOTIFICATIONS`: chat, friend request, Flash and pet notifications, asked in the app after sign-in; no message text in notifications.
 - `INTERNET`.
 
 ## Testing track plan

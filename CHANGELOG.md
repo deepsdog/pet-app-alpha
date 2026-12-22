@@ -1,5 +1,16 @@
 # Changelog
 
+## Belum dirilis — notifikasi push Android dan iOS (2026-12-22)
+- Pak D (2026-12-22): "ok pasang semua fitur itu agar bisa bekerja real".
+- **Notifikasi** untuk pesan baru, permintaan pertemanan (masuk dan diterima), Flash, komentar di unggahan sendiri, dan laporan "Saya melihatnya". Isi pesan tidak pernah dikirim ke Google/Apple; hanya nama pengirim dan jenis kabar. Tidak ada notifikasi dari pengguna yang diblokir atau Flash yang dibisukan.
+- App: izin ditanyakan sekali setelah masuk; Menu > Notifikasi untuk mengatur per jenis; ketukan membuka chat, profil, Flash, unggahan, atau pengumuman terkait; banner saat aplikasi terbuka; ponsel dilepas dari akun saat keluar.
+- Migration `023_push_notifications.sql` (also in `setup_all.sql`): push_devices, push_preferences, private.push_outbox, triggers, pg_cron `kumpaw-push-retry` (every 5 min), Vault secret `push_hook_token` (created automatically).
+- Edge Function `send-push` (deployed by the Supabase workflow). Needs the secret `FCM_SERVICE_ACCOUNT`. Setup: docs/PUSH_NOTIFICATIONS.md.
+- The app side stays off until the FIREBASE_* values in `config/connected.json` are filled in. Web has no push.
+- bootstrap.sh: Firebase manifest/plist settings, notification channel and icon, `aps-environment` entitlement (the App ID needs Push Notifications enabled before the next TestFlight upload).
+- Kebijakan Privasi v1.5.
+- Verified: flutter test 182/182 (14 new), pgTAP 890/890 (40 new), flutter analyze 0 errors/warnings. Not yet tested with a real phone.
+
 ## Belum dirilis — profil otomatis untuk akun baru (2026-12-22)
 - Akun yang belum menekan "Simpan profil" tidak punya baris `profiles`, sehingga menambah hewan dan mengirim Flash gagal, dan bio tidak tersimpan.
 - Migration `022_profile_on_signup.sql` (also in `setup_all.sql`): trigger on `auth.users` creates the profile (first name from the provider, else "Pemilik anabul"), and existing accounts without a profile get one. No app update needed.

@@ -24,6 +24,7 @@ import 'legal_screens.dart';
 import 'live_location_screens.dart';
 import 'lost_pets_screens.dart';
 import 'pet_posts_screens.dart';
+import 'push_screens.dart';
 import 'services_screens.dart';
 import 'social_screens.dart';
 import '../l10n/language.dart';
@@ -552,39 +553,44 @@ class _ConnectedHomeState extends State<ConnectedHome> {
       0,
       pages.length - 1,
     );
-    return Scaffold(
-      body: IndexedStack(index: selected, children: pages),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: selected,
-        onDestinationSelected: (v) => setState(() => tab = v),
-        destinations: [
-          if (posts != null)
+    return PushHost(
+      backend: widget.backend,
+      picker: widget.picker,
+      locator: widget.locator,
+      child: Scaffold(
+        body: IndexedStack(index: selected, children: pages),
+        bottomNavigationBar: NavigationBar(
+          selectedIndex: selected,
+          onDestinationSelected: (v) => setState(() => tab = v),
+          destinations: [
+            if (posts != null)
+              NavigationDestination(
+                icon: Icon(Icons.pets_outlined),
+                selectedIcon: Icon(Icons.pets_rounded),
+                label: tr('Anabul'),
+              ),
             NavigationDestination(
-              icon: Icon(Icons.pets_outlined),
-              selectedIcon: Icon(Icons.pets_rounded),
-              label: tr('Anabul'),
+              icon: Icon(Icons.chat_bubble_outline_rounded),
+              selectedIcon: Icon(Icons.chat_bubble_rounded),
+              label: tr('Teman'),
             ),
-          NavigationDestination(
-            icon: Icon(Icons.chat_bubble_outline_rounded),
-            selectedIcon: Icon(Icons.chat_bubble_rounded),
-            label: tr('Teman'),
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.groups_outlined),
-            selectedIcon: Icon(Icons.groups_rounded),
-            label: tr('Komunitas'),
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.storefront_outlined),
-            selectedIcon: Icon(Icons.storefront_rounded),
-            label: tr('Layanan'),
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.home_outlined),
-            selectedIcon: Icon(Icons.home_rounded),
-            label: tr('Beranda'),
-          ),
-        ],
+            NavigationDestination(
+              icon: Icon(Icons.groups_outlined),
+              selectedIcon: Icon(Icons.groups_rounded),
+              label: tr('Komunitas'),
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.storefront_outlined),
+              selectedIcon: Icon(Icons.storefront_rounded),
+              label: tr('Layanan'),
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.home_outlined),
+              selectedIcon: Icon(Icons.home_rounded),
+              label: tr('Beranda'),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -1183,6 +1189,11 @@ class _HomeTabState extends State<HomeTab> {
               'password' => changePassword(context),
               'language' => showLanguagePicker(context),
               'invite' => showInviteSheet(context),
+              'push' => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => PushSettingsScreen(push: api.push!),
+                ),
+              ),
               _ => run(signOut),
             },
             itemBuilder: (_) => [
@@ -1193,6 +1204,14 @@ class _HomeTabState extends State<HomeTab> {
                   title: Text(tr('Undang teman')),
                 ),
               ),
+              if (api.push != null && !kIsWeb)
+                PopupMenuItem(
+                  value: 'push',
+                  child: ListTile(
+                    leading: const Icon(Icons.notifications_outlined),
+                    title: Text(tr('Notifikasi')),
+                  ),
+                ),
               PopupMenuItem(
                 value: 'policies',
                 child: ListTile(

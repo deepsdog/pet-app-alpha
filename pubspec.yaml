@@ -24,6 +24,8 @@ dependencies:
   video_compress: ^3.1.4
   shared_preferences: ^2.5.6
   sign_in_with_apple: 8.2.0
+  firebase_core: ^5.3.0
+  firebase_messaging: ^17.2.0
 dev_dependencies:
   flutter_test:
     sdk: flutter

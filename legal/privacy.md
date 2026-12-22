@@ -27,6 +27,7 @@ Kumpaw saat ini berstatus **alpha tertutup**: fitur dapat berubah, dan kebijakan
 - **Pengumuman pet hilang.** Jika Anda membuat pengumuman: hewan yang hilang, foto (data lokasi/GPS di foto dihapus sebelum diunggah), area terakhir terlihat yang Anda tandai, nama area yang Anda tulis, waktu, keterangan, dan **hanya bila Anda menyalakannya** nomor WhatsApp/telepon Anda. Area disimpan sebagai pusat kotak sekitar 220 m (ditampilkan sebagai area ±250 m, bukan titik tepat); lokasi peta Anda yang dibagikan tidak pernah dipakai untuk pengumuman. Saat Anda menekan "Cari di sekitar lokasi saya", lokasi perangkat dikirim sekali, dibulatkan sekitar 1 km oleh server untuk mencari pengumuman dalam radius 10 km, dan **tidak disimpan**. Laporan "Saya melihatnya" berisi catatan Anda, dan bila Anda memilihnya, lokasi Anda saat itu (dibulatkan sekitar 100 m) serta nomor WhatsApp Anda.
 - **Lokasi live untuk teman.** Hanya jika Anda menekan "Bagikan lokasi live" dan memilih 15, 30, atau 60 menit: lokasi tepat perangkat Anda (beserta perkiraan akurasinya) dikirim sekitar setiap 15 detik selama aplikasi terbuka dan hanya dapat dilihat oleh teman Anda (permintaan pertemanan yang diterima, tidak diblokir). Hanya posisi terakhir yang disimpan; tidak ada riwayat perjalanan. Data dihapus saat Anda menekan Hentikan dan tidak lagi ditampilkan setelah waktunya habis.
 - **Flash.** Foto yang Anda ambil langsung dengan kamera lewat fitur Flash dan keterangannya (maks. 100 karakter), siapa saja yang sudah membukanya dan reaksinya, serta teman yang Flash-nya Anda bisukan. Sebelum dikirim, aplikasi menghapus data lokasi (GPS) dan metadata kamera dari foto dan memperkecilnya (maks. 1080 px).
+- **Notifikasi.** Hanya jika Anda mengizinkan notifikasi: kode pemasangan aplikasi di ponsel Anda (Firebase installation ID), jenis ponsel (Android/iOS), bahasa aplikasi, dan jenis notifikasi yang Anda pilih. Notifikasi memuat nama tampilan pengirim dan jenis kabarnya (misalnya "Mengirim pesan baru"), tidak pernah isi pesan, komentar, atau foto.
 - **Data teknis.** Alamat IP, jenis perangkat dan browser, serta log akses yang dicatat oleh penyedia infrastruktur Kami untuk keamanan dan pemecahan masalah.
 
 Kami tidak mengumpulkan lokasi di latar belakang (lokasi live hanya dikirim saat aplikasi terbuka), tidak membaca isi buku alamat selain email dan nomor telepon, dan tidak menjual data pribadi.
@@ -57,6 +58,7 @@ Kami tidak mengumpulkan lokasi di latar belakang (lokasi live hanya dikirim saat
     - GitHub Pages (hosting versi web);
     - Google dan Meta (Facebook), hanya jika Anda memilih masuk dengan akun mereka;
     - Resend (pengiriman email pemberitahuan pendaftaran merchant ke tim admin Kumpaw; berisi data usaha dan kontak dari formulir, tanpa KTP/akta);
+    - Google (Firebase Cloud Messaging) dan, untuk iPhone, Apple (Apple Push Notification service), untuk mengantarkan notifikasi; menerima kode pemasangan aplikasi, nama tampilan pengirim, dan jenis kabarnya, tanpa isi pesan;
     - CARTO dan OpenStreetMap (gambar peta; server peta menerima alamat IP Anda saat peta dimuat, bukan lokasi Anda).
 - **Aparat penegak hukum** bila diwajibkan oleh peraturan perundang-undangan.
 
@@ -68,6 +70,7 @@ Server penyedia di atas dapat berada di luar wilayah Indonesia. Kami hanya mentr
 
 - Area yang dibagikan: otomatis kedaluwarsa setelah 24 jam.
 - Hasil pencocokan kontak: 24 jam.
+- Kode pemasangan untuk notifikasi: sampai Anda keluar dari akun, menghapus aplikasi atau akun, atau 270 hari tanpa dipakai. Antrean notifikasi: dihapus setelah terkirim, paling lama sekitar 6 jam.
 - Catatan pesan komunitas yang dihapus: 7 hari.
 - Formulir pendaftaran merchant: paling lama 12 bulan sejak pembaruan terakhir, atau sampai Anda menarik pendaftaran di "Pendaftaran usaha saya" (data dan KTP/akta langsung dihapus).
 - Foto & video anabul beserta suka dan komentarnya: sampai Anda menghapus unggahan itu atau akun Anda. Berkas sisa unggahan yang gagal/dibatalkan dihapus otomatis.

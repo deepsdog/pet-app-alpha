@@ -795,4 +795,23 @@ const stringsEn = <String, String>{
       'Applicants see their status in the app but not this note.',
   'Klinik hewan, grooming, pet shop, penitipan, dan layanan hewan lainnya dapat mendaftar gratis. Tim Kumpaw akan menghubungi Anda lewat WhatsApp atau telepon.': 'Vet clinics, groomers, pet shops, pet hotels and other pet services can register for free. The Kumpaw team will contact you by WhatsApp or phone.',
   'Belum ada {0} terverifikasi di Kumpaw.': 'No verified {0} on Kumpaw yet.',
+  'Aktifkan notifikasi?': 'Turn on notifications?',
+  'Dapatkan pemberitahuan saat ada pesan, permintaan pertemanan, Flash, atau kabar tentang anabul Anda. Isi pesan tidak ditampilkan di notifikasi. Dapat diatur kapan saja di Beranda > Menu > Notifikasi.': 'Get notified about messages, friend requests, Flash and news about your pets. Message text is not shown in notifications. You can change this any time in Home > Menu > Notifications.',
+  'Nanti': 'Later',
+  'Aktifkan': 'Turn on',
+  'Buka': 'Open',
+  'Sudah tidak tersedia': 'No longer available',
+  'Notifikasi': 'Notifications',
+  'Notifikasi belum tersedia di perangkat ini.':
+      'Notifications are not available on this device yet.',
+  'Notifikasi belum aktif di ponsel ini.':
+      'Notifications are off on this phone.',
+  'Notifikasi Kumpaw dimatikan di pengaturan ponsel.':
+      'Kumpaw notifications are turned off in the phone settings.',
+  'Pengaturan': 'Settings',
+  'Pesan baru': 'New messages',
+  'Permintaan pertemanan': 'Friend requests',
+  'Flash dari teman': 'Flash from friends',
+  'Komentar dan laporan pet hilang': 'Comments and lost-pet reports',
+  'Notifikasi hanya memuat nama pengirim dan jenis kabarnya, bukan isi pesan.': 'Notifications only show who it is from and what it is about, never the message text.',
 };
