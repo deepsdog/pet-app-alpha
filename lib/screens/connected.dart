@@ -1630,8 +1630,10 @@ class _ReportDialogState extends State<ReportDialog> {
     title: Text(tr('Laporkan {0}?', [widget.ownerName])),
     content: TextField(
       controller: reason,
+      autofocus: true,
       maxLength: 2000,
       maxLines: 4,
+      onChanged: (_) => setState(() {}),
       decoration: InputDecoration(labelText: tr('Alasan')),
     ),
     actions: [
@@ -1640,7 +1642,10 @@ class _ReportDialogState extends State<ReportDialog> {
         child: Text(tr('Batal')),
       ),
       FilledButton(
-        onPressed: () => Navigator.pop(context, reason.text.trim()),
+        // An empty report would be dropped silently.
+        onPressed: reason.text.trim().isEmpty
+            ? null
+            : () => Navigator.pop(context, reason.text.trim()),
         child: Text(tr('Kirim')),
       ),
     ],

@@ -47,7 +47,11 @@ void main() {
     }
 
     await choose('Laporkan');
+    await t.tap(find.text('Kirim')); // no reason yet: stays open
+    await t.pumpAndSettle();
+    expect(find.text('Laporkan Rudi?'), findsOneWidget);
     await t.enterText(find.byType(TextField).last, 'Kasar');
+    await t.pump();
     await t.tap(find.text('Kirim'));
     await t.pumpAndSettle();
     expect(find.byType(ChatScreen), findsOneWidget);
