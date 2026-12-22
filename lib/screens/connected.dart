@@ -1116,14 +1116,21 @@ class _HomeTabState extends State<HomeTab> {
   }
 
   Future<void> deleteAccount() async {
+    final apple = api.hasAppleLogin;
     final yes = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
         title: Text(tr('Hapus akun?')),
         content: Text(
-          tr(
-            'Profil, hewan, area yang dibagikan, dan blokir Anda dihapus permanen.',
-          ),
+          [
+            tr(
+              'Profil, hewan, area yang dibagikan, dan blokir Anda dihapus permanen.',
+            ),
+            if (apple && isIosApp)
+              tr(
+                'Apple akan meminta konfirmasi sekali lagi untuk mengakhiri akses Kumpaw ke Akun Apple Anda.',
+              ),
+          ].join('\n\n'),
         ),
         actions: [
           TextButton(
@@ -1139,9 +1146,39 @@ class _HomeTabState extends State<HomeTab> {
     );
     if (yes != true) return;
     await run(() async {
+      if (apple && !await api.revokeAppleAccess()) {
+        if (!mounted || !await confirmDeleteWithoutApple()) return;
+      }
       await api.deleteAccount();
       await api.signOut();
     });
+  }
+
+  /// Deletion is never blocked by Apple: explains how to end the access by
+  /// hand and lets the user continue or stop.
+  Future<bool> confirmDeleteWithoutApple() async {
+    final yes = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text(tr('Akses Apple belum dicabut')),
+        content: Text(
+          tr(
+            'Akun Kumpaw tetap bisa dihapus. Setelah itu, cabut sendiri akses Kumpaw di iPhone: Pengaturan > nama Anda > Masuk dengan Apple, atau di account.apple.com.',
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(c, false),
+            child: Text(tr('Batal')),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(c, true),
+            child: Text(tr('Tetap hapus')),
+          ),
+        ],
+      ),
+    );
+    return yes == true;
   }
 
   void showArea(List<NearbyPet> pets) {

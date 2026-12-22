@@ -29,6 +29,19 @@ Bila lupa:
 4. Opsional: `CLEANUP_TOKEN` (acak, min. 32 karakter). Bila tidak diisi, workflow
    membuat token acak sendiri setiap deploy.
 
+### 4. Pencabutan akses Apple saat akun dihapus (`apple-revoke`)
+1. Buka https://developer.apple.com/account/resources/authkeys/add
+2. Nama `Kumpaw Sign in with Apple`, centang **Sign in with Apple** > **Configure** >
+   pilih App ID `com.qodetech.kumpaw` > **Save** > **Continue** > **Register**.
+3. **Download** file `.p8` (hanya bisa sekali) dan catat **Key ID**. Key App Store
+   Connect yang sudah ada tidak bisa dipakai untuk ini.
+4. Simpan di GitHub: `APPLE_SIGNIN_KEY_ID` = Key ID, `APPLE_SIGNIN_KEY_P8` = seluruh
+   isi file `.p8`. `APPLE_TEAM_ID` sudah ada dari workflow iOS.
+5. Jalankan workflow dengan mode **jalankan** agar secret terpasang di fungsi.
+
+Tanpa secret ini akun tetap bisa dihapus; aplikasi memberi tahu pengguna cara
+mencabut akses sendiri di pengaturan Apple.
+
 ## Menjalankan
 1. Buka https://github.com/deepsdog/pet-app-alpha/actions/workflows/supabase-deploy.yml
 2. **Run workflow** > mode **cek** > Run. Buka hasilnya: tabel memperlihatkan migration
