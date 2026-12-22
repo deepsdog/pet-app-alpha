@@ -24,7 +24,8 @@ insert into public.profiles(id, display_name) values
   ('a0000000-0000-0000-0000-00000000000a', 'Ana'),
   ('b0000000-0000-0000-0000-00000000000b', 'Budi'),
   ('c0000000-0000-0000-0000-00000000000c', 'Cici'),
-  ('d0000000-0000-0000-0000-00000000000d', 'Dodi');
+  ('d0000000-0000-0000-0000-00000000000d', 'Dodi')
+  on conflict (id) do update set display_name = excluded.display_name;
 insert into public.connections(sender, receiver, status) values
   ('a0000000-0000-0000-0000-00000000000a', 'b0000000-0000-0000-0000-00000000000b', 'accepted'),
   ('d0000000-0000-0000-0000-00000000000d', 'a0000000-0000-0000-0000-00000000000a', 'accepted');

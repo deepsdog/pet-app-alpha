@@ -16,7 +16,8 @@ insert into auth.users(id, email) values
   ('a2000000-0000-0000-0000-00000000000a', 'a@example.test'),
   ('b2000000-0000-0000-0000-00000000000b', 'b@example.test');
 insert into public.profiles(id, display_name) values
-  ('a2000000-0000-0000-0000-00000000000a', 'Ana'), ('b2000000-0000-0000-0000-00000000000b', 'Budi');
+  ('a2000000-0000-0000-0000-00000000000a', 'Ana'), ('b2000000-0000-0000-0000-00000000000b', 'Budi')
+  on conflict (id) do update set display_name = excluded.display_name;
 
 -- 1. Community editing
 select ok(not has_function_privilege('anon', 'public.update_community(uuid,text,text)', 'execute'), 'anon cannot edit communities');
