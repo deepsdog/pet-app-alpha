@@ -35,7 +35,8 @@ insert into auth.users(id, email) values
 insert into public.profiles(id, display_name) values
   ('a0000000-0000-0000-0000-00000000000a', 'Owner A'), ('b0000000-0000-0000-0000-00000000000b', 'Owner B'),
   ('c0000000-0000-0000-0000-00000000000c', 'Owner C'), ('d0000000-0000-0000-0000-00000000000d', 'Owner D'),
-  ('e0000000-0000-0000-0000-00000000000e', 'Owner E'), ('f0000000-0000-0000-0000-00000000000f', 'Owner F');
+  ('e0000000-0000-0000-0000-00000000000e', 'Owner E'), ('f0000000-0000-0000-0000-00000000000f', 'Owner F')
+  on conflict (id) do update set display_name = excluded.display_name;
 insert into public.pets(owner_id, name, species) values
   ('a0000000-0000-0000-0000-00000000000a', 'Milo', 'Dog'), ('b0000000-0000-0000-0000-00000000000b', 'Luna', 'Cat'),
   ('c0000000-0000-0000-0000-00000000000c', 'Coco', 'Rabbit'), ('d0000000-0000-0000-0000-00000000000d', 'Rex', 'Dog'),

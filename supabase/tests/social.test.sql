@@ -24,7 +24,8 @@ insert into auth.users(id, email) values
 insert into public.profiles(id, display_name, bio) values
   ('a0000000-0000-0000-0000-00000000000a', 'Owner A', 'Golden lover'), ('b0000000-0000-0000-0000-00000000000b', 'Owner B', null),
   ('c0000000-0000-0000-0000-00000000000c', 'Owner C', null), ('d0000000-0000-0000-0000-00000000000d', 'Owner D', null),
-  ('e0000000-0000-0000-0000-00000000000e', 'Owner E', null);
+  ('e0000000-0000-0000-0000-00000000000e', 'Owner E', null)
+  on conflict (id) do update set display_name = excluded.display_name, bio = excluded.bio;
 insert into public.pets(owner_id, name, species, bio, photo_path) values
   ('a0000000-0000-0000-0000-00000000000a', 'Milo', 'Dog', 'Loves fetch', 'a0000000-0000-0000-0000-00000000000a/pets/milo.jpg');
 insert into storage.objects(bucket_id, name, owner) values

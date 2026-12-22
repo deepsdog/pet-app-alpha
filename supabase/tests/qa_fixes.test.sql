@@ -23,7 +23,8 @@ insert into public.profiles(id, display_name, contact_discoverable) values
   ('a1000000-0000-0000-0000-000000000001', 'Owner', false),
   ('b2000000-0000-0000-0000-000000000002', 'Troll', false),
   ('c3000000-0000-0000-0000-000000000003', 'Member', true),
-  ('d4000000-0000-0000-0000-000000000004', 'Searcher', false);
+  ('d4000000-0000-0000-0000-000000000004', 'Searcher', false)
+  on conflict (id) do update set display_name = excluded.display_name, contact_discoverable = excluded.contact_discoverable;
 
 create temp table ids(k text primary key, id uuid);
 grant all on ids to authenticated;

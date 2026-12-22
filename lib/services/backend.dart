@@ -486,23 +486,41 @@ class SupabaseBackend implements Backend {
   Future<void> markRead(String otherId) =>
       db.rpc('mark_read', params: {'other': otherId});
 
-  /// Fires whenever a message visible to this user is inserted (Realtime
+  /// Fires when a message visible to this user arrives or is read (Realtime
   /// respects RLS, so only the user's own conversations are delivered).
+  ///
+  /// One shared channel: the friends list and an open chat listen at the same
+  /// time, and a second channel with the same topic would close the first.
   @override
-  Stream<void> messageEvents() {
-    final controller = StreamController<void>.broadcast();
-    final channel = db.channel('messages-$uid');
-    channel
-        .onPostgresChanges(
-          event: PostgresChangeEvent.insert,
-          schema: 'public',
-          table: 'messages',
-          callback: (_) => controller.add(null),
-        )
-        .subscribe();
-    controller.onCancel = () => db.removeChannel(channel);
-    return controller.stream;
-  }
+  Stream<void> messageEvents() => _messageEvents.stream;
+
+  RealtimeChannel? _messageChannel;
+  var _messageChannelNo = 0;
+  late final StreamController<void> _messageEvents =
+      StreamController<void>.broadcast(
+        onListen: () {
+          void notify(PostgresChangePayload _) => _messageEvents.add(null);
+          _messageChannel = db.channel('messages-$uid-${_messageChannelNo++}')
+            ..onPostgresChanges(
+              event: PostgresChangeEvent.insert,
+              schema: 'public',
+              table: 'messages',
+              callback: notify,
+            )
+            ..onPostgresChanges(
+              event: PostgresChangeEvent.update, // read receipts
+              schema: 'public',
+              table: 'messages',
+              callback: notify,
+            )
+            ..subscribe();
+        },
+        onCancel: () {
+          final channel = _messageChannel;
+          _messageChannel = null;
+          if (channel != null) db.removeChannel(channel);
+        },
+      );
 
   @override
   Future<bool> contactDiscoverable() async {

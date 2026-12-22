@@ -85,7 +85,7 @@ select ok(not public.mengandung_kata_kasar(null), 'null aman');
 insert into auth.users(id, email) values ('a0000000-0000-0000-0000-00000000000a', 'a@example.test');
 select pg_temp.act('a0000000-0000-0000-0000-00000000000a');
 select throws_ok($$insert into public.profiles(id, display_name) values ('a0000000-0000-0000-0000-00000000000a', 'K0nt0l')$$, 'P0001', 'Nama mengandung kata kasar atau tidak pantas. Silakan ganti. / The name contains offensive words.', 'profil: nama kasar ditolak');
-select lives_ok($$insert into public.profiles(id, display_name) values ('a0000000-0000-0000-0000-00000000000a', 'Pecinta Anjing')$$, 'profil: Pecinta Anjing boleh');
+select lives_ok($$insert into public.profiles(id, display_name) values ('a0000000-0000-0000-0000-00000000000a', 'Pecinta Anjing') on conflict (id) do update set display_name = excluded.display_name$$, 'profil: Pecinta Anjing boleh');
 select throws_ok($$update public.profiles set bio = 'dasar b4bi' where id = 'a0000000-0000-0000-0000-00000000000a'$$, 'P0001', null, 'profil: bio kasar ditolak');
 select lives_ok($$update public.profiles set bio = 'Suka ke pantai bareng anjing' where id = 'a0000000-0000-0000-0000-00000000000a'$$, 'profil: bio wajar boleh');
 select throws_ok($$insert into public.pets(owner_id, name, species) values ('a0000000-0000-0000-0000-00000000000a', 'a5u', 'Dog')$$, 'P0001', null, 'hewan: nama kasar ditolak');

@@ -32,7 +32,8 @@ insert into public.profiles(id, display_name, contact_discoverable) values
   ('30000000-0000-0000-0000-000000000003', 'R', true),
   ('40000000-0000-0000-0000-000000000004', 'S', false),
   ('50000000-0000-0000-0000-000000000005', 'T', true),
-  ('60000000-0000-0000-0000-000000000006', 'U', true);
+  ('60000000-0000-0000-0000-000000000006', 'U', true)
+  on conflict (id) do update set display_name = excluded.display_name, contact_discoverable = excluded.contact_discoverable;
 insert into public.blocks(blocker, blocked) values
   ('10000000-0000-0000-0000-000000000001', '60000000-0000-0000-0000-000000000006');
 

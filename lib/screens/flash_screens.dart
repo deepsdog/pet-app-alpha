@@ -155,13 +155,22 @@ class FlashRow extends StatefulWidget {
 class FlashRowState extends State<FlashRow> {
   List<FlashTrayItem> tray = [];
   int myLive = 0;
-  bool available = true;
+  bool available = true, loaded = false;
+  late final AppLifecycleListener lifecycle;
 
   @override
   void initState() {
     super.initState();
+    // Flash sent by friends while the app was in the background.
+    lifecycle = AppLifecycleListener(onResume: reload);
     reload();
     unawaited(widget.flash.cleanup().catchError((_) => 0));
+  }
+
+  @override
+  void dispose() {
+    lifecycle.dispose();
+    super.dispose();
   }
 
   Future<void> reload() async {
@@ -174,10 +183,11 @@ class FlashRowState extends State<FlashRow> {
       setState(() {
         tray = r[0] as List<FlashTrayItem>;
         myLive = (r[1] as List<MyFlash>).where((f) => f.isLive()).length;
-        available = true;
+        available = loaded = true;
       });
     } catch (_) {
-      if (mounted) setState(() => available = false);
+      // After a first success this is only a lost connection: keep the row.
+      if (mounted && !loaded) setState(() => available = false);
     }
   }
 
