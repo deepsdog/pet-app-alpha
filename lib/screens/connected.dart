@@ -531,7 +531,11 @@ class _ConnectedHomeState extends State<ConnectedHome> {
           posts: posts,
           photoPicker: widget.picker,
         ),
-      FriendsTab(backend: widget.backend, picker: widget.picker),
+      FriendsTab(
+        backend: widget.backend,
+        picker: widget.picker,
+        active: tab == (posts != null ? 1 : 0),
+      ),
       CommunitiesTab(backend: widget.backend),
       ServicesTab(
         backend: widget.backend,
@@ -1228,7 +1232,7 @@ class _HomeTabState extends State<HomeTab> {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          Text(tr('Lokasi langsung dan pembayaran online belum tersedia.')),
+          Text(tr('Pembayaran online belum tersedia.')),
           if (busy) const LinearProgressIndicator(),
           Text(status),
           if (api.lostPets != null)
