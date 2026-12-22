@@ -1,5 +1,9 @@
 # Changelog
 
+## Belum dirilis — profil otomatis untuk akun baru (2026-12-22)
+- Akun yang belum menekan "Simpan profil" tidak punya baris `profiles`, sehingga menambah hewan dan mengirim Flash gagal, dan bio tidak tersimpan.
+- Migration `022_profile_on_signup.sql` (also in `setup_all.sql`): trigger on `auth.users` creates the profile (first name from the provider, else "Pemilik anabul"), and existing accounts without a profile get one. No app update needed.
+
 ## 0.7.1 — lokasi live, kotak masuk pendaftar merchant, varian iOS (2026-12-21)
 - Pak D (2026-12-21): "lokasi live saya perlu diaktifkan ... pastikan merchant2 bisa daftar beneran, setidaknya formnya masuk ke saya" and "saya setuju ... bedakan versi ios".
 - **Lokasi live untuk teman** (Beranda, kartu "Lokasi live"): opt-in 15/30/60 menit, lokasi tepat dikirim tiap 15 detik selama aplikasi terbuka, hanya teman (diterima, tidak diblokir) yang melihat; daftar "Teman yang sedang live" membuka peta dengan lingkar akurasi dan tombol rute (Google Maps). Hanya posisi terakhir disimpan (tidak ada riwayat), dihapus saat Hentikan / akun dihapus. Migration 020: table live_locations, RPC start/update/stop/my/friends_live_location(s), settings live_min_update_seconds 5, live_stale_minutes 10, max_live_starts_per_day 30.

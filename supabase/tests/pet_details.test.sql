@@ -17,7 +17,8 @@ grant execute on all functions in schema pg_temp to authenticated;
 insert into auth.users(id, email) values
   ('a0000000-0000-0000-0000-00000000000a', 'a@example.test'), ('b0000000-0000-0000-0000-00000000000b', 'b@example.test');
 insert into public.profiles(id, display_name) values
-  ('a0000000-0000-0000-0000-00000000000a', 'Owner A'), ('b0000000-0000-0000-0000-00000000000b', 'Owner B');
+  ('a0000000-0000-0000-0000-00000000000a', 'Owner A'), ('b0000000-0000-0000-0000-00000000000b', 'Owner B')
+  on conflict (id) do update set display_name = excluded.display_name;
 insert into public.connections(sender, receiver, status) values
   ('a0000000-0000-0000-0000-00000000000a', 'b0000000-0000-0000-0000-00000000000b', 'accepted');
 

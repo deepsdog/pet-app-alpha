@@ -37,7 +37,8 @@ insert into public.profiles(id, display_name, created_at) values
   ('71000000-0000-0000-0000-000000000001', 'Tia', now() - interval '10 days'),
   ('72000000-0000-0000-0000-000000000002', 'Tono', now() - interval '10 days'),
   ('73000000-0000-0000-0000-000000000003', 'Tari', now() - interval '10 days'),
-  ('90000000-0000-0000-0000-000000000009', 'Xena', now() - interval '10 days');
+  ('90000000-0000-0000-0000-000000000009', 'Xena', now() - interval '10 days')
+  on conflict (id) do update set display_name = excluded.display_name, created_at = excluded.created_at;
 insert into public.pets(owner_id, name, species) values
   ('a0000000-0000-0000-0000-00000000000a', 'Milo', 'Dog'),
   ('51000000-0000-0000-0000-000000000001', 'S', 'Cat'),
