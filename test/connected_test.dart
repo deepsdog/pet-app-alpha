@@ -11,6 +11,7 @@ import 'package:kumpaw/services/lost_pets.dart';
 import 'package:kumpaw/services/pet_posts.dart';
 import 'package:kumpaw/services/live_location.dart';
 import 'package:kumpaw/services/merchant_inbox.dart';
+import 'package:kumpaw/services/phone.dart';
 import 'package:kumpaw/services/flash.dart';
 import 'package:kumpaw/services/backend.dart';
 import 'package:kumpaw/services/commerce.dart';
@@ -31,6 +32,8 @@ class FakeBackend implements Backend {
   LiveLocationBackend? live;
   @override
   MerchantInboxBackend? merchantInbox;
+  @override
+  PhoneBackend? phone;
   final calls = <String>[];
   String? name = 'Owner A';
   bool visible = false;
