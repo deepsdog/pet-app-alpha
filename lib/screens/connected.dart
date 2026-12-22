@@ -23,6 +23,7 @@ import 'community_screens.dart';
 import 'legal_screens.dart';
 import 'live_location_screens.dart';
 import 'lost_pets_screens.dart';
+import 'merchant_listing_screens.dart';
 import 'pet_posts_screens.dart';
 import 'services_screens.dart';
 import 'social_screens.dart';
@@ -838,12 +839,7 @@ class _HomeTabState extends State<HomeTab> {
     setState(() {
       merchants = rows;
       mapNote = rows.isEmpty
-          ? (widget.hideDemo
-                ? tr('Belum ada {0} terverifikasi di Kumpaw.', [label])
-                : tr(
-                    'Belum ada {0} terverifikasi di Kumpaw. Merchant segera hadir.',
-                    [label],
-                  ))
+          ? tr('Belum ada {0} terverifikasi di Kumpaw.', [label])
           : tr('{0} {1} ditemukan', [rows.length, label]);
     });
     final first = rows.where((m) => m.latitude != null).firstOrNull;
@@ -865,131 +861,7 @@ class _HomeTabState extends State<HomeTab> {
     );
   }
 
-  /// Merchant details, like a real business listing. Demo businesses
-  /// (0.5.8) carry a "Contoh" badge and cannot be called.
-  void showMerchant(Merchant m) {
-    final t = Theme.of(context).textTheme;
-    final category = mapCategoryLabels[m.category] ?? m.category;
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      builder: (_) => SafeArea(
-        child: SingleChildScrollView(
-          key: const Key('merchant-sheet'),
-          padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Row(
-                children: [
-                  CircleAvatar(
-                    radius: 24,
-                    backgroundColor: KumpawColors.mint,
-                    child: Icon(
-                      mapMerchantIcons[m.category] ?? Icons.storefront_rounded,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(m.name, style: t.titleLarge),
-                        Text(category),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 6,
-                children: [
-                  Chip(
-                    avatar: Icon(Icons.verified_rounded, size: 18),
-                    label: Text(tr('Terverifikasi')),
-                  ),
-                  if (m.isDemo)
-                    Chip(
-                      key: Key('merchant-demo-badge'),
-                      avatar: Icon(Icons.info_outline_rounded, size: 18),
-                      label: Text(tr('Contoh (data demo)')),
-                    ),
-                ],
-              ),
-              if ((m.description ?? '').isNotEmpty) ...[
-                const SizedBox(height: 8),
-                Text(m.description!),
-              ],
-              const SizedBox(height: 12),
-              if (m.addressText != null || m.city != null)
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.place_outlined),
-                  title: Text(
-                    [m.addressText, m.city].whereType<String>().join(', '),
-                  ),
-                  subtitle: m.distanceKm > 0
-                      ? Text(tr('±{0} km dari Anda', [m.distanceKm]))
-                      : null,
-                ),
-              if (m.phone != null)
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.phone_outlined),
-                  title: Text(m.phone!),
-                  subtitle: m.isDemo
-                      ? Text(tr('Nomor contoh, tidak dapat dihubungi'))
-                      : null,
-                ),
-              if (m.website != null)
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.language_rounded),
-                  title: Text(m.website!),
-                ),
-              const SizedBox(height: 8),
-              Row(
-                children: [
-                  if (m.latitude != null && m.longitude != null)
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        key: const Key('merchant-directions'),
-                        onPressed: () => openExternal(
-                          Uri.https('www.google.com', '/maps/dir/', {
-                            'api': '1',
-                            'destination': '${m.latitude},${m.longitude}',
-                          }),
-                        ),
-                        icon: const Icon(Icons.directions_rounded),
-                        label: Text(tr('Rute')),
-                      ),
-                    ),
-                  if (m.phone != null && !m.isDemo) ...[
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: FilledButton.icon(
-                        key: const Key('merchant-call'),
-                        onPressed: () => openExternal(
-                          Uri(
-                            scheme: 'tel',
-                            path: m.phone!.replaceAll(RegExp(r'[^0-9+]'), ''),
-                          ),
-                        ),
-                        icon: const Icon(Icons.call_rounded),
-                        label: Text(tr('Telepon')),
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
+  void showMerchant(Merchant m) => showMerchantSheet(context, m);
 
   Future<void> openOwner(String ownerId) => Navigator.of(context).push(
     MaterialPageRoute<void>(

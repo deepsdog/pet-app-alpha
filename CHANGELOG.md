@@ -1,5 +1,14 @@
 # Changelog
 
+## Belum dirilis — merchant nyata di peta (2026-12-22)
+- Pak D (2026-12-22): "ok pasang semua fitur itu agar bisa bekerja real".
+- Pendaftar menandai lokasi usaha dan memberi persetujuan tampil (terpisah dari persetujuan formulir); setelah admin menyetujui, usaha tampil di peta dan di daftar kategori tab Layanan. Pemilik dapat menghapusnya kapan saja.
+- Kotak masuk admin menunjukkan titik lokasi dan apakah usaha sudah bisa tampil.
+- 15 merchant contoh dihapus; label "Segera hadir" pada kategori merchant dihapus.
+- Migration `024_real_merchants.sql` (also in `setup_all.sql`). Older app versions keep working; their applicants give the consent after updating.
+- Kebijakan Privasi dan Ketentuan Merchant v1.5.
+- Verified: pgTAP 880/880 (36 baru), flutter test 172/172 (4 baru), flutter analyze 0 errors/warnings. Peta di layar pemilih titik belum dilihat dengan gambar peta sungguhan (server peta tidak terjangkau dari lingkungan uji).
+
 ## Belum dirilis — profil otomatis untuk akun baru (2026-12-22)
 - Akun yang belum menekan "Simpan profil" tidak punya baris `profiles`, sehingga menambah hewan dan mengirim Flash gagal, dan bio tidak tersimpan.
 - Migration `022_profile_on_signup.sql` (also in `setup_all.sql`): trigger on `auth.users` creates the profile (first name from the provider, else "Pemilik anabul"), and existing accounts without a profile get one. No app update needed.

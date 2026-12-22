@@ -1,6 +1,6 @@
 # Kebijakan Privasi Kumpaw
 
-Versi 1.4, berlaku sejak 21 Desember 2026.
+Versi 1.5, berlaku sejak 22 Desember 2026.
 
 Kebijakan ini menjelaskan bagaimana PT Qode Tech Indonesia ("**Kami**"), selaku Pengendali Data Pribadi aplikasi dan situs Kumpaw ("**Kumpaw**"), memproses data pribadi Anda sesuai Undang-Undang Nomor 27 Tahun 2022 tentang Pelindungan Data Pribadi ("**UU PDP**") dan peraturan pelaksananya.
 
@@ -15,7 +15,8 @@ Kumpaw saat ini berstatus **alpha tertutup**: fitur dapat berubah, dan kebijakan
 - Data hewan: nama, jenis, ras, jenis kelamin, tanggal lahir, berat, warna, temperamen, foto, serta data stamboom dan nomor microchip. Nomor microchip dan nomor registrasi bersifat privat kecuali Anda memilih untuk menampilkannya.
 - Komunikasi: pesan pribadi, pesan komunitas, permintaan pertemanan, laporan, dan daftar blokir.
 - Layanan dan merchant: permintaan booking, catatan booking, serta data usaha jika Anda mendaftar sebagai merchant (nama usaha, kategori, lokasi usaha, nomor telepon, situs web, alamat).
-- Formulir pendaftaran merchant (selama fitur merchant "segera hadir"): nama usaha, kategori layanan, kota dan kecamatan, alamat usaha, nama penanggung jawab, nomor WhatsApp/telepon, email, akun media sosial atau situs web, deskripsi singkat, serta salinan KTP (pendaftar perorangan) atau akta pendirian (badan usaha). Anda boleh menutupi data KTP yang tidak diperlukan, seperti agama dan status perkawinan.
+- Formulir pendaftaran merchant: nama usaha, kategori layanan, kota dan kecamatan, alamat usaha, nama penanggung jawab, nomor WhatsApp/telepon, email, akun media sosial atau situs web, deskripsi singkat, serta salinan KTP (pendaftar perorangan) atau akta pendirian (badan usaha). Anda boleh menutupi data KTP yang tidak diperlukan, seperti agama dan status perkawinan.
+- Usaha di peta: titik lokasi usaha yang Anda tandai dan persetujuan Anda untuk menampilkannya.
 - Persetujuan: pilihan Anda untuk menerima promo, untuk dapat ditemukan teman, dan untuk membagikan area.
 
 **Data yang diproses saat Anda memakai fitur tertentu:**
@@ -41,6 +42,7 @@ Kami tidak mengumpulkan lokasi di latar belakang (lokasi live hanya dikirim saat
 | Pesan, komunitas, pertemanan, booking | Pelaksanaan perjanjian |
 | Promo dari merchant | Persetujuan Anda (bawaan: mati) |
 | Memverifikasi identitas dan menghubungi usaha yang mengisi formulir pendaftaran merchant | Persetujuan Anda pada formulir, dapat ditarik kapan saja |
+| Menampilkan usaha yang disetujui di peta dan daftar layanan | Persetujuan terpisah saat Anda menekan "Tampilkan di peta", dapat ditarik kapan saja |
 | Keamanan, pencegahan penyalahgunaan, moderasi laporan | Kepentingan sah Kami dan pengguna lain |
 | Memenuhi kewajiban hukum dan permintaan aparat yang sah | Kewajiban hukum |
 
@@ -50,7 +52,8 @@ Kami tidak mengumpulkan lokasi di latar belakang (lokasi live hanya dikirim saat
 - **Foto & video anabul** Anda pilih tampilannya per unggahan. **Teman** (bawaan): dapat dilihat, disukai, dan dikomentari oleh pengguna yang boleh melihat profil Anda (teman, permintaan pertemanan, dan pengguna dalam radius sekitar 100 m sesuai aturan di atas). **Publik**: dapat dilihat oleh semua pengguna Kumpaw yang masuk akun, termasuk di tab Jelajah, bersama nama tampilan, foto profil, dan nama hewan Anda (tanpa lokasi). Anda dapat mengubah pilihan ini atau menghapus unggahan kapan saja. Unggahan tidak pernah terlihat oleh pengguna yang Anda blokir atau oleh publik di luar aplikasi. Unggahan yang dilaporkan beberapa pengguna disembunyikan otomatis dan ditinjau tim admin Kumpaw.
 - **Pengumuman pet hilang** dapat dilihat oleh pengguna Kumpaw yang masuk akun dan mencari dalam radius sekitar 10 km dari area pengumuman, serta teman Anda di mana pun, bersama nama tampilan Anda, nama dan jenis hewan, foto, nama area, waktu, keterangan, dan nomor WhatsApp/telepon bila Anda menyalakannya. Pengguna yang Anda blokir tidak dapat melihatnya. Pengumuman yang ditandai "Sudah ditemukan" atau ditutup langsung tidak terlihat oleh pengguna lain. Isi pengumuman yang Anda **bagikan** sendiri (WhatsApp, email, salin) dapat dibaca siapa pun yang menerimanya. Laporan "Saya melihatnya" hanya dapat dilihat oleh pemilik pengumuman.
 - **Flash** dikirim ke semua teman Anda (pertemanan yang sudah diterima), tidak pernah ke orang yang bukan teman atau yang Anda blokir. Bagi setiap teman, Flash hilang setelah dibuka (aplikasi masih bisa memuat fotonya selama 10 menit) atau setelah 24 jam bila tidak dibuka. Anda dapat melihat siapa yang sudah membuka Flash Anda dan reaksinya, dan dapat menghapus (menarik kembali) Flash kapan saja. Teman dapat membisukan Flash Anda tanpa pemberitahuan. Kumpaw tidak dapat mencegah teman memotret layar.
-- **Tim admin Kumpaw** saja yang dapat melihat isi formulir pendaftaran merchant beserta KTP/akta. KTP/akta disimpan di penyimpanan privat yang tidak dapat dibuka pengguna lain, dan isi formulir tidak ditampilkan ke publik.
+- **Tim admin Kumpaw** saja yang dapat melihat isi formulir pendaftaran merchant beserta KTP/akta. KTP/akta disimpan di penyimpanan privat yang tidak dapat dibuka pengguna lain, dan isi formulir tidak ditampilkan ke publik, kecuali data usaha yang Anda setujui untuk ditampilkan (lihat butir berikut).
+- **Usaha yang disetujui.** Hanya jika Anda menekan "Tampilkan di peta" dan menyetujuinya, pengguna yang masuk akun dapat melihat nama usaha, kategori, deskripsi, alamat usaha (atau kecamatan) dan kota, nomor telepon/WhatsApp, Instagram atau situs web, serta titik lokasi yang Anda tandai. Nama penanggung jawab, email, dan KTP/akta tidak ditampilkan.
 - **Merchant** yang Anda booking menerima nama tampilan, jadwal, layanan, dan catatan booking.
 - **Prosesor Data** yang bekerja atas nama Kami:
     - Supabase (basis data, autentikasi, penyimpanan foto, realtime);
@@ -70,6 +73,7 @@ Server penyedia di atas dapat berada di luar wilayah Indonesia. Kami hanya mentr
 - Hasil pencocokan kontak: 24 jam.
 - Catatan pesan komunitas yang dihapus: 7 hari.
 - Formulir pendaftaran merchant: paling lama 12 bulan sejak pembaruan terakhir, atau sampai Anda menarik pendaftaran di "Pendaftaran usaha saya" (data dan KTP/akta langsung dihapus).
+- Usaha di peta: sampai Anda menghapusnya di "Usaha saya di peta", menarik pendaftaran, atau menghapus akun.
 - Foto & video anabul beserta suka dan komentarnya: sampai Anda menghapus unggahan itu atau akun Anda. Berkas sisa unggahan yang gagal/dibatalkan dihapus otomatis.
 - Flash beserta daftar yang membukanya dan reaksinya: disimpan di arsip pribadi Anda selama 7 hari sejak dikirim, lalu dihapus otomatis (atau lebih cepat bila Anda menghapusnya atau menghapus akun). Flash yang dilaporkan dapat ditinjau admin selama masa itu.
 - Pengumuman pet hilang beserta foto dan laporan "Saya melihatnya": aktif 30 hari (dapat diperpanjang); dihapus otomatis 30 hari setelah ditandai ditemukan, ditutup, atau kedaluwarsa, atau langsung saat Anda menghapusnya atau menghapus akun.
