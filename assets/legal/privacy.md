@@ -1,6 +1,6 @@
 # Kebijakan Privasi Kumpaw
 
-Versi 1.3, berlaku sejak 13 Desember 2026.
+Versi 1.4, berlaku sejak 21 Desember 2026.
 
 Kebijakan ini menjelaskan bagaimana PT Qode Tech Indonesia ("**Kami**"), selaku Pengendali Data Pribadi aplikasi dan situs Kumpaw ("**Kumpaw**"), memproses data pribadi Anda sesuai Undang-Undang Nomor 27 Tahun 2022 tentang Pelindungan Data Pribadi ("**UU PDP**") dan peraturan pelaksananya.
 
@@ -25,10 +25,11 @@ Kumpaw saat ini berstatus **alpha tertutup**: fitur dapat berubah, dan kebijakan
 - **Lokasi saya di peta.** Jika Anda menyalakan "Tampilkan lokasi saya (area 10 m)", lokasi dibaca di perangkat dan ditampilkan sebagai area dengan radius 10 m (bukan titik tepat), hanya di peta Anda sendiri. Lokasi ini tidak dikirim ke server.
 - **Foto & video anabul.** Foto dan video hewan peliharaan yang Anda unggah ke profil, keterangannya, hewan yang ditandai, serta suka, komentar, dan laporan terkait. Sebelum diunggah, aplikasi menghapus data lokasi (GPS), model kamera/ponsel, dan tanggal rekam dari berkas; foto diperkecil (maks. 1280 px) dan video di Android/iOS dikompres (maks. 30 detik dan 20 MB).
 - **Pengumuman pet hilang.** Jika Anda membuat pengumuman: hewan yang hilang, foto (data lokasi/GPS di foto dihapus sebelum diunggah), area terakhir terlihat yang Anda tandai, nama area yang Anda tulis, waktu, keterangan, dan **hanya bila Anda menyalakannya** nomor WhatsApp/telepon Anda. Area disimpan sebagai pusat kotak sekitar 220 m (ditampilkan sebagai area ±250 m, bukan titik tepat); lokasi peta Anda yang dibagikan tidak pernah dipakai untuk pengumuman. Saat Anda menekan "Cari di sekitar lokasi saya", lokasi perangkat dikirim sekali, dibulatkan sekitar 1 km oleh server untuk mencari pengumuman dalam radius 10 km, dan **tidak disimpan**. Laporan "Saya melihatnya" berisi catatan Anda, dan bila Anda memilihnya, lokasi Anda saat itu (dibulatkan sekitar 100 m) serta nomor WhatsApp Anda.
+- **Lokasi live untuk teman.** Hanya jika Anda menekan "Bagikan lokasi live" dan memilih 15, 30, atau 60 menit: lokasi tepat perangkat Anda (beserta perkiraan akurasinya) dikirim sekitar setiap 15 detik selama aplikasi terbuka dan hanya dapat dilihat oleh teman Anda (permintaan pertemanan yang diterima, tidak diblokir). Hanya posisi terakhir yang disimpan; tidak ada riwayat perjalanan. Data dihapus saat Anda menekan Hentikan dan tidak lagi ditampilkan setelah waktunya habis.
 - **Flash.** Foto yang Anda ambil langsung dengan kamera lewat fitur Flash dan keterangannya (maks. 100 karakter), siapa saja yang sudah membukanya dan reaksinya, serta teman yang Flash-nya Anda bisukan. Sebelum dikirim, aplikasi menghapus data lokasi (GPS) dan metadata kamera dari foto dan memperkecilnya (maks. 1080 px).
 - **Data teknis.** Alamat IP, jenis perangkat dan browser, serta log akses yang dicatat oleh penyedia infrastruktur Kami untuk keamanan dan pemecahan masalah.
 
-Kami tidak mengumpulkan lokasi di latar belakang, tidak membaca isi buku alamat selain email dan nomor telepon, dan tidak menjual data pribadi.
+Kami tidak mengumpulkan lokasi di latar belakang (lokasi live hanya dikirim saat aplikasi terbuka), tidak membaca isi buku alamat selain email dan nomor telepon, dan tidak menjual data pribadi.
 
 ## 2. Tujuan dan dasar pemrosesan
 
@@ -55,6 +56,7 @@ Kami tidak mengumpulkan lokasi di latar belakang, tidak membaca isi buku alamat 
     - Supabase (basis data, autentikasi, penyimpanan foto, realtime);
     - GitHub Pages (hosting versi web);
     - Google dan Meta (Facebook), hanya jika Anda memilih masuk dengan akun mereka;
+    - Resend (pengiriman email pemberitahuan pendaftaran merchant ke tim admin Kumpaw; berisi data usaha dan kontak dari formulir, tanpa KTP/akta);
     - CARTO dan OpenStreetMap (gambar peta; server peta menerima alamat IP Anda saat peta dimuat, bukan lokasi Anda).
 - **Aparat penegak hukum** bila diwajibkan oleh peraturan perundang-undangan.
 

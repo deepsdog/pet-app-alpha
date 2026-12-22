@@ -1,7 +1,7 @@
 name: kumpaw
 description: Kumpaw alpha — connected alpha and local demo for Android and iOS.
 publish_to: none
-version: 0.7.0+36
+version: 0.7.1+37
 environment:
   sdk: '>=3.14.0 <4.0.0'
   flutter: '>=3.47.0'
@@ -23,6 +23,7 @@ dependencies:
   video_player: ^2.14.1
   video_compress: ^3.1.4
   shared_preferences: ^2.5.6
+  sign_in_with_apple: 8.2.0
 dev_dependencies:
   flutter_test:
     sdk: flutter

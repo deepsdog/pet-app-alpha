@@ -1,0 +1,159 @@
+# Builds the iOS app and uploads it to App Store Connect (TestFlight). From
+# there it can be tested and sent to App Review. Run it by hand: Actions ->
+# "iOS (TestFlight)" -> Run workflow, or push an ios-* tag. Pull requests only
+# check that the app builds for iOS (unsigned, nothing uploaded).
+#
+# Repository secrets (Settings -> Secrets and variables -> Actions):
+#   APPLE_TEAM_ID   10-character Team ID (developer.apple.com -> Membership)
+#   ASC_KEY_ID      App Store Connect API key ID (Users and Access -> Integrations
+#                   -> App Store Connect API -> Team Keys, role Admin)
+#   ASC_ISSUER_ID   Issuer ID shown above the key list
+#   ASC_KEY_P8      full text of the downloaded AuthKey_XXXX.p8 file
+# Signing is automatic: Xcode creates the distribution certificate and the
+# App Store profile for com.qodetech.kumpaw with the API key. The app record
+# must already exist in App Store Connect (My Apps -> + -> New App).
+name: iOS (TestFlight)
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ['ios-*']
+  pull_request:
+    branches: [main]
+    paths: ['.github/workflows/ios-testflight.yml', 'scripts/bootstrap.sh', 'pubspec.yaml', 'lib/services/social_login.dart']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ios:
+    # App Store uploads must be built with Xcode 26 / iOS 26 SDK or later.
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.2'
+          channel: stable
+          cache: true
+      - name: Generate iOS project
+        run: bash scripts/bootstrap.sh
+      - name: Analyze and test
+        run: |
+          python3 tool/build_legal.py --check
+          flutter analyze --no-fatal-infos
+          flutter test
+      - name: Check config
+        run: |
+          xcodebuild -version
+          test -f config/connected.json || { echo "::error::config/connected.json missing: an App Store build must be connected, not demo."; exit 1; }
+          /usr/libexec/PlistBuddy -c 'Print :NSMicrophoneUsageDescription' ios/Runner/Info.plist
+          grep -q 'CODE_SIGN_ENTITLEMENTS = Runner/Runner.entitlements' ios/Runner.xcodeproj/project.pbxproj
+
+      - name: Build (unsigned, pull request check)
+        if: github.event_name == 'pull_request'
+        run: flutter build ios --release --no-codesign --dart-define-from-file=config/connected.json
+
+      - name: API key from secrets
+        if: github.event_name != 'pull_request'
+        env:
+          TEAM: ${{ secrets.APPLE_TEAM_ID }}
+          KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ISSUER: ${{ secrets.ASC_ISSUER_ID }}
+          P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          if [ -z "$TEAM" ] || [ -z "$KEY_ID" ] || [ -z "$ISSUER" ] || [ -z "$P8" ]; then
+            echo "::error::Secrets APPLE_TEAM_ID, ASC_KEY_ID, ASC_ISSUER_ID and ASC_KEY_P8 are required to sign and upload."
+            exit 1
+          fi
+          mkdir -p "$RUNNER_TEMP/asc"
+          # Normalise the key text (Windows CRLF, pasted on one line, extra
+          # spaces/quotes, or the whole file base64-encoded) into a clean PEM.
+          # Never printed; only its shape is checked.
+          P8="$P8" python3 - "$RUNNER_TEMP/asc/AuthKey.p8" <<'PY'
+          import base64, os, re, sys
+          raw = os.environ["P8"].replace("\r", "").strip().strip('"').strip("'")
+          if "BEGIN" not in raw:
+              try:
+                  dec = base64.b64decode(re.sub(r"\s", "", raw)).decode()
+                  if "BEGIN" in dec:
+                      raw = dec
+              except Exception:
+                  pass
+          m = re.search(r"-----BEGIN PRIVATE KEY-----(.*?)-----END PRIVATE KEY-----", raw, re.S)
+          body = re.sub(r"[^A-Za-z0-9+/=]", "", m.group(1) if m else raw)
+          try:
+              ok = len(base64.b64decode(body, validate=True)) > 100
+          except Exception:
+              ok = False
+          if not ok:
+              print("::error::ASC_KEY_P8 is not a valid .p8 key. Paste the whole AuthKey_XXXX.p8 file text (Notepad, Ctrl+A, Ctrl+C), including the BEGIN/END PRIVATE KEY lines.")
+              sys.exit(1)
+          lines = [body[i:i + 64] for i in range(0, len(body), 64)]
+          with open(sys.argv[1], "w") as f:
+              f.write("-----BEGIN PRIVATE KEY-----\n" + "\n".join(lines) + "\n-----END PRIVATE KEY-----\n")
+          print(f"ASC key normalised ({len(lines)} lines, header {'found' if m else 'missing'}).")
+          PY
+          cat > "$RUNNER_TEMP/asc/ExportOptions.plist" <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>upload</string>
+            <key>teamID</key><string>$TEAM</string>
+            <key>signingStyle</key><string>automatic</string>
+            <key>uploadSymbols</key><true/>
+            <key>manageAppVersionAndBuildNumber</key><false/>
+          </dict>
+          </plist>
+          PLIST
+
+      - name: Archive and upload to App Store Connect
+        if: github.event_name != 'pull_request'
+        env:
+          TEAM: ${{ secrets.APPLE_TEAM_ID }}
+          KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ISSUER: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          set -euo pipefail
+          # Version from pubspec (e.g. 0.7.0); build number from the run so
+          # every upload is unique, as App Store Connect requires.
+          name=$(grep '^version:' pubspec.yaml | awk '{print $2}' | cut -d+ -f1)
+          build=$((1000 + GITHUB_RUN_NUMBER))
+          # --no-codesign: the runner has no certificate in its keychain;
+          # xcodebuild below signs with the App Store Connect API key
+          # (cloud-managed signing), which flutter itself cannot use.
+          flutter build ios --release --config-only --no-codesign \
+            --build-name "$name" --build-number "$build" \
+            --dart-define-from-file=config/connected.json
+          (cd ios && pod install)
+          AUTH=(-allowProvisioningUpdates
+                -authenticationKeyPath "$RUNNER_TEMP/asc/AuthKey.p8"
+                -authenticationKeyID "$KEY_ID"
+                -authenticationKeyIssuerID "$ISSUER")
+          # Archive ad-hoc signed ("-": entitlements such as Sign in with Apple
+          # are embedded, no certificate or profile needed), then let the
+          # export re-sign with a cloud-managed Apple Distribution certificate
+          # and an App Store profile. Automatic signing at archive time would
+          # need a development profile, which needs registered devices.
+          xcodebuild -workspace ios/Runner.xcworkspace -scheme Runner \
+            -configuration Release -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/Runner.xcarchive" archive \
+            DEVELOPMENT_TEAM="$TEAM" CODE_SIGN_STYLE=Manual \
+            CODE_SIGN_IDENTITY=- AD_HOC_CODE_SIGNING_ALLOWED=YES \
+            CODE_SIGNING_REQUIRED=NO PROVISIONING_PROFILE_SPECIFIER=
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/Runner.xcarchive" \
+            -exportOptionsPlist "$RUNNER_TEMP/asc/ExportOptions.plist" \
+            -exportPath "$RUNNER_TEMP/export" "${AUTH[@]}"
+          echo "Uploaded Kumpaw $name ($build) to App Store Connect. It shows in TestFlight after processing (about 5-30 minutes)."
+          echo "### Kumpaw $name ($build) diunggah ke App Store Connect" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Remove key
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/asc"

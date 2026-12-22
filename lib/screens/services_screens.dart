@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../config/legal.dart';
 import 'legal_screens.dart' show openPolicy;
+import 'merchant_inbox_screen.dart';
 import '../services/backend.dart';
 import '../services/commerce.dart';
 import '../services/media.dart' show preparePhoto;
@@ -26,6 +27,10 @@ class ServicesTab extends StatefulWidget {
   final PaymentGateway payments;
   final bool merchantsLive;
   final DocumentPicker pickDocument;
+
+  /// iOS build: only the business sign-up form, without "segera hadir"
+  /// categories or Premium (App Store 2.1/2.2).
+  final bool iosVariant;
   const ServicesTab({
     super.key,
     required this.backend,
@@ -33,6 +38,7 @@ class ServicesTab extends StatefulWidget {
     this.payments = const PaymentsNotEnabled(),
     this.merchantsLive = merchantsLiveDefault,
     this.pickDocument = pickDocumentFile,
+    this.iosVariant = false,
   });
   @override
   State<ServicesTab> createState() => _ServicesTabState();
@@ -228,6 +234,7 @@ class _ServicesTabState extends State<ServicesTab> with BusyMixin {
 
   Widget comingSoon(BuildContext context) {
     final text = Theme.of(context).textTheme;
+    final ios = widget.iosVariant;
     return Scaffold(
       appBar: AppBar(
         title: Text(tr('Layanan')),
@@ -242,52 +249,56 @@ class _ServicesTabState extends State<ServicesTab> with BusyMixin {
               padding: const EdgeInsets.only(bottom: 8),
               child: Text(status, key: const Key('services-status')),
             ),
-          Card(
-            color: KumpawColors.mint,
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    tr('Merchant Kumpaw segera hadir'),
-                    style: text.titleLarge,
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    tr(
-                      'Sebentar lagi Anda dapat menemukan dan memesan layanan hewan terpercaya di sekitar Anda langsung dari Kumpaw. Saat ini kami sedang mengajak para pelaku usaha bergabung.',
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 12),
-          Text(tr('Kategori merchant'), style: text.titleMedium),
-          const SizedBox(height: 4),
-          ...merchantApplicationCategories.map(
-            (c) => Card(
-              key: ValueKey('category-${c.key}'),
-              child: ListTile(
-                leading: CircleAvatar(
-                  backgroundColor: KumpawColors.peach,
-                  foregroundColor: KumpawColors.coralDeep,
-                  child: Icon(merchantCategoryIcons[c.key] ?? Icons.pets),
-                ),
-                title: Text(c.title),
-                // Label under the text so long titles keep one line.
-                subtitle: Column(
+          if (api.merchantInbox != null)
+            MerchantInboxCard(inbox: api.merchantInbox!),
+          if (!ios) ...[
+            Card(
+              color: KumpawColors.mint,
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(c.subtitle),
+                    Text(
+                      tr('Merchant Kumpaw segera hadir'),
+                      style: text.titleLarge,
+                    ),
                     const SizedBox(height: 6),
-                    const ComingSoonChip(),
+                    Text(
+                      tr(
+                        'Sebentar lagi Anda dapat menemukan dan memesan layanan hewan terpercaya di sekitar Anda langsung dari Kumpaw. Saat ini kami sedang mengajak para pelaku usaha bergabung.',
+                      ),
+                    ),
                   ],
                 ),
               ),
             ),
-          ),
+            const SizedBox(height: 12),
+            Text(tr('Kategori merchant'), style: text.titleMedium),
+            const SizedBox(height: 4),
+            ...merchantApplicationCategories.map(
+              (c) => Card(
+                key: ValueKey('category-${c.key}'),
+                child: ListTile(
+                  leading: CircleAvatar(
+                    backgroundColor: KumpawColors.peach,
+                    foregroundColor: KumpawColors.coralDeep,
+                    child: Icon(merchantCategoryIcons[c.key] ?? Icons.pets),
+                  ),
+                  title: Text(c.title),
+                  // Label under the text so long titles keep one line.
+                  subtitle: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(c.subtitle),
+                      const SizedBox(height: 6),
+                      const ComingSoonChip(),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
           const SizedBox(height: 12),
           Card(
             color: KumpawColors.butter,
@@ -302,9 +313,13 @@ class _ServicesTabState extends State<ServicesTab> with BusyMixin {
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    tr(
-                      'Daftarkan usaha Anda sekarang, gratis. Tim Kumpaw akan menghubungi Anda dan usaha Anda dapat tampil sejak hari pertama fitur merchant dibuka.',
-                    ),
+                    ios
+                        ? tr(
+                            'Klinik hewan, grooming, pet shop, penitipan, dan layanan hewan lainnya dapat mendaftar gratis. Tim Kumpaw akan menghubungi Anda lewat WhatsApp atau telepon.',
+                          )
+                        : tr(
+                            'Daftarkan usaha Anda sekarang, gratis. Tim Kumpaw akan menghubungi Anda dan usaha Anda dapat tampil sejak hari pertama fitur merchant dibuka.',
+                          ),
                   ),
                   const SizedBox(height: 10),
                   FilledButton.icon(
@@ -341,24 +356,25 @@ class _ServicesTabState extends State<ServicesTab> with BusyMixin {
             ),
           ],
           const SizedBox(height: 12),
-          Card(
-            child: ListTile(
-              leading: Icon(Icons.workspace_premium_outlined),
-              title: Text('Premium'),
-              subtitle: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    tr(
-                      'Diari tanpa batas, rekam kesehatan lengkap, lencana stamboom terverifikasi, statistik. Fitur keamanan, chat, dan peta tetap gratis.',
+          if (!ios)
+            Card(
+              child: ListTile(
+                leading: Icon(Icons.workspace_premium_outlined),
+                title: Text('Premium'),
+                subtitle: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      tr(
+                        'Diari tanpa batas, rekam kesehatan lengkap, lencana stamboom terverifikasi, statistik. Fitur keamanan, chat, dan peta tetap gratis.',
+                      ),
                     ),
-                  ),
-                  SizedBox(height: 6),
-                  ComingSoonChip(),
-                ],
+                    SizedBox(height: 6),
+                    ComingSoonChip(),
+                  ],
+                ),
               ),
             ),
-          ),
           const Divider(),
           const LegalLinks(),
         ],

@@ -29,12 +29,16 @@ PLIST=ios/Runner/Info.plist
 if [[ -f $PLIST ]] && ! grep -q 'com.qodetech.kumpaw</string>' $PLIST; then
   perl -0pi -e 's#</dict>\s*</plist>\s*$#\t<key>CFBundleURLTypes</key>\n\t<array>\n\t\t<dict>\n\t\t\t<key>CFBundleURLSchemes</key>\n\t\t\t<array>\n\t\t\t\t<string>com.qodetech.kumpaw</string>\n\t\t\t</array>\n\t\t</dict>\n\t</array>\n</dict>\n</plist>\n#' $PLIST
 fi
-# Permissions: internet, approximate location only (no fine/background location).
+# Permissions: internet, approximate location; fine location only for live sharing (no background location).
 if [[ -f $MANIFEST ]] && ! grep -q 'ACCESS_COARSE_LOCATION' $MANIFEST; then
   perl -0pi -e 's#(<manifest[^>]*>)#$1\n    <uses-permission android:name="android.permission.INTERNET"/>\n    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>#' $MANIFEST
 fi
+# 0.7.1: live location for friends needs precise location (foreground only).
+if [[ -f $MANIFEST ]] && ! grep -q 'ACCESS_FINE_LOCATION' $MANIFEST; then
+  perl -0pi -e 's#(<uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>)#$1\n    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>#' $MANIFEST
+fi
 if [[ -f $PLIST ]] && ! grep -q 'NSLocationWhenInUseUsageDescription' $PLIST; then
-  perl -0pi -e 's#</dict>\s*</plist>\s*$#\t<key>NSLocationWhenInUseUsageDescription</key>\n\t<string>Kumpaw memakai perkiraan area Anda (bukan lokasi tepat) saat Anda memilih berbagi area.</string>\n\t<key>NSPhotoLibraryUsageDescription</key>\n\t<string>Kumpaw memakai foto yang Anda pilih untuk profil dan hewan peliharaan.</string>\n\t<key>NSCameraUsageDescription</key>\n\t<string>Kumpaw memakai kamera bila Anda memotret hewan peliharaan.</string>\n</dict>\n</plist>\n#' $PLIST
+  perl -0pi -e 's#</dict>\s*</plist>\s*$#\t<key>NSLocationWhenInUseUsageDescription</key>\n\t<string>Kumpaw memakai lokasi Anda saat Anda memilih berbagi area (dibulatkan) atau membagikan lokasi live ke teman (lokasi tepat, hanya selama aplikasi terbuka).</string>\n\t<key>NSPhotoLibraryUsageDescription</key>\n\t<string>Kumpaw memakai foto yang Anda pilih untuk profil dan hewan peliharaan.</string>\n\t<key>NSCameraUsageDescription</key>\n\t<string>Kumpaw memakai kamera bila Anda memotret hewan peliharaan.</string>\n</dict>\n</plist>\n#' $PLIST
 fi
 # Branding: launcher icons, iOS app icon and launch screen from branding/ (re-applied on every run).
 if [[ -d android/app/src/main/res ]]; then
@@ -70,6 +74,32 @@ if [[ -f $MANIFEST ]] && ! grep -q 'READ_CONTACTS' $MANIFEST; then
 fi
 if [[ -f $PLIST ]] && ! grep -q 'NSContactsUsageDescription' $PLIST; then
   perl -0pi -e 's#</dict>\s*</plist>\s*$#\t<key>NSContactsUsageDescription</key>\n\t<string>Kumpaw mencocokkan kontak Anda (dalam bentuk kode acak) untuk menemukan teman yang juga memakai Kumpaw. Buku alamat tidak disimpan.</string>\n</dict>\n</plist>\n#' $PLIST
+fi
+# iOS / App Store: microphone (video with sound), export-compliance answer
+# (only standard HTTPS encryption), and the Sign in with Apple entitlement.
+if [[ -f $PLIST ]] && ! grep -q 'NSMicrophoneUsageDescription' $PLIST; then
+  perl -0pi -e 's#</dict>\s*</plist>\s*$#\t<key>NSMicrophoneUsageDescription</key>\n\t<string>Kumpaw memakai mikrofon hanya saat Anda merekam video hewan peliharaan.</string>\n\t<key>ITSAppUsesNonExemptEncryption</key>\n\t<false/>\n</dict>\n</plist>\n#' $PLIST
+fi
+PBX=ios/Runner.xcodeproj/project.pbxproj
+if [[ -f $PBX ]]; then
+  cat > ios/Runner/Runner.entitlements <<'XML'
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>com.apple.developer.applesignin</key>
+	<array>
+		<string>Default</string>
+	</array>
+</dict>
+</plist>
+XML
+  if ! grep -q 'CODE_SIGN_ENTITLEMENTS' $PBX; then
+    perl -pi -e 's#^(\s*)(INFOPLIST_FILE = Runner/Info.plist;)#$1CODE_SIGN_ENTITLEMENTS = Runner/Runner.entitlements;\n$1$2#' $PBX
+  fi
+  grep -q 'CODE_SIGN_ENTITLEMENTS = Runner/Runner.entitlements' $PBX || { echo "Entitlements patch did not apply to $PBX"; exit 1; }
+  # iPhone only (the layout is phone-first; avoids required iPad screenshots and iPad review).
+  perl -pi -e 's#TARGETED_DEVICE_FAMILY = "1,2";#TARGETED_DEVICE_FAMILY = 1;#' $PBX
 fi
 # Google Play: release signing from android/key.properties (written by CI from
 # repository secrets, never committed) and target/compile SDK at least 36.

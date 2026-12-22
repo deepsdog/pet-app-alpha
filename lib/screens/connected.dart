@@ -21,6 +21,7 @@ import 'area_map.dart';
 import 'invite.dart';
 import 'community_screens.dart';
 import 'legal_screens.dart';
+import 'live_location_screens.dart';
 import 'lost_pets_screens.dart';
 import 'pet_posts_screens.dart';
 import 'services_screens.dart';
@@ -174,6 +175,10 @@ class _LoginState extends State<Login> {
       status = '';
     });
     try {
+      if (provider == OAuthProvider.apple && isIosApp) {
+        await signInWithAppleNative(Supabase.instance.client);
+        return;
+      }
       await Supabase.instance.client.auth.signInWithOAuth(
         provider,
         // Web returns to the current site; mobile returns via deep link.
@@ -183,6 +188,7 @@ class _LoginState extends State<Login> {
             : LaunchMode.externalApplication,
       );
     } catch (e) {
+      if (isAppleCancel(e)) return;
       if (mounted) setState(() => status = friendlyError(e));
     } finally {
       if (mounted) setState(() => busy = false);
@@ -192,7 +198,7 @@ class _LoginState extends State<Login> {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
-      title: const Text('Kumpaw • Alpha'),
+      title: const Text('Kumpaw'),
       actions: const [LanguageButton()],
     ),
     body: ListView(
@@ -485,6 +491,12 @@ class ConnectedHome extends StatefulWidget {
   final PhotoPicker picker;
   final bool mapsEnabled;
   final bool merchantsLive;
+
+  /// App Store build variant: hides demo merchants, "segera hadir" and
+  /// Premium (unfinished features). Defaults to the iOS app.
+  final bool? iosVariantOverride;
+  final PreciseLocator? preciseLocator;
+  bool get iosVariant => iosVariantOverride ?? isIosApp;
   const ConnectedHome({
     super.key,
     required this.backend,
@@ -495,6 +507,8 @@ class ConnectedHome extends StatefulWidget {
       defaultValue: true,
     ),
     this.merchantsLive = merchantsLiveDefault,
+    this.iosVariantOverride,
+    this.preciseLocator,
   });
   @override
   State<ConnectedHome> createState() => _ConnectedHomeState();
@@ -523,12 +537,15 @@ class _ConnectedHomeState extends State<ConnectedHome> {
         backend: widget.backend,
         locator: widget.locator,
         merchantsLive: widget.merchantsLive,
+        iosVariant: widget.iosVariant,
       ),
       HomeTab(
         backend: widget.backend,
         locator: widget.locator,
         picker: widget.picker,
         mapsEnabled: widget.mapsEnabled,
+        hideDemo: widget.iosVariant,
+        preciseLocator: widget.preciseLocator,
       ),
     ];
     final selected = (tab ?? (posts != null ? 0 : pages.length - 1)).clamp(
@@ -578,12 +595,21 @@ class HomeTab extends StatefulWidget {
   final Locator locator;
   final PhotoPicker picker;
   final bool mapsEnabled;
+
+  /// iOS build (App Store 2.1/2.2): demo merchants and "segera hadir"
+  /// texts are left out. Android and web keep them.
+  final bool hideDemo;
+
+  /// Precise locator for live location (null = device GPS).
+  final PreciseLocator? preciseLocator;
   const HomeTab({
     super.key,
     required this.backend,
     required this.locator,
     required this.picker,
     required this.mapsEnabled,
+    this.hideDemo = false,
+    this.preciseLocator,
   });
   @override
   State<HomeTab> createState() => _HomeTabState();
@@ -714,7 +740,7 @@ class _HomeTabState extends State<HomeTab> {
     List<Merchant>? m;
     if (mapFilter == 'all') {
       try {
-        m = await api.mapMerchants(null, null);
+        m = await mapMerchants(null, null);
       } catch (_) {
         m = null; // merchants are optional on the home screen
       }
@@ -750,7 +776,7 @@ class _HomeTabState extends State<HomeTab> {
   Future<void> search() async {
     final rows = await api.nearbyGroup(speciesFilter);
     final f = await api.friendsOnMap();
-    final m = mapFilter == 'all' ? await api.mapMerchants(null, null) : null;
+    final m = mapFilter == 'all' ? await mapMerchants(null, null) : null;
     if (!mounted) return;
     setState(() {
       nearby = rows;
@@ -776,6 +802,17 @@ class _HomeTabState extends State<HomeTab> {
     }
   }
 
+  /// Map merchants; demo listings are left out of the iOS build.
+  Future<List<Merchant>> mapMerchants(String? category, String? query) async {
+    final rows = await api.mapMerchants(category, query);
+    return widget.hideDemo
+        ? [
+            for (final m in rows)
+              if (!m.isDemo) m,
+          ]
+        : rows;
+  }
+
   /// Applies a map filter chip or a typed search such as "dokter hewan".
   Future<void> applyMapFilter(String filter, {String? query}) async {
     setState(() {
@@ -790,7 +827,7 @@ class _HomeTabState extends State<HomeTab> {
       }
     }
     final category = mapMerchantCategories.contains(filter) ? filter : null;
-    final rows = await api.mapMerchants(
+    final rows = await mapMerchants(
       category,
       filter == 'search' ? query : null,
     );
@@ -801,10 +838,12 @@ class _HomeTabState extends State<HomeTab> {
     setState(() {
       merchants = rows;
       mapNote = rows.isEmpty
-          ? tr(
-              'Belum ada {0} terverifikasi di Kumpaw. Merchant segera hadir.',
-              [label],
-            )
+          ? (widget.hideDemo
+                ? tr('Belum ada {0} terverifikasi di Kumpaw.', [label])
+                : tr(
+                    'Belum ada {0} terverifikasi di Kumpaw. Merchant segera hadir.',
+                    [label],
+                  ))
           : tr('{0} {1} ditemukan', [rows.length, label]);
     });
     final first = rows.where((m) => m.latitude != null).firstOrNull;
@@ -1189,11 +1228,7 @@ class _HomeTabState extends State<HomeTab> {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          Text(
-            tr(
-              'Connected alpha • akun dan basis data sungguhan; live location dan transaksi belum aktif.',
-            ),
-          ),
+          Text(tr('Lokasi langsung dan pembayaran online belum tersedia.')),
           if (busy) const LinearProgressIndicator(),
           Text(status),
           if (api.lostPets != null)
@@ -1356,6 +1391,11 @@ class _HomeTabState extends State<HomeTab> {
             ),
           ),
           const Divider(),
+          if (api.live != null)
+            LiveLocationCard(
+              live: api.live!,
+              locator: widget.preciseLocator ?? preciseDeviceLocator,
+            ),
           Text(tr('Peta'), style: Theme.of(context).textTheme.titleMedium),
           Text(statusLabel(discovery), key: const Key('visibility-status')),
           // 0.5.9: one switch instead of the share/update/hide/refresh
