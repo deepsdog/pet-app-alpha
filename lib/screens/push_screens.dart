@@ -73,7 +73,10 @@ class _PushHostState extends State<PushHost> {
       subs.add(device.opened.listen(open));
       final first = await device.openedAtLaunch();
       if (!mounted) return;
-      if (first != null) return open(first);
+      if (first != null) {
+        await open(first);
+        return;
+      }
       if (ask) await askPermission();
     } catch (_) {
       // Notifications are optional; the app keeps working without them.
