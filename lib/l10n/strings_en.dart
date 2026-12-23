@@ -82,6 +82,12 @@ const stringsEn = <String, String>{
       'The business will confirm the price. Online payment is not active yet.',
   'Bisnis saya': 'My business',
   'Blokir': 'Block',
+  '{0} diblokir': '{0} blocked',
+  'Hapus teman': 'Remove friend',
+  'Hapus {0} dari teman?': 'Remove {0} from friends?',
+  'Chat, Flash, dan lokasi live di antara Anda berhenti.':
+      'Chat, Flash and live location between you stop.',
+  '{0} dihapus dari teman': '{0} removed from friends',
   'Blokir pemilik': 'Block owner',
   'Blokir {0}?': 'Block {0}?',
   'Buat': 'Create',
@@ -105,8 +111,7 @@ const stringsEn = <String, String>{
   'Ciri-ciri & keterangan': 'Features & details',
   'Ciri-ciri & keterangan (opsional)': 'Features & details (optional)',
   'Ciri-ciri: {0}': 'Features: {0}',
-  'Lokasi langsung dan pembayaran online belum tersedia.':
-      'Live location and online payments are not available yet.',
+  'Pembayaran online belum tersedia.': 'Online payments are not available yet.',
   'Contoh (data demo)': 'Sample (demo data)',
   'Cukup halaman yang memuat nama badan usaha, nomor akta, dan pengesahan.': 'Only the pages showing the entity name, deed number and ratification are needed.',
   'Daftar': 'Register',

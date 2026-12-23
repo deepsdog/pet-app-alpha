@@ -532,7 +532,11 @@ class _ConnectedHomeState extends State<ConnectedHome> {
           posts: posts,
           photoPicker: widget.picker,
         ),
-      FriendsTab(backend: widget.backend, picker: widget.picker),
+      FriendsTab(
+        backend: widget.backend,
+        picker: widget.picker,
+        active: tab == (posts != null ? 1 : 0),
+      ),
       CommunitiesTab(backend: widget.backend),
       ServicesTab(
         backend: widget.backend,
@@ -1100,7 +1104,7 @@ class _HomeTabState extends State<HomeTab> {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          Text(tr('Lokasi langsung dan pembayaran online belum tersedia.')),
+          Text(tr('Pembayaran online belum tersedia.')),
           if (busy) const LinearProgressIndicator(),
           Text(status),
           if (api.lostPets != null)
@@ -1498,8 +1502,10 @@ class _ReportDialogState extends State<ReportDialog> {
     title: Text(tr('Laporkan {0}?', [widget.ownerName])),
     content: TextField(
       controller: reason,
+      autofocus: true,
       maxLength: 2000,
       maxLines: 4,
+      onChanged: (_) => setState(() {}),
       decoration: InputDecoration(labelText: tr('Alasan')),
     ),
     actions: [
@@ -1508,7 +1514,10 @@ class _ReportDialogState extends State<ReportDialog> {
         child: Text(tr('Batal')),
       ),
       FilledButton(
-        onPressed: () => Navigator.pop(context, reason.text.trim()),
+        // An empty report would be dropped silently.
+        onPressed: reason.text.trim().isEmpty
+            ? null
+            : () => Navigator.pop(context, reason.text.trim()),
         child: Text(tr('Kirim')),
       ),
     ],
