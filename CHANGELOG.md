@@ -6,6 +6,15 @@
 - Bila pengguna menutup lembar Apple atau pencabutan gagal, akun tetap bisa dihapus dan cara mencabut sendiri ditampilkan.
 - `supabase-deploy.yml` men-deploy `apple-revoke`. Perlu secret `APPLE_SIGNIN_KEY_ID` dan `APPLE_SIGNIN_KEY_P8` (docs/SUPABASE_DEPLOY.md).
 
+## Belum dirilis — merchant nyata di peta (2026-12-22)
+- Pak D (2026-12-22): "ok pasang semua fitur itu agar bisa bekerja real".
+- Pendaftar menandai lokasi usaha dan memberi persetujuan tampil (terpisah dari persetujuan formulir); setelah admin menyetujui, usaha tampil di peta dan di daftar kategori tab Layanan. Pemilik dapat menghapusnya kapan saja.
+- Kotak masuk admin menunjukkan titik lokasi dan apakah usaha sudah bisa tampil.
+- 15 merchant contoh dihapus; label "Segera hadir" pada kategori merchant dihapus.
+- Migration `024_real_merchants.sql` (also in `setup_all.sql`). Older app versions keep working; their applicants give the consent after updating.
+- Kebijakan Privasi dan Ketentuan Merchant v1.5.
+- Verified: pgTAP 880/880 (36 baru), flutter test 172/172 (4 baru), flutter analyze 0 errors/warnings. Peta di layar pemilih titik belum dilihat dengan gambar peta sungguhan (server peta tidak terjangkau dari lingkungan uji).
+
 ## Belum dirilis — uji dua akun dan perbaikan chat (2026-12-22)
 - Pak D (2026-12-22): "ok pasang semua fitur itu agar bisa bekerja real".
 - Diperbaiki: setelah layar chat ditutup, daftar teman berhenti menerima pesan baru (dua langganan Realtime dengan nama sama). Kini satu langganan dipakai bersama, dan tanda "Dibaca" muncul langsung.

@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:kumpaw/screens/community_screens.dart';
 import 'package:kumpaw/screens/connected.dart';
 import 'package:kumpaw/screens/legal_screens.dart';
+import 'package:kumpaw/screens/merchant_listing_screens.dart';
 import 'package:kumpaw/screens/services_screens.dart';
 import 'package:kumpaw/services/community.dart';
 import 'package:kumpaw/theme.dart';
@@ -266,7 +267,7 @@ void main() {
     );
   });
 
-  testWidgets('merchant coming soon', (tester) async {
+  testWidgets('merchant categories', (tester) async {
     await shoot(
       tester,
       MaterialApp(
@@ -277,7 +278,24 @@ void main() {
           locator: () async => (lat: null, lng: null, error: null),
         ),
       ),
-      '8_merchant_coming_soon',
+      '8_merchant_categories',
+    );
+  });
+
+  testWidgets('merchant listing consent', (tester) async {
+    await shoot(
+      tester,
+      MaterialApp(
+        debugShowCheckedModeBanner: false,
+        theme: kumpawTheme(),
+        home: MerchantListingScreen(
+          backend: FakeBackend(),
+          locator: () async => (lat: null, lng: null, error: null),
+          applicationId: 'a1',
+          businessName: 'Nama usaha',
+        ),
+      ),
+      '11_merchant_listing',
     );
   });
 

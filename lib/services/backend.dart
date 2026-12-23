@@ -148,6 +148,11 @@ abstract class Backend {
   Future<List<OwnApplication>> myMerchantApplications();
   Future<void> withdrawMerchantApplication(String id);
 
+  // 024: real merchants on the map
+  /// Location and consent to show the business once it is approved.
+  Future<void> setMerchantListing(String applicationId, double lat, double lng);
+  Future<void> removeMyMerchant(String merchantId);
+
   // 0.5.3: identity document (KTP / akta) in the private merchant-docs bucket
   Future<String> uploadMerchantDocument(PickedDocument doc);
   Future<void> deleteMerchantDocument(String path);
@@ -804,7 +809,9 @@ class SupabaseBackend implements Backend {
   Future<List<OwnApplication>> myMerchantApplications() async =>
       (await db
               .from('merchant_applications')
-              .select('id,business_name,categories,city,area,status,created_at')
+              .select(
+                'id,business_name,categories,city,area,status,created_at,listing_consented_at',
+              )
               .order('created_at', ascending: false)
               .limit(20))
           .map(OwnApplication.fromRow)
@@ -818,6 +825,25 @@ class SupabaseBackend implements Backend {
     );
     if (path is String && path.isNotEmpty) await deleteMerchantDocument(path);
   }
+
+  @override
+  Future<void> setMerchantListing(
+    String applicationId,
+    double lat,
+    double lng,
+  ) => db.rpc(
+    'set_merchant_listing',
+    params: {
+      'application': applicationId,
+      'lat': lat,
+      'lng': lng,
+      'consent_version': merchantListingConsentVersion,
+    },
+  );
+
+  @override
+  Future<void> removeMyMerchant(String merchantId) =>
+      db.rpc('remove_my_merchant', params: {'merchant': merchantId});
 
   static const merchantDocsBucket = 'merchant-docs';
 
