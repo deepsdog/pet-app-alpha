@@ -13,6 +13,7 @@ import 'flash.dart';
 import 'pet_posts.dart';
 import 'community.dart';
 import 'social.dart';
+import 'social_login.dart';
 import 'live_location.dart';
 import 'merchant_inbox.dart';
 import '../l10n/language.dart';
@@ -56,6 +57,14 @@ abstract class Backend {
   Future<List<Merchant>> mapMerchants(String? category, String? query);
   Future<void> block(String ownerId);
   Future<void> report(String ownerId, String reason);
+
+  /// True when Sign in with Apple is linked to this account.
+  bool get hasAppleLogin;
+
+  /// Ends the app's Sign in with Apple access before the account is deleted
+  /// (App Store guideline 5.1.1(v)). Shows the Apple sheet once more. False
+  /// when it could not be done; the user can then end it in Apple settings.
+  Future<bool> revokeAppleAccess();
   Future<void> deleteAccount();
   Future<void> signOut();
 
@@ -288,6 +297,12 @@ class SupabaseBackend implements Backend {
     'report_user',
     params: {'target': ownerId, 'reason': reason.trim()},
   );
+
+  @override
+  bool get hasAppleLogin => userHasAppleLogin(db.auth.currentUser);
+
+  @override
+  Future<bool> revokeAppleAccess() => revokeAppleNative(db);
 
   @override
   Future<void> deleteAccount() async {

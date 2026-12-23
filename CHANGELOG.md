@@ -1,5 +1,11 @@
 # Changelog
 
+## Belum dirilis — cabut akses Apple saat akun dihapus (2026-12-23)
+- Pak D (2026-12-23) menyetujui perbaikan temuan QA A1 sebelum review Apple (App Store 5.1.1(v), Apple TN3194).
+- Pengguna yang masuk dengan Apple: sebelum akun dihapus, lembar Apple muncul sekali lagi, lalu Edge Function baru `apple-revoke` mencabut akses Kumpaw di Apple. Token Apple tidak pernah disimpan. Hanya akun Apple yang tertaut ke akun Kumpaw itu yang bisa dicabut.
+- Bila pengguna menutup lembar Apple atau pencabutan gagal, akun tetap bisa dihapus dan cara mencabut sendiri ditampilkan.
+- `supabase-deploy.yml` men-deploy `apple-revoke`. Perlu secret `APPLE_SIGNIN_KEY_ID` dan `APPLE_SIGNIN_KEY_P8` (docs/SUPABASE_DEPLOY.md).
+
 ## Belum dirilis — merchant nyata di peta (2026-12-22)
 - Pak D (2026-12-22): "ok pasang semua fitur itu agar bisa bekerja real".
 - Pendaftar menandai lokasi usaha dan memberi persetujuan tampil (terpisah dari persetujuan formulir); setelah admin menyetujui, usaha tampil di peta dan di daftar kategori tab Layanan. Pemilik dapat menghapusnya kapan saja.

@@ -146,6 +146,15 @@ class FakeBackend implements Backend {
   Future<void> report(String id, String reason) async =>
       calls.add('report:$id');
   @override
+  bool hasAppleLogin = false;
+  bool appleRevokes = true;
+  @override
+  Future<bool> revokeAppleAccess() async {
+    calls.add('revokeApple');
+    return appleRevokes;
+  }
+
+  @override
   Future<void> deleteAccount() async => calls.add('deleteAccount');
   @override
   Future<void> signOut() async => calls.add('signOut');
@@ -765,6 +774,45 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Hapus'));
     await tester.pumpAndSettle();
+    expect(api.calls, containsAllInOrder(['deleteAccount', 'signOut']));
+    expect(api.calls, isNot(contains('revokeApple')));
+  });
+
+  testWidgets('Apple access is revoked before the account is deleted', (
+    tester,
+  ) async {
+    final api = await pumpHome(tester);
+    api.hasAppleLogin = true;
+    await tester.tap(find.text('Hapus akun'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Hapus'));
+    await tester.pumpAndSettle();
+    expect(
+      api.calls,
+      containsAllInOrder(['revokeApple', 'deleteAccount', 'signOut']),
+    );
+    expect(find.text('Akses Apple belum dicabut'), findsNothing);
+  });
+
+  testWidgets('failed Apple revocation never blocks deletion', (tester) async {
+    final api = await pumpHome(tester);
+    api.hasAppleLogin = true;
+    api.appleRevokes = false;
+    Future<void> attempt(String answer) async {
+      await tester.tap(find.text('Hapus akun'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Hapus'));
+      // The busy indicator keeps spinning behind the dialog: no settle.
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.textContaining('account.apple.com'), findsOneWidget);
+      await tester.tap(find.text(answer));
+      await tester.pumpAndSettle();
+    }
+
+    await attempt('Batal');
+    expect(api.calls, isNot(contains('deleteAccount')));
+    await attempt('Tetap hapus');
     expect(api.calls, containsAllInOrder(['deleteAccount', 'signOut']));
   });
 

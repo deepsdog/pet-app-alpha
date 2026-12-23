@@ -172,6 +172,12 @@ const stringsEn = <String, String>{
   'Hanya teman': 'Friends only',
   'Hanya terlihat oleh pemilik.': 'Only visible to the owner.',
   'Hapus': 'Delete',
+  'Akses Apple belum dicabut': 'Apple access not removed yet',
+  'Akun Kumpaw tetap bisa dihapus. Setelah itu, cabut sendiri akses Kumpaw di iPhone: Pengaturan > nama Anda > Masuk dengan Apple, atau di account.apple.com.':
+      'Your Kumpaw account can still be deleted. Afterwards, remove Kumpaw yourself on your iPhone: Settings > your name > Sign in with Apple, or at account.apple.com.',
+  'Apple akan meminta konfirmasi sekali lagi untuk mengakhiri akses Kumpaw ke Akun Apple Anda.':
+      'Apple will ask you to confirm once more to end Kumpaw\'s access to your Apple Account.',
+  'Tetap hapus': 'Delete anyway',
   'Hapus akun': 'Delete account',
   'Hapus akun?': 'Delete account?',
   'Hapus komentar': 'Delete comment',
