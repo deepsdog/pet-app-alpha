@@ -20,9 +20,13 @@ select * from private.merchant_docs_orphans;
 ```
 Hapus setiap `path` yang muncul di **Storage > merchant-docs** (centang file > Delete). Daftar ini berisi file dari pendaftaran yang sudah ditarik, kedaluwarsa, atau tidak jadi dikirim (lebih dari 24 jam).
 
-## Demo merchants (0.5.8)
-Migration 012 adds 15 fictional businesses (5 vets, 5 pet shops, 5 grooming salons in Jakarta) with `is_demo = true` so the map can be tried. The app shows them with a "Contoh (data demo)" badge; they cannot be called or booked. Before real merchants go live, remove them in the SQL Editor:
+## Menampilkan usaha di peta (migration 024)
+Usaha tampil otomatis begitu **dua syarat** terpenuhi, urutannya bebas:
+1. Pemilik menekan "Tampilkan di peta" (Layanan > Pendaftaran usaha saya): menandai lokasi dan menyetujui data usaha ditampilkan.
+2. Admin memilih **Disetujui** di aplikasi (Layanan > Pendaftar merchant).
 
-```sql
-delete from public.merchants where is_demo;
-```
+Sebelum menyetujui: cocokkan KTP/akta dengan nama pendaftar, buka titik lokasi, dan untuk klinik hewan periksa izin praktik.
+
+- Mengubah status dari Disetujui ke status lain menyembunyikan usaha dari peta; Disetujui lagi menampilkannya kembali.
+- Pemilik dapat menghapus usahanya sendiri kapan saja.
+- 15 merchant contoh dari migration 012 dihapus oleh migration 024. Jangan memasukkan usaha yang belum mendaftar sendiri.

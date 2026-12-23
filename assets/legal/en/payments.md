@@ -1,6 +1,6 @@
 # Kumpaw Payments, Cancellations & Refunds
 
-Version 1.4, effective from 21 December 2026.
+Version 1.5, effective from 22 December 2026.
 
 *This English text is a translation provided for convenience. If it differs from the Indonesian version, the Indonesian version prevails.*
 

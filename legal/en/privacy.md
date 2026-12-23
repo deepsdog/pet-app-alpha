@@ -17,7 +17,8 @@ Kumpaw is currently a **closed alpha**: features may change, and this policy wil
 - Pet data: name, species, breed, sex, date of birth, weight, colour, temperament, photos, and pedigree data and microchip number. Microchip and registration numbers are private unless you choose to show them.
 - Communications: private messages, community messages, friend requests, reports and block list.
 - Services and merchants: booking requests, booking notes, and business data if you register as a merchant (business name, category, business location, phone number, website, address).
-- Merchant sign-up form (while the merchant feature is "coming soon"): business name, service categories, city and district, business address, name of the person in charge, WhatsApp/phone number, email, social media account or website, short description, and a copy of the KTP (individual applicants) or deed of establishment (business entities). You may cover KTP data that is not needed, such as religion and marital status.
+- Merchant sign-up form: business name, service categories, city and district, business address, name of the person in charge, WhatsApp/phone number, email, social media account or website, short description, and a copy of the KTP (individual applicants) or deed of establishment (business entities). You may cover KTP data that is not needed, such as religion and marital status.
+- Business on the map: the business location point you mark and your consent to show it.
 - Consents: your choices to receive promos, to be findable by friends, and to share your area.
 
 **Data processed when you use certain features:**
@@ -43,6 +44,7 @@ We do not collect location in the background (live location is only sent while t
 | Messages, communities, friendships, bookings | Performance of a contract |
 | Promos from merchants | Your consent (default: off) |
 | Verifying the identity of and contacting businesses that fill in the merchant sign-up form | Your consent on the form, which you may withdraw at any time |
+| Showing approved businesses on the map and in service lists | Separate consent when you tap "Show on the map", which you may withdraw at any time |
 | Security, abuse prevention, report moderation | Legitimate interests of Us and other users |
 | Meeting legal obligations and lawful requests from authorities | Legal obligation |
 
@@ -52,7 +54,8 @@ We do not collect location in the background (live location is only sent while t
 - **Pet photos & videos**: you choose the audience per post. **Friends** (default): can be seen, liked and commented on by users who may view your profile (friends, friend requests, and users within about 100 m under the rules above). **Public**: can be seen by all signed-in Kumpaw users, including in the Explore tab, together with your display name, profile photo and pet name (without location). You can change this choice or delete a post at any time. Posts are never visible to users you block or to the public outside the app. Posts reported by several users are hidden automatically and reviewed by the Kumpaw admin team.
 - **Lost pet announcements** can be seen by signed-in Kumpaw users searching within about 10 km of the announcement area, and by your friends anywhere, together with your display name, the pet's name and species, photo, area name, time, description, and WhatsApp/phone number if you turn it on. Users you block cannot see them. Announcements marked "Found" or closed are immediately hidden from other users. Announcement content that you **share** yourself (WhatsApp, email, copy) can be read by anyone who receives it. "I saw it" reports can only be seen by the announcement owner.
 - **Flash** is sent to all your friends (accepted friendships), never to people who are not your friends or whom you have blocked. For each friend, a Flash disappears after it is opened (the app can still load the photo for 10 minutes) or after 24 hours if not opened. You can see who has opened your Flash and their reactions, and you can delete (withdraw) a Flash at any time. Friends can mute your Flash without notice. Kumpaw cannot prevent friends from taking screenshots.
-- **The Kumpaw admin team** alone can see the contents of the merchant sign-up form, including the KTP/deed. The KTP/deed is kept in private storage that other users cannot open, and the form contents are not shown publicly.
+- **The Kumpaw admin team** alone can see the contents of the merchant sign-up form, including the KTP/deed. The KTP/deed is kept in private storage that other users cannot open, and the form contents are not shown publicly, except the business data you agree to show (see the next item).
+- **Approved businesses.** Only if you tap "Show on the map" and agree, signed-in users can see the business name, categories, description, business address (or district) and city, phone/WhatsApp number, Instagram or website, and the location point you marked. The person in charge, email and KTP/deed are not shown.
 - **Merchants** you book receive your display name, schedule, service and booking notes.
 - **Data Processors** working on Our behalf:
     - Supabase (database, authentication, photo storage, realtime);
@@ -72,6 +75,7 @@ The servers of the providers above may be located outside Indonesia. We only tra
 - Contact matching results: 24 hours.
 - Records of deleted community messages: 7 days.
 - Merchant sign-up form: no longer than 12 months from the last update, or until you withdraw the application in "My business registrations" (the data and KTP/deed are deleted immediately).
+- Business on the map: until you remove it in "My businesses on the map", withdraw the application, or delete your account.
 - Pet photos & videos with their likes and comments: until you delete that post or your account. Leftover files from failed/cancelled uploads are deleted automatically.
 - Flash with the list of who opened it and their reactions: kept in your private archive for 7 days from sending, then deleted automatically (or sooner if you delete it or delete your account). A reported Flash may be reviewed by admins during that period.
 - Lost pet announcements with their photos and "I saw it" reports: active for 30 days (can be extended); deleted automatically 30 days after being marked found, closed or expired, or immediately when you delete them or your account.

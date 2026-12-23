@@ -291,6 +291,62 @@ void main() {
       expect(find.text('Status: Sudah dihubungi'), findsOneWidget);
     });
 
+    testWidgets('approve: listed when the owner agreed, else says so', (
+      tester,
+    ) async {
+      AdminApplication app({double? lat, double? lng}) => AdminApplication(
+        id: 'a9',
+        businessName: 'Uji Klinik',
+        contactName: 'Ani',
+        phone: '0812-0000-1111',
+        city: 'Depok',
+        area: 'Beji',
+        status: 'new',
+        categories: const ['vet'],
+        createdAt: DateTime.utc(2026, 12, 20),
+        listingLat: lat,
+        listingLng: lng,
+      );
+      final opened = <Uri>[];
+      Future<void> pump(AdminApplication a) async {
+        tester.view.physicalSize = const Size(1200, 4000);
+        addTearDown(tester.view.resetPhysicalSize);
+        await tester.pumpWidget(
+          MaterialApp(
+            home: MerchantApplicationDetail(
+              key: UniqueKey(),
+              inbox: FakeInbox(),
+              application: a,
+              open: (u) async {
+                opened.add(u);
+                return true;
+              },
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+      }
+
+      await pump(app());
+      expect(find.byKey(const Key('inbox-point')), findsNothing);
+      await tester.tap(find.byKey(const Key('inbox-set-approved')));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Usaha belum tampil'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('inbox-whatsapp')));
+      expect(
+        opened.last.queryParameters['text'],
+        contains('Tampilkan di peta'),
+      );
+
+      await pump(app(lat: -6.23, lng: 106.85));
+      await tester.tap(find.byKey(const Key('inbox-point')));
+      expect(opened.last.queryParameters['query'], '-6.23,106.85');
+      await tester.tap(find.byKey(const Key('inbox-set-approved')));
+      await tester.pumpAndSettle();
+      expect(find.text('Status disimpan: Disetujui'), findsOneWidget);
+      expect(find.text('Tampil di peta'), findsOneWidget);
+    });
+
     test('whatsAppUri turns 08… into 628…', () {
       expect(
         whatsAppUri('0812-3456-7890').toString(),
@@ -324,23 +380,24 @@ void main() {
       return api;
     }
 
-    testWidgets('Layanan: iOS keeps the sign-up form, hides segera hadir', (
-      tester,
-    ) async {
-      await pumpVariant(tester, true);
-      await tester.tap(find.text('Layanan').last);
-      await tester.pumpAndSettle();
-      expect(find.byKey(const Key('open-merchant-form')), findsOneWidget);
-      expect(find.text('Segera hadir'), findsNothing);
-      expect(find.text('Merchant Kumpaw segera hadir'), findsNothing);
-      expect(find.text('Premium'), findsNothing);
-    });
+    testWidgets(
+      'Layanan: iOS keeps the sign-up form, hides the category list',
+      (tester) async {
+        await pumpVariant(tester, true);
+        await tester.tap(find.text('Layanan').last);
+        await tester.pumpAndSettle();
+        expect(find.byKey(const Key('open-merchant-form')), findsOneWidget);
+        expect(find.text('Segera hadir'), findsNothing);
+        expect(find.text('Layanan hewan di Kumpaw'), findsNothing);
+        expect(find.text('Premium'), findsNothing);
+      },
+    );
 
     testWidgets('Layanan: Android still shows the categories', (tester) async {
       await pumpVariant(tester, false);
       await tester.tap(find.text('Layanan').last);
       await tester.pumpAndSettle();
-      expect(find.text('Merchant Kumpaw segera hadir'), findsOneWidget);
+      expect(find.text('Layanan hewan di Kumpaw'), findsOneWidget);
       expect(find.text('Premium'), findsOneWidget);
     });
 
