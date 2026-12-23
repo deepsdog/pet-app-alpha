@@ -1,6 +1,6 @@
 # Hapus Akun Kumpaw
 
-Versi 1.4, berlaku sejak 21 Desember 2026. Aplikasi Kumpaw dikelola oleh PT Qode Tech Indonesia.
+Versi 1.5, berlaku sejak 22 Desember 2026. Aplikasi Kumpaw dikelola oleh PT Qode Tech Indonesia.
 
 ## Cara menghapus akun di aplikasi
 
@@ -9,6 +9,8 @@ Versi 1.4, berlaku sejak 21 Desember 2026. Aplikasi Kumpaw dikelola oleh PT Qode
 3. Tekan **Hapus akun / Delete account**, lalu konfirmasi.
 
 Akun dan data Anda langsung dihapus.
+
+Jika Anda masuk dengan Apple, Apple meminta konfirmasi sekali lagi agar akses Kumpaw ke Akun Apple Anda ikut dicabut. Anda juga dapat mencabutnya sendiri di iPhone: **Pengaturan > nama Anda > Masuk dengan Apple**, atau di account.apple.com.
 
 ## Jika Anda tidak bisa membuka aplikasi
 

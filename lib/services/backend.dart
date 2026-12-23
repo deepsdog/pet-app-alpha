@@ -13,6 +13,7 @@ import 'flash.dart';
 import 'pet_posts.dart';
 import 'community.dart';
 import 'social.dart';
+import 'social_login.dart';
 import 'live_location.dart';
 import 'merchant_inbox.dart';
 import '../l10n/language.dart';
@@ -56,6 +57,14 @@ abstract class Backend {
   Future<List<Merchant>> mapMerchants(String? category, String? query);
   Future<void> block(String ownerId);
   Future<void> report(String ownerId, String reason);
+
+  /// True when Sign in with Apple is linked to this account.
+  bool get hasAppleLogin;
+
+  /// Ends the app's Sign in with Apple access before the account is deleted
+  /// (App Store guideline 5.1.1(v)). Shows the Apple sheet once more. False
+  /// when it could not be done; the user can then end it in Apple settings.
+  Future<bool> revokeAppleAccess();
   Future<void> deleteAccount();
   Future<void> signOut();
 
@@ -141,6 +150,11 @@ abstract class Backend {
   );
   Future<List<OwnApplication>> myMerchantApplications();
   Future<void> withdrawMerchantApplication(String id);
+
+  // 024: real merchants on the map
+  /// Location and consent to show the business once it is approved.
+  Future<void> setMerchantListing(String applicationId, double lat, double lng);
+  Future<void> removeMyMerchant(String merchantId);
 
   // 0.5.3: identity document (KTP / akta) in the private merchant-docs bucket
   Future<String> uploadMerchantDocument(PickedDocument doc);
@@ -286,6 +300,12 @@ class SupabaseBackend implements Backend {
     'report_user',
     params: {'target': ownerId, 'reason': reason.trim()},
   );
+
+  @override
+  bool get hasAppleLogin => userHasAppleLogin(db.auth.currentUser);
+
+  @override
+  Future<bool> revokeAppleAccess() => revokeAppleNative(db);
 
   @override
   Future<void> deleteAccount() async {
@@ -803,7 +823,9 @@ class SupabaseBackend implements Backend {
   Future<List<OwnApplication>> myMerchantApplications() async =>
       (await db
               .from('merchant_applications')
-              .select('id,business_name,categories,city,area,status,created_at')
+              .select(
+                'id,business_name,categories,city,area,status,created_at,listing_consented_at',
+              )
               .order('created_at', ascending: false)
               .limit(20))
           .map(OwnApplication.fromRow)
@@ -817,6 +839,25 @@ class SupabaseBackend implements Backend {
     );
     if (path is String && path.isNotEmpty) await deleteMerchantDocument(path);
   }
+
+  @override
+  Future<void> setMerchantListing(
+    String applicationId,
+    double lat,
+    double lng,
+  ) => db.rpc(
+    'set_merchant_listing',
+    params: {
+      'application': applicationId,
+      'lat': lat,
+      'lng': lng,
+      'consent_version': merchantListingConsentVersion,
+    },
+  );
+
+  @override
+  Future<void> removeMyMerchant(String merchantId) =>
+      db.rpc('remove_my_merchant', params: {'merchant': merchantId});
 
   static const merchantDocsBucket = 'merchant-docs';
 

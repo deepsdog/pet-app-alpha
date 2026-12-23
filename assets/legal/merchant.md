@@ -1,6 +1,6 @@
 # Ketentuan Merchant Kumpaw
 
-Versi 1.4, berlaku sejak 21 Desember 2026.
+Versi 1.5, berlaku sejak 22 Desember 2026.
 
 Ketentuan ini berlaku bagi pelaku usaha yang mendaftar di tab **Layanan** ("**Merchant**"), misalnya klinik hewan, grooming, penitipan, pet shop, atau pelatih. Ketentuan ini melengkapi [Syarat & Ketentuan](terms).
 
@@ -8,7 +8,8 @@ Ketentuan ini berlaku bagi pelaku usaha yang mendaftar di tab **Layanan** ("**Me
 
 - Merchant memberikan data usaha yang benar: nama, kategori, lokasi, kontak, dan izin usaha yang diwajibkan (misalnya NIB, serta izin praktik dokter hewan untuk klinik).
 - Merchant baru tampil kepada pengguna setelah diverifikasi oleh Kami. Kami dapat meminta dokumen pendukung dan menolak atau mencabut verifikasi.
-- Lokasi usaha diambil dari GPS perangkat saat pendaftaran dan ditampilkan kepada pengguna di peta dan sebagai jarak. Daftarkan dari lokasi usaha, bukan dari rumah.
+- Merchant menandai sendiri lokasi usahanya di peta dan menyetujui data usaha ditampilkan kepada pengguna. Bila melayani dari rumah, tandai titik di sekitar area layanan, bukan tepat di rumah.
+- Merchant dapat menghapus usahanya dari peta kapan saja di tab Layanan.
 
 ## 2. Kewajiban Merchant
 

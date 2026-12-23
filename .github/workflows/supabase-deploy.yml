@@ -15,6 +15,10 @@
 #   CLEANUP_TOKEN          token tetap untuk cleanup-post-media (min. 32 karakter).
 #                          Bila kosong, token acak baru dibuat setiap deploy dan
 #                          dipasang sekaligus di secret fungsi dan jadwal cron.
+#   APPLE_TEAM_ID, APPLE_SIGNIN_KEY_ID, APPLE_SIGNIN_KEY_P8
+#                          untuk apple-revoke (cabut akses Apple saat akun
+#                          dihapus). Key harus punya "Sign in with Apple";
+#                          bukan key App Store Connect (ASC_KEY_*).
 # Detail: docs/SUPABASE_DEPLOY.md
 name: Supabase (migration + Edge Function)
 
@@ -24,6 +28,7 @@ on:
     paths:
       - 'supabase/migrations/**'
       - 'supabase/functions/cleanup-post-media/**'
+      - 'supabase/functions/apple-revoke/**'
       - 'scripts/supabase_migrate.sh'
       - '.github/workflows/supabase-deploy.yml'
   workflow_dispatch:
@@ -137,6 +142,29 @@ jobs:
         run: |
           supabase functions deploy "$FUNCTION_NAME" --remote="$SUPABASE_PROJECT_REF" --no-verify-jwt --use-api --yes
           echo "- Edge Function \`$FUNCTION_NAME\` berhasil di-deploy." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Deploy apple-revoke
+        if: steps.migrasi.outputs.diterapkan == 'true' && steps.mode.outputs.fungsi == 'true'
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          TEAM: ${{ secrets.APPLE_TEAM_ID }}
+          KEY_ID: ${{ secrets.APPLE_SIGNIN_KEY_ID }}
+          P8: ${{ secrets.APPLE_SIGNIN_KEY_P8 }}
+        run: |
+          set -euo pipefail
+          supabase functions deploy apple-revoke --remote="$SUPABASE_PROJECT_REF" --no-verify-jwt --use-api --yes
+          echo "- Edge Function \`apple-revoke\` berhasil di-deploy." >> "$GITHUB_STEP_SUMMARY"
+          if [ -z "$TEAM" ] || [ -z "$KEY_ID" ] || [ -z "$P8" ]; then
+            msg="Pencabutan akses Apple belum aktif: isi secret APPLE_TEAM_ID, APPLE_SIGNIN_KEY_ID, APPLE_SIGNIN_KEY_P8 lalu jalankan ulang."
+            echo "::warning::$msg"; echo "- $msg" >> "$GITHUB_STEP_SUMMARY"; exit 0
+          fi
+          code=$(jq -n --arg t "$TEAM" --arg k "$KEY_ID" --arg p "$P8" \
+              '[{name: "APPLE_TEAM_ID", value: $t}, {name: "APPLE_SIGNIN_KEY_ID", value: $k}, {name: "APPLE_SIGNIN_KEY_P8", value: $p}]' \
+            | curl -sS -o /dev/null -w '%{http_code}' -X POST \
+              -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H 'Content-Type: application/json' \
+              --data-binary @- "https://api.supabase.com/v1/projects/$SUPABASE_PROJECT_REF/secrets")
+          case "$code" in 2*) ;; *) echo "::error::Gagal memasang secret Apple (HTTP $code)."; exit 1 ;; esac
+          echo "- Secret Apple untuk \`apple-revoke\` dipasang." >> "$GITHUB_STEP_SUMMARY"
 
       - name: Token + jadwal harian cleanup
         if: steps.migrasi.outputs.diterapkan == 'true' && steps.mode.outputs.fungsi == 'true'

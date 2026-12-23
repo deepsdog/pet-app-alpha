@@ -1,6 +1,6 @@
 # Delete Your Kumpaw Account
 
-Version 1.4, effective from 21 December 2026. The Kumpaw app is operated by PT Qode Tech Indonesia.
+Version 1.5, effective from 22 December 2026. The Kumpaw app is operated by PT Qode Tech Indonesia.
 
 *This English text is a translation provided for convenience. If it differs from the Indonesian version, the Indonesian version prevails.*
 
@@ -11,6 +11,8 @@ Version 1.4, effective from 21 December 2026. The Kumpaw app is operated by PT Q
 3. Tap **Hapus akun / Delete account** and confirm.
 
 Your account and data are deleted immediately.
+
+If you signed in with Apple, Apple asks you to confirm once more so that Kumpaw's access to your Apple Account is removed too. You can also remove it yourself on your iPhone: **Settings > your name > Sign in with Apple**, or at account.apple.com.
 
 ## If you cannot open the app
 

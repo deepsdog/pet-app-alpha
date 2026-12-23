@@ -268,7 +268,11 @@ class _MerchantApplicationDetailState extends State<MerchantApplicationDetail> {
     if (mounted) {
       setState(() {
         current = s;
-        status = tr('Status disimpan: {0}', [inboxFilterLabel(s)]);
+        status = s == 'approved' && !a.canList
+            ? tr(
+                'Status disimpan: Disetujui. Usaha belum tampil: pemilik perlu menekan "Tampilkan di peta" di aplikasinya. Tekan WhatsApp untuk memberi tahu.',
+              )
+            : tr('Status disimpan: {0}', [inboxFilterLabel(s)]);
       });
     }
   });
@@ -299,10 +303,15 @@ class _MerchantApplicationDetailState extends State<MerchantApplicationDetail> {
 
   @override
   Widget build(BuildContext context) {
-    final greeting = tr(
-      'Halo {0}, saya dari tim Kumpaw. Terima kasih sudah mendaftarkan {1} di Kumpaw.',
-      [a.contactName, a.businessName],
-    );
+    final greeting = current == 'approved' && !a.canList
+        ? tr(
+            'Halo {0}, saya dari tim Kumpaw. {1} sudah disetujui. Agar tampil di peta, buka Kumpaw > Layanan > Pendaftaran usaha saya, lalu tekan "Tampilkan di peta".',
+            [a.contactName, a.businessName],
+          )
+        : tr(
+            'Halo {0}, saya dari tim Kumpaw. Terima kasih sudah mendaftarkan {1} di Kumpaw.',
+            [a.contactName, a.businessName],
+          );
     return Scaffold(
       appBar: AppBar(title: Text(a.businessName)),
       body: ListView(
@@ -330,6 +339,14 @@ class _MerchantApplicationDetailState extends State<MerchantApplicationDetail> {
           row(tr('Jenis pendaftar'), a.applicantType),
           row(tr('Dokumen'), a.documentType),
           row(tr('Dikirim'), _date(a.createdAt)),
+          row(
+            tr('Peta'),
+            !a.canList
+                ? tr('Pemilik belum menandai lokasi dan menyetujui tampil')
+                : current == 'approved'
+                ? tr('Tampil di peta')
+                : tr('Siap; tampil begitu Anda menyetujui'),
+          ),
           const SizedBox(height: 8),
           Wrap(
             spacing: 8,
@@ -365,6 +382,18 @@ class _MerchantApplicationDetailState extends State<MerchantApplicationDetail> {
                   ),
                   icon: const Icon(Icons.email_outlined),
                   label: const Text('Email'),
+                ),
+              if (a.canList)
+                OutlinedButton.icon(
+                  key: const Key('inbox-point'),
+                  onPressed: () => widget.open(
+                    Uri.https('www.google.com', '/maps/search/', {
+                      'api': '1',
+                      'query': '${a.listingLat},${a.listingLng}',
+                    }),
+                  ),
+                  icon: const Icon(Icons.place_outlined),
+                  label: Text(tr('Lihat titik lokasi')),
                 ),
               if (a.documentPath != null)
                 OutlinedButton.icon(
