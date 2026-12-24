@@ -257,7 +257,7 @@ class FlashRowState extends State<FlashRow> {
                 label,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 13),
+                style: const TextStyle(fontSize: 12),
               ),
             ],
           ),
