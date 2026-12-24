@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.7.2 — pindai mikrocip hewan (2026-12-22)
+- Pak D (2026-12-22): "adakan fitur untuk baca chip peliharaan, dan langsung menulis datanya di profile pet tersebut".
+- **Pindai mikrocip** (edit hewan > tombol "Pindai mikrocip"): alat baca chip Bluetooth/USB dalam mode keyboard (HID) mengetik nomor, aplikasi memeriksanya dan langsung menyimpannya ke profil hewan itu. Nomor juga bisa diketik manual. Mengganti nomor lama, atau menyimpan nomor pendek (9-10 karakter, chip non-ISO), meminta konfirmasi.
+- Ponsel tidak bisa membaca chip langsung: chip hewan 134,2 kHz (ISO 11784/11785), NFC ponsel 13,56 MHz. Chip hanya berisi nomor, bukan nama atau data pemilik.
+- Pemeriksaan nomor: 15 angka, kode 999 (chip uji) dan nomor di atas batas 38 bit ditolak, pindaian ganda digabung.
+- Nomor tetap privat kecuali pemilik menampilkannya. Tidak ada perubahan database (kolom sudah ada sejak migration 005) dan tidak ada izin perangkat baru.
+
 ## Belum dirilis — ciri khas Kumpaw: jejak kaki (2026-12-24)
 - Pak D (2026-12-24) menyetujui saran agar tampilan lebih khas Kumpaw sebelum diajukan ke App Store (pedoman 4.1).
 - Avatar Flash kini berbentuk jejak kaki (avatar sebagai bantalan, empat jari di atasnya) menggantikan cincin gradasi.
