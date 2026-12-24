@@ -13,10 +13,11 @@ import '../services/kata_kasar.dart';
 import '../services/social.dart' show validateText;
 import '../theme.dart';
 import 'connected.dart' show ReportDialog;
+import 'paw.dart';
 import 'social_screens.dart';
 
-/// Round avatar with the Flash ring: coral gradient when there is something
-/// new to open, thin grey ring otherwise.
+/// Avatar as the pad of a paw: brown toes when there is something new to
+/// open, light toes otherwise.
 class FlashRing extends StatelessWidget {
   final Backend backend;
   final String? avatarPath;
@@ -27,60 +28,26 @@ class FlashRing extends StatelessWidget {
     super.key,
     required this.backend,
     required this.avatarPath,
-    this.size = 64,
+    this.size = 72,
     this.active = false,
     this.badge,
   });
 
   @override
-  Widget build(BuildContext context) {
-    final ring = active ? 3.0 : 1.5;
-    return SizedBox(
-      width: size,
-      height: size,
-      child: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          DecoratedBox(
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              gradient: active
-                  ? const SweepGradient(
-                      colors: [
-                        KumpawColors.coralDeep,
-                        KumpawColors.coral,
-                        Color(0xfff6b44b),
-                        KumpawColors.coralDeep,
-                      ],
-                    )
-                  : null,
-              color: active ? null : const Color(0xffd9ccc4),
-            ),
-            child: Padding(
-              padding: EdgeInsets.all(ring),
-              child: DecoratedBox(
-                decoration: const BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: KumpawColors.cream,
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.all(2),
-                  child: ClipOval(
-                    child: _Avatar(
-                      backend: backend,
-                      path: avatarPath,
-                      size: size - 2 * ring - 4,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-          if (badge != null) Positioned(right: -2, bottom: -2, child: badge!),
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) => SizedBox.square(
+    dimension: size,
+    child: Stack(
+      clipBehavior: Clip.none,
+      children: [
+        PawFrame(
+          size: size,
+          active: active,
+          builder: (d) => _Avatar(backend: backend, path: avatarPath, size: d),
+        ),
+        if (badge != null) Positioned(right: 0, bottom: -2, child: badge!),
+      ],
+    ),
+  );
 }
 
 class _Avatar extends StatelessWidget {
@@ -270,7 +237,7 @@ class FlashRowState extends State<FlashRow> {
   Widget build(BuildContext context) {
     if (!available) return const SizedBox.shrink();
     return SizedBox(
-      height: 116,
+      height: 118,
       child: ListView(
         key: const ValueKey('flash-row'),
         scrollDirection: Axis.horizontal,
@@ -281,17 +248,16 @@ class FlashRowState extends State<FlashRow> {
             label: tr('Flash'),
             semantics: tr('Ambil Flash: foto kilat untuk semua teman'),
             onTap: create,
-            child: Container(
-              width: 64,
-              height: 64,
-              decoration: const BoxDecoration(
-                shape: BoxShape.circle,
+            child: PawFrame(
+              size: 72,
+              active: true,
+              builder: (_) => const ColoredBox(
                 color: KumpawColors.coralDeep,
-              ),
-              child: const Icon(
-                Icons.flash_on_rounded,
-                color: Colors.white,
-                size: 32,
+                child: Icon(
+                  Icons.flash_on_rounded,
+                  color: Colors.white,
+                  size: 28,
+                ),
               ),
             ),
           ),
@@ -302,23 +268,16 @@ class FlashRowState extends State<FlashRow> {
                 ? tr('Arsip Flash saya')
                 : tr('Arsip Flash saya, {0} masih aktif', [myLive]),
             onTap: openArchive,
-            child: Container(
-              width: 64,
-              height: 64,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
+            child: PawFrame(
+              size: 72,
+              active: myLive > 0,
+              builder: (_) => const ColoredBox(
                 color: KumpawColors.butter,
-                border: Border.all(
-                  color: myLive > 0
-                      ? KumpawColors.coralDeep
-                      : const Color(0xffd9ccc4),
-                  width: myLive > 0 ? 3 : 1.5,
+                child: Icon(
+                  Icons.history_rounded,
+                  color: KumpawColors.ink,
+                  size: 26,
                 ),
-              ),
-              child: const Icon(
-                Icons.history_rounded,
-                color: KumpawColors.ink,
-                size: 28,
               ),
             ),
           ),
