@@ -16,6 +16,12 @@ name: iOS (TestFlight)
 
 on:
   workflow_dispatch:
+    inputs:
+      runner:
+        description: 'Mac runner. macOS arm64 runners sometimes have no capacity (Dec 2026); macos-15-intel is the fallback.'
+        type: choice
+        options: [macos-26, macos-15-intel, macos-15]
+        default: macos-15-intel
   push:
     tags: ['ios-*']
   pull_request:
@@ -32,10 +38,18 @@ concurrency:
 jobs:
   ios:
     # App Store uploads must be built with Xcode 26 / iOS 26 SDK or later.
-    runs-on: macos-26
+    # macos-26 arm64 jobs were not picked up for days (22-24 Dec 2026,
+    # "capacity constraints"); Intel runners have Xcode 26 too.
+    runs-on: ${{ inputs.runner || 'macos-15-intel' }}
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
+      - name: Use Xcode 26
+        run: |
+          x=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
+          if [ -z "$x" ]; then echo "::error::No Xcode 26 on this runner"; ls -d /Applications/Xcode*.app; exit 1; fi
+          sudo xcode-select -s "$x"
+          xcodebuild -version
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: '3.50.2'
