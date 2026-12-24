@@ -15,6 +15,7 @@ import '../theme.dart';
 import 'flash_screens.dart';
 import 'invite.dart';
 import 'pet_posts_screens.dart';
+import 'social_feed_screens.dart';
 import 'social_screens.dart';
 
 /// Share text for "Bagikan profil". Contains only the display name.
@@ -187,7 +188,7 @@ class ProfileViewState extends State<ProfileView> {
     return RefreshIndicator(
       onRefresh: reload,
       child: ListView(
-        padding: const EdgeInsets.only(bottom: 96),
+        padding: const EdgeInsets.only(bottom: 24),
         children: [
           if (loading) const LinearProgressIndicator(),
           if (closed && ps != null) ...[
@@ -215,9 +216,28 @@ class ProfileViewState extends State<ProfileView> {
               ),
             if (ps != null && p.pets.isNotEmpty) _highlights(p),
             _tabs(ps != null),
-            if (ps != null && tab < 2)
+            if (ps != null && isMe && tab == 3) ...[
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 2),
+                padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+                child: Text(
+                  tr('Hanya Anda yang melihat unggahan tersimpan.'),
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(color: KumpawColors.inkSoft),
+                ),
+              ),
+              PagedPostGrid(
+                key: const ValueKey('saved-grid'),
+                backend: api,
+                posts: ps,
+                load: (before) => ps.savedPosts(before: before),
+                emptyIcon: Icons.bookmark_border_rounded,
+                emptyText: tr(
+                  'Belum ada yang disimpan. Ketuk ikon pita di bawah foto untuk menyimpannya.',
+                ),
+              ),
+            ] else if (ps != null && tab < 2)
+              Padding(
+                padding: EdgeInsets.zero,
                 child: ProfilePostsSection(
                   key: ValueKey('grid-$tab-$petFilter'),
                   posts: ps,
@@ -422,7 +442,7 @@ class ProfileViewState extends State<ProfileView> {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontSize: 13,
+                    fontSize: 12,
                     fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
                   ),
                 ),
@@ -459,7 +479,7 @@ class ProfileViewState extends State<ProfileView> {
               selected: petFilter == pet.id,
               onTap: () => setState(() {
                 petFilter = petFilter == pet.id ? null : pet.id;
-                if (tab == 2) tab = 0;
+                if (tab >= 2) tab = 0;
               }),
               child: PhotoBox(backend: api, path: pet.photoPath, size: 58),
             ),
@@ -473,6 +493,7 @@ class ProfileViewState extends State<ProfileView> {
       if (hasPosts) (0, Icons.grid_on_rounded, tr('Semua unggahan')),
       if (hasPosts) (1, Icons.smart_display_outlined, tr('Video')),
       (2, Icons.pets_rounded, tr('Profil anabul')),
+      if (hasPosts && isMe) (3, Icons.bookmark_border_rounded, tr('Tersimpan')),
     ];
     final current = hasPosts ? tab : 2;
     return Padding(
