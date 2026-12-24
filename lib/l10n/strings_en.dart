@@ -516,6 +516,7 @@ const stringsEn = <String, String>{
   'Telepon': 'Call',
   'Telepon bisnis': 'Business phone',
   'Telepon: {0}': 'Phone: {0}',
+  'teman': 'friend',
   'Teman': 'Friends',
   'Teman & Chat': 'Friends & Chat',
   'Teman bisa menemukan saya': 'Friends can find me',

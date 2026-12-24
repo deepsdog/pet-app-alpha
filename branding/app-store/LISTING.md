@@ -109,8 +109,7 @@ Available in Indonesian and English.
 
 ### Screenshots
 iPhone 6.9" display, 1290x2796 PNG, upload in this order: `screenshots/id/*.png` for Indonesian, `screenshots/en/*.png` for English.
-Current set (21 Dec): 1 feed · 2 profile · 3 live location · 4 communities · 5 community chat · 6 friends.
-Next set (after the paw icons / new Flash shape are merged), leading with Kumpaw's own features: 1 lost pets · 2 live location · 3 nearby map with verified businesses · 4 communities · 5 services (register your business) · 6 pet feed.
+Current set (24 Dec, paw icons and paw-shaped Flash from PR 35), leading with Kumpaw's own features: 1 lost pets · 2 live location · 3 verified pet services (vets & clinics) · 4 communities · 5 pet feed · 6 pet profile. A map screenshot is left out because map tiles cannot be drawn in the offline screenshot test.
 Regenerate: `flutter test tool/appstore_test.dart --update-goldens && python3 tool/appstore_frames.py`.
 iPad screenshots are not needed (iPhone only, TARGETED_DEVICE_FAMILY = 1).
 
