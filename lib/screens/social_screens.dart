@@ -16,6 +16,7 @@ import '../services/community.dart' show chatTime;
 import '../services/media.dart';
 import '../services/pet_details.dart';
 import '../services/social.dart';
+import 'chip_scan_sheet.dart';
 import 'profile_screens.dart' show ProfileView;
 import 'safety_menu.dart';
 import '../l10n/language.dart';
@@ -239,6 +240,68 @@ class _PetEditorScreenState extends State<PetEditorScreen> with BusyMixin {
     });
   }
 
+  /// Reads the chip and writes the number straight to this pet's profile.
+  Future<void> scanMicrochip() async {
+    final reading = await scanChip(context, widget.name);
+    final number = reading?.number;
+    if (number == null || !mounted) return;
+    PetDetails? current;
+    await run(
+      () async => current = await widget.backend.petDetails(widget.petId),
+    );
+    if (current == null || !mounted) return; // run() shows the error
+    final saved = current!.microchipNumber;
+    if (saved != number) {
+      final question = saved != null
+          ? tr('Profil {0} sudah berisi nomor {1}. Ganti dengan {2}?', [
+              widget.name,
+              saved,
+              number,
+            ])
+          : !reading!.iso
+          ? tr(
+              'Nomor {0} hanya {1} karakter, sedangkan mikrocip standar 15 angka. Simpan nomor ini?',
+              [number, number.length],
+            )
+          : null;
+      if (question != null && !await _confirmChip(question)) return;
+      if (!mounted) return;
+    }
+    await run(() async {
+      if (saved != number) {
+        await widget.backend.savePetMicrochip(widget.petId, number);
+      }
+      if (!mounted) return;
+      setState(() {
+        text['microchip_number']!.text = number;
+        status = tr('Nomor mikrocip {0} tersimpan di profil {1}', [
+          number,
+          widget.name,
+        ]);
+      });
+    });
+  }
+
+  Future<bool> _confirmChip(String question) async =>
+      await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: Text(tr('Simpan nomor mikrocip?')),
+          content: Text(question),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: Text(tr('Batal')),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: Text(tr('Simpan')),
+            ),
+          ],
+        ),
+      ) ??
+      false;
+
   Widget field(String key) => TextField(
     key: Key('pet-$key'),
     controller: text[key],
@@ -367,6 +430,14 @@ class _PetEditorScreenState extends State<PetEditorScreen> with BusyMixin {
           icon: const Icon(Icons.photo_library_outlined),
           label: Text(tr('Pilih foto')),
         ),
+        const SizedBox(height: 8),
+        OutlinedButton.icon(
+          key: const Key('scan-chip'),
+          onPressed: busy ? null : scanMicrochip,
+          icon: const Icon(Icons.sensors),
+          label: Text(tr('Pindai mikrocip')),
+        ),
+        const SizedBox(height: 12),
         TextField(
           controller: bio,
           maxLength: 500,

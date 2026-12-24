@@ -216,7 +216,7 @@ class _MerchantListingScreenState extends State<MerchantListingScreen>
             padding: const EdgeInsets.all(14),
             child: Text(
               tr(
-                'Setelah disetujui tim Kumpaw, pengguna Kumpaw dapat melihat:\n• nama usaha, kategori, dan deskripsi\n• alamat usaha (atau kecamatan bila alamat kosong) dan kota\n• nomor telepon/WhatsApp serta Instagram atau website\n• titik lokasi yang Anda tandai\n\nYang tidak ditampilkan: nama penanggung jawab, email, dan KTP/akta.\n\nJika Anda melayani dari rumah, tandai titik di sekitar area layanan, bukan tepat di rumah. Anda dapat menghapus usaha dari peta kapan saja.',
+                'Setelah disetujui tim Kumpaw, pengguna Kumpaw dapat melihat:\n• nama usaha, kategori, dan deskripsi\n• alamat usaha (atau kecamatan bila alamat kosong) dan kota\n• nomor telepon/WhatsApp serta media sosial atau website\n• titik lokasi yang Anda tandai\n\nYang tidak ditampilkan: nama penanggung jawab, email, dan KTP/akta.\n\nJika Anda melayani dari rumah, tandai titik di sekitar area layanan, bukan tepat di rumah. Anda dapat menghapus usaha dari peta kapan saja.',
               ),
             ),
           ),

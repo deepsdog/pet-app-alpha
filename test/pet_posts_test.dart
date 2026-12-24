@@ -384,12 +384,12 @@ void main() {
       expect(merged[0].topReactions.first.key, 'wow');
       expect(merged[1].reactions, isEmpty);
       expect(postReactions.map((r) => r.$1), [
+        'paw',
         'love',
         'cute',
         'haha',
         'wow',
         'sad',
-        'paw',
       ]);
       expect(postReactionLabel('wow'), 'Kagum');
     });
@@ -645,8 +645,8 @@ void main() {
     );
     await tester.tap(find.byKey(const ValueKey('like-p1')));
     await tester.pumpAndSettle();
-    expect(posts.calls, contains('react:p1:love'));
-    expect(find.text('❤️ 4'), findsOneWidget);
+    expect(posts.calls, contains('react:p1:paw'));
+    expect(find.text('🐾 4'), findsOneWidget);
     await tester.enterText(
       find.byKey(const ValueKey('comment-field')),
       ' Lucu! ',

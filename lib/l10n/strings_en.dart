@@ -197,7 +197,7 @@ const stringsEn = <String, String>{
   'Induk': 'Dam',
   'Info komunitas': 'Community info',
   'Info komunitas disimpan.': 'Community info saved.',
-  'Instagram atau website': 'Instagram or website',
+  'Media sosial atau website': 'Social media or website',
   'Isi kecamatan/area layanan.': 'Enter the district/service area.',
   'Isi kota/kabupaten.': 'Enter the city/regency.',
   'Isi layanan': 'Enter a service',
@@ -369,6 +369,34 @@ const stringsEn = <String, String>{
       'WhatsApp/phone no. (leave empty to hide)',
   'Nomor contoh, tidak dapat dihubungi': 'Sample number, cannot be called',
   'Nomor mikrocip': 'Microchip number',
+  'Nomor ini bukan nomor mikrocip yang sah. Pindai sekali lagi.':
+      'This is not a valid microchip number. Please scan again.',
+  'Nomor tidak terbaca utuh. Mikrocip standar berisi 15 angka.':
+      'The number was not read completely. A standard microchip has 15 digits.',
+  'Pindai mikrocip':
+      'Scan microchip',
+  'Pindai mikrocip {0}':
+      'Scan {0}\'s microchip',
+  '1. Sambungkan alat baca mikrocip ke perangkat ini lewat Bluetooth atau USB (mode keyboard/HID).':
+      '1. Connect a microchip reader to this device by Bluetooth or USB (keyboard/HID mode).',
+  '2. Dekatkan alat ke tengkuk atau bahu hewan, lalu tekan tombol pindai pada alat.':
+      '2. Hold the reader near the pet\'s neck or shoulders and press its scan button.',
+  '3. Nomor langsung tersimpan di profil hewan.':
+      '3. The number is saved to the pet\'s profile right away.',
+  'Pindai atau ketik nomor':
+      'Scan or type the number',
+  'Simpan ke profil':
+      'Save to profile',
+  'Ponsel tidak bisa membaca mikrocip tanpa alat, karena frekuensinya berbeda dengan NFC. Belum punya alat? Minta nomornya dari dokter hewan, lalu ketik di sini.':
+      'A phone cannot read a microchip without a reader, because the chip uses a different frequency from NFC. No reader? Ask your vet for the number and type it here.',
+  'Profil {0} sudah berisi nomor {1}. Ganti dengan {2}?':
+      '{0}\'s profile already has number {1}. Replace it with {2}?',
+  'Nomor {0} hanya {1} karakter, sedangkan mikrocip standar 15 angka. Simpan nomor ini?':
+      'Number {0} has only {1} characters, while a standard microchip has 15 digits. Save this number?',
+  'Nomor mikrocip {0} tersimpan di profil {1}':
+      'Microchip number {0} saved to {1}\'s profile',
+  'Simpan nomor mikrocip?':
+      'Save the microchip number?',
   'Nomor mikrocip 9-23 huruf/angka': 'Microchip 9-23 letters/digits',
   'Nomor registrasi': 'Registration number',
   'Nomor telepon tidak valid (8-15 angka).':
@@ -647,7 +675,7 @@ const stringsEn = <String, String>{
   '{0}{1} • pemilik: {2}': '{0}{1} • owner: {2}',
   '±{0} km dari Anda': '±{0} km from you',
   '• Pengendali data: PT Qode Tech Indonesia (Kumpaw).\n• Data: isi formulir ini (nama usaha, kategori, lokasi, nama penanggung jawab, WhatsApp/telepon, email, akun media sosial), salinan KTP (perorangan) atau akta pendirian (badan usaha), beserta akun Kumpaw Anda.\n• Tujuan: memverifikasi identitas pemilik atau badan usaha dan menghubungi Anda tentang kemitraan merchant Kumpaw. Tidak untuk iklan pihak lain dan tidak dijual.\n• Akses: hanya tim admin Kumpaw. KTP/akta disimpan di penyimpanan privat yang tidak dapat dibuka pengguna lain. Data tidak ditampilkan ke publik; profil merchant baru tampil setelah Anda menyetujuinya.\n• Masa simpan: paling lama 12 bulan sejak pembaruan terakhir, atau sampai Anda menarik pendaftaran (KTP/akta ikut dihapus).\n• Hak Anda (UU No. 27 Tahun 2022 tentang Pelindungan Data Pribadi): Anda dapat menarik persetujuan dan menghapus pendaftaran kapan saja di "Pendaftaran usaha saya", atau menghubungi Kami melalui kontak di Kebijakan Privasi.': '• Data controller: PT Qode Tech Indonesia (Kumpaw).\n• Data: the contents of this form (business name, categories, location, person in charge, WhatsApp/phone, email, social media account), a copy of the ID card (individual) or deed of establishment (business entity), together with your Kumpaw account.\n• Purpose: to verify the identity of the owner or business entity and to contact you about the Kumpaw merchant partnership. Not used for third-party advertising and never sold.\n• Access: Kumpaw admin team only. ID cards/deeds are kept in private storage that other users cannot open. Data is not shown publicly; a merchant profile only appears after you approve it.\n• Retention: at most 12 months from the last update, or until you withdraw the registration (the ID card/deed is deleted too).\n• Your rights (Law No. 27 of 2022 on Personal Data Protection): you can withdraw consent and delete the registration at any time under "My business registrations", or contact Us via the contact details in the Privacy Policy.',
-  // 0.6.7: Instagram-style profile and Flash.
+  // 0.6.7: profile and Flash.
   'Suka sekali': 'Love it',
   'Lucu': 'Funny',
   'Wah': 'Wow',
@@ -804,7 +832,7 @@ const stringsEn = <String, String>{
   'Tandai lokasi usaha di peta.': 'Mark the business location on the map.',
   'Centang persetujuan untuk melanjutkan.': 'Tick the consent box to continue.',
   'Tampilkan di peta': 'Show on the map',
-  'Setelah disetujui tim Kumpaw, pengguna Kumpaw dapat melihat:\n• nama usaha, kategori, dan deskripsi\n• alamat usaha (atau kecamatan bila alamat kosong) dan kota\n• nomor telepon/WhatsApp serta Instagram atau website\n• titik lokasi yang Anda tandai\n\nYang tidak ditampilkan: nama penanggung jawab, email, dan KTP/akta.\n\nJika Anda melayani dari rumah, tandai titik di sekitar area layanan, bukan tepat di rumah. Anda dapat menghapus usaha dari peta kapan saja.': 'Once the Kumpaw team approves it, Kumpaw users can see:\n• business name, categories and description\n• business address (or district if the address is empty) and city\n• phone/WhatsApp number and Instagram or website\n• the location point you mark\n\nNot shown: the person in charge, email, and the ID card/deed.\n\nIf you work from home, mark a point around your service area, not exactly your home. You can remove the business from the map at any time.',
+  'Setelah disetujui tim Kumpaw, pengguna Kumpaw dapat melihat:\n• nama usaha, kategori, dan deskripsi\n• alamat usaha (atau kecamatan bila alamat kosong) dan kota\n• nomor telepon/WhatsApp serta media sosial atau website\n• titik lokasi yang Anda tandai\n\nYang tidak ditampilkan: nama penanggung jawab, email, dan KTP/akta.\n\nJika Anda melayani dari rumah, tandai titik di sekitar area layanan, bukan tepat di rumah. Anda dapat menghapus usaha dari peta kapan saja.': 'Once the Kumpaw team approves it, Kumpaw users can see:\n• business name, categories and description\n• business address (or district if the address is empty) and city\n• phone/WhatsApp number and social media or website\n• the location point you mark\n\nNot shown: the person in charge, email, and the ID card/deed.\n\nIf you work from home, mark a point around your service area, not exactly your home. You can remove the business from the map at any time.',
   'Tandai lokasi usaha': 'Mark business location',
   'Lokasi sudah ditandai - ubah': 'Location marked - change',
   'Saya berwenang mewakili usaha ini, setuju data di atas ditampilkan kepada pengguna Kumpaw, dan menyetujui Ketentuan Merchant.': 'I am authorised to represent this business, agree that the data above is shown to Kumpaw users, and accept the Merchant Terms.',
