@@ -1,5 +1,5 @@
-// Instagram-style owner profile (0.6.5), in Kumpaw's own colours: avatar with
-// the Flash ring, numbers, name, bio, buttons, pet circles ("sorotan") that
+// Owner profile (0.6.5), in Kumpaw's own colours: avatar with
+// the Flash paw, numbers, name, bio, buttons, pet circles ("sorotan") that
 // filter the grid, and tabs Semua / Video / Anabul.
 import 'package:flutter/material.dart';
 
@@ -284,7 +284,7 @@ class ProfileViewState extends State<ProfileView> {
                   child: FlashRing(
                     backend: api,
                     avatarPath: p.avatarPath,
-                    size: 92,
+                    size: 108,
                     active: ringActive,
                     badge: ringActive
                         ? const FlashBadge(icon: Icons.flash_on_rounded)

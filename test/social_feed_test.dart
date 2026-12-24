@@ -104,8 +104,8 @@ void main() {
     }
 
     await doubleTap();
-    expect(posts.calls, contains('react:t1:love'));
-    expect(find.text('❤️ 4'), findsOneWidget);
+    expect(posts.calls, contains('react:t1:paw'));
+    expect(find.text('🐾 4'), findsOneWidget);
     await doubleTap();
     expect(posts.calls.where((c) => c.startsWith('react:')).length, 1);
     expect(find.byType(PostDetailScreen), findsNothing);

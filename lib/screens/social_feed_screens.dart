@@ -464,7 +464,7 @@ class TagScreen extends StatelessWidget {
   );
 }
 
-/// Heart in the app bar with the number of new activities.
+/// Bell in the app bar with the number of new activities.
 class ActivityButton extends StatefulWidget {
   final Backend backend;
   final PostsBackend posts;
@@ -516,7 +516,7 @@ class _ActivityButtonState extends State<ActivityButton> {
       isLabelVisible: unseen > 0,
       backgroundColor: KumpawColors.coralDeep,
       label: Text(unseen > 99 ? '99+' : '$unseen'),
-      child: const Icon(Icons.favorite_border_rounded),
+      child: const Icon(Icons.notifications_none_rounded),
     ),
   );
 }
