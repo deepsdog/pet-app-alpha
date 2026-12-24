@@ -1208,7 +1208,7 @@ class _MerchantApplicationScreenState extends State<MerchantApplicationScreen>
           ),
           field(
             'social',
-            tr('Instagram atau website'),
+            tr('Media sosial atau website'),
             hint: tr('@namausaha atau https://…'),
             max: 200,
           ),

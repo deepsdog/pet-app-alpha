@@ -13,6 +13,7 @@ import '../services/video_meta.dart';
 import '../services/video_pick.dart';
 import '../theme.dart';
 import 'flash_screens.dart';
+import 'paw.dart';
 import 'profile_screens.dart';
 import 'social_feed_screens.dart';
 import 'social_screens.dart';
@@ -103,7 +104,7 @@ class PostTile extends StatelessWidget {
   final PetPost post;
   final VoidCallback onTap;
 
-  /// Double tap = Suka, in the feed.
+  /// Double tap = Tos kaki, in the feed.
   final VoidCallback? onDoubleTap;
 
   /// Globe on public posts; off where it says nothing new (feed, Jelajah).
@@ -504,7 +505,7 @@ class PetPostsTab extends StatelessWidget {
   static final _refresh = ValueNotifier<int>(0);
 }
 
-/// My own profile, Instagram style (0.6.5): see [ProfileView].
+/// My own profile (0.6.5): see [ProfileView].
 class MyProfileView extends StatefulWidget {
   final Backend backend;
   final PostsBackend posts;
@@ -640,7 +641,7 @@ class _FeedViewState extends State<FeedView> {
 }
 
 /// One post in the feed, edge to edge. Videos show their cover; they play
-/// only after a tap (saves data and storage traffic). Double tap = Suka.
+/// only after a tap (saves data and storage traffic). Double tap = Tos kaki.
 class PostCard extends StatefulWidget {
   final Backend backend;
   final PostsBackend posts;
@@ -675,7 +676,7 @@ class _PostCardState extends State<PostCard> {
           AspectRatio(
             aspectRatio: 1,
             child: LikeBurst(
-              onLike: () => actions.currentState?.love(),
+              onLike: () => actions.currentState?.pawFive(),
               builder: (like) => PostTile(
                 posts: widget.posts,
                 post: post,
@@ -740,7 +741,7 @@ class _PostCardState extends State<PostCard> {
   }
 }
 
-/// Shows a heart that pops over the photo after a double tap.
+/// Shows a paw that pops over the photo after a double tap.
 class LikeBurst extends StatefulWidget {
   final VoidCallback onLike;
   final Widget Function(VoidCallback like) builder;
@@ -792,11 +793,13 @@ class _LikeBurstState extends State<LikeBurst>
                   opacity: pop.value < .7 ? 1 : (1 - pop.value) / .3,
                   child: Transform.scale(
                     scale: scale.value,
-                    child: const Icon(
-                      Icons.favorite_rounded,
-                      size: 110,
-                      color: Colors.white,
-                      shadows: [Shadow(color: Colors.black38, blurRadius: 18)],
+                    child: const Center(
+                      child: PawIcon(
+                        filled: true,
+                        shadow: true,
+                        size: 120,
+                        color: Colors.white,
+                      ),
                     ),
                   ),
                 ),
@@ -873,9 +876,9 @@ class _PostActionsState extends State<_PostActions> {
     }
   }
 
-  /// Double tap on the photo: adds Suka, never removes or changes mine.
-  Future<void> love() async {
-    if (widget.post.currentReaction == null) await react('love');
+  /// Double tap on the photo: adds Tos kaki, never removes or changes mine.
+  Future<void> pawFive() async {
+    if (widget.post.currentReaction == null) await react('paw');
   }
 
   Future<void> toggleSave() async {
@@ -934,12 +937,12 @@ class _PostActionsState extends State<_PostActions> {
         Semantics(
           button: true,
           label: mine == null
-              ? tr('Suka')
+              ? tr('Tos kaki')
               : tr('Batalkan reaksi {0}', [postReactionLabel(mine)]),
           child: InkResponse(
             key: ValueKey('like-${p.id}'),
             radius: 24,
-            onTap: busy ? null : () => react(mine == null ? 'love' : null),
+            onTap: busy ? null : () => react(mine == null ? 'paw' : null),
             // Long-press opens all reactions, like other social apps.
             onLongPress: busy ? null : pick,
             child: SizedBox(
@@ -948,10 +951,10 @@ class _PostActionsState extends State<_PostActions> {
               child: Center(
                 child: ExcludeSemantics(
                   child: mine == null
-                      ? const Icon(Icons.favorite_border_rounded)
-                      : mine == 'love'
-                      ? const Icon(
-                          Icons.favorite_rounded,
+                      ? const PawIcon()
+                      : mine == 'paw'
+                      ? const PawIcon(
+                          filled: true,
                           color: KumpawColors.coralDeep,
                         )
                       : Text(
@@ -1423,11 +1426,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                 : tr('Suka komentar'),
             iconSize: 18,
             color: c.likedByMe ? KumpawColors.coralDeep : KumpawColors.inkSoft,
-            icon: Icon(
-              c.likedByMe
-                  ? Icons.favorite_rounded
-                  : Icons.favorite_border_rounded,
-            ),
+            icon: PawIcon(filled: c.likedByMe),
             onPressed: busy ? null : () => likeComment(c),
           ),
         ],
@@ -1608,7 +1607,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                   AspectRatio(
                     aspectRatio: 1,
                     child: LikeBurst(
-                      onLike: () => actions.currentState?.love(),
+                      onLike: () => actions.currentState?.pawFive(),
                       builder: (like) => GestureDetector(
                         onDoubleTap: like,
                         child: InteractiveViewer(

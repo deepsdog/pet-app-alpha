@@ -17,14 +17,14 @@ const maxCaption = 500;
 const maxComment = 300;
 
 /// Reactions on a post (0.7.0, migration 019): code, emoji. The first one
-/// is the plain "Suka" of the heart button.
+/// is the quick "Tos kaki" of the paw button (and of a double tap).
 const postReactions = <(String, String)>[
+  ('paw', '🐾'),
   ('love', '❤️'),
   ('cute', '🥰'),
   ('haha', '😂'),
   ('wow', '🤩'),
   ('sad', '😢'),
-  ('paw', '🐾'),
 ];
 
 /// Name of a reaction, shown in the picker and read by screen readers.
@@ -711,9 +711,8 @@ class SupabasePosts implements PostsBackend {
   ];
 
   @override
-  Future<PetPost> postById(String postId) async => (await _posts(
-    await db.rpc('pet_post', params: {'post': postId}),
-  )).first;
+  Future<PetPost> postById(String postId) async =>
+      (await _posts(await db.rpc('pet_post', params: {'post': postId}))).first;
 
   @override
   Future<List<PostActivity>> activity({DateTime? before}) async =>
