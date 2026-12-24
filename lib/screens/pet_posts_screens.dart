@@ -7,14 +7,15 @@ import 'package:video_player/video_player.dart';
 
 import '../services/backend.dart';
 import '../services/flash.dart';
-import '../services/community.dart' show chatTime;
 import '../services/pet_posts.dart';
 import '../services/social.dart';
 import '../services/video_meta.dart';
 import '../services/video_pick.dart';
 import '../theme.dart';
 import 'flash_screens.dart';
+import 'paw.dart';
 import 'profile_screens.dart';
+import 'social_feed_screens.dart';
 import 'social_screens.dart';
 import '../l10n/language.dart';
 import '../l10n/language_picker.dart';
@@ -102,11 +103,19 @@ class PostTile extends StatelessWidget {
   final PostsBackend posts;
   final PetPost post;
   final VoidCallback onTap;
+
+  /// Double tap = Tos kaki, in the feed.
+  final VoidCallback? onDoubleTap;
+
+  /// Globe on public posts; off where it says nothing new (feed, Jelajah).
+  final bool showPublic;
   const PostTile({
     super.key,
     required this.posts,
     required this.post,
     required this.onTap,
+    this.onDoubleTap,
+    this.showPublic = true,
   });
 
   @override
@@ -119,6 +128,7 @@ class PostTile extends StatelessWidget {
     ]),
     child: InkWell(
       onTap: onTap,
+      onDoubleTap: onDoubleTap,
       child: Stack(
         fit: StackFit.expand,
         children: [
@@ -138,7 +148,7 @@ class PostTile extends StatelessWidget {
                 ),
               ),
             ),
-          if (post.isPublic)
+          if (showPublic && post.isPublic)
             const Positioned(
               left: 4,
               top: 4,
@@ -219,8 +229,8 @@ class PostGrid extends StatelessWidget {
     itemCount: items.length,
     gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
       crossAxisCount: 3,
-      mainAxisSpacing: 3,
-      crossAxisSpacing: 3,
+      mainAxisSpacing: 2,
+      crossAxisSpacing: 2,
     ),
     itemBuilder: (_, i) =>
         PostTile(posts: posts, post: items[i], onTap: () => onOpen(items[i])),
@@ -411,13 +421,52 @@ class PetPostsTab extends StatelessWidget {
     this.flashCamera = takeFlashPhoto,
   });
 
+  Future<void> create(BuildContext context) async {
+    final created = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => CreatePostScreen(
+          backend: backend,
+          posts: posts,
+          photoPicker: photoPicker,
+          videoPicker: videoPicker,
+        ),
+      ),
+    );
+    if (created == true && context.mounted) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(tr('Unggahan terbit'))));
+      _refresh.value++;
+    }
+  }
+
   @override
   Widget build(BuildContext context) => DefaultTabController(
     length: 3,
     child: Scaffold(
       appBar: AppBar(
-        title: Text(tr('Anabul')),
-        actions: const [LanguageButton()],
+        centerTitle: false,
+        title: Image.asset(
+          'assets/branding/kumpaw_wordmark.png',
+          height: 26,
+          semanticLabel: 'Kumpaw',
+        ),
+        actions: [
+          IconButton(
+            key: const ValueKey('new-post'),
+            tooltip: tr('Unggah'),
+            onPressed: () => create(context),
+            icon: const Icon(Icons.add_box_outlined),
+          ),
+          ValueListenableBuilder<int>(
+            valueListenable: _refresh,
+            builder: (_, n, _) => ActivityButton(
+              key: ValueKey('activity$n'),
+              backend: backend,
+              posts: posts,
+            ),
+          ),
+          const LanguageButton(),
+        ],
         bottom: TabBar(
           tabs: [
             Tab(text: tr('Kabar teman')),
@@ -425,29 +474,6 @@ class PetPostsTab extends StatelessWidget {
             Tab(text: tr('Profil saya')),
           ],
         ),
-      ),
-      floatingActionButton: FloatingActionButton.extended(
-        heroTag: null, // several tabs with buttons stay mounted (IndexedStack)
-        key: const ValueKey('new-post'),
-        onPressed: () async {
-          final created = await Navigator.of(context).push<bool>(
-            MaterialPageRoute(
-              builder: (_) => CreatePostScreen(
-                backend: backend,
-                posts: posts,
-                photoPicker: photoPicker,
-                videoPicker: videoPicker,
-              ),
-            ),
-          );
-          if (created == true && context.mounted) {
-            ScaffoldMessenger.of(context)
-                .showSnackBar(SnackBar(content: Text(tr('Unggahan terbit'))));
-            _refresh.value++;
-          }
-        },
-        icon: const Icon(Icons.add_a_photo_outlined),
-        label: Text(tr('Unggah')),
       ),
       body: ValueListenableBuilder<int>(
         valueListenable: _refresh,
@@ -459,11 +485,10 @@ class PetPostsTab extends StatelessWidget {
               posts: posts,
               flashCamera: flashCamera,
             ),
-            FeedView(
+            ExploreView(
               key: ValueKey('explore$n'),
               backend: backend,
               posts: posts,
-              explore: true,
             ),
             MyProfileView(
               key: ValueKey('me$n'),
@@ -480,7 +505,7 @@ class PetPostsTab extends StatelessWidget {
   static final _refresh = ValueNotifier<int>(0);
 }
 
-/// My own profile, Instagram style (0.6.5): see [ProfileView].
+/// My own profile (0.6.5): see [ProfileView].
 class MyProfileView extends StatefulWidget {
   final Backend backend;
   final PostsBackend posts;
@@ -515,15 +540,11 @@ class _MyProfileViewState extends State<MyProfileView> {
 class FeedView extends StatefulWidget {
   final Backend backend;
   final PostsBackend posts;
-
-  /// true = "Jelajah" (public posts of everyone), false = friends + mine.
-  final bool explore;
   final FlashCamera flashCamera;
   const FeedView({
     super.key,
     required this.backend,
     required this.posts,
-    this.explore = false,
     this.flashCamera = takeFlashPhoto,
   });
   @override
@@ -545,9 +566,7 @@ class _FeedViewState extends State<FeedView> {
     setState(() => loading = true);
     try {
       final before = next && items.isNotEmpty ? items.last.createdAt : null;
-      final rows = widget.explore
-          ? await widget.posts.explore(before: before)
-          : await widget.posts.feed(before: before);
+      final rows = await widget.posts.feed(before: before);
       if (!mounted) return;
       setState(() {
         items = next ? [...items, ...rows] : rows;
@@ -576,10 +595,10 @@ class _FeedViewState extends State<FeedView> {
       ]);
     },
     child: ListView(
-      padding: const EdgeInsets.only(bottom: 96),
+      padding: const EdgeInsets.only(bottom: 24),
       children: [
         // Flash circles above the friends' feed (not in Jelajah).
-        if (!widget.explore && widget.backend.flash != null)
+        if (widget.backend.flash != null)
           FlashRow(
             key: flashRow,
             backend: widget.backend,
@@ -593,13 +612,9 @@ class _FeedViewState extends State<FeedView> {
           Padding(
             padding: const EdgeInsets.all(24),
             child: Text(
-              widget.explore
-                  ? tr(
-                      'Belum ada unggahan publik. Saat mengunggah, nyalakan "Publik" agar semua pengguna Kumpaw bisa melihatnya.',
-                    )
-                  : tr(
-                      'Belum ada kabar. Unggah foto atau video anabul Anda, atau tambah teman di tab Teman untuk melihat anabul mereka di sini.',
-                    ),
+              tr(
+                'Belum ada kabar. Unggah foto atau video anabul Anda, atau tambah teman di tab Teman untuk melihat anabul mereka di sini.',
+              ),
               textAlign: TextAlign.center,
             ),
           ),
@@ -611,16 +626,8 @@ class _FeedViewState extends State<FeedView> {
             post: p,
             onChanged: replace,
             onOpen: () async {
-              await Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => PostDetailScreen(
-                    posts: widget.posts,
-                    backend: widget.backend,
-                    post: p,
-                  ),
-                ),
-              );
-              await load();
+              await openPost(context, widget.backend, widget.posts, p);
+              if (mounted) await load();
             },
           ),
         if (more)
@@ -633,9 +640,9 @@ class _FeedViewState extends State<FeedView> {
   );
 }
 
-/// One post in the feed. Videos show their cover; they play only after a
-/// tap (saves data and storage traffic).
-class PostCard extends StatelessWidget {
+/// One post in the feed, edge to edge. Videos show their cover; they play
+/// only after a tap (saves data and storage traffic). Double tap = Tos kaki.
+class PostCard extends StatefulWidget {
   final Backend backend;
   final PostsBackend posts;
   final PetPost post;
@@ -649,35 +656,156 @@ class PostCard extends StatelessWidget {
     required this.onChanged,
     required this.onOpen,
   });
+  @override
+  State<PostCard> createState() => _PostCardState();
+}
+
+class _PostCardState extends State<PostCard> {
+  final actions = GlobalKey<_PostActionsState>();
 
   @override
-  Widget build(BuildContext context) => Card(
-    margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-    clipBehavior: Clip.antiAlias,
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        _PostHeader(backend: backend, post: post),
-        InkWell(
-          onTap: onOpen,
-          child: AspectRatio(
+  Widget build(BuildContext context) {
+    final post = widget.post;
+    const soft = TextStyle(color: KumpawColors.inkSoft);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _PostHeader(backend: widget.backend, post: post),
+          AspectRatio(
             aspectRatio: 1,
-            child: PostTile(posts: posts, post: post, onTap: onOpen),
+            child: LikeBurst(
+              onLike: () => actions.currentState?.pawFive(),
+              builder: (like) => PostTile(
+                posts: widget.posts,
+                post: post,
+                onTap: widget.onOpen,
+                onDoubleTap: like,
+                showPublic: false,
+              ),
+            ),
           ),
-        ),
-        _PostActions(
-          posts: posts,
-          post: post,
-          onChanged: onChanged,
-          onComments: onOpen,
-        ),
-        if (post.caption != null)
+          _PostActions(
+            key: actions,
+            posts: widget.posts,
+            post: post,
+            onChanged: widget.onChanged,
+            onComments: widget.onOpen,
+          ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-            child: Text(post.caption!),
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (post.caption != null)
+                  InkWell(
+                    onTap: widget.onOpen,
+                    child: TaggedText(
+                      post.caption!,
+                      name: post.ownerName,
+                      maxLines: 3,
+                      onTag: (t) =>
+                          openTag(context, widget.backend, widget.posts, t),
+                    ),
+                  ),
+                if (post.commentCount > 1)
+                  InkWell(
+                    onTap: widget.onOpen,
+                    child: Padding(
+                      padding: const EdgeInsets.only(top: 4),
+                      child: Text(
+                        tr('Lihat semua {0} komentar', [post.commentCount]),
+                        style: soft,
+                      ),
+                    ),
+                  ),
+                if (post.previewBody != null)
+                  InkWell(
+                    onTap: widget.onOpen,
+                    child: Padding(
+                      padding: const EdgeInsets.only(top: 2),
+                      child: TaggedText(
+                        post.previewBody!,
+                        name: post.previewAuthor,
+                        maxLines: 1,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
           ),
-      ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Shows a paw that pops over the photo after a double tap.
+class LikeBurst extends StatefulWidget {
+  final VoidCallback onLike;
+  final Widget Function(VoidCallback like) builder;
+  const LikeBurst({super.key, required this.onLike, required this.builder});
+  @override
+  State<LikeBurst> createState() => _LikeBurstState();
+}
+
+class _LikeBurstState extends State<LikeBurst>
+    with SingleTickerProviderStateMixin {
+  late final pop = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 700),
+  );
+  late final scale = TweenSequence<double>([
+    TweenSequenceItem(
+      tween: Tween(
+        begin: .4,
+        end: 1.15,
+      ).chain(CurveTween(curve: Curves.easeOut)),
+      weight: 35,
     ),
+    TweenSequenceItem(tween: Tween(begin: 1.15, end: 1.0), weight: 15),
+    TweenSequenceItem(tween: ConstantTween(1.0), weight: 50),
+  ]).animate(pop);
+
+  @override
+  void dispose() {
+    pop.dispose();
+    super.dispose();
+  }
+
+  void like() {
+    widget.onLike();
+    pop.forward(from: 0);
+  }
+
+  @override
+  Widget build(BuildContext context) => Stack(
+    fit: StackFit.expand,
+    children: [
+      widget.builder(like),
+      IgnorePointer(
+        child: AnimatedBuilder(
+          animation: pop,
+          builder: (_, _) => pop.isDismissed || pop.isCompleted
+              ? const SizedBox.shrink()
+              : Opacity(
+                  opacity: pop.value < .7 ? 1 : (1 - pop.value) / .3,
+                  child: Transform.scale(
+                    scale: scale.value,
+                    child: const Center(
+                      child: PawIcon(
+                        filled: true,
+                        shadow: true,
+                        size: 120,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ),
+                ),
+        ),
+      ),
+    ],
   );
 }
 
@@ -687,26 +815,25 @@ class _PostHeader extends StatelessWidget {
   const _PostHeader({required this.backend, required this.post});
   @override
   Widget build(BuildContext context) => ListTile(
-    onTap: () => Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => OwnerProfileScreen(
-          backend: backend,
-          ownerId: post.ownerId,
-          picker: pickPhoto,
-        ),
-      ),
-    ),
+    dense: true,
+    contentPadding: const EdgeInsets.symmetric(horizontal: 14),
+    horizontalTitleGap: 10,
+    onTap: () => openOwner(context, backend, post.ownerId),
     leading: ClipOval(
-      child: PhotoBox(backend: backend, path: post.ownerAvatar, size: 40),
+      child: PhotoBox(backend: backend, path: post.ownerAvatar, size: 36),
     ),
-    title: Text(post.ownerName),
+    title: Text(
+      post.ownerName,
+      style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
+    ),
     subtitle: Text(
-      '${post.petName} • ${chatTime(post.createdAt)} • '
-      '${post.isPublic ? tr('Publik') : tr('Teman')}',
+      '${post.petName} • ${postAge(post.createdAt)}',
+      style: const TextStyle(fontSize: 12, color: KumpawColors.inkSoft),
     ),
     trailing: Icon(
       post.isPublic ? Icons.public_rounded : Icons.people_alt_outlined,
-      size: 20,
+      size: 18,
+      color: KumpawColors.inkSoft,
       semanticLabel: post.isPublic ? tr('Publik') : tr('Hanya teman'),
     ),
   );
@@ -718,6 +845,7 @@ class _PostActions extends StatefulWidget {
   final void Function(PetPost) onChanged;
   final VoidCallback? onComments;
   const _PostActions({
+    super.key,
     required this.posts,
     required this.post,
     required this.onChanged,
@@ -743,6 +871,38 @@ class _PostActionsState extends State<_PostActions> {
         ScaffoldMessenger.of(context)
             .showSnackBar(SnackBar(content: Text(friendlyError(e))));
       }
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  /// Double tap on the photo: adds Tos kaki, never removes or changes mine.
+  Future<void> pawFive() async {
+    if (widget.post.currentReaction == null) await react('paw');
+  }
+
+  Future<void> toggleSave() async {
+    final p = widget.post;
+    if (busy) return;
+    setState(() => busy = true);
+    final bar = ScaffoldMessenger.of(context);
+    try {
+      final now = await widget.posts.togglePostSave(p.id);
+      widget.onChanged(p.copyWith(saved: now));
+      bar
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            duration: const Duration(seconds: 2),
+            content: Text(
+              now
+                  ? tr('Disimpan di profil Anda. Hanya Anda yang melihatnya.')
+                  : tr('Dihapus dari simpanan.'),
+            ),
+          ),
+        );
+    } catch (e) {
+      bar.showSnackBar(SnackBar(content: Text(friendlyError(e))));
     } finally {
       if (mounted) setState(() => busy = false);
     }
@@ -777,12 +937,12 @@ class _PostActionsState extends State<_PostActions> {
         Semantics(
           button: true,
           label: mine == null
-              ? tr('Suka')
+              ? tr('Tos kaki')
               : tr('Batalkan reaksi {0}', [postReactionLabel(mine)]),
           child: InkResponse(
             key: ValueKey('like-${p.id}'),
             radius: 24,
-            onTap: busy ? null : () => react(mine == null ? 'love' : null),
+            onTap: busy ? null : () => react(mine == null ? 'paw' : null),
             // Long-press opens all reactions, like other social apps.
             onLongPress: busy ? null : pick,
             child: SizedBox(
@@ -791,10 +951,10 @@ class _PostActionsState extends State<_PostActions> {
               child: Center(
                 child: ExcludeSemantics(
                   child: mine == null
-                      ? const Icon(Icons.favorite_border_rounded)
-                      : mine == 'love'
-                      ? const Icon(
-                          Icons.favorite_rounded,
+                      ? const PawIcon()
+                      : mine == 'paw'
+                      ? const PawIcon(
+                          filled: true,
                           color: KumpawColors.coralDeep,
                         )
                       : Text(
@@ -837,6 +997,18 @@ class _PostActionsState extends State<_PostActions> {
           icon: const Icon(Icons.mode_comment_outlined),
         ),
         Text('${p.commentCount}'),
+        const Spacer(),
+        if (p.saved != null)
+          IconButton(
+            key: ValueKey('save-${p.id}'),
+            tooltip: p.saved!
+                ? tr('Hapus dari simpanan')
+                : tr('Simpan unggahan'),
+            onPressed: busy ? null : toggleSave,
+            icon: Icon(
+              p.saved! ? Icons.bookmark_rounded : Icons.bookmark_border_rounded,
+            ),
+          ),
       ],
     );
   }
@@ -1095,6 +1267,9 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
   final comment = TextEditingController();
   bool busy = false;
   String status = '';
+  PostComment? replyTo;
+  final commentFocus = FocusNode();
+  final actions = GlobalKey<_PostActionsState>();
   bool get mine => post.ownerId == widget.posts.myId;
 
   @override
@@ -1106,6 +1281,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
   @override
   void dispose() {
     comment.dispose();
+    commentFocus.dispose();
     super.dispose();
   }
 
@@ -1138,11 +1314,124 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
       return;
     }
     await guard(() async {
-      await widget.posts.addPostComment(post.id, comment.text);
+      await widget.posts.addPostComment(
+        post.id,
+        comment.text,
+        parentId: replyTo?.id,
+      );
       comment.clear();
+      replyTo = null;
       status = '';
     });
     await loadComments();
+  }
+
+  void startReply(PostComment c) {
+    setState(() => replyTo = c);
+    commentFocus.requestFocus();
+  }
+
+  Future<void> likeComment(PostComment c) async {
+    await guard(() => widget.posts.toggleCommentLike(c.id));
+    await loadComments();
+  }
+
+  Future<void> deleteComment(PostComment c) async {
+    if (replyTo?.id == c.id) replyTo = null;
+    await guard(() => widget.posts.deletePostComment(c.id));
+    await loadComments();
+  }
+
+  /// Top-level comments, each followed by its replies.
+  List<PostComment> get threads {
+    final roots = {
+      for (final c in comments)
+        if (c.parentId == null) c.id,
+    };
+    return [
+      for (final c in comments)
+        if (!roots.contains(c.parentId)) ...[
+          c,
+          ...comments.where((r) => r.parentId == c.id),
+        ],
+    ];
+  }
+
+  Widget commentRow(PostComment c) {
+    const soft = TextStyle(
+      color: KumpawColors.inkSoft,
+      fontSize: 12,
+      fontWeight: FontWeight.w700,
+    );
+    final small = TextButton.styleFrom(
+      foregroundColor: KumpawColors.inkSoft,
+      textStyle: soft.copyWith(fontFamily: 'Nunito'),
+      padding: const EdgeInsets.symmetric(horizontal: 8),
+      minimumSize: const Size(48, 36),
+    );
+    return Padding(
+      key: ValueKey('comment-${c.id}'),
+      padding: EdgeInsets.fromLTRB(c.parentId == null ? 14 : 56, 8, 4, 0),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          InkWell(
+            customBorder: const CircleBorder(),
+            onTap: () => openOwner(context, widget.backend, c.authorId),
+            child: ClipOval(
+              child: PhotoBox(
+                backend: widget.backend,
+                path: c.authorAvatar,
+                size: c.parentId == null ? 34 : 26,
+              ),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                TaggedText(c.body, name: c.authorName),
+                Row(
+                  children: [
+                    Text(postAge(c.createdAt), style: soft),
+                    if (c.likeCount > 0) ...[
+                      const SizedBox(width: 12),
+                      Text(tr('{0} suka', [c.likeCount]), style: soft),
+                    ],
+                    const SizedBox(width: 4),
+                    TextButton(
+                      key: ValueKey('reply-${c.id}'),
+                      style: small,
+                      onPressed: busy ? null : () => startReply(c),
+                      child: Text(tr('Balas')),
+                    ),
+                    if (c.canDelete)
+                      IconButton(
+                        tooltip: tr('Hapus komentar'),
+                        iconSize: 18,
+                        color: KumpawColors.inkSoft,
+                        icon: const Icon(Icons.delete_outline),
+                        onPressed: busy ? null : () => deleteComment(c),
+                      ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          IconButton(
+            key: ValueKey('like-comment-${c.id}'),
+            tooltip: c.likedByMe
+                ? tr('Batal suka komentar')
+                : tr('Suka komentar'),
+            iconSize: 18,
+            color: c.likedByMe ? KumpawColors.coralDeep : KumpawColors.inkSoft,
+            icon: PawIcon(filled: c.likedByMe),
+            onPressed: busy ? null : () => likeComment(c),
+          ),
+        ],
+      ),
+    );
   }
 
   Future<void> editCaption() async {
@@ -1317,23 +1606,36 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                 else
                   AspectRatio(
                     aspectRatio: 1,
-                    child: InteractiveViewer(
-                      child: PostImage(
-                        posts: widget.posts,
-                        path: post.mediaPath,
-                        fit: BoxFit.contain,
+                    child: LikeBurst(
+                      onLike: () => actions.currentState?.pawFive(),
+                      builder: (like) => GestureDetector(
+                        onDoubleTap: like,
+                        child: InteractiveViewer(
+                          child: PostImage(
+                            posts: widget.posts,
+                            path: post.mediaPath,
+                            fit: BoxFit.contain,
+                          ),
+                        ),
                       ),
                     ),
                   ),
                 _PostActions(
+                  key: actions,
                   posts: widget.posts,
                   post: post,
+                  onComments: commentFocus.requestFocus,
                   onChanged: (p) => setState(() => post = p),
                 ),
                 if (post.caption != null)
                   Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    child: Text(post.caption!),
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                    child: TaggedText(
+                      post.caption!,
+                      name: post.ownerName,
+                      onTag: (t) =>
+                          openTag(context, widget.backend, widget.posts, t),
+                    ),
                   ),
                 if (busy) const LinearProgressIndicator(),
                 if (status.isNotEmpty)
@@ -1342,34 +1644,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                     child: Text(status),
                   ),
                 const Divider(),
-                for (final c in comments)
-                  ListTile(
-                    leading: ClipOval(
-                      child: PhotoBox(
-                        backend: widget.backend,
-                        path: c.authorAvatar,
-                        size: 36,
-                      ),
-                    ),
-                    title: Text(c.authorName),
-                    subtitle: Text('${c.body}\n${chatTime(c.createdAt)}'),
-                    isThreeLine: true,
-                    trailing: c.canDelete
-                        ? IconButton(
-                            tooltip: tr('Hapus komentar'),
-                            icon: const Icon(Icons.delete_outline),
-                            onPressed: busy
-                                ? null
-                                : () async {
-                                    await guard(
-                                      () =>
-                                          widget.posts.deletePostComment(c.id),
-                                    );
-                                    await loadComments();
-                                  },
-                          )
-                        : null,
-                  ),
+                for (final c in threads) commentRow(c),
                 if (comments.isEmpty)
                   Padding(
                     padding: EdgeInsets.all(16),
@@ -1378,6 +1653,27 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
               ],
             ),
           ),
+          if (replyTo case final r?)
+            Padding(
+              padding: const EdgeInsets.only(left: 16),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      tr('Membalas {0}', [r.authorName]),
+                      style: const TextStyle(color: KumpawColors.inkSoft),
+                    ),
+                  ),
+                  IconButton(
+                    key: const ValueKey('cancel-reply'),
+                    tooltip: tr('Batal membalas'),
+                    iconSize: 20,
+                    onPressed: () => setState(() => replyTo = null),
+                    icon: const Icon(Icons.close_rounded),
+                  ),
+                ],
+              ),
+            ),
           Padding(
             padding: const EdgeInsets.fromLTRB(12, 4, 4, 8),
             child: Row(
@@ -1386,6 +1682,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                   child: TextField(
                     key: const ValueKey('comment-field'),
                     controller: comment,
+                    focusNode: commentFocus,
                     maxLength: maxComment,
                     minLines: 1,
                     maxLines: 3,
@@ -1766,7 +2063,13 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
             maxLength: maxCaption,
             maxLines: 4,
             minLines: 1,
-            decoration: InputDecoration(labelText: tr('Keterangan (opsional)')),
+            decoration: InputDecoration(
+              labelText: tr('Keterangan (opsional)'),
+              helperText: tr(
+                'Tambahkan tagar agar mudah ditemukan, misalnya #kucinglucu',
+              ),
+              helperMaxLines: 2,
+            ),
           ),
           SwitchListTile(
             key: const ValueKey('post-public'),
