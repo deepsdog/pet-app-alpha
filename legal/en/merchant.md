@@ -24,7 +24,7 @@ These terms apply to businesses that register in the **Services** tab ("**Mercha
 
 - Users send booking requests; the Merchant accepts with a final price or declines.
 - Kumpaw may charge a commission on completed bookings. The commission rate is announced before it applies and is calculated by the system, not by the Merchant.
-- During the alpha period, in-app payment is not active yet. Payment is made directly between the user and the Merchant, and no commission is charged yet.
+- At present, in-app payment is not active yet. Payment is made directly between the user and the Merchant, and no commission is charged yet.
 
 ## 4. Promos and sponsorship
 

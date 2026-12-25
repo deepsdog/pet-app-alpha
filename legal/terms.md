@@ -4,9 +4,9 @@ Versi {{VERSI}}, berlaku sejak {{TANGGAL_BERLAKU}}.
 
 Syarat & Ketentuan ini ("**Syarat**") adalah perjanjian antara Anda dan {{PENGELOLA}} ("**Kami**") mengenai penggunaan aplikasi dan situs Kumpaw ("**Kumpaw**"). Dengan mendaftar atau memakai Kumpaw, Anda menyetujui Syarat ini, [Kebijakan Privasi](privacy), dan [Pedoman Komunitas](community).
 
-## 1. Status alpha
+## 1. Status layanan
 
-Kumpaw adalah versi **alpha tertutup** untuk pengujian. Fitur dapat berubah, terganggu, atau dihentikan, dan data uji dapat direset dengan pemberitahuan sebelumnya. Mohon laporkan masalah yang Anda temukan.
+Kumpaw terus dikembangkan. Fitur dapat berubah, terganggu, atau dihentikan; Kami memberi tahu sebelumnya bila perubahan memengaruhi data Anda. Mohon laporkan masalah yang Anda temukan.
 
 ## 2. Akun
 
@@ -48,7 +48,7 @@ Kami dapat menghapus konten, membatasi fitur, atau menonaktifkan akun yang melan
 
 ## 8. Batasan tanggung jawab
 
-Kumpaw disediakan "sebagaimana adanya" selama masa alpha. Sepanjang diizinkan hukum, Kami tidak bertanggung jawab atas kerugian tidak langsung, kehilangan data uji, atau tindakan pengguna lain dan Merchant. Batasan ini tidak menghapus hak Anda sebagai konsumen menurut Undang-Undang Nomor 8 Tahun 1999 tentang Perlindungan Konsumen, dan tidak berlaku untuk kerugian akibat kesengajaan atau kelalaian berat Kami.
+Kumpaw disediakan "sebagaimana adanya". Sepanjang diizinkan hukum, Kami tidak bertanggung jawab atas kerugian tidak langsung, kehilangan data, atau tindakan pengguna lain dan Merchant. Batasan ini tidak menghapus hak Anda sebagai konsumen menurut Undang-Undang Nomor 8 Tahun 1999 tentang Perlindungan Konsumen, dan tidak berlaku untuk kerugian akibat kesengajaan atau kelalaian berat Kami.
 
 ## 9. Perubahan
 

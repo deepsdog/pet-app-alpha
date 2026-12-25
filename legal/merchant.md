@@ -22,7 +22,7 @@ Ketentuan ini berlaku bagi pelaku usaha yang mendaftar di tab **Layanan** ("**Me
 
 - Pengguna mengirim permintaan booking; Merchant menerima dengan harga final atau menolak.
 - Kumpaw dapat mengenakan komisi atas booking yang selesai. Besaran komisi diberitahukan sebelum berlaku dan dihitung oleh sistem, bukan oleh Merchant.
-- Selama masa alpha, pembayaran di dalam app belum aktif. Pembayaran dilakukan langsung antara pengguna dan Merchant, dan komisi belum ditagih.
+- Saat ini, pembayaran di dalam app belum aktif. Pembayaran dilakukan langsung antara pengguna dan Merchant, dan komisi belum ditagih.
 
 ## 4. Promo dan bersponsor
 

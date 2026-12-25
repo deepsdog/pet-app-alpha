@@ -140,18 +140,20 @@ Tracking: **No** (no data used for tracking, no third-party ads or analytics SDK
 | Data type | Collected | Linked to user | Purpose |
 |---|---|---|---|
 | Contact Info > Name | Yes | Yes | App Functionality |
-| Contact Info > Email Address | Yes | Yes | App Functionality (sign-in, friend matching) |
+| Contact Info > Email Address | Yes (incl. Apple relay address with Hide My Email) | Yes | App Functionality (sign-in, friend matching) |
 | Contact Info > Phone Number | Yes (optional) | Yes | App Functionality |
 | Contacts | Yes (optional, hashed, deleted within 24 h) | Yes | App Functionality |
 | User Content > Photos or Videos | Yes | Yes | App Functionality |
 | User Content > Emails or Text Messages | Yes (in-app chat) | Yes | App Functionality |
-| User Content > Other User Content | Yes (posts, comments, communities, lost pet reports) | Yes | App Functionality |
+| User Content > Other User Content | Yes (pet profiles incl. microchip number, posts, comments, Flash reactions, communities, lost pet reports) | Yes | App Functionality |
 | Location > Precise Location | Yes (live location, opt-in; business pin for merchants who choose "Show on map") | Yes | App Functionality |
 | Location > Coarse Location | Yes (nearby map, opt-in) | Yes | App Functionality |
 | Identifiers > User ID | Yes | Yes | App Functionality |
 | Other Data | Yes (merchant applicants only: business details, KTP/deed document) | Yes | App Functionality |
 | Usage Data > Product Interaction | Yes (saved posts, when Activity was last opened) | Yes | App Functionality |
 | Health, Financial, Purchases, Browsing/Search history, Advertising data, Diagnostics, Sensitive info | No | | |
+
+Checked against Privacy Policy v1.7 (25 Dec 2026). Server access logs (IP, device type) kept by the hosting provider for security only are not linked to an account profile and are not used for analytics, so Diagnostics stays No; switch to Diagnostics > Other Diagnostic Data, Not linked, if Apple asks.
 
 ## 5. Pricing, availability, export
 - Price: Free. Availability: Indonesia (add more countries later).

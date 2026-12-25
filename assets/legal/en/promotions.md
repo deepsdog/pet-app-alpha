@@ -1,6 +1,6 @@
 # Kumpaw Promo & Sponsorship Policy
 
-Version 1.6, effective from 24 December 2026.
+Version 1.7, effective from 25 December 2026.
 
 *This English text is a translation provided for convenience. If it differs from the Indonesian version, the Indonesian version prevails.*
 
