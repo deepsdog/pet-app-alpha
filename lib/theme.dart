@@ -89,26 +89,26 @@ ThemeData kumpawTheme() {
       titleMedium: d(text.titleMedium, 15, w: FontWeight.w600),
       titleSmall: text.titleSmall?.copyWith(fontSize: 13),
       bodyLarge: text.bodyLarge?.copyWith(
-        fontSize: 14.5,
+        fontSize: 15,
         letterSpacing: .1,
         fontWeight: FontWeight.w700,
       ),
       bodyMedium: text.bodyMedium?.copyWith(
-        fontSize: 13.5,
+        fontSize: 14,
         letterSpacing: .1,
         fontWeight: FontWeight.w600,
       ),
       bodySmall: text.bodySmall?.copyWith(
-        fontSize: 12,
+        fontSize: 12.5,
         letterSpacing: .1,
         fontWeight: FontWeight.w600,
       ),
       labelLarge: text.labelLarge?.copyWith(
         fontWeight: FontWeight.w700,
-        fontSize: 13.5,
+        fontSize: 14,
         letterSpacing: .1,
       ),
-      labelMedium: text.labelMedium?.copyWith(fontSize: 11.5),
+      labelMedium: text.labelMedium?.copyWith(fontSize: 12),
     ),
     appBarTheme: AppBarTheme(
       backgroundColor: KumpawColors.cream,

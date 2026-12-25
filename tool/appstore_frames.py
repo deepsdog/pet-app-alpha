@@ -10,20 +10,20 @@ W, H = 1290, 2796
 SUN, INK, CREAM = (252, 197, 40), (78, 45, 23), (255, 247, 228)
 CAPTIONS = {
     "id": {
-        "1_feed": "Bagikan momen\nanabulmu",
-        "2_profile": "Profil untuk\nsetiap anabul",
-        "3_live": "Bagikan lokasi live\nke teman",
+        "1_lost": "Anabul hilang?\nUmumkan ke sekitar",
+        "2_live": "Bagikan lokasi live\nsaat mencari",
+        "3_services": "Layanan hewan\nterverifikasi",
         "4_communities": "Gabung komunitas\npecinta hewan",
-        "5_community_chat": "Ngobrol dan\nkopdar bareng",
-        "6_friends": "Temukan teman\nsesama pemilik hewan",
+        "5_feed": "Bagikan momen\nanabulmu",
+        "6_profile": "Profil untuk\nsetiap anabul",
     },
     "en": {
-        "1_feed": "Share your pet's\nbest moments",
-        "2_profile": "A profile for\nevery pet",
-        "3_live": "Share your live\nlocation with friends",
+        "1_lost": "Lost pet? Alert\npet owners nearby",
+        "2_live": "Share your live\nlocation while searching",
+        "3_services": "Verified pet\nservices nearby",
         "4_communities": "Join pet lover\ncommunities",
-        "5_community_chat": "Chat and plan\nmeetups",
-        "6_friends": "Find fellow\npet owners",
+        "5_feed": "Share your pet's\nbest moments",
+        "6_profile": "A profile for\nevery pet",
     },
 }
 

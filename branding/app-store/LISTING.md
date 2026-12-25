@@ -3,14 +3,15 @@
 Bundle ID `com.qodetech.kumpaw` · SKU `kumpaw` · Developer: PT Qode Tech Indonesia.
 Primary language: Indonesian; localization added: English (U.S.).
 The iOS build hides demo merchants, "segera hadir" and Premium (guidelines 2.1/2.2), so nothing below mentions them.
+Store text leads with Kumpaw's own features (lost pets, live location, map, communities, pet services) and never names other apps or their feature names (Instagram, Stories, Reels): guideline 4.1 and Pak D 2026-12-24.
 
 ## 1. App Information (once)
 | Field | Value |
 |---|---|
 | Name (ID) | `Kumpaw: Komunitas Anabul` |
 | Name (EN) | `Kumpaw: Pet Owner Community` |
-| Subtitle (ID, max 30) | `Teman, peta & komunitas hewan` |
-| Subtitle (EN, max 30) | `Pet friends, chat & community` |
+| Subtitle (ID, max 30) | `Pet hilang, peta & komunitas` |
+| Subtitle (EN, max 30) | `Lost pets, maps & communities` |
 | Primary category | Social Networking |
 | Secondary category | Lifestyle |
 | Content rights | Does not contain, show, or access third-party content |
@@ -27,11 +28,11 @@ The iOS build hides demo merchants, "segera hadir" and Premium (guidelines 2.1/2
 ### Promotional text (max 170)
 ID:
 ```
-Baru: bagikan lokasi live ke teman selama 15, 30, atau 60 menit saat jalan-jalan dengan anabul. Hanya teman yang bisa melihat, dan bisa dihentikan kapan saja.
+Anabul hilang? Umumkan ke pemilik hewan di sekitar dan bagikan lokasi live ke teman selama 15, 30, atau 60 menit saat mencarinya.
 ```
 EN:
 ```
-New: share your live location with friends for 15, 30 or 60 minutes while walking your pet. Only friends can see it, and you can stop at any time.
+Lost your pet? Alert pet owners nearby and share your live location with friends for 15, 30 or 60 minutes while you search.
 ```
 
 ### Keywords (max 100, comma-separated, no spaces after commas)
@@ -46,34 +47,28 @@ pet,cat,dog,pets,community,lost pet,pet owners,meetup,puppy,kitten,pet chat,rabb
 
 ### Description (ID)
 ```
-Kumpaw adalah tempat berkumpul pemilik anabul (anak bulu) di Indonesia.
+Kumpaw adalah tempat berkumpul pemilik anabul (anak bulu) di Indonesia: saling bantu, saling kenal, dan saling jaga.
 
-ANABUL
-Unggah foto dan video anabul, beri reaksi (Suka, Gemas, Lucu, Kagum, Sedih, Tos kaki) dan komentar. Pilih siapa yang bisa melihat setiap unggahan: teman saja atau publik.
-
-FLASH
-Kirim foto instan dari kamera ke teman. Flash hilang setelah dibuka atau dalam 24 jam.
-
-PROFIL ANABUL
-Pamerkan kucing, anjing, kelinci, dan hewan kesayanganmu, lengkap dengan sorotan per hewan.
+ANABUL HILANG
+Umumkan hewan yang hilang ke pemilik hewan di sekitar, lengkap dengan foto dan area terakhir terlihat. Warga sekitar bisa mengirim laporan "Saya melihatnya".
 
 LOKASI LIVE UNTUK TEMAN
 Bagikan lokasi tepatmu ke teman selama 15, 30, atau 60 menit, misalnya saat jalan pagi atau mencari hewan yang hilang. Teman melihatnya di peta dengan tombol rute. Hanya teman yang bisa melihat, tidak ada riwayat perjalanan, dan bisa dihentikan kapan saja.
 
-ANABUL HILANG
-Umumkan hewan yang hilang ke pemilik hewan di sekitar dan terima laporan "Saya melihatnya".
+PETA SEKITAR
+Lihat kelompok pemilik hewan di dekatmu tanpa membuka lokasi tepat, serta usaha layanan hewan yang sudah terverifikasi. Berbagi area selalu atas pilihanmu dan mati otomatis setelah 24 jam.
+
+KOMUNITAS
+Gabung atau buat komunitas seperti "Kucing Bekasi" atau "Corgi Lovers", ngobrol, lalu atur kopdar bareng.
+
+LAYANAN HEWAN
+Klinik, grooming, pet shop, dan penitipan dapat mendaftar gratis dari tab Layanan dan tampil di peta setelah diverifikasi tim Kumpaw.
 
 TEMAN & CHAT
 Temukan teman yang sudah memakai Kumpaw lewat email atau nomor HP, lalu ngobrol langsung.
 
-KOMUNITAS
-Gabung atau buat komunitas seperti "Kucing Bekasi" atau "Corgi Lovers", lalu atur kopdar bareng.
-
-PETA SEKITAR
-Lihat kelompok pemilik hewan di dekatmu tanpa membuka lokasi tepat. Berbagi area selalu atas pilihanmu dan mati otomatis setelah 24 jam.
-
-PUNYA USAHA LAYANAN HEWAN?
-Klinik, grooming, pet shop, dan penitipan dapat mendaftar gratis dari tab Layanan. Tim Kumpaw akan menghubungi Anda.
+ANABUL
+Unggah foto dan video anabul, beri reaksi (Suka, Gemas, Lucu, Kagum, Sedih, Tos kaki), balas komentar, pakai tagar, dan simpan unggahan favorit. Pilih siapa yang bisa melihat setiap unggahan: teman saja atau publik. Kirim Flash, foto instan dari kamera yang hilang setelah dibuka atau dalam 24 jam.
 
 PRIVASI DIUTAMAKAN
 Lokasi peta hanya berupa area perkiraan, buku kontak tidak disimpan, kamu bisa melapor dan memblokir pengguna, dan akun bisa dihapus kapan saja dari aplikasi.
@@ -83,34 +78,28 @@ Tersedia dalam Bahasa Indonesia dan English.
 
 ### Description (EN)
 ```
-Kumpaw is where pet owners in Indonesia meet.
+Kumpaw is where pet owners in Indonesia meet, help each other and look out for each other's pets.
 
-PETS
-Post photos and videos of your pets, react (Like, Adorable, Funny, Amazed, Sad, Paw five) and comment. Choose who sees each post: friends only or public.
-
-FLASH
-Send instant camera photos to friends. A Flash disappears once opened or within 24 hours.
-
-PET PROFILES
-Show off your cats, dogs, rabbits and other pets, with highlights for each pet.
+LOST PETS
+Alert nearby pet owners when a pet goes missing, with a photo and the area where it was last seen. People nearby can send "I saw it" reports.
 
 LIVE LOCATION FOR FRIENDS
 Share your exact location with friends for 15, 30 or 60 minutes, for example on a morning walk or while searching for a lost pet. Friends see it on a map with a directions button. Only friends can see it, no travel history is kept, and you can stop at any time.
 
-LOST PETS
-Alert nearby pet owners when a pet goes missing and receive "I saw it" reports.
+NEARBY MAP
+See groups of pet owners near you without revealing your exact location, plus verified pet businesses. Sharing is always your choice and turns off automatically after 24 hours.
+
+COMMUNITIES
+Join or start communities such as "Kucing Bekasi" or "Corgi Lovers", chat and plan meetups together.
+
+PET SERVICES
+Clinics, groomers, pet shops and pet hotels can register for free from the Services tab and appear on the map once verified by the Kumpaw team.
 
 FRIENDS & CHAT
 Find friends who already use Kumpaw by email or phone number, then chat with them.
 
-COMMUNITIES
-Join or start communities such as "Kucing Bekasi" or "Corgi Lovers" and plan meetups together.
-
-NEARBY MAP
-See groups of pet owners near you without revealing your exact location. Sharing is always your choice and turns off automatically after 24 hours.
-
-RUN A PET BUSINESS?
-Clinics, groomers, pet shops and pet hotels can register for free from the Services tab. The Kumpaw team will contact you.
+PETS
+Post photos and videos of your pets, react (Like, Adorable, Funny, Amazed, Sad, Paw five), reply to comments, use hashtags and save your favourite posts. Choose who sees each post: friends only or public. Send a Flash, an instant camera photo that disappears once opened or within 24 hours.
 
 PRIVACY FIRST
 The nearby map only uses an approximate area, your address book is never stored, you can report and block users, and you can delete your account at any time in the app.
@@ -120,7 +109,7 @@ Available in Indonesian and English.
 
 ### Screenshots
 iPhone 6.9" display, 1290x2796 PNG, upload in this order: `screenshots/id/*.png` for Indonesian, `screenshots/en/*.png` for English.
-1 feed · 2 profile · 3 live location · 4 communities · 5 community chat · 6 friends.
+Current set (24 Dec, paw icons and paw-shaped Flash from PR 35), leading with Kumpaw's own features: 1 lost pets · 2 live location · 3 verified pet services (vets & clinics) · 4 communities · 5 pet feed · 6 pet profile. A map screenshot is left out because map tiles cannot be drawn in the offline screenshot test.
 Regenerate: `flutter test tool/appstore_test.dart --update-goldens && python3 tool/appstore_frames.py`.
 iPad screenshots are not needed (iPhone only, TARGETED_DEVICE_FAMILY = 1).
 
@@ -157,11 +146,12 @@ Tracking: **No** (no data used for tracking, no third-party ads or analytics SDK
 | User Content > Photos or Videos | Yes | Yes | App Functionality |
 | User Content > Emails or Text Messages | Yes (in-app chat) | Yes | App Functionality |
 | User Content > Other User Content | Yes (posts, comments, communities, lost pet reports) | Yes | App Functionality |
-| Location > Precise Location | Yes (only live location, opt-in) | Yes | App Functionality |
+| Location > Precise Location | Yes (live location, opt-in; business pin for merchants who choose "Show on map") | Yes | App Functionality |
 | Location > Coarse Location | Yes (nearby map, opt-in) | Yes | App Functionality |
 | Identifiers > User ID | Yes | Yes | App Functionality |
 | Other Data | Yes (merchant applicants only: business details, KTP/deed document) | Yes | App Functionality |
-| Health, Financial, Purchases, Browsing/Search history, Usage data, Diagnostics, Sensitive info | No | | |
+| Usage Data > Product Interaction | Yes (saved posts, when Activity was last opened) | Yes | App Functionality |
+| Health, Financial, Purchases, Browsing/Search history, Advertising data, Diagnostics, Sensitive info | No | | |
 
 ## 5. Pricing, availability, export
 - Price: Free. Availability: Indonesia (add more countries later).
