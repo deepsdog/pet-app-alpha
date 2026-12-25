@@ -34,9 +34,9 @@ const lostAreaRadiusM = 250.0;
 const _defaultCentre = LatLng(-6.1754, 106.8272);
 
 Color _statusColor(LostPetAlert a) {
-  if (a.hidden) return KumpawColors.muted;
+  if (a.hidden) return KumpawColors.inkSoft;
   if (a.status == 'found') return KumpawColors.tealDark;
-  if (!a.isActive || a.expired()) return KumpawColors.muted;
+  if (!a.isActive || a.expired()) return KumpawColors.inkSoft;
   return KumpawColors.coralDeep;
 }
 

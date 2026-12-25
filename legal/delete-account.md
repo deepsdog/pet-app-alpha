@@ -20,7 +20,9 @@ Kirim email ke **{{EMAIL}}** dengan judul "Hapus akun Kumpaw" dari alamat email 
 
 - Akun, profil, foto profil, data hewan beserta foto dan videonya.
 - Pesan, postingan komunitas, teman, dan lokasi area yang Anda bagikan.
+- Unggahan anabul, komentar, reaksi, unggahan tersimpan, Flash beserta arsipnya, pengumuman pet hilang beserta fotonya, dan lokasi live.
 - Pendaftaran merchant beserta dokumen KTP/akta.
+- Akses Sign in with Apple (bila dipakai) dicabut dari akun Apple Anda.
 
 ## Data yang disimpan sementara
 
