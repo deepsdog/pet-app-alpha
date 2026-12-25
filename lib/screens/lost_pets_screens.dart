@@ -391,7 +391,7 @@ class _LostPetsScreenState extends State<LostPetsScreen> {
               tr('terlihat {0}', [agoLabel(a.lastSeenAt)]),
               if (a.distanceKm != null && !a.isMine)
                 distanceLabel(a.distanceKm),
-              if (a.isFriend) 'teman',
+              if (a.isFriend) tr('teman'),
               if (a.isMine && a.sightingCount > 0)
                 tr('{0} laporan', [a.sightingCount]),
             ].join(' • '),
