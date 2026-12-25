@@ -1174,35 +1174,40 @@ class _HomeTabState extends State<HomeTab> {
                   }),
             child: Text(tr('Simpan profil')),
           ),
-          Row(
-            children: [
-              CircleAvatar(
-                radius: 28,
-                backgroundImage: avatarUrl == null
-                    ? null
-                    : NetworkImage(avatarUrl!),
-                child: avatarUrl == null ? const Icon(Icons.person) : null,
-              ),
-              const SizedBox(width: 12),
-              Flexible(
-                child: OutlinedButton.icon(
-                  onPressed: busy
+          // Space above and below so the avatar never touches the button
+          // above or the floating "Tentang saya" label below.
+          Padding(
+            padding: const EdgeInsets.only(top: 16, bottom: 20),
+            child: Row(
+              children: [
+                CircleAvatar(
+                  radius: 28,
+                  backgroundImage: avatarUrl == null
                       ? null
-                      : () => run(() async {
-                          final path = await uploadPickedPhoto(
-                            api,
-                            widget.picker,
-                            'avatar',
-                          );
-                          if (path == null) return;
-                          await api.setAvatar(path);
-                          await load();
-                        }),
-                  icon: const Icon(Icons.photo_camera_outlined),
-                  label: Text(tr('Foto profil')),
+                      : NetworkImage(avatarUrl!),
+                  child: avatarUrl == null ? const Icon(Icons.person) : null,
                 ),
-              ),
-            ],
+                const SizedBox(width: 12),
+                Flexible(
+                  child: OutlinedButton.icon(
+                    onPressed: busy
+                        ? null
+                        : () => run(() async {
+                            final path = await uploadPickedPhoto(
+                              api,
+                              widget.picker,
+                              'avatar',
+                            );
+                            if (path == null) return;
+                            await api.setAvatar(path);
+                            await load();
+                          }),
+                    icon: const Icon(Icons.photo_camera_outlined),
+                    label: Text(tr('Foto profil')),
+                  ),
+                ),
+              ],
+            ),
           ),
           TextField(
             controller: bio,
