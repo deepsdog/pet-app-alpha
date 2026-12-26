@@ -1,5 +1,38 @@
 # Changelog
 
+## Belum dirilis — QA 25 Des: ukuran teks, avatar profil, label status (2026-12-25)
+- Pak D (2026-12-25): "perbaiki yang kamu bisa perbaiki sekarang" (temuan Low QA harian 25 Des).
+- Teks isi kembali minimal 14 px agar mudah dibaca: `bodyMedium` 13,5 → 14, `bodyLarge` 14,5 → 15, `bodySmall` 12 → 12,5, `labelLarge` 13,5 → 14, `labelMedium` 11,5 → 12. Judul tetap ringkas (ukuran judul tidak berubah).
+- Beranda: baris avatar + "Foto profil" diberi jarak 16/20 px sehingga tidak lagi menimpa tombol di atas dan label "Tentang saya".
+- Label status pet hilang "Disembunyikan" / selesai / kedaluwarsa memakai #7A5A44 (kontras 6,2:1 dengan teks putih; sebelumnya #A08A78, 3,3:1).
+- Halaman Hapus Akun (ID/EN) kini menyebut unggahan, komentar, reaksi, unggahan tersimpan, Flash, pengumuman pet hilang, lokasi live, dan pencabutan akses Sign in with Apple.
+- Tidak ada perubahan database.
+
+## 0.7.2 — pindai mikrocip hewan (2026-12-22)
+- Pak D (2026-12-22): "adakan fitur untuk baca chip peliharaan, dan langsung menulis datanya di profile pet tersebut".
+- **Pindai mikrocip** (edit hewan > tombol "Pindai mikrocip"): alat baca chip Bluetooth/USB dalam mode keyboard (HID) mengetik nomor, aplikasi memeriksanya dan langsung menyimpannya ke profil hewan itu. Nomor juga bisa diketik manual. Mengganti nomor lama, atau menyimpan nomor pendek (9-10 karakter, chip non-ISO), meminta konfirmasi.
+- Ponsel tidak bisa membaca chip langsung: chip hewan 134,2 kHz (ISO 11784/11785), NFC ponsel 13,56 MHz. Chip hanya berisi nomor, bukan nama atau data pemilik.
+- Pemeriksaan nomor: 15 angka, kode 999 (chip uji) dan nomor di atas batas 38 bit ditolak, pindaian ganda digabung.
+- Nomor tetap privat kecuali pemilik menampilkannya. Tidak ada perubahan database (kolom sudah ada sejak migration 005) dan tidak ada izin perangkat baru.
+
+## Belum dirilis — ciri khas Kumpaw: jejak kaki (2026-12-24)
+- Pak D (2026-12-24) menyetujui saran agar tampilan lebih khas Kumpaw sebelum diajukan ke App Store (pedoman 4.1).
+- Avatar Flash kini berbentuk jejak kaki (avatar sebagai bantalan, empat jari di atasnya) menggantikan cincin gradasi.
+- Tombol utama di bawah foto, ketuk dua kali, dan suka komentar memakai jejak kaki. Reaksi cepatnya sekarang "Tos kaki" 🐾; ❤️ Suka tetap ada di pilihan reaksi dan reaksi lama tidak berubah.
+- Aktivitas memakai ikon lonceng. Label tautan usaha menjadi "Media sosial atau website".
+- Tidak ada perubahan database.
+- Verified: flutter test 187/187, flutter analyze 0 errors/warnings.
+
+## Belum dirilis — feed ala Instagram dan font lebih kecil (2026-12-24)
+- Pak D (2026-12-24): "buat font kumpaw di app sedikit lebih kecil agar lebih menarik, tampilan pet social media juga masih kurang menarik, saya perlu fitur2 yang ada di instagram di masukan juga".
+- **Font** sekitar 10% lebih kecil di seluruh app (teks isi 15 → 13,5; judul bar 22 → 19; tombol 16 → 14,5; paling kecil 11) dan jarak huruf lebih rapat. Tinggi tombol tetap minimal 48.
+- **Tampilan:** foto feed selebar layar, header ringkas, keterangan dengan nama tebal, komentar terbaru di bawah foto, waktu singkat ("3 jam"); Jelajah berupa mosaik; tombol unggah pindah ke bar atas sehingga tidak menutupi foto.
+- **Fitur baru:** ketuk dua kali untuk suka, simpan unggahan (pribadi, tab "Tersimpan" di profil), balas dan suka komentar, tagar (#) yang bisa diketuk dan dicari, serta halaman Aktivitas dengan angka baru.
+- Tagar tidak pernah menampilkan unggahan khusus teman kepada orang yang bukan teman. Tidak ada yang bisa melihat siapa yang menyimpan unggahan.
+- Migration `027_social_feed.sql` (also in `setup_all.sql`; 023, 025 dan 026 dipakai PR lain dan tidak diperlukan). Older app versions keep working.
+- Kebijakan Privasi v1.6 (simpanan, balasan, tagar, Aktivitas).
+- Verified: pgTAP 936/936 (56 baru), flutter test 187/187 (10 baru; uji dua akun dilewati karena tidak ada server Supabase lokal), flutter analyze 0 errors/warnings.
+
 ## Belum dirilis — cabut akses Apple saat akun dihapus (2026-12-23)
 - Pak D (2026-12-23) menyetujui perbaikan temuan QA A1 sebelum review Apple (App Store 5.1.1(v), Apple TN3194).
 - Pengguna yang masuk dengan Apple: sebelum akun dihapus, lembar Apple muncul sekali lagi, lalu Edge Function baru `apple-revoke` mencabut akses Kumpaw di Apple. Token Apple tidak pernah disimpan. Hanya akun Apple yang tertaut ke akun Kumpaw itu yang bisa dicabut.

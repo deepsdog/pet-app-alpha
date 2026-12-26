@@ -34,9 +34,9 @@ const lostAreaRadiusM = 250.0;
 const _defaultCentre = LatLng(-6.1754, 106.8272);
 
 Color _statusColor(LostPetAlert a) {
-  if (a.hidden) return KumpawColors.muted;
+  if (a.hidden) return KumpawColors.inkSoft;
   if (a.status == 'found') return KumpawColors.tealDark;
-  if (!a.isActive || a.expired()) return KumpawColors.muted;
+  if (!a.isActive || a.expired()) return KumpawColors.inkSoft;
   return KumpawColors.coralDeep;
 }
 
@@ -391,7 +391,7 @@ class _LostPetsScreenState extends State<LostPetsScreen> {
               tr('terlihat {0}', [agoLabel(a.lastSeenAt)]),
               if (a.distanceKm != null && !a.isMine)
                 distanceLabel(a.distanceKm),
-              if (a.isFriend) 'teman',
+              if (a.isFriend) tr('teman'),
               if (a.isMine && a.sightingCount > 0)
                 tr('{0} laporan', [a.sightingCount]),
             ].join(' • '),

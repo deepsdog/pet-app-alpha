@@ -1,0 +1,207 @@
+// Previews of the social feed (migration 027). Run:
+// flutter test tool/preview_social_test.dart --update-goldens
+// Sample people and pets are fictional; photos are the Kumpaw mascot.
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:kumpaw/screens/connected.dart';
+import 'package:kumpaw/services/flash.dart';
+import 'package:kumpaw/services/pet_posts.dart';
+import 'package:kumpaw/theme.dart';
+
+import '../test/connected_test.dart' show fakeGps;
+import '../test/flash_profile_test.dart' show FakeFlash;
+import 'appstore_test.dart' show MediaPosts, preloadMedia;
+import 'preview_posts_test.dart' show MeBackend, catPicker;
+import 'preview_test.dart' show loadFont, shoot;
+
+final now = DateTime.now();
+
+PetPost sample(
+  int n,
+  String owner,
+  String name,
+  String pet,
+  String media,
+  String caption, {
+  int likes = 12,
+  int comments = 4,
+  String? by,
+  String? body,
+}) => PetPost(
+  id: 'p$n',
+  ownerId: owner,
+  ownerName: name,
+  petId: 'x$pet',
+  petName: pet,
+  petSpecies: 'Cat',
+  kind: 'photo',
+  mediaPath: '$owner/p/$media',
+  createdAt: now.subtract(Duration(hours: n * 3)),
+  caption: caption,
+  visibility: 'public',
+  likeCount: likes,
+  commentCount: comments,
+  myReaction: n == 1 ? 'paw' : null,
+  likedByMe: n == 1,
+  reactions: const {'paw': 8, 'cute': 4},
+  saved: n == 1,
+  previewAuthor: by,
+  previewBody: body,
+);
+
+final rows = [
+  sample(
+    1,
+    'o2',
+    'Sari',
+    'Mochi',
+    'mochi',
+    'Mochi baru selesai grooming, wangi! #kucinglucu #grooming',
+    likes: 24,
+    by: 'Budi',
+    body: 'Gemas sekali, salon di mana?',
+  ),
+  sample(2, 'me', 'Pak D', 'Bruno', 'bruno', 'Siap jalan pagi #anjinglucu'),
+  sample(3, 'me', 'Pak D', 'Kiki', 'kiki', 'Tidur siang'),
+  sample(4, 'o3', 'Budi', 'Oyen', 'both', 'Bestie sejak kecil'),
+  sample(5, 'o3', 'Budi', 'Oyen', 'kiki', 'Pagi'),
+  sample(6, 'o4', 'Rina', 'Miko', 'mochi', 'Halo'),
+  sample(7, 'o4', 'Rina', 'Miko', 'bruno', 'Main'),
+  sample(8, 'o2', 'Sari', 'Mochi', 'both', 'Sore'),
+  sample(9, 'o2', 'Sari', 'Mochi', 'kiki', 'Malam'),
+];
+
+PostActivity act(String kind, String name, int hours, {String? body}) =>
+    PostActivity(
+      kind: kind,
+      actorId: 'o2',
+      actorName: name,
+      postId: 'p2',
+      coverPath: 'me/p/bruno',
+      reaction: 'wow',
+      body: body,
+      createdAt: now.subtract(Duration(hours: hours)),
+      isNew: hours < 5,
+    );
+
+void main() {
+  setUpAll(() async {
+    await loadFont('Nunito', [
+      for (final w in [400, 600, 700, 800]) 'assets/fonts/Nunito-$w.ttf',
+    ]);
+    await loadFont('Fredoka', [
+      for (final w in [500, 600, 700]) 'assets/fonts/Fredoka-$w.ttf',
+    ]);
+    await loadFont('MaterialIcons', [
+      '${Platform.environment['FLUTTER_ROOT'] ?? '/opt/flutter'}/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf',
+    ]);
+  });
+
+  Widget app() {
+    final posts = MediaPosts(rows)
+      ..unseen = 3
+      ..saved.add('p1')
+      ..tags = const [('kucinglucu', 18), ('grooming', 9), ('anjinglucu', 7)]
+      ..activities = [
+        act('reaction', 'Sari', 1),
+        act('comment', 'Budi', 2, body: 'Lucu sekali!'),
+        act('reply', 'Rina', 3, body: 'Iya, di taman dekat rumah'),
+        act('comment_like', 'Sari', 30, body: 'Terima kasih'),
+        act('reaction', 'Rina', 50),
+      ];
+    PostComment c(
+      String id,
+      String who,
+      String body, {
+      String? to,
+      int n = 0,
+    }) => PostComment(
+      id: id,
+      authorId: 'o3',
+      authorName: who,
+      body: body,
+      parentId: to,
+      likeCount: n,
+      likedByMe: n > 2,
+      canDelete: who == 'Pak D',
+      createdAt: now.subtract(const Duration(minutes: 40)),
+    );
+    posts.comments.addAll([
+      c('a', 'Budi', 'Gemas sekali, salon di mana?', n: 3),
+      c('b', 'Sari', 'Di dekat rumah, Budi', to: 'a', n: 1),
+      c('d', 'Pak D', 'Bruno iri lihatnya'),
+    ]);
+    return MaterialApp(
+      debugShowCheckedModeBanner: false,
+      theme: kumpawTheme(),
+      home: ConnectedHome(
+        backend: MeBackend()
+          ..posts = posts
+          ..flash = FakeFlash(
+            trayRows: [
+              for (final (i, n) in ['Sari', 'Budi', 'Rina'].indexed)
+                FlashTrayItem(
+                  ownerId: 'o${i + 2}',
+                  ownerName: n,
+                  unseen: i < 2 ? 1 : 0,
+                  latestAt: now,
+                ),
+            ],
+          ),
+        locator: fakeGps,
+        picker: catPicker,
+        mapsEnabled: false,
+      ),
+    );
+  }
+
+  Future<void> scene(
+    WidgetTester tester,
+    String name,
+    Future<void> Function() then,
+  ) async {
+    await preloadMedia(tester);
+    await shoot(tester, app(), name, then: then);
+  }
+
+  testWidgets('feed', (t) => scene(t, '30_feed_baru', () async {}));
+  testWidgets(
+    'explore',
+    (t) => scene(t, '31_jelajah_baru', () => t.tap(find.text('Jelajah'))),
+  );
+  testWidgets(
+    'activity',
+    (t) => scene(
+      t,
+      '32_aktivitas',
+      () => t.tap(find.byKey(const ValueKey('activity'))),
+    ),
+  );
+  testWidgets(
+    'comments',
+    (t) => scene(t, '33_komentar', () async {
+      final link = find.text('Lihat semua 4 komentar').first;
+      await t.ensureVisible(link);
+      await t.pumpAndSettle();
+      await t.tap(link);
+      await t.pumpAndSettle();
+      await t.drag(find.byType(Scrollable).last, const Offset(0, -600));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const ValueKey('reply-a')));
+    }),
+  );
+  testWidgets(
+    'saved',
+    (t) => scene(t, '34_tersimpan', () async {
+      await t.tap(find.text('Profil saya'));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const ValueKey('profile-tab-3')));
+    }),
+  );
+  testWidgets(
+    'home tab with the smaller type',
+    (t) => scene(t, '35_beranda_font', () => t.tap(find.text('Beranda'))),
+  );
+}
