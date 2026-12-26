@@ -120,6 +120,16 @@ class FakePosts implements PostsBackend {
     preferences = p;
   }
 
+  bool learning = true;
+  final views = <String, int>{};
+  @override
+  Future<bool> feedLearning() async => learning;
+  @override
+  Future<void> setFeedLearning(bool enabled) async => learning = enabled;
+  @override
+  Future<void> recordViews(Map<String, int> seconds) async =>
+      views.addAll(seconds);
+
   PreparedMedia? published;
   bool? publishedPublic;
   String? publishedPet, publishedCaption;

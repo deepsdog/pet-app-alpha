@@ -227,6 +227,7 @@ class ProfileViewState extends State<ProfileView> {
               ),
               PagedPostGrid(
                 key: const ValueKey('saved-grid'),
+                keep: (p) => p.saved != false,
                 backend: api,
                 posts: ps,
                 load: (loaded) =>

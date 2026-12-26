@@ -5,8 +5,17 @@
 - Formulir "Daftarkan usaha" punya isian opsional "Link Google Maps lokasi usaha". Yang diterima: link Google Maps (termasuk teks yang dibagikan aplikasi Google Maps) atau koordinat. Link situs lain ditolak oleh aplikasi dan database.
 - Admin: Layanan > Pendaftar merchant > pilih pendaftar > tombol "Buka di Google Maps".
 - Jika link memuat koordinat, peta "Tandai lokasi usaha" langsung terbuka di titik itu. Link pendek dari aplikasi Google Maps tidak memuat koordinat, jadi titiknya tetap ditandai sendiri oleh pemilik usaha.
-- Link hanya dilihat tim Kumpaw dan tidak tampil di peta. Kebijakan Privasi v1.9.
+- Link hanya dilihat tim Kumpaw dan tidak tampil di peta. Kebijakan Privasi v1.10.
 - Migration `030_merchant_maps_link.sql` (also in `setup_all.sql`). Aplikasi versi lama tetap bisa mengirim formulir.
+
+## Belum dirilis — feed yang membuat betah (2026-12-26)
+- Pak D (2026-12-26): "buatkan algoritma juga agar orang bisa tertarik terus melihat feed".
+- **Selalu ada yang baru:** unggahan yang sudah dilihat mundur 96 jam dalam urutan. Pemilik yang sering Anda beri reaksi atau komentari naik, dan unggahan yang lama dilihat ikut mengajari feed. Pilihan Suka / Tidak suka tetap berbobot terbesar.
+- **Variasi:** unggahan kedua dan seterusnya dari pemilik yang sama mundur 8 jam, sehingga satu orang tidak memenuhi feed.
+- **"Disarankan untuk Anda":** setelah kabar teman habis, unggahan publik pengguna lain tampil di bawahnya.
+- **Gulir tanpa henti:** halaman berikutnya dimuat otomatis. Di akhir muncul "Anda sudah melihat semuanya". Membuka unggahan tidak lagi mengembalikan feed ke awal.
+- **Privasi:** catatan lihat (unggahan dan lamanya) hanya untuk pengguna itu sendiri, disimpan 60 hari, dan dapat dimatikan di "Hewan kesukaan" > "Feed belajar dari aktivitas saya" (sekaligus dihapus). Kebijakan v1.9.
+- Migration `032_feed_engagement.sql` (also in `setup_all.sql`, setelah 029): tabel `pet_post_views`, `feed_learning`; RPC `record_post_views`, `my_feed_learning`, `set_feed_learning`; `ranked_feed` dengan tanda tangan yang sama. Angka diatur di `private.settings` (`feed_*`).
 
 ## Belum dirilis — feed sesuai hewan kesukaan (2026-12-26)
 - Pak D (2026-12-26): "buatkan algoritma feed yang ditunjukan sesuai peliharaan kesukaan mereka ... siapkan page khusus agar pengguna bisa memilih feed apa yang mereka suka, dan tidak suka".

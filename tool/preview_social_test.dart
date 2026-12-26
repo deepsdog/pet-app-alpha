@@ -51,6 +51,14 @@ PetPost sample(
   previewBody: body,
 );
 
+/// Two posts from friends, the rest only as public suggestions.
+class SplitPosts extends MediaPosts {
+  SplitPosts(super.rows);
+  @override
+  Future<List<PetPost>> feed({List<PetPost> loaded = const []}) async =>
+      rows.take(2).toList();
+}
+
 final rows = [
   sample(
     1,
@@ -101,9 +109,9 @@ void main() {
     if (File(emoji).existsSync()) await loadFont('Emoji', [emoji]);
   });
 
-  Widget app() {
+  Widget app(bool suggestions) {
     final theme = kumpawTheme();
-    final posts = MediaPosts(rows)
+    final posts = (suggestions ? SplitPosts(rows) : MediaPosts(rows))
       ..unseen = 3
       ..saved.add('p1')
       ..tags = const [('kucinglucu', 18), ('grooming', 9), ('anjinglucu', 7)]
@@ -165,10 +173,11 @@ void main() {
   Future<void> scene(
     WidgetTester tester,
     String name,
-    Future<void> Function() then,
-  ) async {
+    Future<void> Function() then, {
+    bool suggestions = false,
+  }) async {
     await preloadMedia(tester);
-    await shoot(tester, app(), name, then: then);
+    await shoot(tester, app(suggestions), name, then: then);
   }
 
   testWidgets(
@@ -180,6 +189,27 @@ void main() {
         await t.tap(find.byKey(ValueKey('pref-$k')));
       }
     }),
+  );
+  testWidgets(
+    'learning switch',
+    (t) => scene(t, '38_feed_belajar', () async {
+      await t.tap(find.byKey(const ValueKey('feed-preferences')));
+      await t.pumpAndSettle();
+      await t.drag(find.byType(ListView).last, const Offset(0, -900));
+    }),
+  );
+  testWidgets(
+    'suggestions after the friends feed',
+    (t) => scene(t, '39_disarankan', () async {
+      await t.dragUntilVisible(
+        find.byKey(const ValueKey('suggested')),
+        find.byType(ListView).first,
+        const Offset(0, -300),
+        maxIteration: 60,
+      );
+      await t.pumpAndSettle();
+      await t.drag(find.byType(ListView).first, const Offset(0, 250));
+    }, suggestions: true),
   );
   testWidgets(
     'feed with favourite animals',
