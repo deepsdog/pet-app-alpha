@@ -829,7 +829,7 @@ class SupabaseBackend implements Backend {
     String documentPath,
   ) async {
     tolakKataKasar(nama: [f.businessName], teks: [f.description]);
-    return '${await db.rpc('submit_merchant_application', params: {'applicant_type': f.applicantType, 'document_path': documentPath, 'business_name': f.businessName.trim(), 'categories': f.categories, 'contact_name': f.contactName.trim(), 'phone': f.phone.trim(), 'city': f.city.trim(), 'area': f.area.trim(), 'email': _opt(f.email), 'address': _opt(f.address), 'social': _opt(f.social), 'description': _opt(f.description), 'consent_version': merchantFormConsentVersion})}';
+    return '${await db.rpc('submit_merchant_application', params: {'applicant_type': f.applicantType, 'document_path': documentPath, 'business_name': f.businessName.trim(), 'categories': f.categories, 'contact_name': f.contactName.trim(), 'phone': f.phone.trim(), 'city': f.city.trim(), 'area': f.area.trim(), 'email': _opt(f.email), 'address': _opt(f.address), 'social': _opt(f.social), 'description': _opt(f.description), 'consent_version': merchantFormConsentVersion, 'maps_url': f.mapsLink?.url.toString()})}';
   }
 
   @override
@@ -837,7 +837,7 @@ class SupabaseBackend implements Backend {
       (await db
               .from('merchant_applications')
               .select(
-                'id,business_name,categories,city,area,status,created_at,listing_consented_at',
+                'id,business_name,categories,city,area,status,created_at,listing_consented_at,maps_url',
               )
               .order('created_at', ascending: false)
               .limit(20))

@@ -6,6 +6,14 @@
 - Migration `026_phone_verification.sql` (also in `setup_all.sql`): permit check before every paid message (Indonesian mobile numbers only, existing accounts only, 5 per account and per number and 200 in total per 24 h), masked own number, removal of the number.
 - Edge Function `send-otp`: Supabase Auth "Send SMS" hook that sends the code through the WhatsApp Cloud API. Refuses sign-up and sign-in by phone.
 
+## Belum dirilis — link Google Maps di formulir merchant (2026-12-26)
+- Pak D (2026-12-26): "di form daftar bisnis, merchant bisa masukan titik google maps lokasi usaha mereka".
+- Formulir "Daftarkan usaha" punya isian opsional "Link Google Maps lokasi usaha". Yang diterima: link Google Maps (termasuk teks yang dibagikan aplikasi Google Maps) atau koordinat. Link situs lain ditolak oleh aplikasi dan database.
+- Admin: Layanan > Pendaftar merchant > pilih pendaftar > tombol "Buka di Google Maps".
+- Jika link memuat koordinat, peta "Tandai lokasi usaha" langsung terbuka di titik itu. Link pendek dari aplikasi Google Maps tidak memuat koordinat, jadi titiknya tetap ditandai sendiri oleh pemilik usaha.
+- Link hanya dilihat tim Kumpaw dan tidak tampil di peta. Kebijakan Privasi v1.10.
+- Migration `030_merchant_maps_link.sql` (also in `setup_all.sql`). Aplikasi versi lama tetap bisa mengirim formulir.
+
 ## Belum dirilis — feed yang membuat betah (2026-12-26)
 - Pak D (2026-12-26): "buatkan algoritma juga agar orang bisa tertarik terus melihat feed".
 - **Selalu ada yang baru:** unggahan yang sudah dilihat mundur 96 jam dalam urutan. Pemilik yang sering Anda beri reaksi atau komentari naik, dan unggahan yang lama dilihat ikut mengajari feed. Pilihan Suka / Tidak suka tetap berbobot terbesar.
