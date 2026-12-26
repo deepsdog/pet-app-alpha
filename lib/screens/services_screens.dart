@@ -9,6 +9,7 @@ import 'merchant_inbox_screen.dart';
 import 'merchant_listing_screens.dart';
 import '../services/backend.dart';
 import '../services/commerce.dart';
+import '../services/maps_link.dart';
 import '../services/media.dart' show preparePhoto;
 import '../services/payments.dart';
 import '../theme.dart';
@@ -210,7 +211,7 @@ class _ServicesTabState extends State<ServicesTab> with BusyMixin {
         ),
       );
       if (list == true && mounted) {
-        await openListing(sent.id, sent.businessName);
+        await openListing(sent.id, sent.businessName, sent.mapsUrl);
         return;
       }
     }
@@ -218,7 +219,11 @@ class _ServicesTabState extends State<ServicesTab> with BusyMixin {
   }
 
   /// Marks the location and records consent to show the business.
-  Future<void> openListing(String id, String businessName) async {
+  Future<void> openListing(
+    String id,
+    String businessName,
+    String? mapsUrl,
+  ) async {
     final saved = await Navigator.of(context).push<bool>(
       MaterialPageRoute(
         builder: (_) => MerchantListingScreen(
@@ -226,6 +231,7 @@ class _ServicesTabState extends State<ServicesTab> with BusyMixin {
           locator: widget.locator,
           applicationId: id,
           businessName: businessName,
+          suggestedPoint: MapsLink.tryParse(mapsUrl ?? '')?.point,
           pickPoint: widget.pickPoint,
         ),
       ),
@@ -435,7 +441,11 @@ class _ServicesTabState extends State<ServicesTab> with BusyMixin {
                           key: Key('list-application-${a.id}'),
                           onPressed: busy
                               ? null
-                              : () => openListing(a.id, a.businessName),
+                              : () => openListing(
+                                  a.id,
+                                  a.businessName,
+                                  a.mapsUrl,
+                                ),
                           icon: const Icon(Icons.add_location_alt_outlined),
                           label: Text(tr('Tampilkan di peta')),
                         ),
@@ -1004,7 +1014,7 @@ class _RegisterMerchantScreenState extends State<RegisterMerchantScreen>
 /// readable only by Kumpaw administrators. Consent per UU PDP is explicit,
 /// unticked by default and recorded with [merchantFormConsentVersion].
 /// Returned by the form after a successful submit.
-typedef SentApplication = ({String id, String businessName});
+typedef SentApplication = ({String id, String businessName, String? mapsUrl});
 
 typedef DocumentPicker = Future<PickedDocument?> Function();
 
@@ -1049,6 +1059,7 @@ class _MerchantApplicationScreenState extends State<MerchantApplicationScreen>
       'city',
       'area',
       'address',
+      'maps',
       'social',
       'description',
     ])
@@ -1093,6 +1104,7 @@ class _MerchantApplicationScreenState extends State<MerchantApplicationScreen>
       applicantType: applicantType,
       email: t('email'),
       address: t('address'),
+      maps: t('maps'),
       social: t('social'),
       description: t('description'),
     );
@@ -1131,7 +1143,11 @@ class _MerchantApplicationScreenState extends State<MerchantApplicationScreen>
         rethrow;
       }
       if (mounted) {
-        Navigator.of(context).pop((id: id, businessName: form.businessName));
+        Navigator.of(context).pop((
+          id: id,
+          businessName: form.businessName,
+          mapsUrl: form.mapsLink?.url.toString(),
+        ));
       }
     });
   }
@@ -1140,6 +1156,7 @@ class _MerchantApplicationScreenState extends State<MerchantApplicationScreen>
     String k,
     String label, {
     String? hint,
+    String? helper,
     int max = 100,
     int lines = 1,
     TextInputType? keyboard,
@@ -1154,6 +1171,8 @@ class _MerchantApplicationScreenState extends State<MerchantApplicationScreen>
       decoration: InputDecoration(
         labelText: label,
         hintText: hint,
+        helperText: helper,
+        helperMaxLines: 5,
         counterText: '',
       ),
     ),
@@ -1226,6 +1245,16 @@ class _MerchantApplicationScreenState extends State<MerchantApplicationScreen>
             hint: tr('mis. Kebayoran Baru, Cilandak'),
           ),
           field('address', tr('Alamat usaha'), max: 300, lines: 2),
+          field(
+            'maps',
+            tr('Link Google Maps lokasi usaha'),
+            hint: 'https://maps.app.goo.gl/…',
+            helper: tr(
+              'Di Google Maps, buka lokasi usaha Anda, tekan Bagikan, lalu Salin link dan tempel di sini. Hanya dilihat tim Kumpaw. Jika Anda melayani dari rumah, boleh dikosongkan.',
+            ),
+            max: 1200,
+            keyboard: TextInputType.url,
+          ),
           Text(tr('Kontak'), style: text.titleMedium),
           const SizedBox(height: 6),
           field('contact', tr('Nama penanggung jawab *')),
@@ -1376,7 +1405,7 @@ class PrivacyNoticeCard extends StatelessWidget {
           const SizedBox(height: 6),
           Text(
             tr(
-              '• Pengendali data: PT Qode Tech Indonesia (Kumpaw).\n• Data: isi formulir ini (nama usaha, kategori, lokasi, nama penanggung jawab, WhatsApp/telepon, email, akun media sosial), salinan KTP (perorangan) atau akta pendirian (badan usaha), beserta akun Kumpaw Anda.\n• Tujuan: memverifikasi identitas pemilik atau badan usaha dan menghubungi Anda tentang kemitraan merchant Kumpaw. Tidak untuk iklan pihak lain dan tidak dijual.\n• Akses: hanya tim admin Kumpaw. KTP/akta disimpan di penyimpanan privat yang tidak dapat dibuka pengguna lain. Data tidak ditampilkan ke publik; profil merchant baru tampil setelah Anda menyetujuinya.\n• Masa simpan: paling lama 12 bulan sejak pembaruan terakhir, atau sampai Anda menarik pendaftaran (KTP/akta ikut dihapus).\n• Hak Anda (UU No. 27 Tahun 2022 tentang Pelindungan Data Pribadi): Anda dapat menarik persetujuan dan menghapus pendaftaran kapan saja di "Pendaftaran usaha saya", atau menghubungi Kami melalui kontak di Kebijakan Privasi.',
+              '• Pengendali data: PT Qode Tech Indonesia (Kumpaw).\n• Data: isi formulir ini (nama usaha, kategori, lokasi, link Google Maps, nama penanggung jawab, WhatsApp/telepon, email, akun media sosial), salinan KTP (perorangan) atau akta pendirian (badan usaha), beserta akun Kumpaw Anda.\n• Tujuan: memverifikasi identitas pemilik atau badan usaha dan menghubungi Anda tentang kemitraan merchant Kumpaw. Tidak untuk iklan pihak lain dan tidak dijual.\n• Akses: hanya tim admin Kumpaw. KTP/akta disimpan di penyimpanan privat yang tidak dapat dibuka pengguna lain. Data tidak ditampilkan ke publik; profil merchant baru tampil setelah Anda menyetujuinya.\n• Masa simpan: paling lama 12 bulan sejak pembaruan terakhir, atau sampai Anda menarik pendaftaran (KTP/akta ikut dihapus).\n• Hak Anda (UU No. 27 Tahun 2022 tentang Pelindungan Data Pribadi): Anda dapat menarik persetujuan dan menghapus pendaftaran kapan saja di "Pendaftaran usaha saya", atau menghubungi Kami melalui kontak di Kebijakan Privasi.',
             ),
           ),
         ],
