@@ -1,11 +1,14 @@
 import 'dart:async';
 
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../config/legal.dart';
 import 'legal_screens.dart' show openPolicy;
 import 'merchant_inbox_screen.dart';
+import 'payout_screens.dart';
 import 'merchant_listing_screens.dart';
 import '../services/backend.dart';
 import '../services/commerce.dart';
@@ -25,10 +28,13 @@ import '../l10n/language_picker.dart';
 class ServicesTab extends StatefulWidget {
   final Backend backend;
   final Locator locator;
-  final PaymentGateway payments;
   final bool merchantsLive;
   final DocumentPicker pickDocument;
   final PointPicker pickPoint;
+
+  /// Featured listings are sold on the web only (see [canSellListings]).
+  final bool sellListings;
+  final Future<bool> Function(Uri url) openCheckout;
 
   /// iOS build: only the business sign-up form, without the category list
   /// or Premium (App Store 2.1/2.2).
@@ -37,7 +43,8 @@ class ServicesTab extends StatefulWidget {
     super.key,
     required this.backend,
     required this.locator,
-    this.payments = const PaymentsNotEnabled(),
+    this.sellListings = canSellListings,
+    this.openCheckout = openCheckoutPage,
     this.merchantsLive = merchantsLiveDefault,
     this.pickDocument = pickDocumentFile,
     this.pickPoint = pickPointOnMap,
@@ -47,7 +54,18 @@ class ServicesTab extends StatefulWidget {
   State<ServicesTab> createState() => _ServicesTabState();
 }
 
-class _ServicesTabState extends State<ServicesTab> with BusyMixin {
+/// Web: same tab, so the browser cannot block it as a pop-up. Mobile: the
+/// device browser, where bank and e-wallet apps can open.
+Future<bool> openCheckoutPage(Uri url) => launchUrl(
+  url,
+  mode: LaunchMode.externalApplication,
+  webOnlyWindowName: kIsWeb ? '_self' : null,
+);
+
+class _ServicesTabState extends State<ServicesTab>
+    with BusyMixin, WidgetsBindingObserver {
+  PaymentOptions payments = const PaymentOptions();
+  bool checkoutOpened = false;
   bool consent = false;
   List<Promo> promos = [];
   List<Merchant> merchants = [];
@@ -61,8 +79,50 @@ class _ServicesTabState extends State<ServicesTab> with BusyMixin {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) => run(load));
   }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  /// Back from the payment page in the browser: show the new status.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && checkoutOpened) {
+      checkoutOpened = false;
+      run(load);
+    }
+  }
+
+  /// Payment options, after re-checking payments that are still open. A
+  /// payment problem never hides the rest of the tab.
+  Future<PaymentOptions> loadPayments() async {
+    final gateway = api.payments;
+    if (gateway == null) return const PaymentOptions();
+    try {
+      final o = await gateway.options();
+      if (o.pendingOrders.isEmpty) return o;
+      await Future.wait(o.pendingOrders.map(gateway.refresh));
+      return await gateway.options();
+    } catch (_) {
+      return const PaymentOptions();
+    }
+  }
+
+  Future<void> pay(String kind, String target) => run(() async {
+    final url = await api.payments!.checkoutUrl(kind, target);
+    checkoutOpened = true;
+    if (!await widget.openCheckout(url)) {
+      checkoutOpened = false;
+      if (mounted) {
+        setState(() => status = tr('Halaman pembayaran tidak bisa dibuka.'));
+      }
+    }
+  });
 
   Future<void> load() async {
     if (!widget.merchantsLive) {
@@ -81,12 +141,14 @@ class _ServicesTabState extends State<ServicesTab> with BusyMixin {
     }
     final c = await api.promoConsent();
     final p = c ? await api.promosForMe() : <Promo>[];
+    final pay = await loadPayments();
     final b = await api.bookings();
     final m = await api.myMerchants();
     if (!mounted) return;
     setState(() {
       consent = c;
       promos = p;
+      payments = pay;
       bookings = b;
       mine = m;
     });
@@ -126,13 +188,26 @@ class _ServicesTabState extends State<ServicesTab> with BusyMixin {
           '${b.slotAt.toLocal()}'.substring(0, 16),
           bookingStatusLabels[b.status] ?? b.status,
           if (b.priceIdr != null) rupiah(b.priceIdr!),
-          if (b.status == 'confirmed' && b.paymentStatus == 'unpaid')
-            tr('Bayar di tempat; pembayaran online belum aktif'),
+          if (b.paymentStatus == 'paid') tr('Lunas'),
+          if (b.paymentStatus == 'refunded') tr('Dana dikembalikan'),
+          if (b.status == 'confirmed' &&
+              b.paymentStatus == 'unpaid' &&
+              !payments.payableBookings.contains(b.id))
+            tr('Bayar langsung ke bisnis'),
         ].join(' • '),
       ),
       trailing: Wrap(
         children: [
-          if (b.mine && (b.status == 'requested' || b.status == 'confirmed'))
+          if (b.mine && payments.payableBookings.contains(b.id))
+            IconButton(
+              key: ValueKey('pay-${b.id}'),
+              tooltip: tr('Bayar online'),
+              onPressed: busy ? null : () => pay('booking', b.id),
+              icon: const Icon(Icons.payments_outlined),
+            ),
+          if (b.mine &&
+              (b.status == 'requested' || b.status == 'confirmed') &&
+              b.paymentStatus != 'paid')
             IconButton(
               tooltip: tr('Batalkan'),
               onPressed: busy
@@ -464,6 +539,7 @@ class _ServicesTabState extends State<ServicesTab> with BusyMixin {
               ),
             ),
           ],
+          if (api.payouts != null) PayoutSection(payouts: api.payouts!),
           const SizedBox(height: 12),
           if (!ios)
             Card(
@@ -584,7 +660,9 @@ class _ServicesTabState extends State<ServicesTab> with BusyMixin {
         Text('Booking', style: Theme.of(context).textTheme.titleMedium),
         if (bookings.isEmpty) Text(tr('Belum ada booking.')),
         ...bookings.map(bookingTile),
-        if (!widget.payments.enabled)
+        if (payments.sandbox)
+          Text(tr('Mode uji pembayaran: tidak ada uang sungguhan.')),
+        if (!payments.enabled)
           Text(
             tr(
               'Pembayaran online belum aktif; harga dibayar langsung ke bisnis.',
@@ -592,13 +670,29 @@ class _ServicesTabState extends State<ServicesTab> with BusyMixin {
           ),
         const Divider(),
         Text(tr('Bisnis saya'), style: Theme.of(context).textTheme.titleMedium),
-        ...mine.map(
-          (m) => ListTile(
+        for (final m in mine) ...[
+          ListTile(
             leading: const Icon(Icons.store),
             title: Text(m.name),
             subtitle: Text(ownMerchantStatus(m)),
           ),
-        ),
+          // Below the row: too wide for a ListTile trailing on phones.
+          if (widget.sellListings &&
+              payments.enabled &&
+              m.verificationStatus == 'verified')
+            OutlinedButton.icon(
+              key: ValueKey('feature-${m.id}'),
+              onPressed: busy ? null : () => pay('listing', m.id),
+              icon: const Icon(Icons.star_outline),
+              label: Text(
+                tr('Tampil utama {0} hari: {1}', [
+                  '${payments.listingDays}',
+                  rupiah(payments.listingPriceIdr),
+                ]),
+              ),
+            ),
+        ],
+        if (api.payouts != null) PayoutSection(payouts: api.payouts!),
         OutlinedButton.icon(
           onPressed: busy
               ? null

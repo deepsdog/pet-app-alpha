@@ -1,5 +1,12 @@
 # Changelog
 
+## Belum dirilis — pembayaran online lewat DOKU, masih MATI (2026-12-22)
+- Pak D (2026-12-22): "ok pasang semua fitur itu agar bisa bekerja real".
+- Migration `025_payments_doku.sql`: table payment_orders, RPC payment_options / create_payment_order, service-only RPCs, settings payments_mode (0 = off), listing_price_idr 199000, listing_days 30. Edge Functions `payment-checkout` and `payment-webhook` (501 until the DOKU secrets are set). Not deployed.
+- Booking dibayar online: dirancang agar DOKU membagi dana ke rekening bisnis dan komisi Kumpaw; DOKU belum mengonfirmasi bahwa rekening merchant boleh dipakai. "Tampil utama" dijual di web saja (aturan Apple 3.1.3(g)). Premium tidak lewat DOKU.
+- Tombol batal tidak lagi muncul pada booking yang sudah lunas. Details: docs/PAYMENTS.md.
+- Pak D (2026-12-26): merchant yang disetujui mengisi formulir kedua untuk menerima pembayaran, dan Kumpaw tidak menampung uang pengguna. Migration `031_merchant_payout_accounts.sql`: formulir rekening merchant dan pemeriksaan admin, masih disembunyikan (payout_form_open = 0).
+
 ## Belum dirilis — foto harus ada hewannya (2026-12-26)
 - Pak D (2026-12-26): "foto yang diupload harus ada binatangnya, tidak boleh manusia saja atau lokasi saja".
 - Foto di tab Anabul diperiksa saat diterbitkan. Foto orang saja, tempat, makanan, atau barang ditolak dengan pesan yang jelas; foto orang bersama hewan boleh. Video belum diperiksa.
