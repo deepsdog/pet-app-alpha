@@ -16,4 +16,4 @@ jobs:
           KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ISSUER: ${{ secrets.ASC_ISSUER_ID }}
           P8: ${{ secrets.ASC_KEY_P8 }}
-        run: python3 scripts/asc_age.py
+        run: python3 scripts/asc_status.py
