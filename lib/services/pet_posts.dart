@@ -439,10 +439,17 @@ abstract class PostsBackend {
     String? kind,
   });
   Future<PostStats> postStats(String ownerId);
-  Future<List<PetPost>> feed({DateTime? before});
 
-  /// Public posts of all users (tab "Jelajah").
-  Future<List<PetPost>> explore({DateTime? before});
+  /// Friends' posts and mine, ordered by my favourite animals (migration
+  /// 029). [loaded] = the posts already shown; the next page skips them.
+  Future<List<PetPost>> feed({List<PetPost> loaded = const []});
+
+  /// Public posts of all users (tab "Jelajah"), ordered the same way.
+  Future<List<PetPost>> explore({List<PetPost> loaded = const []});
+
+  /// Species → 1 liked, 0 normal, -1 disliked. Empty = not chosen yet.
+  Future<Map<String, int>> feedPreferences();
+  Future<void> setFeedPreferences(Map<String, int> preferences);
   Future<String> publishPost({
     required String petId,
     required PreparedMedia media,
@@ -551,20 +558,61 @@ class SupabasePosts implements PostsBackend {
   }
 
   @override
-  Future<List<PetPost>> feed({DateTime? before}) async => _posts(
-    await db.rpc(
-      'pet_feed',
-      params: {'before': before?.toUtc().toIso8601String(), 'lim': 20},
-    ),
-  );
+  Future<List<PetPost>> feed({List<PetPost> loaded = const []}) =>
+      _ranked('friends', 'pet_feed', loaded);
+
+  /// Before migration 029 the server has no ranked_feed: newest first.
+  Future<List<PetPost>> _ranked(
+    String scope,
+    String oldFunction,
+    List<PetPost> loaded,
+  ) async {
+    try {
+      return await _posts(
+        await db.rpc(
+          'ranked_feed',
+          params: {
+            'scope': scope,
+            'seen': [for (final p in loaded) p.id],
+            'lim': 20,
+          },
+        ),
+      );
+    } on PostgrestException catch (e) {
+      if (e.code != 'PGRST202') rethrow; // function not found
+    }
+    final before = loaded.isEmpty ? null : loaded.last.createdAt;
+    return _posts(
+      await db.rpc(
+        oldFunction,
+        params: {'before': before?.toUtc().toIso8601String(), 'lim': 20},
+      ),
+    );
+  }
 
   @override
-  Future<List<PetPost>> explore({DateTime? before}) async => _posts(
-    await db.rpc(
-      'explore_posts',
-      params: {'before': before?.toUtc().toIso8601String(), 'lim': 20},
-    ),
-  );
+  Future<List<PetPost>> explore({List<PetPost> loaded = const []}) =>
+      _ranked('explore', 'explore_posts', loaded);
+
+  @override
+  Future<Map<String, int>> feedPreferences() async => {
+    for (final r in List<Map<String, dynamic>>.from(
+      await db.rpc('my_feed_preferences') as List,
+    ))
+      '${r['species']}': (r['preference'] as num).toInt(),
+  };
+
+  @override
+  Future<void> setFeedPreferences(Map<String, int> preferences) {
+    List<String> having(int v) => [
+      for (final e in preferences.entries)
+        if (e.value == v) e.key,
+    ];
+    return db.rpc(
+      'set_feed_preferences',
+      params: {'likes': having(1), 'dislikes': having(-1)},
+    );
+  }
 
   @override
   Future<String> publishPost({

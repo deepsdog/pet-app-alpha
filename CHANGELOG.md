@@ -1,5 +1,13 @@
 # Changelog
 
+## Belum dirilis — feed sesuai hewan kesukaan (2026-12-26)
+- Pak D (2026-12-26): "buatkan algoritma feed yang ditunjukan sesuai peliharaan kesukaan mereka ... siapkan page khusus agar pengguna bisa memilih feed apa yang mereka suka, dan tidak suka".
+- **Halaman "Hewan kesukaan"** (baris di atas Kabar teman dan Jelajah): setiap jenis hewan ditandai Suka, Biasa, atau Tidak suka. Pilihan bersifat pribadi.
+- **Urutan feed:** waktu unggahan ditambah keunggulan jam: hewan yang disukai +72 jam di Jelajah dan +24 jam di Kabar teman; jenis hewan sendiri serta unggahan yang diberi reaksi/disimpan 60 hari terakhir paling banyak sepertiganya; reaksi dan komentar di Jelajah maksimal +24 jam. Hewan yang tidak disukai tidak ditampilkan (unggahan sendiri tetap tampil). Profil, tagar, dan Tersimpan tidak disaring.
+- **Jenis hewan baru:** Hamster, Landak, Sugar glider, Kura-kura. Jenis hewan yang sudah terdaftar dapat diganti di halaman edit hewan.
+- Kebijakan Privasi menyebut pilihan hewan kesukaan dan cara feed diurutkan.
+- Migration `029_feed_preferences.sql` (also in `setup_all.sql`; 028 dipakai PR lain): tabel `feed_preferences`, RPC `my_feed_preferences`, `set_feed_preferences`, `ranked_feed`; angka urutan diatur di `private.settings` (`feed_*`). `pet_feed` dan `explore_posts` tidak berubah, jadi versi aplikasi lama tetap berjalan; aplikasi baru memakai urutan lama bila migration belum ada.
+
 ## 1.0.0 — rilis App Store pertama (2026-12-26)
 - Versi aplikasi dinaikkan ke 1.0.0 agar sama dengan versi 1.0 di App Store Connect (nomor versi build iOS harus sama dengan versi di halaman App Store).
 - Berisi semua perubahan di bawah sejak 0.7.2: kebijakan v1.7 tanpa label alpha, teks isi minimal 14 px, jejak kaki untuk Flash dan reaksi.

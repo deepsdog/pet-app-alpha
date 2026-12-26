@@ -10,6 +10,7 @@ import '../services/backend.dart';
 import '../services/community.dart' show chatTime;
 import '../services/pet_posts.dart';
 import '../theme.dart';
+import 'feed_preferences_screen.dart';
 import 'pet_posts_screens.dart';
 import 'social_screens.dart';
 
@@ -114,7 +115,9 @@ class _TaggedTextState extends State<TaggedText> {
 class PagedPostGrid extends StatefulWidget {
   final Backend backend;
   final PostsBackend posts;
-  final Future<List<PetPost>> Function(DateTime? before) load;
+
+  /// Next page after the posts [loaded] so far (none = first page).
+  final Future<List<PetPost>> Function(List<PetPost> loaded) load;
   final int pageSize;
   final String emptyText;
   final IconData emptyIcon;
@@ -147,9 +150,7 @@ class PagedPostGridState extends State<PagedPostGrid> {
   Future<void> reload({bool next = false}) async {
     setState(() => loading = true);
     try {
-      final rows = await widget.load(
-        next && items.isNotEmpty ? items.last.createdAt : null,
-      );
+      final rows = await widget.load(next ? items : const []);
       if (!mounted) return;
       setState(() {
         items = next ? [...items, ...rows] : rows;
@@ -289,7 +290,15 @@ class MosaicGrid extends StatelessWidget {
 class ExploreView extends StatefulWidget {
   final Backend backend;
   final PostsBackend posts;
-  const ExploreView({super.key, required this.backend, required this.posts});
+
+  /// The favourite animals changed (null = only this list reloads).
+  final VoidCallback? onPreferences;
+  const ExploreView({
+    super.key,
+    required this.backend,
+    required this.posts,
+    this.onPreferences,
+  });
   @override
   State<ExploreView> createState() => _ExploreViewState();
 }
@@ -394,6 +403,10 @@ class _ExploreViewState extends State<ExploreView> {
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
             child: Text(tr('Belum ada tagar publik yang cocok.')),
           ),
+        FeedPreferenceBar(
+          posts: widget.posts,
+          onChanged: widget.onPreferences ?? () => grid.currentState?.reload(),
+        ),
         const SizedBox(height: 6),
         PagedPostGrid(
           key: grid,
@@ -401,7 +414,7 @@ class _ExploreViewState extends State<ExploreView> {
           posts: widget.posts,
           mosaic: true,
           pageSize: 20,
-          load: (before) => widget.posts.explore(before: before),
+          load: (loaded) => widget.posts.explore(loaded: loaded),
           emptyIcon: Icons.public_rounded,
           emptyText: tr(
             'Belum ada unggahan publik. Saat mengunggah, nyalakan "Publik" agar semua pengguna Kumpaw bisa melihatnya.',
@@ -455,7 +468,8 @@ class TagScreen extends StatelessWidget {
         PagedPostGrid(
           backend: backend,
           posts: posts,
-          load: (before) => posts.postsByTag(tag, before: before),
+          load: (loaded) =>
+              posts.postsByTag(tag, before: loaded.lastOrNull?.createdAt),
           emptyIcon: Icons.tag_rounded,
           emptyText: tr('Belum ada unggahan dengan tagar ini.'),
         ),
