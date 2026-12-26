@@ -30,6 +30,7 @@ on:
       - 'supabase/functions/cleanup-post-media/**'
       - 'supabase/functions/apple-revoke/**'
       - 'supabase/functions/check-post-photo/**'
+      - 'supabase/functions/send-otp/**'
       - 'scripts/supabase_migrate.sh'
       - '.github/workflows/supabase-deploy.yml'
   workflow_dispatch:
@@ -166,6 +167,15 @@ jobs:
               --data-binary @- "https://api.supabase.com/v1/projects/$SUPABASE_PROJECT_REF/secrets")
           case "$code" in 2*) ;; *) echo "::error::Gagal memasang secret Apple (HTTP $code)."; exit 1 ;; esac
           echo "- Secret Apple untuk \`apple-revoke\` dipasang." >> "$GITHUB_STEP_SUMMARY"
+
+      # Hook "Send SMS" Supabase Auth; secret dan aktivasi: docs/PHONE_VERIFICATION.md.
+      - name: Deploy send-otp
+        if: steps.migrasi.outputs.diterapkan == 'true' && steps.mode.outputs.fungsi == 'true'
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: |
+          supabase functions deploy send-otp --remote="$SUPABASE_PROJECT_REF" --no-verify-jwt --use-api --yes
+          echo "- Edge Function \`send-otp\` berhasil di-deploy." >> "$GITHUB_STEP_SUMMARY"
 
       # Memuat model gambar (sekitar 5 MB), jadi dibundel di runner dengan Docker:
       # batas --use-api hanya 5 MB, bundel lokal 20 MB.

@@ -17,6 +17,7 @@ import 'social.dart';
 import 'social_login.dart';
 import 'live_location.dart';
 import 'merchant_inbox.dart';
+import 'phone.dart';
 import '../l10n/language.dart';
 import '../l10n/server_messages.dart';
 
@@ -41,6 +42,10 @@ abstract class Backend {
   /// Merchant application inbox for administrators (0.7.1); null where not
   /// available.
   MerchantInboxBackend? get merchantInbox;
+
+  /// The user's own phone number and its verification; null where not
+  /// available (tests, demo).
+  PhoneBackend? get phone;
   Future<String?> displayName();
   Future<void> saveProfile(String name);
   Future<List<Map<String, dynamic>>> myPets();
@@ -190,6 +195,9 @@ class SupabaseBackend implements Backend {
 
   @override
   late final MerchantInboxBackend merchantInbox = SupabaseMerchantInbox(db);
+
+  @override
+  late final PhoneBackend phone = SupabasePhone(db);
 
   @override
   Future<String?> displayName() async {
