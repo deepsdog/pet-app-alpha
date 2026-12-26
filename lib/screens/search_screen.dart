@@ -482,7 +482,7 @@ class _SearchScreenState extends State<SearchScreen> {
             if (s != 'Other')
               ActionChip(
                 key: ValueKey('search-species-$s'),
-                label: Text('${speciesEmoji(s)} ${speciesLabel(s)}'),
+                label: Text(speciesLabel(s)),
                 onPressed: () => look(speciesLabel(s)),
               ),
         ],
