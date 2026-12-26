@@ -1,5 +1,5 @@
-# Fills Kumpaw's App Store Connect texts (no submission). Runs on push to ops/asc-fill.
-name: App Store Connect fill texts
+# App Store Connect setup steps (no submission). Runs on push to ops/asc-fill.
+name: App Store Connect setup
 on:
   push:
     branches: [ops/asc-fill]
@@ -16,4 +16,4 @@ jobs:
           KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ISSUER: ${{ secrets.ASC_ISSUER_ID }}
           P8: ${{ secrets.ASC_KEY_P8 }}
-        run: python3 scripts/asc_fill.py && python3 scripts/asc_status.py
+        run: python3 scripts/asc_age.py
