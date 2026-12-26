@@ -2,14 +2,19 @@ import '../l10n/language.dart';
 
 // Pure, testable discovery helpers (no Flutter or network dependencies).
 
-/// Species accepted by the backend (must match migration 003).
+/// Species accepted by the backend (must match private.known_species in
+/// migration 029).
 const backendSpecies = [
   'Dog',
   'Cat',
-  'Bird',
   'Rabbit',
-  'Fish',
+  'Hamster',
+  'Hedgehog',
+  'SugarGlider',
+  'Bird',
+  'Turtle',
   'Reptile',
+  'Fish',
   'Other',
 ];
 

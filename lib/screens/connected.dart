@@ -1286,6 +1286,7 @@ class _HomeTabState extends State<HomeTab> {
                             petId: '${p['id']}',
                             name: '${p['name']}',
                             bio: p['bio'] as String?,
+                            species: p['species'] as String?,
                           ),
                         ),
                       );
