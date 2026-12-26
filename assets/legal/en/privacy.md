@@ -1,6 +1,6 @@
 # Kumpaw Privacy Policy
 
-Version 1.11, effective from 26 December 2026.
+Version 1.12, effective from 26 December 2026.
 
 *This English text is a translation provided for convenience. If it differs from the Indonesian version, the Indonesian version prevails.*
 
@@ -18,6 +18,7 @@ Kumpaw's features may change, and this policy will be updated to follow those ch
 - Communications: private messages, community messages, friend requests, reports and block list.
 - Services and merchants: booking requests, booking notes, and business data if you register as a merchant (business name, category, business location, phone number, website, address).
 - Merchant sign-up form: business name, service categories, city and district, business address, Google Maps link (optional, seen only by the Kumpaw team), name of the person in charge, WhatsApp/phone number, email, social media account or website, short description, and a copy of the KTP (individual applicants) or deed of establishment (business entities). You may cover KTP data that is not needed, such as religion and marital status.
+- Business plan subscription: the plan and its period, bills, transfer code, and the name of the sending account holder that you enter.
 - Business on the map: the business location point you mark and your consent to show it.
 - Consents: your choices to receive promos, to be findable by friends, and to share your area.
 
@@ -46,6 +47,7 @@ We do not collect location in the background (live location is only sent while t
 | Messages, communities, friendships, bookings | Performance of a contract |
 | Promos from merchants | Your consent (default: off) |
 | Verifying the identity of and contacting businesses that fill in the merchant sign-up form | Your consent on the form, which you may withdraw at any time |
+| Managing business plan subscriptions and matching transfers | Performance of a contract (Merchant Terms) and bookkeeping obligations |
 | Showing approved businesses on the map and in service lists | Separate consent when you tap "Show on the map", which you may withdraw at any time |
 | Security, abuse prevention, report moderation | Legitimate interests of Us and other users |
 | Meeting legal obligations and lawful requests from authorities | Legal obligation |
@@ -64,7 +66,7 @@ We do not collect location in the background (live location is only sent while t
     - Supabase (database, authentication, photo storage, realtime);
     - GitHub Pages (hosting of the web version);
     - Google and Meta (Facebook), only if you choose to sign in with their account;
-    - Resend (sending merchant application notification emails to the Kumpaw admin team; contains the business and contact details from the form, without ID cards/deeds);
+    - Resend (sending merchant application and subscription transfer notification emails to the Kumpaw admin team; contains the business and contact details from the form, or the business name, amount and sender name of the transfer, without ID cards/deeds);
     - CARTO and OpenStreetMap (map images; the map servers receive your IP address when the map loads, not your location).
 - **Law enforcement authorities** where required by laws and regulations.
 
@@ -80,6 +82,7 @@ The servers of the providers above may be located outside Indonesia. We only tra
 - Records of deleted community messages: 7 days.
 - Merchant sign-up form: no longer than 12 months from the last update, or until you withdraw the application in "My business registrations" (the data and KTP/deed are deleted immediately).
 - Business on the map: until you remove it in "My businesses on the map", withdraw the application, or delete your account.
+- Payment records of business plan subscriptions (business name, amount, sender name, date): 10 years under tax bookkeeping rules, also after the account is deleted.
 - Pet photos & videos with their likes and comments, and your list of saved posts: until you delete that post or your account. Leftover files from failed/cancelled uploads are deleted automatically.
 - Flash with the list of who opened it and their reactions: kept in your private archive for 7 days from sending, then deleted automatically (or sooner if you delete it or delete your account). A reported Flash may be reviewed by admins during that period.
 - Lost pet announcements with their photos and "I saw it" reports: active for 30 days (can be extended); deleted automatically 30 days after being marked found, closed or expired, or immediately when you delete them or your account.

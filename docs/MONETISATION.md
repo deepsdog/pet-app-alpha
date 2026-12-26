@@ -2,11 +2,26 @@
 
 Model approved 2026-12-08: users free, businesses pay. See docs/ROADMAP.md (M1–M5).
 
+## Merchant plan (2026-12-26, migration 034)
+Pak D replaced the booking commission with a monthly plan. Customers pay businesses directly; Kumpaw never holds their money.
+
+| Plan | Price | Contents |
+| --- | --- | --- |
+| First 3 months | free, once per business | everything in Pro |
+| Dasar | free | map, category list, call and route buttons |
+| Pro | Rp199,000 per month | shown first ("Bersponsor"), promos, bookings |
+
+- Pro = `merchants.featured_until` in the future. It ends by itself; nothing has to run.
+- The merchant makes a bill on the web (Layanan > Paket usaha saya), transfers with the code and presses "Saya sudah transfer". An administrator checks the bank statement and presses "Uang sudah masuk" in Layanan > Langganan merchant. No bill can be made until the administrator has entered Kumpaw's bank account there.
+- Sold on the web only. The mobile apps show no price, bill or hint to pay elsewhere (App Store 3.1.1/3.1.3, Google Play Payments). iOS also has no promo tools; bookings (real-world services) are available everywhere.
+- Price and free months: `pro_price_idr`, `pro_trial_months` in `private.settings`.
+- Not built: tax invoices, reminders to merchants by email (administrators can send a WhatsApp from the plan list), paying by gateway.
+
 ## What is built
 | Stage | Built | Not built (needs approval/contracts) |
 | --- | --- | --- |
 | M1 Merchant listing | Business registration (max 3 per account), verification status, verified-only map listing, "Sponsored" label for featured listings, promos (max 3 active, ≤10 km, ≤31 days) delivered only to users who opted in and currently share an area; consent changes logged | Paid featuring checkout; merchant web portal |
-| M2 Booking commission | Booking request → merchant confirms with price → commission computed server-side (default 10%, range 0–15%); cancellation of unpaid bookings | Online payment (Midtrans/Xendit), payouts, refunds, invoices |
+| M2 Booking commission | Booking request → merchant confirms with price → commission 0 since migration 034; cancellation of unpaid bookings | Online payment (Midtrans/Xendit), payouts, refunds, invoices |
 | M3 Sponsorship | `sponsored_campaigns` table (administrator-managed, read-only for users) | Contest/event screens |
 | M4 Premium | `subscriptions` table, `is_premium()`; "coming soon" card | Purchase flow (app-store billing rules apply) |
 | M5 Affiliates | `affiliate_partners` table with mandatory disclosure text | Partner screens |
@@ -17,8 +32,8 @@ Model approved 2026-12-08: users free, businesses pay. See docs/ROADMAP.md (M1�
 select private.admin_set_merchant_status('<merchant uuid>', 'verified');
 -- Featured placement for N days (only after payment is received outside the app for now)
 select private.admin_feature_merchant('<merchant uuid>', 30);
--- Commission rate for new bookings (0.10–0.15 approved)
-update private.settings set value = 0.12 where key = 'commission_rate_default';
+-- Price of the Pro plan per month (new bills only)
+update private.settings set value = 199000 where key = 'pro_price_idr';
 ```
 Clients can never verify, feature, mark paid or grant premium (tested in supabase/tests/merchants.test.sql).
 

@@ -1,5 +1,14 @@
 # Changelog
 
+## Belum dirilis — langganan bulanan merchant (2026-12-26)
+- Pak D (2026-12-26): "gimana kalau langganan bulanan saja?" dan "ok setuju". Menggantikan komisi booking.
+- **Paket:** Dasar gratis; Pro Rp199.000 per bulan (tampil paling atas dengan label "Bersponsor", promo, booking); usaha baru mendapat Pro gratis 3 bulan, satu kali per usaha.
+- **Merchant (web saja):** Layanan > Paket usaha saya: buat tagihan 1/3/6/12 bulan, transfer dengan kode, tekan "Saya sudah transfer". Aplikasi Android dan iOS tidak menampilkan harga atau ajakan membayar (aturan App Store dan Google Play).
+- **Admin:** Layanan > Langganan merchant: isi rekening Kumpaw, konfirmasi "Uang sudah masuk", lihat masa berlaku setiap usaha.
+- **Booking dan promo dibuka** untuk usaha Pro: tombol "Minta booking" di detail usaha, daftar booking di Layanan, dan halaman "Kelola promo".
+- Kebijakan v1.12: Ketentuan Merchant (paket dan biaya, tanpa komisi), Pembayaran, dan Privasi.
+- Migration `034_merchant_subscription.sql` (also in `setup_all.sql`).
+
 ## Belum dirilis — verifikasi nomor HP (2026-12-22)
 - Pak D (2026-12-22): "ok pasang semua fitur itu agar bisa bekerja real". Users can verify their own number with a WhatsApp code so friends can find them by number (matching existed since 007, but no number could ever be verified).
 - **Off until activated** (docs/PHONE_VERIFICATION.md): setting `phone_verification_enabled` = 0 (2 = test mode, admins only). While off, the app hides the feature, says that number search is not active, and no longer sends hashed phone numbers from the address book.
@@ -11,6 +20,8 @@
 - **Halaman Cari** (ikon kaca pembesar di tab Anabul, atau kotak cari di Jelajah): satu kata kunci mencari unggahan, hewan, orang, komunitas, usaha, dan tagar sekaligus, dengan saringan per jenis. Kata seperti "kucing" atau "dog" juga mencari menurut jenis hewan, dan "grooming" menurut kategori usaha.
 - Kotak cari tagar di Jelajah diganti halaman ini; tagar populer tetap ada di Jelajah.
 - **Privasi:** unggahan "Teman", unggahan tersembunyi, dan pengguna yang memblokir/diblokir tidak pernah muncul. Orang hanya bisa ditemukan lewat nama oleh temannya, atau bila ia menyalakan "Orang lain bisa menemukan saya lewat nama" (bawaan mati, tercatat di `private.consent_log`). Permintaan pertemanan dari pencarian tidak membuka profil sebelum diterima.
+- Migration `033_search.sql` (also in `setup_all.sql`): RPC `search_people`, `search_pets`, `search_posts`, `set_name_searchable`; `can_view` dan `request_connection` disesuaikan. Kebijakan Privasi v1.10 menyebut pencarian.
+
 - Migration `033_search.sql` (also in `setup_all.sql`): RPC `search_people`, `search_pets`, `search_posts`, `set_name_searchable`; `can_view` dan `request_connection` disesuaikan. Kebijakan Privasi v1.11 menyebut pencarian.
 
 ## Belum dirilis — link Google Maps di formulir merchant (2026-12-26)

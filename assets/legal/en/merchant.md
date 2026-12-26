@@ -1,6 +1,6 @@
 # Kumpaw Merchant Terms
 
-Version 1.11, effective from 26 December 2026.
+Version 1.12, effective from 26 December 2026.
 
 *This English text is a translation provided for convenience. If it differs from the Indonesian version, the Indonesian version prevails.*
 
@@ -20,15 +20,20 @@ These terms apply to businesses that register in the **Services** tab ("**Mercha
 - Respond to booking requests reasonably and inform users of any schedule changes.
 - Use user data only to serve that booking, keep it confidential, and not send promotions outside Kumpaw's promo feature.
 
-## 3. Bookings and commission
+## 3. Business plans and fees
 
-- Users send booking requests; the Merchant accepts with a final price or declines.
-- Kumpaw may charge a commission on completed bookings. The commission rate is announced before it applies and is calculated by the system, not by the Merchant.
-- At present, in-app payment is not active yet. Payment is made directly between the user and the Merchant, and no commission is charged yet.
+- **Basic** is free: the business is shown on the map and in the category list with call and directions buttons.
+- **Pro** is paid monthly: everything in Basic, a higher position labelled "Sponsored", promos and bookings.
+- New businesses get Pro free for 3 months from their first listing. The free period applies once per business.
+- Pro is paid in advance for 1, 3, 6 or 12 months. The price and payment details are shown before the Merchant orders. Pro starts once We have confirmed the payment.
+- Pro does not renew automatically. When Pro ends, the business returns to Basic: it stays listed, but promos stop and new bookings are not accepted.
+- Fees for a Pro period that has started are not refunded, unless Pro features cannot be used through Our fault or the law requires it.
+- Price changes are announced before they apply and do not change a period already paid.
 
-## 4. Promos and sponsorship
+## 4. Bookings, promos and sponsorship
 
-Promos are only sent to users who agree to receive them and are governed by the [Promo & Sponsorship Policy](promotions). Sponsored placements are always labelled "Sponsored".
+- Users send booking requests; the Merchant accepts with a final price or declines. Payment is made directly between the user and the Merchant. Kumpaw does not receive users' money and charges no booking commission.
+- Promos are only sent to users who agree to receive them and are governed by the [Promo & Sponsorship Policy](promotions). Sponsored placements, including during the free period, are always labelled "Sponsored".
 
 ## 5. Suspension
 

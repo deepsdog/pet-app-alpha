@@ -16,6 +16,7 @@ Fitur Kumpaw dapat berubah, dan kebijakan ini akan diperbarui mengikuti perubaha
 - Komunikasi: pesan pribadi, pesan komunitas, permintaan pertemanan, laporan, dan daftar blokir.
 - Layanan dan merchant: permintaan booking, catatan booking, serta data usaha jika Anda mendaftar sebagai merchant (nama usaha, kategori, lokasi usaha, nomor telepon, situs web, alamat).
 - Formulir pendaftaran merchant: nama usaha, kategori layanan, kota dan kecamatan, alamat usaha, link Google Maps (opsional, hanya dilihat tim Kumpaw), nama penanggung jawab, nomor WhatsApp/telepon, email, akun media sosial atau situs web, deskripsi singkat, serta salinan KTP (pendaftar perorangan) atau akta pendirian (badan usaha). Anda boleh menutupi data KTP yang tidak diperlukan, seperti agama dan status perkawinan.
+- Langganan paket usaha: paket dan masa berlakunya, tagihan, kode transfer, dan nama pemilik rekening pengirim yang Anda isi.
 - Usaha di peta: titik lokasi usaha yang Anda tandai dan persetujuan Anda untuk menampilkannya.
 - Persetujuan: pilihan Anda untuk menerima promo, untuk dapat ditemukan teman, dan untuk membagikan area.
 
@@ -44,6 +45,7 @@ Kami tidak mengumpulkan lokasi di latar belakang (lokasi live hanya dikirim saat
 | Pesan, komunitas, pertemanan, booking | Pelaksanaan perjanjian |
 | Promo dari merchant | Persetujuan Anda (bawaan: mati) |
 | Memverifikasi identitas dan menghubungi usaha yang mengisi formulir pendaftaran merchant | Persetujuan Anda pada formulir, dapat ditarik kapan saja |
+| Mengelola langganan paket usaha dan mencocokkan transfer | Pelaksanaan perjanjian (Ketentuan Merchant) dan kewajiban pembukuan |
 | Menampilkan usaha yang disetujui di peta dan daftar layanan | Persetujuan terpisah saat Anda menekan "Tampilkan di peta", dapat ditarik kapan saja |
 | Keamanan, pencegahan penyalahgunaan, moderasi laporan | Kepentingan sah Kami dan pengguna lain |
 | Memenuhi kewajiban hukum dan permintaan aparat yang sah | Kewajiban hukum |
@@ -62,7 +64,7 @@ Kami tidak mengumpulkan lokasi di latar belakang (lokasi live hanya dikirim saat
     - Supabase (basis data, autentikasi, penyimpanan foto, realtime);
     - GitHub Pages (hosting versi web);
     - Google dan Meta (Facebook), hanya jika Anda memilih masuk dengan akun mereka;
-    - Resend (pengiriman email pemberitahuan pendaftaran merchant ke tim admin Kumpaw; berisi data usaha dan kontak dari formulir, tanpa KTP/akta);
+    - Resend (pengiriman email pemberitahuan pendaftaran merchant dan laporan transfer langganan ke tim admin Kumpaw; berisi data usaha dan kontak dari formulir atau nama usaha, jumlah, dan nama pengirim transfer, tanpa KTP/akta);
     - CARTO dan OpenStreetMap (gambar peta; server peta menerima alamat IP Anda saat peta dimuat, bukan lokasi Anda).
 - **Aparat penegak hukum** bila diwajibkan oleh peraturan perundang-undangan.
 
@@ -78,6 +80,7 @@ Server penyedia di atas dapat berada di luar wilayah Indonesia. Kami hanya mentr
 - Catatan pesan komunitas yang dihapus: 7 hari.
 - Formulir pendaftaran merchant: paling lama 12 bulan sejak pembaruan terakhir, atau sampai Anda menarik pendaftaran di "Pendaftaran usaha saya" (data dan KTP/akta langsung dihapus).
 - Usaha di peta: sampai Anda menghapusnya di "Usaha saya di peta", menarik pendaftaran, atau menghapus akun.
+- Catatan pembayaran langganan paket usaha (nama usaha, jumlah, nama pengirim, tanggal): 10 tahun sesuai kewajiban penyimpanan pembukuan perpajakan, juga setelah akun dihapus.
 - Foto & video anabul beserta suka dan komentarnya, serta daftar simpanan Anda: sampai Anda menghapus unggahan itu atau akun Anda. Berkas sisa unggahan yang gagal/dibatalkan dihapus otomatis.
 - Flash beserta daftar yang membukanya dan reaksinya: disimpan di arsip pribadi Anda selama 7 hari sejak dikirim, lalu dihapus otomatis (atau lebih cepat bila Anda menghapusnya atau menghapus akun). Flash yang dilaporkan dapat ditinjau admin selama masa itu.
 - Pengumuman pet hilang beserta foto dan laporan "Saya melihatnya": aktif 30 hari (dapat diperpanjang); dihapus otomatis 30 hari setelah ditandai ditemukan, ditutup, atau kedaluwarsa, atau langsung saat Anda menghapusnya atau menghapus akun.

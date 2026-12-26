@@ -20,6 +20,7 @@ import 'package:kumpaw/services/backend.dart';
 import 'package:kumpaw/services/commerce.dart';
 import 'package:kumpaw/services/discovery_logic.dart';
 import 'package:kumpaw/services/social.dart';
+import 'package:kumpaw/services/subscription.dart';
 import 'package:kumpaw/services/community.dart';
 import 'package:image/image.dart' as img;
 
@@ -37,6 +38,8 @@ class FakeBackend implements Backend {
   LiveLocationBackend? live;
   @override
   MerchantInboxBackend? merchantInbox;
+  @override
+  SubscriptionBackend? subscriptions;
   @override
   PhoneBackend? phone;
   final calls = <String>[];
@@ -1089,8 +1092,14 @@ void main() {
     }
     // Only Premium is still "coming soon".
     expect(find.text('Segera hadir'), findsOneWidget);
-    // No live directory: no search, promos or bookings.
-    expect(find.byKey(const Key('promo-consent')), findsNothing);
+    // No live directory: no radius search. Promos are open since the Pro plan
+    // (034) but stay off until the user agrees.
+    expect(
+      tester
+          .widget<SwitchListTile>(find.byKey(const Key('promo-consent')))
+          .value,
+      isFalse,
+    );
     expect(find.text('Cari layanan'), findsNothing);
     expect(api.calls.where((c) => c.startsWith('consent')), isEmpty);
 

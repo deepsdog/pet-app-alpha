@@ -312,7 +312,7 @@ class _SearchScreenState extends State<SearchScreen> {
 
   Widget merchantRow(Merchant m) => ListTile(
     key: ValueKey('found-merchant-${m.id}'),
-    onTap: () => showMerchantSheet(context, m),
+    onTap: () => showMerchantSheet(context, m, backend: api),
     leading: CircleAvatar(
       backgroundColor: KumpawColors.mint,
       child: Icon(

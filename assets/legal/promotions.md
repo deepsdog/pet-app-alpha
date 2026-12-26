@@ -1,6 +1,6 @@
 # Kebijakan Promo & Sponsor Kumpaw
 
-Versi 1.11, berlaku sejak 26 Desember 2026.
+Versi 1.12, berlaku sejak 26 Desember 2026.
 
 ## 1. Promo hanya dengan persetujuan
 

@@ -865,7 +865,8 @@ class _HomeTabState extends State<HomeTab> {
     );
   }
 
-  void showMerchant(Merchant m) => showMerchantSheet(context, m);
+  void showMerchant(Merchant m) =>
+      showMerchantSheet(context, m, backend: widget.backend);
 
   Future<void> openOwner(String ownerId) => Navigator.of(context).push(
     MaterialPageRoute<void>(

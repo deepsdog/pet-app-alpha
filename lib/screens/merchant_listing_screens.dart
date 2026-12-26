@@ -12,6 +12,7 @@ import 'area_map.dart';
 import 'connected.dart' show Locator;
 import 'invite.dart' show UrlOpener, openExternal;
 import 'legal_screens.dart' show openPolicy;
+import 'services_screens.dart' show MerchantScreen;
 import 'social_screens.dart' show BusyMixin;
 
 /// Lets the user choose a point on a map; null when cancelled.
@@ -349,7 +350,8 @@ class _MerchantCategoryScreenState extends State<MerchantCategoryScreen>
                   ].join(' • '),
                 ),
                 trailing: const Icon(Icons.chevron_right_rounded),
-                onTap: () => showMerchantSheet(context, m),
+                onTap: () =>
+                    showMerchantSheet(context, m, backend: widget.backend),
               ),
             ),
         ],
@@ -359,10 +361,12 @@ class _MerchantCategoryScreenState extends State<MerchantCategoryScreen>
 }
 
 /// Merchant details, like a real business listing. Demo businesses
-/// (0.5.8) carry a "Contoh" badge and cannot be called.
+/// (0.5.8) carry a "Contoh" badge and cannot be called. Businesses on the
+/// Pro plan (034) take bookings.
 void showMerchantSheet(
   BuildContext context,
   Merchant m, {
+  Backend? backend,
   UrlOpener open = openExternal,
 }) {
   final t = Theme.of(context).textTheme;
@@ -370,7 +374,7 @@ void showMerchantSheet(
   showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
-    builder: (_) => SafeArea(
+    builder: (sheet) => SafeArea(
       child: SingleChildScrollView(
         key: const Key('merchant-sheet'),
         padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
@@ -407,6 +411,7 @@ void showMerchantSheet(
                   avatar: Icon(Icons.verified_rounded, size: 18),
                   label: Text(tr('Terverifikasi')),
                 ),
+                if (m.isFeatured) Chip(label: Text(tr('Bersponsor'))),
                 if (m.isDemo)
                   Chip(
                     key: Key('merchant-demo-badge'),
@@ -482,6 +487,26 @@ void showMerchantSheet(
                 ],
               ],
             ),
+            if (backend != null && m.isFeatured && !m.isDemo) ...[
+              const SizedBox(height: 8),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton.icon(
+                  key: const Key('merchant-book'),
+                  onPressed: () {
+                    Navigator.of(sheet).pop();
+                    Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) =>
+                            MerchantScreen(backend: backend, merchant: m),
+                      ),
+                    );
+                  },
+                  icon: const Icon(Icons.edit_calendar_outlined),
+                  label: Text(tr('Minta booking')),
+                ),
+              ),
+            ],
           ],
         ),
       ),
