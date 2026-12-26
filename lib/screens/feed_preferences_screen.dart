@@ -127,6 +127,23 @@ class _FeedPreferencesScreenState extends State<FeedPreferencesScreen> {
   bool busy = false;
   String status = '';
 
+  /// null = unknown (older server): no switch.
+  bool? learning;
+  bool learningChanged = false;
+
+  @override
+  void initState() {
+    super.initState();
+    loadLearning();
+  }
+
+  Future<void> loadLearning() async {
+    try {
+      final on = await widget.posts.feedLearning();
+      if (mounted) setState(() => learning = on);
+    } catch (_) {}
+  }
+
   Future<void> save() async {
     if (choice.values.every((v) => v == -1)) {
       setState(
@@ -141,6 +158,7 @@ class _FeedPreferencesScreenState extends State<FeedPreferencesScreen> {
     });
     try {
       await widget.posts.setFeedPreferences(choice);
+      if (learningChanged) await widget.posts.setFeedLearning(learning!);
       if (mounted) Navigator.of(context).pop(true);
     } catch (e) {
       if (mounted) setState(() => status = friendlyError(e));
@@ -256,11 +274,27 @@ class _FeedPreferencesScreenState extends State<FeedPreferencesScreen> {
               ],
             ),
           ),
+        if (learning != null)
+          SwitchListTile(
+            key: const ValueKey('feed-learning'),
+            contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+            title: Text(tr('Feed belajar dari aktivitas saya')),
+            subtitle: Text(
+              tr(
+                'Memakai jenis hewan Anda, reaksi, komentar, simpanan, dan lama Anda melihat unggahan. Bila dimatikan, riwayat lihat Anda dihapus.',
+              ),
+            ),
+            value: learning!,
+            onChanged: busy
+                ? null
+                : (v) => setState(() {
+                    learning = v;
+                    learningChanged = true;
+                  }),
+          ),
         const SizedBox(height: 4),
         Text(
-          tr(
-            'Unggahan Anda sendiri selalu tampil. Feed juga belajar dari jenis hewan Anda serta unggahan yang Anda beri reaksi atau simpan.',
-          ),
+          tr('Unggahan Anda sendiri selalu tampil di Kabar teman.'),
           style: const TextStyle(color: KumpawColors.inkSoft),
         ),
       ],

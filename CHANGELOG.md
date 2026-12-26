@@ -9,6 +9,15 @@
 - Kebijakan v1.10: Ketentuan Merchant (paket dan biaya, tanpa komisi), Pembayaran, dan Privasi.
 - Migration `034_merchant_subscription.sql` (also in `setup_all.sql`).
 
+## Belum dirilis — feed yang membuat betah (2026-12-26)
+- Pak D (2026-12-26): "buatkan algoritma juga agar orang bisa tertarik terus melihat feed".
+- **Selalu ada yang baru:** unggahan yang sudah dilihat mundur 96 jam dalam urutan. Pemilik yang sering Anda beri reaksi atau komentari naik, dan unggahan yang lama dilihat ikut mengajari feed. Pilihan Suka / Tidak suka tetap berbobot terbesar.
+- **Variasi:** unggahan kedua dan seterusnya dari pemilik yang sama mundur 8 jam, sehingga satu orang tidak memenuhi feed.
+- **"Disarankan untuk Anda":** setelah kabar teman habis, unggahan publik pengguna lain tampil di bawahnya.
+- **Gulir tanpa henti:** halaman berikutnya dimuat otomatis. Di akhir muncul "Anda sudah melihat semuanya". Membuka unggahan tidak lagi mengembalikan feed ke awal.
+- **Privasi:** catatan lihat (unggahan dan lamanya) hanya untuk pengguna itu sendiri, disimpan 60 hari, dan dapat dimatikan di "Hewan kesukaan" > "Feed belajar dari aktivitas saya" (sekaligus dihapus). Kebijakan v1.9.
+- Migration `032_feed_engagement.sql` (also in `setup_all.sql`, setelah 029): tabel `pet_post_views`, `feed_learning`; RPC `record_post_views`, `my_feed_learning`, `set_feed_learning`; `ranked_feed` dengan tanda tangan yang sama. Angka diatur di `private.settings` (`feed_*`).
+
 ## Belum dirilis — feed sesuai hewan kesukaan (2026-12-26)
 - Pak D (2026-12-26): "buatkan algoritma feed yang ditunjukan sesuai peliharaan kesukaan mereka ... siapkan page khusus agar pengguna bisa memilih feed apa yang mereka suka, dan tidak suka".
 - **Halaman "Hewan kesukaan"** (baris di atas Kabar teman dan Jelajah): setiap jenis hewan ditandai Suka, Biasa, atau Tidak suka. Pilihan bersifat pribadi.

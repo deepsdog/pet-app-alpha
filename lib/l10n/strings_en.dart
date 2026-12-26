@@ -169,8 +169,10 @@ const stringsEn = <String, String>{
   'Hanya terlihat oleh pemilik.': 'Only visible to the owner.',
   'Hapus': 'Delete',
   'Akses Apple belum dicabut': 'Apple access not removed yet',
-  'Akun Kumpaw tetap bisa dihapus. Setelah itu, cabut sendiri akses Kumpaw di iPhone: Pengaturan > nama Anda > Masuk dengan Apple, atau di account.apple.com.': 'Your Kumpaw account can still be deleted. Afterwards, remove Kumpaw yourself on your iPhone: Settings > your name > Sign in with Apple, or at account.apple.com.',
-  'Apple akan meminta konfirmasi sekali lagi untuk mengakhiri akses Kumpaw ke Akun Apple Anda.': 'Apple will ask you to confirm once more to end Kumpaw\'s access to your Apple Account.',
+  'Akun Kumpaw tetap bisa dihapus. Setelah itu, cabut sendiri akses Kumpaw di iPhone: Pengaturan > nama Anda > Masuk dengan Apple, atau di account.apple.com.':
+      'Your Kumpaw account can still be deleted. Afterwards, remove Kumpaw yourself on your iPhone: Settings > your name > Sign in with Apple, or at account.apple.com.',
+  'Apple akan meminta konfirmasi sekali lagi untuk mengakhiri akses Kumpaw ke Akun Apple Anda.':
+      'Apple will ask you to confirm once more to end Kumpaw\'s access to your Apple Account.',
   'Tetap hapus': 'Delete anyway',
   'Hapus akun': 'Delete account',
   'Hapus akun?': 'Delete account?',
@@ -367,21 +369,30 @@ const stringsEn = <String, String>{
       'This is not a valid microchip number. Please scan again.',
   'Nomor tidak terbaca utuh. Mikrocip standar berisi 15 angka.':
       'The number was not read completely. A standard microchip has 15 digits.',
-  'Pindai mikrocip': 'Scan microchip',
-  'Pindai mikrocip {0}': 'Scan {0}\'s microchip',
-  '1. Sambungkan alat baca mikrocip ke perangkat ini lewat Bluetooth atau USB (mode keyboard/HID).': '1. Connect a microchip reader to this device by Bluetooth or USB (keyboard/HID mode).',
-  '2. Dekatkan alat ke tengkuk atau bahu hewan, lalu tekan tombol pindai pada alat.': '2. Hold the reader near the pet\'s neck or shoulders and press its scan button.',
+  'Pindai mikrocip':
+      'Scan microchip',
+  'Pindai mikrocip {0}':
+      'Scan {0}\'s microchip',
+  '1. Sambungkan alat baca mikrocip ke perangkat ini lewat Bluetooth atau USB (mode keyboard/HID).':
+      '1. Connect a microchip reader to this device by Bluetooth or USB (keyboard/HID mode).',
+  '2. Dekatkan alat ke tengkuk atau bahu hewan, lalu tekan tombol pindai pada alat.':
+      '2. Hold the reader near the pet\'s neck or shoulders and press its scan button.',
   '3. Nomor langsung tersimpan di profil hewan.':
       '3. The number is saved to the pet\'s profile right away.',
-  'Pindai atau ketik nomor': 'Scan or type the number',
-  'Simpan ke profil': 'Save to profile',
-  'Ponsel tidak bisa membaca mikrocip tanpa alat, karena frekuensinya berbeda dengan NFC. Belum punya alat? Minta nomornya dari dokter hewan, lalu ketik di sini.': 'A phone cannot read a microchip without a reader, because the chip uses a different frequency from NFC. No reader? Ask your vet for the number and type it here.',
+  'Pindai atau ketik nomor':
+      'Scan or type the number',
+  'Simpan ke profil':
+      'Save to profile',
+  'Ponsel tidak bisa membaca mikrocip tanpa alat, karena frekuensinya berbeda dengan NFC. Belum punya alat? Minta nomornya dari dokter hewan, lalu ketik di sini.':
+      'A phone cannot read a microchip without a reader, because the chip uses a different frequency from NFC. No reader? Ask your vet for the number and type it here.',
   'Profil {0} sudah berisi nomor {1}. Ganti dengan {2}?':
       '{0}\'s profile already has number {1}. Replace it with {2}?',
-  'Nomor {0} hanya {1} karakter, sedangkan mikrocip standar 15 angka. Simpan nomor ini?': 'Number {0} has only {1} characters, while a standard microchip has 15 digits. Save this number?',
+  'Nomor {0} hanya {1} karakter, sedangkan mikrocip standar 15 angka. Simpan nomor ini?':
+      'Number {0} has only {1} characters, while a standard microchip has 15 digits. Save this number?',
   'Nomor mikrocip {0} tersimpan di profil {1}':
       'Microchip number {0} saved to {1}\'s profile',
-  'Simpan nomor mikrocip?': 'Save the microchip number?',
+  'Simpan nomor mikrocip?':
+      'Save the microchip number?',
   'Nomor mikrocip 9-23 huruf/angka': 'Microchip 9-23 letters/digits',
   'Nomor registrasi': 'Registration number',
   'Nomor telepon tidak valid (8-15 angka).':
@@ -863,8 +874,7 @@ const stringsEn = <String, String>{
   'Belum ada aktivitas. Reaksi, komentar, dan balasan dari pengguna lain muncul di sini.': 'No activity yet. Reactions, comments and replies from other users appear here.',
   'Sebelumnya': 'Earlier',
   'Lihat semua {0} komentar': 'View all {0} comments',
-  'Disimpan di profil Anda. Hanya Anda yang melihatnya.':
-      'Saved to your profile. Only you can see it.',
+  'Disimpan di profil Anda. Hanya Anda yang melihatnya.': 'Saved to your profile. Only you can see it.',
   'Dihapus dari simpanan.': 'Removed from saved.',
   'Hapus dari simpanan': 'Remove from saved',
   'Simpan unggahan': 'Save post',
@@ -874,20 +884,16 @@ const stringsEn = <String, String>{
   'Suka komentar': 'Like comment',
   'Membalas {0}': 'Replying to {0}',
   'Batal membalas': 'Cancel reply',
-  'Tambahkan tagar agar mudah ditemukan, misalnya #kucinglucu':
-      'Add hashtags so others can find it, e.g. #cutecat',
-  'Hanya Anda yang melihat unggahan tersimpan.':
-      'Only you can see your saved posts.',
-  'Belum ada yang disimpan. Ketuk ikon pita di bawah foto untuk menyimpannya.':
-      'Nothing saved yet. Tap the ribbon icon below a photo to save it.',
+  'Tambahkan tagar agar mudah ditemukan, misalnya #kucinglucu': 'Add hashtags so others can find it, e.g. #cutecat',
+  'Hanya Anda yang melihat unggahan tersimpan.': 'Only you can see your saved posts.',
+  'Belum ada yang disimpan. Ketuk ikon pita di bawah foto untuk menyimpannya.': 'Nothing saved yet. Tap the ribbon icon below a photo to save it.',
   'Landak': 'Hedgehog',
   'Kura-kura': 'Turtle',
   'Jenis hewan': 'Kind of animal',
   'Jenis hewan tersimpan': 'Kind of animal saved',
   'Hewan kesukaan': 'Favourite animals',
   'Pilih hewan kesukaan Anda': 'Choose your favourite animals',
-  'Feed akan mendahulukan hewan yang Anda suka.':
-      'Your feed will show the animals you like first.',
+  'Feed akan mendahulukan hewan yang Anda suka.': 'Your feed will show the animals you like first.',
   'Suka: {0}': 'Liked: {0}',
   'Disembunyikan: {0}': 'Hidden: {0}',
   'Semua hewan tampil': 'All animals are shown',
@@ -895,11 +901,14 @@ const stringsEn = <String, String>{
   'Hewan yang Anda suka tampil lebih dulu di Kabar teman dan Jelajah. Hewan yang tidak Anda suka tidak ditampilkan di sana. Pilihan ini hanya Anda yang melihatnya.': 'Animals you like come first in Friends and Explore. Animals you dislike are not shown there. Only you can see this choice.',
   'Tidak suka': 'Dislike',
   'Biasa': 'Normal',
-  'Sisakan minimal satu hewan yang tidak disembunyikan.':
-      'Keep at least one animal that is not hidden.',
-  'Pilihan tersimpan. Feed Anda disesuaikan.':
-      'Choice saved. Your feed has been adjusted.',
-  'Unggahan Anda sendiri selalu tampil. Feed juga belajar dari jenis hewan Anda serta unggahan yang Anda beri reaksi atau simpan.': 'Your own posts are always shown. The feed also learns from the kinds of pets you have and the posts you react to or save.',
+  'Sisakan minimal satu hewan yang tidak disembunyikan.': 'Keep at least one animal that is not hidden.',
+  'Pilihan tersimpan. Feed Anda disesuaikan.': 'Choice saved. Your feed has been adjusted.',
+  'Disarankan untuk Anda': 'Suggested for you',
+  'Unggahan publik dari pengguna lain.': 'Public posts from other users.',
+  'Anda sudah melihat semuanya. Tarik ke bawah untuk kabar baru.': 'You have seen everything. Pull down for new posts.',
+  'Feed belajar dari aktivitas saya': 'Feed learns from my activity',
+  'Memakai jenis hewan Anda, reaksi, komentar, simpanan, dan lama Anda melihat unggahan. Bila dimatikan, riwayat lihat Anda dihapus.': 'Uses the kinds of pets you have, your reactions, comments, saved posts and how long you view posts. Switching it off deletes your viewing history.',
+  'Unggahan Anda sendiri selalu tampil di Kabar teman.': 'Your own posts are always shown in Friends.',
 
   // Langganan merchant (034).
   '"{0}" akan melihat bahwa transfernya belum ditemukan dan dapat melapor lagi.': '"{0}" will see that the transfer has not been found and can report it again.',
@@ -908,8 +917,7 @@ const stringsEn = <String, String>{
   'Bayar langsung ke usaha': 'Pay the business directly',
   'Belum ada tagihan.': 'No bills yet.',
   'Belum ada usaha terverifikasi.': 'No verified businesses yet.',
-  'Belum diisi. Merchant belum bisa membayar.':
-      'Not set. Merchants cannot pay yet.',
+  'Belum diisi. Merchant belum bisa membayar.': 'Not set. Merchants cannot pay yet.',
   'Belum ditransfer': 'Not transferred yet',
   'Belum masuk': 'Not received',
   'Belum masuk?': 'Not received?',
@@ -925,8 +933,7 @@ const stringsEn = <String, String>{
   'Isi nama bank.': 'Enter the bank name.',
   'Isi nama pemilik rekening.': 'Enter the account holder.',
   'Isi nama pengirim transfer.': 'Enter the name of the sender.',
-  'Isi rekening Kumpaw agar merchant bisa membayar':
-      'Enter Kumpaw\'s bank account so merchants can pay',
+  'Isi rekening Kumpaw agar merchant bisa membayar': 'Enter Kumpaw\'s bank account so merchants can pay',
   'Judul promo': 'Promo title',
   'Jumlah transfer': 'Amount to transfer',
   'Kelola promo': 'Manage promos',
@@ -937,21 +944,18 @@ const stringsEn = <String, String>{
   'Lunas, Pro sampai {0}': 'Paid, Pro until {0}',
   'Menerima booking dari pengguna Kumpaw': 'Receive bookings from Kumpaw users',
   'Menunggu konfirmasi Anda': 'Waiting for your confirmation',
-  'Merchant melihat bahwa transfernya belum ditemukan.':
-      'The merchant sees that the transfer has not been found.',
+  'Merchant melihat bahwa transfernya belum ditemukan.': 'The merchant sees that the transfer has not been found.',
   'Nama bank': 'Bank name',
   'Nama pemilik rekening': 'Account holder',
   'Nama pemilik rekening pengirim': 'Name of the sending account holder',
   'Nomor rekening': 'Account number',
-  'Nomor rekening harus 6-20 angka.':
-      'The account number must have 6-20 digits.',
+  'Nomor rekening harus 6-20 angka.': 'The account number must have 6-20 digits.',
   'Paket Dasar': 'Basic plan',
   'Paket setiap usaha': 'Plan of each business',
   'Paket usaha': 'Business plan',
   'Paket usaha saya': 'My business plans',
   'Pastikan {0} dengan kode {1} terlihat di mutasi rekening. Pro untuk "{2}" langsung aktif {3} bulan dan tidak bisa dibatalkan dari sini.': 'Check that {0} with code {1} is in the account statement. Pro for "{2}" starts at once for {3} month(s) and cannot be undone here.',
-  'Pembayaran untuk memperpanjang belum dibuka.':
-      'Payment for renewals is not open yet.',
+  'Pembayaran untuk memperpanjang belum dibuka.': 'Payment for renewals is not open yet.',
   'Pengirim: {0}': 'Sender: {0}',
   'Perpanjang Pro': 'Extend Pro',
   'Pilih Pro': 'Choose Pro',
@@ -962,15 +966,13 @@ const stringsEn = <String, String>{
   'Promo di sekitar Anda': 'Promos near you',
   'Promo ditayangkan.': 'Promo is live.',
   'Promo hanya dilihat pengguna yang menyetujui promo dan sedang membagikan area. Anda tidak melihat siapa mereka. Maksimal 3 promo sekaligus.': 'Promos are only seen by users who agreed to promos and are sharing their area. You do not see who they are. At most 3 promos at a time.',
-  'Promo untuk pengguna di sekitar usaha Anda':
-      'Promos for users near your business',
+  'Promo untuk pengguna di sekitar usaha Anda': 'Promos for users near your business',
   'Promo usaha saya': 'My business promos',
   'Promo {0}': 'Promos of {0}',
   'Radius {0} km dari usaha': '{0} km around the business',
   'Radius {0} km, sampai {1}': '{0} km radius, until {1}',
   'Rekening Kumpaw': 'Kumpaw bank account',
-  'Rekening Kumpaw untuk menerima langganan':
-      'Kumpaw bank account for subscriptions',
+  'Rekening Kumpaw untuk menerima langganan': 'Kumpaw bank account for subscriptions',
   'Rekening ini ditampilkan kepada merchant yang membayar langganan. Gunakan rekening perusahaan, bukan rekening pribadi.': 'This account is shown to merchants who pay a subscription. Use a company account, not a personal one.',
   'Rekening tersimpan.': 'Bank account saved.',
   'Salin': 'Copy',
@@ -978,17 +980,14 @@ const stringsEn = <String, String>{
   'Semua isi paket Dasar': 'Everything in Basic',
   'Tagihan': 'Bills',
   'Tagihan Pro {0} bulan': 'Bill for {0} month(s) of Pro',
-  'Tampil di peta dan di daftar kategori':
-      'Shown on the map and in the category list',
-  'Tampil paling atas di daftar, dengan label "Bersponsor"':
-      'Shown first in the list, labelled "Sponsored"',
+  'Tampil di peta dan di daftar kategori': 'Shown on the map and in the category list',
+  'Tampil paling atas di daftar, dengan label "Bersponsor"': 'Shown first in the list, labelled "Sponsored"',
   'Tayang {0} hari': 'Runs for {0} day(s)',
   'Tayangkan promo': 'Publish promo',
   'Terima kasih. Tim Kumpaw sedang mencocokkan transfer {0} dengan kode {1}. Pro aktif setelah dikonfirmasi.': 'Thank you. The Kumpaw team is checking the transfer of {0} with code {1}. Pro starts once confirmed.',
   'Tidak ada transfer yang menunggu': 'No transfers waiting',
   'Tombol telepon dan rute': 'Call and directions buttons',
-  'Total {0}. Dibayar lewat transfer bank, tidak diperpanjang otomatis.':
-      'Total {0}. Paid by bank transfer, no automatic renewal.',
+  'Total {0}. Dibayar lewat transfer bank, tidak diperpanjang otomatis.': 'Total {0}. Paid by bank transfer, no automatic renewal.',
   'Uang sudah masuk': 'Money received',
   'Uang sudah masuk?': 'Money received?',
   'Ubah rekening': 'Change bank account',
@@ -1000,6 +999,5 @@ const stringsEn = <String, String>{
   '{0} bulan': '{0} month(s)',
   '{0} dari {1}': '{0} from {1}',
   '{0} per bulan': '{0} per month',
-  '{0} transfer menunggu konfirmasi':
-      '{0} transfer(s) waiting for confirmation',
+  '{0} transfer menunggu konfirmasi': '{0} transfer(s) waiting for confirmation',
 };
