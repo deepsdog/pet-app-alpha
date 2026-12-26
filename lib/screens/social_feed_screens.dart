@@ -13,6 +13,7 @@ import '../theme.dart';
 import 'feed_preferences_screen.dart';
 import 'feed_scroll.dart';
 import 'pet_posts_screens.dart';
+import 'search_screen.dart';
 import 'social_screens.dart';
 
 /// Short age of a post or comment: "Baru saja", "5 mnt", "3 jam", "2 hari",
@@ -319,7 +320,7 @@ class MosaicGrid extends StatelessWidget {
   );
 }
 
-/// "Jelajah": hashtag search, popular hashtags and public posts.
+/// "Jelajah": search box, popular hashtags and public posts.
 class ExploreView extends StatefulWidget {
   final Backend backend;
   final PostsBackend posts;
@@ -337,11 +338,8 @@ class ExploreView extends StatefulWidget {
 }
 
 class _ExploreViewState extends State<ExploreView> {
-  final search = TextEditingController();
   final grid = GlobalKey<PagedPostGridState>();
   List<(String, int)> tags = [];
-  Timer? wait;
-  int request = 0;
 
   @override
   void initState() {
@@ -349,35 +347,11 @@ class _ExploreViewState extends State<ExploreView> {
     loadTags();
   }
 
-  @override
-  void dispose() {
-    wait?.cancel();
-    search.dispose();
-    super.dispose();
-  }
-
-  String get query => search.text.trim().replaceFirst('#', '').toLowerCase();
-
   Future<void> loadTags() async {
-    final mine = ++request;
     try {
-      final rows = await widget.posts.searchTags(query);
-      if (mounted && mine == request) setState(() => tags = rows);
-    } catch (_) {
-      // Search is an extra: the posts below still load.
-      if (mounted && mine == request) setState(() => tags = []);
-    }
-  }
-
-  void typed(String _) {
-    setState(() {});
-    wait?.cancel();
-    wait = Timer(const Duration(milliseconds: 350), loadTags);
-  }
-
-  void submit(String _) {
-    final m = hashtagPattern.firstMatch('#$query');
-    if (m != null) openTag(context, widget.backend, widget.posts, m[1]!);
+      final rows = await widget.posts.searchTags();
+      if (mounted) setState(() => tags = rows);
+    } catch (_) {} // tags are an extra: the posts below still load
   }
 
   @override
@@ -390,33 +364,20 @@ class _ExploreViewState extends State<ExploreView> {
       child: ListView(
         padding: const EdgeInsets.only(bottom: 24),
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(12, 10, 12, 6),
-            child: TextField(
-              key: const ValueKey('tag-search'),
-              controller: search,
-              onChanged: typed,
-              onSubmitted: submit,
-              textInputAction: TextInputAction.search,
-              maxLength: 31,
-              decoration: InputDecoration(
-                isDense: true,
-                counterText: '',
-                hintText: tr('Cari tagar, misalnya #kucinglucu'),
-                prefixIcon: const Icon(Icons.search_rounded, size: 22),
-                suffixIcon: search.text.isEmpty
-                    ? null
-                    : IconButton(
-                        tooltip: tr('Hapus pencarian'),
-                        icon: const Icon(Icons.close_rounded, size: 20),
-                        onPressed: () {
-                          search.clear();
-                          typed('');
-                        },
-                      ),
+          if (widget.backend.search != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 10, 12, 6),
+              child: TextField(
+                key: const ValueKey('explore-search'),
+                readOnly: true,
+                onTap: () => openSearch(context, widget.backend, widget.posts),
+                decoration: InputDecoration(
+                  isDense: true,
+                  hintText: tr('Cari hewan, orang, unggahan...'),
+                  prefixIcon: const Icon(Icons.search_rounded, size: 22),
+                ),
               ),
             ),
-          ),
           if (tags.isNotEmpty)
             SizedBox(
               height: 48,
@@ -436,11 +397,6 @@ class _ExploreViewState extends State<ExploreView> {
                   ),
                 ),
               ),
-            )
-          else if (query.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-              child: Text(tr('Belum ada tagar publik yang cocok.')),
             ),
           FeedPreferenceBar(
             posts: widget.posts,

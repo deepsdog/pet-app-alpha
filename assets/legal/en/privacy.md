@@ -1,6 +1,6 @@
 # Kumpaw Privacy Policy
 
-Version 1.10, effective from 26 December 2026.
+Version 1.11, effective from 26 December 2026.
 
 *This English text is a translation provided for convenience. If it differs from the Indonesian version, the Indonesian version prevails.*
 
@@ -41,6 +41,7 @@ We do not collect location in the background (live location is only sent while t
 | Creating and managing accounts, profiles and pet data | Performance of a contract (Terms & Conditions) |
 | Showing pets nearby based on approximate area | Your consent, which you may withdraw at any time with "Hide" |
 | Matching contacts to find friends | Your consent |
+| Showing your name and profile photo in people search | Your consent (default: off) |
 | Ordering the feed by the favourite animals you choose, the kinds of pets you have, and the posts you viewed, reacted to, commented on or saved in the last 60 days | Performance of a contract; for the viewing record: Our legitimate interest, you can switch it off at any time |
 | Messages, communities, friendships, bookings | Performance of a contract |
 | Promos from merchants | Your consent (default: off) |
@@ -52,7 +53,8 @@ We do not collect location in the background (live location is only sent while t
 ## 3. Who can see your data
 
 - **Other signed-in users** can see your display name, bio, photo and pets if you share your area or are friends with them. Community members can see your name and messages in that community. Users you block cannot see you.
-- **Pet photos & videos**: you choose the audience per post. **Friends** (default): can be seen, liked and commented on by users who may view your profile (friends, friend requests, and users within about 100 m under the rules above). **Public**: can be seen by all signed-in Kumpaw users, including in the Explore tab, together with your display name, profile photo and pet name (without location), and can be found through hashtags (#) you write in the caption. You can change this choice or delete a post at any time. Posts are never visible to users you block or to the public outside the app. Photos you upload are checked automatically to make sure they show an animal. The check runs on Kumpaw's own server (Supabase); photos are not sent to another service, faces are not recognised, and only the resulting score is stored (for about 30 days at most). Posts reported by several users are hidden automatically and reviewed by the Kumpaw admin team.
+- **Pet photos & videos**: you choose the audience per post. **Friends** (default): can be seen, liked and commented on by users who may view your profile (friends, friend requests, and users within about 100 m under the rules above). **Public**: can be seen by all signed-in Kumpaw users, including in the Explore tab, together with your display name, profile photo and pet name (without location), and can be found in search by pet name or kind of animal, caption text, and hashtags (#). You can change this choice or delete a post at any time. Posts are never visible to users you block or to the public outside the app. Photos you upload are checked automatically to make sure they show an animal. The check runs on Kumpaw's own server (Supabase); photos are not sent to another service, faces are not recognised, and only the resulting score is stored (for about 30 days at most). Posts reported by several users are hidden automatically and reviewed by the Kumpaw admin team.
+- **Search.** Your name and profile photo appear in people search only for your friends, or for all signed-in users if you turn on "Others can find me by name" on the Search page. Users who find you that way can send you a friend request; your profile and your "Friends" posts stay closed to them until you accept. Users you block cannot find you. The words you search for are sent to the server to find results and We do not keep them as a search history.
 - **Lost pet announcements** can be seen by signed-in Kumpaw users searching within about 10 km of the announcement area, and by your friends anywhere, together with your display name, the pet's name and species, photo, area name, time, description, and WhatsApp/phone number if you turn it on. Users you block cannot see them. Announcements marked "Found" or closed are immediately hidden from other users. Announcement content that you **share** yourself (WhatsApp, email, copy) can be read by anyone who receives it. "I saw it" reports can only be seen by the announcement owner.
 - **Flash** is sent to all your friends (accepted friendships), never to people who are not your friends or whom you have blocked. For each friend, a Flash disappears after it is opened (the app can still load the photo for 10 minutes) or after 24 hours if not opened. You can see who has opened your Flash and their reactions, and you can delete (withdraw) a Flash at any time. Friends can mute your Flash without notice. Kumpaw cannot prevent friends from taking screenshots.
 - **The Kumpaw admin team** alone can see the contents of the merchant sign-up form, including the KTP/deed. The KTP/deed is kept in private storage that other users cannot open, and the form contents are not shown publicly, except the business data you agree to show (see the next item).
@@ -92,7 +94,7 @@ You have the right to:
 - access and obtain a copy of your data;
 - correct inaccurate data (most of it can be done directly in the app);
 - delete data and end processing (the **Delete account** button on Home);
-- withdraw consent (e.g. turn off "Friends can find me", "Hide" your area, turn off promos, or withdraw a merchant application);
+- withdraw consent (e.g. turn off "Friends can find me" or "Others can find me by name", "Hide" your area, turn off promos, or withdraw a merchant application);
 - suspend or restrict processing;
 - object to decisions based solely on automated processing;
 - obtain your data in a commonly used format; and

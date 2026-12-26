@@ -11,6 +11,7 @@ import 'lost_pets.dart';
 import 'pet_details.dart';
 import 'flash.dart';
 import 'pet_posts.dart';
+import 'search.dart';
 import 'community.dart';
 import 'social.dart';
 import 'social_login.dart';
@@ -22,6 +23,9 @@ import '../l10n/server_messages.dart';
 /// Everything the connected screens need from the server. An interface so
 /// the screens can be tested without a live Supabase project.
 abstract class Backend {
+  /// Search page (migration 033); null where not available (tests, demo).
+  SearchBackend? get search;
+
   /// Pet photo/video posts (0.6.1); null where not available (tests, demo).
   PostsBackend? get posts;
 
@@ -172,7 +176,9 @@ class SupabaseBackend implements Backend {
   SupabaseBackend(this.db, this.uid);
 
   @override
-  late final PostsBackend posts = SupabasePosts(db, uid);
+  late final SupabasePosts posts = SupabasePosts(db, uid);
+  @override
+  late final SearchBackend search = SupabaseSearch(db, uid, posts);
   @override
   late final LostPetsBackend lostPets = SupabaseLostPets(db, uid);
 
