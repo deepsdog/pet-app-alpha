@@ -294,19 +294,21 @@ void main() {
     testWidgets('approve: listed when the owner agreed, else says so', (
       tester,
     ) async {
-      AdminApplication app({double? lat, double? lng}) => AdminApplication(
-        id: 'a9',
-        businessName: 'Uji Klinik',
-        contactName: 'Ani',
-        phone: '0812-0000-1111',
-        city: 'Depok',
-        area: 'Beji',
-        status: 'new',
-        categories: const ['vet'],
-        createdAt: DateTime.utc(2026, 12, 20),
-        listingLat: lat,
-        listingLng: lng,
-      );
+      AdminApplication app({double? lat, double? lng, String? maps}) =>
+          AdminApplication(
+            id: 'a9',
+            businessName: 'Uji Klinik',
+            contactName: 'Ani',
+            phone: '0812-0000-1111',
+            city: 'Depok',
+            area: 'Beji',
+            status: 'new',
+            categories: const ['vet'],
+            createdAt: DateTime.utc(2026, 12, 20),
+            listingLat: lat,
+            listingLng: lng,
+            mapsUrl: maps,
+          );
       final opened = <Uri>[];
       Future<void> pump(AdminApplication a) async {
         tester.view.physicalSize = const Size(1200, 4000);
@@ -327,7 +329,16 @@ void main() {
         await tester.pumpAndSettle();
       }
 
+      // The applicant's Google Maps link opens before any point is marked.
+      await pump(app(maps: 'https://maps.app.goo.gl/AbC123'));
+      await tester.tap(find.byKey(const Key('inbox-maps')));
+      expect('${opened.last}', 'https://maps.app.goo.gl/AbC123');
+      // Anything that is not Google Maps gets no button.
+      await pump(app(maps: 'https://evil.example/maps'));
+      expect(find.byKey(const Key('inbox-maps')), findsNothing);
+
       await pump(app());
+      expect(find.text('Link tidak diisi'), findsOneWidget);
       expect(find.byKey(const Key('inbox-point')), findsNothing);
       await tester.tap(find.byKey(const Key('inbox-set-approved')));
       await tester.pumpAndSettle();

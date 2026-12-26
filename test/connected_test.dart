@@ -481,6 +481,7 @@ class FakeBackend implements Backend {
         area: f.area,
         status: 'new',
         createdAt: DateTime(2026, 12, 10),
+        mapsUrl: f.mapsLink?.url.toString(),
       ),
     );
     return 'app${applicationList.length}';
@@ -1151,6 +1152,7 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  final pickerOpenedAt = <LatLng?>[];
   Future<FakeBackend> pumpServices(
     WidgetTester tester, {
     FakeBackend? backend,
@@ -1165,7 +1167,10 @@ void main() {
           backend: api,
           locator: fakeGps,
           merchantsLive: false,
-          pickPoint: (_, _, _) async => const LatLng(-6.23, 106.85),
+          pickPoint: (_, _, initial) async {
+            pickerOpenedAt.add(initial);
+            return const LatLng(-6.23, 106.85);
+          },
           pickDocument:
               picker ??
               () async => PickedDocument(
@@ -1215,6 +1220,17 @@ void main() {
     await send();
     expect(find.text('Alamat email tidak valid.'), findsOneWidget);
     await enterVisible(tester, 'apply-email', 'halo@groom.id');
+    await enterVisible(tester, 'apply-maps', 'https://contoh.id/maps');
+    await send();
+    expect(
+      find.textContaining('Link Google Maps tidak dikenali'),
+      findsOneWidget,
+    );
+    await enterVisible(
+      tester,
+      'apply-maps',
+      'https://www.google.com/maps/place/Groom/@-6.2,106.8,17z/data=!3d-6.29!4d106.79',
+    );
     await send();
     expect(find.textContaining('Pilih jenis pendaftar'), findsWidgets);
     await tapVisible(tester, find.byKey(const ValueKey('apply-type-company')));
@@ -1249,6 +1265,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('listing-submit')));
     await tester.pumpAndSettle();
+    // The map opens at the place in the pasted link.
+    expect(pickerOpenedAt, [const LatLng(-6.29, 106.79)]);
     expect(api.calls.where((c) => c.startsWith('listing')), isEmpty);
     await tester.tap(find.byKey(const Key('listing-consent')));
     await tester.pumpAndSettle();

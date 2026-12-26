@@ -152,12 +152,17 @@ class MerchantListingScreen extends StatefulWidget {
   final Locator locator;
   final String applicationId, businessName;
   final PointPicker pickPoint;
+
+  /// Position found in the applicant's Google Maps link: the map opens there,
+  /// and the owner still confirms the point.
+  final LatLng? suggestedPoint;
   const MerchantListingScreen({
     super.key,
     required this.backend,
     required this.locator,
     required this.applicationId,
     required this.businessName,
+    this.suggestedPoint,
     this.pickPoint = pickPointOnMap,
   });
   @override
@@ -170,7 +175,11 @@ class _MerchantListingScreenState extends State<MerchantListingScreen>
   bool consent = false;
 
   Future<void> choose() async {
-    final p = await widget.pickPoint(context, widget.locator, point);
+    final p = await widget.pickPoint(
+      context,
+      widget.locator,
+      point ?? widget.suggestedPoint,
+    );
     if (p != null && mounted) {
       setState(() {
         point = p;

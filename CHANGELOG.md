@@ -6,8 +6,16 @@
 - **Merchant (web saja):** Layanan > Paket usaha saya: buat tagihan 1/3/6/12 bulan, transfer dengan kode, tekan "Saya sudah transfer". Aplikasi Android dan iOS tidak menampilkan harga atau ajakan membayar (aturan App Store dan Google Play).
 - **Admin:** Layanan > Langganan merchant: isi rekening Kumpaw, konfirmasi "Uang sudah masuk", lihat masa berlaku setiap usaha.
 - **Booking dan promo dibuka** untuk usaha Pro: tombol "Minta booking" di detail usaha, daftar booking di Layanan, dan halaman "Kelola promo".
-- Kebijakan v1.10: Ketentuan Merchant (paket dan biaya, tanpa komisi), Pembayaran, dan Privasi.
+- Kebijakan v1.11: Ketentuan Merchant (paket dan biaya, tanpa komisi), Pembayaran, dan Privasi.
 - Migration `034_merchant_subscription.sql` (also in `setup_all.sql`).
+
+## Belum dirilis — link Google Maps di formulir merchant (2026-12-26)
+- Pak D (2026-12-26): "di form daftar bisnis, merchant bisa masukan titik google maps lokasi usaha mereka".
+- Formulir "Daftarkan usaha" punya isian opsional "Link Google Maps lokasi usaha". Yang diterima: link Google Maps (termasuk teks yang dibagikan aplikasi Google Maps) atau koordinat. Link situs lain ditolak oleh aplikasi dan database.
+- Admin: Layanan > Pendaftar merchant > pilih pendaftar > tombol "Buka di Google Maps".
+- Jika link memuat koordinat, peta "Tandai lokasi usaha" langsung terbuka di titik itu. Link pendek dari aplikasi Google Maps tidak memuat koordinat, jadi titiknya tetap ditandai sendiri oleh pemilik usaha.
+- Link hanya dilihat tim Kumpaw dan tidak tampil di peta. Kebijakan Privasi v1.10.
+- Migration `030_merchant_maps_link.sql` (also in `setup_all.sql`). Aplikasi versi lama tetap bisa mengirim formulir.
 
 ## Belum dirilis — feed yang membuat betah (2026-12-26)
 - Pak D (2026-12-26): "buatkan algoritma juga agar orang bisa tertarik terus melihat feed".

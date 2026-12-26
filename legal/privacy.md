@@ -15,7 +15,7 @@ Fitur Kumpaw dapat berubah, dan kebijakan ini akan diperbarui mengikuti perubaha
 - Data hewan: nama, jenis, ras, jenis kelamin, tanggal lahir, berat, warna, temperamen, foto, serta data stamboom dan nomor microchip. Nomor microchip dan nomor registrasi bersifat privat kecuali Anda memilih untuk menampilkannya.
 - Komunikasi: pesan pribadi, pesan komunitas, permintaan pertemanan, laporan, dan daftar blokir.
 - Layanan dan merchant: permintaan booking, catatan booking, serta data usaha jika Anda mendaftar sebagai merchant (nama usaha, kategori, lokasi usaha, nomor telepon, situs web, alamat).
-- Formulir pendaftaran merchant: nama usaha, kategori layanan, kota dan kecamatan, alamat usaha, nama penanggung jawab, nomor WhatsApp/telepon, email, akun media sosial atau situs web, deskripsi singkat, serta salinan KTP (pendaftar perorangan) atau akta pendirian (badan usaha). Anda boleh menutupi data KTP yang tidak diperlukan, seperti agama dan status perkawinan.
+- Formulir pendaftaran merchant: nama usaha, kategori layanan, kota dan kecamatan, alamat usaha, link Google Maps (opsional, hanya dilihat tim Kumpaw), nama penanggung jawab, nomor WhatsApp/telepon, email, akun media sosial atau situs web, deskripsi singkat, serta salinan KTP (pendaftar perorangan) atau akta pendirian (badan usaha). Anda boleh menutupi data KTP yang tidak diperlukan, seperti agama dan status perkawinan.
 - Langganan paket usaha: paket dan masa berlakunya, tagihan, kode transfer, dan nama pemilik rekening pengirim yang Anda isi.
 - Usaha di peta: titik lokasi usaha yang Anda tandai dan persetujuan Anda untuk menampilkannya.
 - Persetujuan: pilihan Anda untuk menerima promo, untuk dapat ditemukan teman, dan untuk membagikan area.

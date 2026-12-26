@@ -1,6 +1,6 @@
 # Kumpaw Privacy Policy
 
-Version 1.10, effective from 26 December 2026.
+Version 1.11, effective from 26 December 2026.
 
 *This English text is a translation provided for convenience. If it differs from the Indonesian version, the Indonesian version prevails.*
 
@@ -17,7 +17,7 @@ Kumpaw's features may change, and this policy will be updated to follow those ch
 - Pet data: name, species, breed, sex, date of birth, weight, colour, temperament, photos, and pedigree data and microchip number. Microchip and registration numbers are private unless you choose to show them.
 - Communications: private messages, community messages, friend requests, reports and block list.
 - Services and merchants: booking requests, booking notes, and business data if you register as a merchant (business name, category, business location, phone number, website, address).
-- Merchant sign-up form: business name, service categories, city and district, business address, name of the person in charge, WhatsApp/phone number, email, social media account or website, short description, and a copy of the KTP (individual applicants) or deed of establishment (business entities). You may cover KTP data that is not needed, such as religion and marital status.
+- Merchant sign-up form: business name, service categories, city and district, business address, Google Maps link (optional, seen only by the Kumpaw team), name of the person in charge, WhatsApp/phone number, email, social media account or website, short description, and a copy of the KTP (individual applicants) or deed of establishment (business entities). You may cover KTP data that is not needed, such as religion and marital status.
 - Business plan subscription: the plan and its period, bills, transfer code, and the name of the sending account holder that you enter.
 - Business on the map: the business location point you mark and your consent to show it.
 - Consents: your choices to receive promos, to be findable by friends, and to share your area.

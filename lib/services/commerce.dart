@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import '../l10n/language.dart';
+import 'maps_link.dart';
 
 // Data classes for merchants, promos and bookings (0.4.1).
 
@@ -211,7 +212,7 @@ String merchantCategoryTitle(String key) => merchantApplicationCategories
 
 /// Version of the consent text on the form; stored with each application
 /// (evidence of consent, UU PDP Pasal 22-24). Change it when the text changes.
-const merchantFormConsentVersion = 'merchant-form-2026-12-10b';
+const merchantFormConsentVersion = 'merchant-form-2026-12-26';
 
 /// Version of the consent to show the business publicly
 /// (MerchantListingScreen). Change it when that text changes.
@@ -266,6 +267,10 @@ class MerchantApplicationForm {
   final String? applicantType; // 'individual' or 'company'
   final List<String> categories;
   final String? email, address, social, description;
+
+  /// Text pasted in "Link Google Maps" (optional).
+  final String? maps;
+  MapsLink? get mapsLink => MapsLink.tryParse(maps ?? '');
   const MerchantApplicationForm({
     required this.businessName,
     required this.categories,
@@ -278,6 +283,7 @@ class MerchantApplicationForm {
     this.address,
     this.social,
     this.description,
+    this.maps,
   });
 
   /// Returns an Indonesian error message, or null when the form is valid.
@@ -295,6 +301,11 @@ class MerchantApplicationForm {
     }
     if (city.trim().length < 2) return tr('Isi kota/kabupaten.');
     if (area.trim().length < 2) return tr('Isi kecamatan/area layanan.');
+    if ((maps?.trim() ?? '').isNotEmpty && mapsLink == null) {
+      return tr(
+        'Link Google Maps tidak dikenali. Di Google Maps, buka lokasi usaha, tekan Bagikan, lalu Salin link.',
+      );
+    }
     if (!applicantTypes.containsKey(applicantType)) {
       return tr('Pilih jenis pendaftar: perorangan atau badan usaha.');
     }
@@ -310,6 +321,9 @@ class OwnApplication {
 
   /// Location marked and consent given to show the business (024).
   final bool listingConsented;
+
+  /// Google Maps link from the form (030).
+  final String? mapsUrl;
   const OwnApplication({
     required this.id,
     required this.businessName,
@@ -319,6 +333,7 @@ class OwnApplication {
     required this.status,
     required this.createdAt,
     this.listingConsented = false,
+    this.mapsUrl,
   });
 
   /// Status line the applicant sees.
@@ -338,6 +353,7 @@ class OwnApplication {
     status: '${r['status']}',
     createdAt: DateTime.parse('${r['created_at']}'),
     listingConsented: r['listing_consented_at'] != null,
+    mapsUrl: r['maps_url'] as String?,
   );
 }
 
