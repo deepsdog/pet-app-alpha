@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased — child safety standards page (Google Play)
+- New policy page "Standar Keselamatan Anak" / "Child Safety Standards" (legal/child-safety.md + legal/en), required by Google Play for social apps: CSAE/CSAM ban, 18+, in-app Laporkan + email reporting, removal, reporting to Polri/NCMEC, contact point. Listed in the app with the other policies.
+
 ## Belum dirilis — link Google Maps di formulir merchant (2026-12-26)
 - Pak D (2026-12-26): "di form daftar bisnis, merchant bisa masukan titik google maps lokasi usaha mereka".
 - Formulir "Daftarkan usaha" punya isian opsional "Link Google Maps lokasi usaha". Yang diterima: link Google Maps (termasuk teks yang dibagikan aplikasi Google Maps) atau koordinat. Link situs lain ditolak oleh aplikasi dan database.

@@ -418,6 +418,7 @@ const stringsEn = <String, String>{
   'Pembayaran online belum aktif; harga dibayar langsung ke bisnis.': 'Online payment is not active yet; the price is paid directly to the business.',
   'Pembayaran, Pembatalan & Refund': 'Payments, Cancellations & Refunds',
   'Hapus Akun': 'Delete Account',
+  'Standar Keselamatan Anak': 'Child Safety Standards',
   'Pemberitahuan pelindungan data pribadi': 'Personal data protection notice',
   'Pemilik': 'Owner',
   'Pendaftaran ditarik dan dihapus.': 'Registration withdrawn and deleted.',
