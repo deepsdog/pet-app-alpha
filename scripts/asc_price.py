@@ -32,8 +32,7 @@ r = call("POST", "/v2/appAvailabilities", {
              "relationships": {"app": {"data": {"type": "apps", "id": aid}},
                                "territoryAvailabilities": {"data": [{"type": "territoryAvailabilities", "id": "${%s}" % t} for t in terrs]}}},
     "included": [{"type": "territoryAvailabilities", "id": "${%s}" % t, "attributes": {"available": t == "IDN"},
-                  "relationships": {"territory": {"data": {"type": "territories", "id": t}}}} for t in terrs]
-               + [{"type": "territories", "id": t} for t in terrs]})
+                  "relationships": {"territory": {"data": {"type": "territories", "id": t}}}} for t in terrs]})
 if r is not None:
     print("availability: ok (Indonesia only)")
 else:
