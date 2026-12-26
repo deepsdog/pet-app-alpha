@@ -1,5 +1,13 @@
 # Changelog
 
+## Belum dirilis — foto harus ada hewannya (2026-12-26)
+- Pak D (2026-12-26): "foto yang diupload harus ada binatangnya, tidak boleh manusia saja atau lokasi saja".
+- Foto di tab Anabul diperiksa saat diterbitkan. Foto orang saja, tempat, makanan, atau barang ditolak dengan pesan yang jelas; foto orang bersama hewan boleh. Video belum diperiksa.
+- Pemeriksaan oleh Edge Function baru `check-post-photo` dengan model kecil di server sendiri: tanpa layanan berbayar, foto tidak dikirim ke pihak lain, ukuran aplikasi dan web tidak bertambah. Cara kerja, akurasi, dan panduan admin: docs/ANIMAL_CHECK.md.
+- Aplikasi versi lama tetap bisa mengunggah; fotonya baru terlihat orang lain setelah lolos pemeriksaan (biasanya 1-2 menit).
+- Berkas milik unggahan yang sudah terbit tidak bisa lagi diganti dengan berkas lain bernama sama.
+- Migration `028_photo_animal_check.sql` (also in `setup_all.sql`). Kebijakan v1.8 (Privasi, Pedoman Komunitas).
+
 ## 1.0.0 — rilis App Store pertama (2026-12-26)
 - Versi aplikasi dinaikkan ke 1.0.0 agar sama dengan versi 1.0 di App Store Connect (nomor versi build iOS harus sama dengan versi di halaman App Store).
 - Berisi semua perubahan di bawah sejak 0.7.2: kebijakan v1.7 tanpa label alpha, teks isi minimal 14 px, jejak kaki untuk Flash dan reaksi.

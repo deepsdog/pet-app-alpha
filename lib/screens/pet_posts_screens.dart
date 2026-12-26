@@ -1596,7 +1596,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                     padding: EdgeInsets.symmetric(horizontal: 16, vertical: 4),
                     child: Text(
                       tr(
-                        'Unggahan ini disembunyikan karena dilaporkan beberapa pengguna dan sedang ditinjau. Hanya Anda yang melihatnya.',
+                        'Hanya Anda yang melihat unggahan ini. Fotonya masih diperiksa, tidak memperlihatkan hewan, atau unggahannya dilaporkan beberapa pengguna dan sedang ditinjau.',
                       ),
                       style: TextStyle(color: KumpawColors.labelText),
                     ),
@@ -1976,7 +1976,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
               padding: EdgeInsets.all(12),
               child: Text(
                 tr(
-                  'Khusus foto dan video hewan peliharaan. Unggahan yang bukan hewan peliharaan, berisi kekerasan terhadap hewan, atau konten tidak pantas akan disembunyikan dan dapat dihapus. Lokasi dan data kamera dihapus otomatis sebelum diunggah. Video maks. {0} detik dan 20 MB.',
+                  'Khusus foto dan video hewan peliharaan. Foto harus memperlihatkan hewan: foto orang saja atau tempat saja ditolak otomatis, foto Anda bersama hewan boleh. Unggahan yang bukan hewan peliharaan, berisi kekerasan terhadap hewan, atau konten tidak pantas akan disembunyikan dan dapat dihapus. Lokasi dan data kamera dihapus otomatis sebelum diunggah. Video maks. {0} detik dan 20 MB.',
                   [maxVideoSeconds],
                 ),
                 style: TextStyle(color: KumpawColors.labelText),
