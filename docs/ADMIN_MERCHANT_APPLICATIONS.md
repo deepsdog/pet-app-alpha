@@ -25,7 +25,11 @@ Usaha tampil otomatis begitu **dua syarat** terpenuhi, urutannya bebas:
 1. Pemilik menekan "Tampilkan di peta" (Layanan > Pendaftaran usaha saya): menandai lokasi dan menyetujui data usaha ditampilkan.
 2. Admin memilih **Disetujui** di aplikasi (Layanan > Pendaftar merchant).
 
-Sebelum menyetujui: cocokkan KTP/akta dengan nama pendaftar, buka titik lokasi, dan untuk klinik hewan periksa izin praktik.
+Di aplikasi, buka **Layanan > Pendaftar merchant**, lalu pilih pendaftar:
+- **Buka di Google Maps**: link yang ditempel pendaftar di formulir (opsional, migration 030, kolom `maps_url`). Hanya link Google Maps yang bisa tersimpan.
+- **Lihat titik lokasi**: titik yang ditandai pendaftar untuk tampil di peta Kumpaw. Bandingkan keduanya.
+
+Sebelum menyetujui: cocokkan KTP/akta dengan nama pendaftar, buka lokasinya, dan untuk klinik hewan periksa izin praktik.
 
 - Mengubah status dari Disetujui ke status lain menyembunyikan usaha dari peta; Disetujui lagi menampilkannya kembali.
 - Pemilik dapat menghapus usahanya sendiri kapan saja.
