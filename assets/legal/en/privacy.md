@@ -1,6 +1,6 @@
 # Kumpaw Privacy Policy
 
-Version 1.8, effective from 26 December 2026.
+Version 1.9, effective from 26 December 2026.
 
 *This English text is a translation provided for convenience. If it differs from the Indonesian version, the Indonesian version prevails.*
 
@@ -26,7 +26,7 @@ Kumpaw's features may change, and this policy will be updated to follow those ch
 - **Approximate area.** When you turn on "Visible to nearby people & friends", your GPS location is read on your device and rounded to the centre of a grid square of about 50 m **before** it is sent. Precise coordinates are never sent. For 24 hours: (a) other users can only detect you if they are within about 100 m of you; they see your name and pets as a "nearby group", without your location point, and a group is only shown when at least 3 people are sharing within that radius; (b) your friends (whose friend requests you accepted) can see your approximate location (about 50 m) on the map at any distance, as long as they also share their area. You can hide it at any time. To prevent location spoofing, the last position you shared is stored privately (visible to no one) so that a move of more than 5 km within 1 hour can be refused; this data is deleted together with your account.
 - **Phone contacts.** Only if you press "Connect contacts" and agree. Emails and phone numbers in your contacts are encoded (SHA-256 hash) on your device; contact names are not sent. The server only matches those codes against users who allow themselves to be found, then discards them. Only a note "A matches B" is kept, for 24 hours.
 - **My location on the map.** If you turn on "Show my location (10 m area)", your location is read on the device and shown as an area with a 10 m radius (not an exact point), only on your own map. This location is not sent to the server.
-- **Pet photos & videos.** Photos and videos of pets that you upload to your profile, their captions, the tagged pets, and related likes, comments, replies and reports. Also the list of posts you save (only you can see it) and when you last opened Activity. If you choose favourite animals, that like or dislike choice is stored and only you can see it. Before upload, the app removes location data (GPS), camera/phone model and recording date from the file; photos are downsized (max. 1280 px) and videos on Android/iOS are compressed (max. 30 seconds and 20 MB).
+- **Pet photos & videos.** Photos and videos of pets that you upload to your profile, their captions, the tagged pets, and related likes, comments, replies and reports. Also the list of posts you save (only you can see it) and when you last opened Activity. If you choose favourite animals, that like or dislike choice is stored and only you can see it. The app also records which posts of other users you view in the feed and for how long (in seconds), so that the feed shows new posts first and matches your interests. Other users, including the owner of the post, cannot see this record. You can switch it off under "Favourite animals" > "Feed learns from my activity"; switching it off deletes the record. Before upload, the app removes location data (GPS), camera/phone model and recording date from the file; photos are downsized (max. 1280 px) and videos on Android/iOS are compressed (max. 30 seconds and 20 MB).
 - **Lost pet announcements.** If you create an announcement: the missing pet, photo (location/GPS data in the photo is removed before upload), the last-seen area you mark, the area name you write, the time, description and, **only if you turn it on**, your WhatsApp/phone number. The area is stored as the centre of a grid square of about 220 m (shown as a ±250 m area, not an exact point); your shared map location is never used for announcements. When you press "Search around my location", the device location is sent once, rounded to about 1 km by the server to search for announcements within a 10 km radius, and **is not stored**. A "I saw it" report contains your note and, if you choose, your location at that time (rounded to about 100 m) and your WhatsApp number.
 - **Live location for friends.** Only if you tap "Share live location" and choose 15, 30 or 60 minutes: your device's exact location (with its estimated accuracy) is sent about every 15 seconds while the app is open and can only be seen by your friends (accepted friend requests, not blocked). Only the latest position is stored; no travel history is kept. It is deleted when you tap Stop and no longer shown once the time is up.
 - **Flash.** Photos you take directly with the camera through the Flash feature and their caption (max. 100 characters), who has opened them and their reactions, and the friends whose Flash you have muted. Before sending, the app removes location data (GPS) and camera metadata from the photo and downsizes it (max. 1080 px).
@@ -41,7 +41,7 @@ We do not collect location in the background (live location is only sent while t
 | Creating and managing accounts, profiles and pet data | Performance of a contract (Terms & Conditions) |
 | Showing pets nearby based on approximate area | Your consent, which you may withdraw at any time with "Hide" |
 | Matching contacts to find friends | Your consent |
-| Ordering the feed by the favourite animals you choose, the kinds of pets you have, and the posts you reacted to or saved in the last 60 days | Performance of a contract |
+| Ordering the feed by the favourite animals you choose, the kinds of pets you have, and the posts you viewed, reacted to, commented on or saved in the last 60 days | Performance of a contract; for the viewing record: Our legitimate interest, you can switch it off at any time |
 | Messages, communities, friendships, bookings | Performance of a contract |
 | Promos from merchants | Your consent (default: off) |
 | Verifying the identity of and contacting businesses that fill in the merchant sign-up form | Your consent on the form, which you may withdraw at any time |
@@ -74,6 +74,7 @@ The servers of the providers above may be located outside Indonesia. We only tra
 
 - Shared area: expires automatically after 24 hours.
 - Contact matching results: 24 hours.
+- Record of the posts you viewed and for how long: 60 days, or until you switch it off.
 - Records of deleted community messages: 7 days.
 - Merchant sign-up form: no longer than 12 months from the last update, or until you withdraw the application in "My business registrations" (the data and KTP/deed are deleted immediately).
 - Business on the map: until you remove it in "My businesses on the map", withdraw the application, or delete your account.

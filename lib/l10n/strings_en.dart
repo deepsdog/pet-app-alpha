@@ -908,5 +908,10 @@ const stringsEn = <String, String>{
   'Biasa': 'Normal',
   'Sisakan minimal satu hewan yang tidak disembunyikan.': 'Keep at least one animal that is not hidden.',
   'Pilihan tersimpan. Feed Anda disesuaikan.': 'Choice saved. Your feed has been adjusted.',
-  'Unggahan Anda sendiri selalu tampil. Feed juga belajar dari jenis hewan Anda serta unggahan yang Anda beri reaksi atau simpan.': 'Your own posts are always shown. The feed also learns from the kinds of pets you have and the posts you react to or save.',
+  'Disarankan untuk Anda': 'Suggested for you',
+  'Unggahan publik dari pengguna lain.': 'Public posts from other users.',
+  'Anda sudah melihat semuanya. Tarik ke bawah untuk kabar baru.': 'You have seen everything. Pull down for new posts.',
+  'Feed belajar dari aktivitas saya': 'Feed learns from my activity',
+  'Memakai jenis hewan Anda, reaksi, komentar, simpanan, dan lama Anda melihat unggahan. Bila dimatikan, riwayat lihat Anda dihapus.': 'Uses the kinds of pets you have, your reactions, comments, saved posts and how long you view posts. Switching it off deletes your viewing history.',
+  'Unggahan Anda sendiri selalu tampil di Kabar teman.': 'Your own posts are always shown in Friends.',
 };

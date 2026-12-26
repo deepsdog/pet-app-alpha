@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kumpaw/l10n/language.dart';
+import 'package:kumpaw/screens/feed_scroll.dart';
 import 'package:kumpaw/screens/pet_posts_screens.dart';
 import 'package:kumpaw/screens/social_feed_screens.dart';
 import 'package:kumpaw/screens/social_screens.dart';
@@ -23,6 +24,25 @@ class PagedPosts extends FakePosts {
     return [
       for (var i = 0; i < (loaded.isEmpty ? 20 : 1); i++)
         post(id: 'n${loaded.length + i}'),
+    ];
+  }
+}
+
+/// One friend's post, then public posts of others (and one of mine).
+class SuggestingPosts extends FakePosts {
+  SuggestingPosts() : super([]);
+  List<String> known = [];
+  @override
+  Future<List<PetPost>> feed({List<PetPost> loaded = const []}) async => [
+    post(id: 'f1'),
+  ];
+  @override
+  Future<List<PetPost>> explore({List<PetPost> loaded = const []}) async {
+    known = [for (final p in loaded) p.id];
+    return [
+      post(id: 'f1'),
+      post(id: 'mine', owner: 'me', visibility: 'public'),
+      post(id: 's1', owner: 'o9', visibility: 'public'),
     ];
   }
 }
@@ -107,13 +127,13 @@ void main() {
         body: FeedView(backend: PetsBackend()..posts = posts, posts: posts),
       ),
     );
-    await t.scrollUntilVisible(
-      find.text('Muat lagi'),
-      800,
-      scrollable: find.byType(Scrollable).first,
-      maxScrolls: 100,
+    expect(posts.seen, [0], reason: 'only the first page until I scroll');
+    await t.dragUntilVisible(
+      find.byKey(const ValueKey('n20')),
+      find.byType(ListView).first,
+      const Offset(0, -800),
+      maxIteration: 100,
     );
-    await t.tap(find.text('Muat lagi'));
     await t.pumpAndSettle();
     expect(posts.seen, [0, 20]);
   });
@@ -136,5 +156,107 @@ void main() {
     await t.pumpAndSettle();
     expect(api.calls, contains('species:pet1:Turtle'));
     expect(find.text('Kura-kura'), findsOneWidget);
+  });
+
+  testWidgets('learning can be switched off', (t) async {
+    final posts = FakePosts([]);
+    await pumpPage(
+      t,
+      Scaffold(
+        body: ExploreView(backend: PetsBackend()..posts = posts, posts: posts),
+      ),
+    );
+    await t.tap(find.byKey(const ValueKey('feed-preferences')));
+    await t.pumpAndSettle();
+    final sw = find.byKey(const ValueKey('feed-learning'));
+    await t.scrollUntilVisible(
+      sw,
+      300,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await t.tap(sw);
+    await t.pumpAndSettle();
+    expect(posts.learning, isTrue, reason: 'only after saving');
+    await t.tap(find.byKey(const ValueKey('save-preferences')));
+    await t.pumpAndSettle();
+    expect(posts.learning, isFalse);
+  });
+
+  testWidgets('public posts of others follow the friends feed, no repeats', (
+    t,
+  ) async {
+    final posts = SuggestingPosts();
+    await pumpPage(
+      t,
+      Scaffold(
+        body: FeedView(backend: PetsBackend()..posts = posts, posts: posts),
+      ),
+    );
+    final titles = find.text('Disarankan untuk Anda');
+    await t.scrollUntilVisible(
+      titles,
+      400,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(posts.known, ['f1']);
+    expect(find.byKey(const ValueKey('mine')), findsNothing);
+    await t.scrollUntilVisible(
+      find.byKey(const ValueKey('s1')),
+      400,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.byKey(const ValueKey('s1')), findsOneWidget);
+  });
+
+  testWidgets('viewing time is reported for others, not for my own', (t) async {
+    final posts = FakePosts([post()]);
+    Future<void> watch(FakePosts p) async {
+      await pumpPage(
+        t,
+        Scaffold(
+          body: FeedView(backend: PetsBackend()..posts = p, posts: p),
+        ),
+      );
+      for (var i = 0; i < 5; i++) {
+        await t.pump(const Duration(seconds: 1));
+      }
+      await t.pumpWidget(const SizedBox()); // leaving reports the rest
+      await t.pumpAndSettle();
+    }
+
+    await watch(posts);
+    expect(posts.views['p1'], greaterThanOrEqualTo(4));
+    final mine = FakePosts([post(owner: 'me')]);
+    await watch(mine);
+    expect(mine.views, isEmpty);
+  });
+
+  testWidgets('nothing is counted behind another page', (t) async {
+    final posts = FakePosts([post()]);
+    await pumpPage(
+      t,
+      Scaffold(
+        body: FeedView(backend: PetsBackend()..posts = posts, posts: posts),
+      ),
+    );
+    final nav = t.state<NavigatorState>(find.byType(Navigator).first);
+    nav.push(MaterialPageRoute<void>(builder: (_) => const Scaffold()));
+    await t.pumpAndSettle();
+    for (var i = 0; i < 30; i++) {
+      await t.pump(const Duration(seconds: 1));
+    }
+    await t.pumpWidget(const SizedBox());
+    await t.pumpAndSettle();
+    expect(posts.views['p1'] ?? 0, lessThan(4));
+  });
+
+  test('a post scrolled past is not a view', () async {
+    final posts = FakePosts([]);
+    final log = PostViewLog(posts)
+      ..add('a', 1)
+      ..add('b', 1)
+      ..add('b', 1);
+    await log.flush();
+    expect(posts.views, {'b': 2});
   });
 }
