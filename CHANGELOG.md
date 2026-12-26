@@ -1,5 +1,10 @@
 # Changelog
 
+## Belum dirilis — kebijakan siap App Store (2026-12-25)
+- Pak D (2026-12-25): "perbaiki yang kamu bisa perbaiki sekarang".
+- Kebijakan Privasi, Syarat & Ketentuan, Merchant, dan Pembayaran v1.7: tidak lagi menyebut "alpha tertutup", "versi untuk pengujian", atau "data uji dapat direset" (App Store 2.2 menolak app berlabel beta/uji).
+- Kebijakan Privasi menyebut Masuk dengan Apple, termasuk email penerusan "Sembunyikan Email Saya".
+
 ## Belum dirilis — QA 25 Des: ukuran teks, avatar profil, label status (2026-12-25)
 - Pak D (2026-12-25): "perbaiki yang kamu bisa perbaiki sekarang" (temuan Low QA harian 25 Des).
 - Teks isi kembali minimal 14 px agar mudah dibaca: `bodyMedium` 13,5 → 14, `bodyLarge` 14,5 → 15, `bodySmall` 12 → 12,5, `labelLarge` 13,5 → 14, `labelMedium` 11,5 → 12. Judul tetap ringkas (ukuran judul tidak berubah).

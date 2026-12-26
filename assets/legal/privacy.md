@@ -1,16 +1,16 @@
 # Kebijakan Privasi Kumpaw
 
-Versi 1.6, berlaku sejak 24 Desember 2026.
+Versi 1.7, berlaku sejak 25 Desember 2026.
 
 Kebijakan ini menjelaskan bagaimana PT Qode Tech Indonesia ("**Kami**"), selaku Pengendali Data Pribadi aplikasi dan situs Kumpaw ("**Kumpaw**"), memproses data pribadi Anda sesuai Undang-Undang Nomor 27 Tahun 2022 tentang Pelindungan Data Pribadi ("**UU PDP**") dan peraturan pelaksananya.
 
-Kumpaw saat ini berstatus **alpha tertutup**: fitur dapat berubah, dan kebijakan ini akan diperbarui mengikuti perubahan tersebut.
+Fitur Kumpaw dapat berubah, dan kebijakan ini akan diperbarui mengikuti perubahan tersebut.
 
 ## 1. Data yang Kami proses
 
 **Data yang Anda berikan:**
 
-- Akun: alamat email dan kata sandi (disimpan dalam bentuk hash), atau identitas dari Google/Facebook jika Anda masuk dengan akun tersebut (nama, email, foto profil sesuai izin yang Anda berikan).
+- Akun: alamat email dan kata sandi (disimpan dalam bentuk hash), atau identitas dari Google, Facebook, atau Apple jika Anda masuk dengan akun tersebut (nama, email, foto profil sesuai izin yang Anda berikan). Jika Anda masuk dengan Apple dan memilih "Sembunyikan Email Saya", Kami hanya menerima alamat email penerusan dari Apple, bukan email asli Anda.
 - Profil: nama tampilan, bio, foto profil, bahasa.
 - Data hewan: nama, jenis, ras, jenis kelamin, tanggal lahir, berat, warna, temperamen, foto, serta data stamboom dan nomor microchip. Nomor microchip dan nomor registrasi bersifat privat kecuali Anda memilih untuk menampilkannya.
 - Komunikasi: pesan pribadi, pesan komunitas, permintaan pertemanan, laporan, dan daftar blokir.

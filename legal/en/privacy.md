@@ -6,13 +6,13 @@ Version {{VERSI}}, effective from {{TANGGAL_BERLAKU}}.
 
 This policy explains how {{PENGELOLA}} ("**We**"), as the Personal Data Controller of the Kumpaw app and website ("**Kumpaw**"), processes your personal data in accordance with Law Number 27 of 2022 on Personal Data Protection ("**PDP Law**") and its implementing regulations.
 
-Kumpaw is currently a **closed alpha**: features may change, and this policy will be updated to follow those changes.
+Kumpaw's features may change, and this policy will be updated to follow those changes.
 
 ## 1. Data We process
 
 **Data you provide:**
 
-- Account: email address and password (stored as a hash), or your Google/Facebook identity if you sign in with that account (name, email, profile photo, as permitted by you).
+- Account: email address and password (stored as a hash), or your Google, Facebook or Apple identity if you sign in with that account (name, email, profile photo, as permitted by you). If you sign in with Apple and choose "Hide My Email", We only receive Apple's relay email address, not your real email.
 - Profile: display name, bio, profile photo, language.
 - Pet data: name, species, breed, sex, date of birth, weight, colour, temperament, photos, and pedigree data and microchip number. Microchip and registration numbers are private unless you choose to show them.
 - Communications: private messages, community messages, friend requests, reports and block list.
