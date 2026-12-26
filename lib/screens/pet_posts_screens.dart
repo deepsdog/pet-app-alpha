@@ -15,6 +15,7 @@ import '../theme.dart';
 import 'flash_screens.dart';
 import 'paw.dart';
 import 'profile_screens.dart';
+import 'search_screen.dart';
 import 'social_feed_screens.dart';
 import 'social_screens.dart';
 import '../l10n/language.dart';
@@ -457,6 +458,13 @@ class PetPostsTab extends StatelessWidget {
             onPressed: () => create(context),
             icon: const Icon(Icons.add_box_outlined),
           ),
+          if (backend.search != null)
+            IconButton(
+              key: const ValueKey('open-search'),
+              tooltip: tr('Cari'),
+              onPressed: () => openSearch(context, backend, posts),
+              icon: const Icon(Icons.search_rounded),
+            ),
           ValueListenableBuilder<int>(
             valueListenable: _refresh,
             builder: (_, n, _) => ActivityButton(

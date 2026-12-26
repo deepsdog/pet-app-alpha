@@ -173,10 +173,8 @@ const stringsEn = <String, String>{
   'Hanya terlihat oleh pemilik.': 'Only visible to the owner.',
   'Hapus': 'Delete',
   'Akses Apple belum dicabut': 'Apple access not removed yet',
-  'Akun Kumpaw tetap bisa dihapus. Setelah itu, cabut sendiri akses Kumpaw di iPhone: Pengaturan > nama Anda > Masuk dengan Apple, atau di account.apple.com.':
-      'Your Kumpaw account can still be deleted. Afterwards, remove Kumpaw yourself on your iPhone: Settings > your name > Sign in with Apple, or at account.apple.com.',
-  'Apple akan meminta konfirmasi sekali lagi untuk mengakhiri akses Kumpaw ke Akun Apple Anda.':
-      'Apple will ask you to confirm once more to end Kumpaw\'s access to your Apple Account.',
+  'Akun Kumpaw tetap bisa dihapus. Setelah itu, cabut sendiri akses Kumpaw di iPhone: Pengaturan > nama Anda > Masuk dengan Apple, atau di account.apple.com.': 'Your Kumpaw account can still be deleted. Afterwards, remove Kumpaw yourself on your iPhone: Settings > your name > Sign in with Apple, or at account.apple.com.',
+  'Apple akan meminta konfirmasi sekali lagi untuk mengakhiri akses Kumpaw ke Akun Apple Anda.': 'Apple will ask you to confirm once more to end Kumpaw\'s access to your Apple Account.',
   'Tetap hapus': 'Delete anyway',
   'Hapus akun': 'Delete account',
   'Hapus akun?': 'Delete account?',
@@ -373,30 +371,21 @@ const stringsEn = <String, String>{
       'This is not a valid microchip number. Please scan again.',
   'Nomor tidak terbaca utuh. Mikrocip standar berisi 15 angka.':
       'The number was not read completely. A standard microchip has 15 digits.',
-  'Pindai mikrocip':
-      'Scan microchip',
-  'Pindai mikrocip {0}':
-      'Scan {0}\'s microchip',
-  '1. Sambungkan alat baca mikrocip ke perangkat ini lewat Bluetooth atau USB (mode keyboard/HID).':
-      '1. Connect a microchip reader to this device by Bluetooth or USB (keyboard/HID mode).',
-  '2. Dekatkan alat ke tengkuk atau bahu hewan, lalu tekan tombol pindai pada alat.':
-      '2. Hold the reader near the pet\'s neck or shoulders and press its scan button.',
+  'Pindai mikrocip': 'Scan microchip',
+  'Pindai mikrocip {0}': 'Scan {0}\'s microchip',
+  '1. Sambungkan alat baca mikrocip ke perangkat ini lewat Bluetooth atau USB (mode keyboard/HID).': '1. Connect a microchip reader to this device by Bluetooth or USB (keyboard/HID mode).',
+  '2. Dekatkan alat ke tengkuk atau bahu hewan, lalu tekan tombol pindai pada alat.': '2. Hold the reader near the pet\'s neck or shoulders and press its scan button.',
   '3. Nomor langsung tersimpan di profil hewan.':
       '3. The number is saved to the pet\'s profile right away.',
-  'Pindai atau ketik nomor':
-      'Scan or type the number',
-  'Simpan ke profil':
-      'Save to profile',
-  'Ponsel tidak bisa membaca mikrocip tanpa alat, karena frekuensinya berbeda dengan NFC. Belum punya alat? Minta nomornya dari dokter hewan, lalu ketik di sini.':
-      'A phone cannot read a microchip without a reader, because the chip uses a different frequency from NFC. No reader? Ask your vet for the number and type it here.',
+  'Pindai atau ketik nomor': 'Scan or type the number',
+  'Simpan ke profil': 'Save to profile',
+  'Ponsel tidak bisa membaca mikrocip tanpa alat, karena frekuensinya berbeda dengan NFC. Belum punya alat? Minta nomornya dari dokter hewan, lalu ketik di sini.': 'A phone cannot read a microchip without a reader, because the chip uses a different frequency from NFC. No reader? Ask your vet for the number and type it here.',
   'Profil {0} sudah berisi nomor {1}. Ganti dengan {2}?':
       '{0}\'s profile already has number {1}. Replace it with {2}?',
-  'Nomor {0} hanya {1} karakter, sedangkan mikrocip standar 15 angka. Simpan nomor ini?':
-      'Number {0} has only {1} characters, while a standard microchip has 15 digits. Save this number?',
+  'Nomor {0} hanya {1} karakter, sedangkan mikrocip standar 15 angka. Simpan nomor ini?': 'Number {0} has only {1} characters, while a standard microchip has 15 digits. Save this number?',
   'Nomor mikrocip {0} tersimpan di profil {1}':
       'Microchip number {0} saved to {1}\'s profile',
-  'Simpan nomor mikrocip?':
-      'Save the microchip number?',
+  'Simpan nomor mikrocip?': 'Save the microchip number?',
   'Nomor mikrocip 9-23 huruf/angka': 'Microchip 9-23 letters/digits',
   'Nomor registrasi': 'Registration number',
   'Nomor telepon tidak valid (8-15 angka).':
@@ -866,9 +855,7 @@ const stringsEn = <String, String>{
   'Daftarkan usaha Anda, gratis. Setelah diperiksa dan disetujui tim Kumpaw, usaha Anda tampil di peta dan di daftar kategori.': 'Register your business for free. Once reviewed and approved by the Kumpaw team, it appears on the map and in the category lists.',
   'Isi formulir ini agar tim Kumpaw dapat memeriksa usaha Anda dan menghubungi Anda. Gratis dan tanpa pembayaran apa pun. Tanda * wajib diisi.': 'Fill in this form so the Kumpaw team can review your business and contact you. It is free and involves no payment. Fields marked * are required.',
   'Baru saja': 'Just now',
-  'Cari tagar, misalnya #kucinglucu': 'Search hashtags, e.g. #cutecat',
   'Hapus pencarian': 'Clear search',
-  'Belum ada tagar publik yang cocok.': 'No matching public hashtags yet.',
   'Belum ada unggahan dengan tagar ini.': 'No posts with this hashtag yet.',
   'Aktivitas': 'Activity',
   'Aktivitas, {0} baru': 'Activity, {0} new',
@@ -879,7 +866,8 @@ const stringsEn = <String, String>{
   'Belum ada aktivitas. Reaksi, komentar, dan balasan dari pengguna lain muncul di sini.': 'No activity yet. Reactions, comments and replies from other users appear here.',
   'Sebelumnya': 'Earlier',
   'Lihat semua {0} komentar': 'View all {0} comments',
-  'Disimpan di profil Anda. Hanya Anda yang melihatnya.': 'Saved to your profile. Only you can see it.',
+  'Disimpan di profil Anda. Hanya Anda yang melihatnya.':
+      'Saved to your profile. Only you can see it.',
   'Dihapus dari simpanan.': 'Removed from saved.',
   'Hapus dari simpanan': 'Remove from saved',
   'Simpan unggahan': 'Save post',
@@ -889,7 +877,25 @@ const stringsEn = <String, String>{
   'Suka komentar': 'Like comment',
   'Membalas {0}': 'Replying to {0}',
   'Batal membalas': 'Cancel reply',
-  'Tambahkan tagar agar mudah ditemukan, misalnya #kucinglucu': 'Add hashtags so others can find it, e.g. #cutecat',
-  'Hanya Anda yang melihat unggahan tersimpan.': 'Only you can see your saved posts.',
-  'Belum ada yang disimpan. Ketuk ikon pita di bawah foto untuk menyimpannya.': 'Nothing saved yet. Tap the ribbon icon below a photo to save it.',
+  'Tambahkan tagar agar mudah ditemukan, misalnya #kucinglucu':
+      'Add hashtags so others can find it, e.g. #cutecat',
+  'Hanya Anda yang melihat unggahan tersimpan.':
+      'Only you can see your saved posts.',
+  'Belum ada yang disimpan. Ketuk ikon pita di bawah foto untuk menyimpannya.':
+      'Nothing saved yet. Tap the ribbon icon below a photo to save it.',
+  'Orang': 'People',
+  'Usaha': 'Businesses',
+  'Lihat semua': 'See all',
+  'Tagar': 'Hashtags',
+  'Tagar populer': 'Popular hashtags',
+  'Jenis hewan': 'Kinds of animals',
+  'milik {0}': 'with {0}',
+  'Cari hewan, orang, unggahan...': 'Search pets, people, posts...',
+  'Tidak ada hasil untuk "{0}".': 'No results for "{0}".',
+  'Hanya teman dan orang yang mengizinkan dirinya ditemukan yang muncul di sini.':
+      'Only friends and people who allow others to find them appear here.',
+  'Sebagian hasil belum bisa dimuat. Coba lagi sebentar lagi.':
+      'Some results could not be loaded. Please try again in a moment.',
+  'Orang lain bisa menemukan saya lewat nama': 'Others can find me by name',
+  'Bila dinyalakan, nama dan foto profil Anda muncul di pencarian dan pengguna Kumpaw lain bisa mengirim permintaan pertemanan. Profil Anda tetap tertutup sampai Anda menerimanya.': 'When on, your name and profile photo appear in search and other Kumpaw users can send you a friend request. Your profile stays closed until you accept.',
 };

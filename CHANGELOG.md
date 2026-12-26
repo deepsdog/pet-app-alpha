@@ -1,5 +1,12 @@
 # Changelog
 
+## Belum dirilis — pencarian (2026-12-26)
+- Pak D (2026-12-26): "siapkan fitur search juga".
+- **Halaman Cari** (ikon kaca pembesar di tab Anabul, atau kotak cari di Jelajah): satu kata kunci mencari unggahan, hewan, orang, komunitas, usaha, dan tagar sekaligus, dengan saringan per jenis. Kata seperti "kucing" atau "dog" juga mencari menurut jenis hewan, dan "grooming" menurut kategori usaha.
+- Kotak cari tagar di Jelajah diganti halaman ini; tagar populer tetap ada di Jelajah.
+- **Privasi:** unggahan "Teman", unggahan tersembunyi, dan pengguna yang memblokir/diblokir tidak pernah muncul. Orang hanya bisa ditemukan lewat nama oleh temannya, atau bila ia menyalakan "Orang lain bisa menemukan saya lewat nama" (bawaan mati, tercatat di `private.consent_log`). Permintaan pertemanan dari pencarian tidak membuka profil sebelum diterima.
+- Migration `033_search.sql` (also in `setup_all.sql`): RPC `search_people`, `search_pets`, `search_posts`, `set_name_searchable`; `can_view` dan `request_connection` disesuaikan. Kebijakan Privasi v1.8 menyebut pencarian.
+
 ## Belum dirilis — foto harus ada hewannya (2026-12-26)
 - Pak D (2026-12-26): "foto yang diupload harus ada binatangnya, tidak boleh manusia saja atau lokasi saja".
 - Foto di tab Anabul diperiksa saat diterbitkan. Foto orang saja, tempat, makanan, atau barang ditolak dengan pesan yang jelas; foto orang bersama hewan boleh. Video belum diperiksa.
