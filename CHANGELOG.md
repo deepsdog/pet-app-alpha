@@ -6,8 +6,14 @@
 - **Merchant (web saja):** Layanan > Paket usaha saya: buat tagihan 1/3/6/12 bulan, transfer dengan kode, tekan "Saya sudah transfer". Aplikasi Android dan iOS tidak menampilkan harga atau ajakan membayar (aturan App Store dan Google Play).
 - **Admin:** Layanan > Langganan merchant: isi rekening Kumpaw, konfirmasi "Uang sudah masuk", lihat masa berlaku setiap usaha.
 - **Booking dan promo dibuka** untuk usaha Pro: tombol "Minta booking" di detail usaha, daftar booking di Layanan, dan halaman "Kelola promo".
-- Kebijakan v1.11: Ketentuan Merchant (paket dan biaya, tanpa komisi), Pembayaran, dan Privasi.
+- Kebijakan v1.12: Ketentuan Merchant (paket dan biaya, tanpa komisi), Pembayaran, dan Privasi.
 - Migration `034_merchant_subscription.sql` (also in `setup_all.sql`).
+
+## Belum dirilis — verifikasi nomor HP (2026-12-22)
+- Pak D (2026-12-22): "ok pasang semua fitur itu agar bisa bekerja real". Users can verify their own number with a WhatsApp code so friends can find them by number (matching existed since 007, but no number could ever be verified).
+- **Off until activated** (docs/PHONE_VERIFICATION.md): setting `phone_verification_enabled` = 0 (2 = test mode, admins only). While off, the app hides the feature, says that number search is not active, and no longer sends hashed phone numbers from the address book.
+- Migration `026_phone_verification.sql` (also in `setup_all.sql`): permit check before every paid message (Indonesian mobile numbers only, existing accounts only, 5 per account and per number and 200 in total per 24 h), masked own number, removal of the number.
+- Edge Function `send-otp`: Supabase Auth "Send SMS" hook that sends the code through the WhatsApp Cloud API. Refuses sign-up and sign-in by phone.
 
 ## Belum dirilis — pencarian (2026-12-26)
 - Pak D (2026-12-26): "siapkan fitur search juga".
@@ -15,6 +21,8 @@
 - Kotak cari tagar di Jelajah diganti halaman ini; tagar populer tetap ada di Jelajah.
 - **Privasi:** unggahan "Teman", unggahan tersembunyi, dan pengguna yang memblokir/diblokir tidak pernah muncul. Orang hanya bisa ditemukan lewat nama oleh temannya, atau bila ia menyalakan "Orang lain bisa menemukan saya lewat nama" (bawaan mati, tercatat di `private.consent_log`). Permintaan pertemanan dari pencarian tidak membuka profil sebelum diterima.
 - Migration `033_search.sql` (also in `setup_all.sql`): RPC `search_people`, `search_pets`, `search_posts`, `set_name_searchable`; `can_view` dan `request_connection` disesuaikan. Kebijakan Privasi v1.10 menyebut pencarian.
+
+- Migration `033_search.sql` (also in `setup_all.sql`): RPC `search_people`, `search_pets`, `search_posts`, `set_name_searchable`; `can_view` dan `request_connection` disesuaikan. Kebijakan Privasi v1.11 menyebut pencarian.
 
 ## Belum dirilis — link Google Maps di formulir merchant (2026-12-26)
 - Pak D (2026-12-26): "di form daftar bisnis, merchant bisa masukan titik google maps lokasi usaha mereka".

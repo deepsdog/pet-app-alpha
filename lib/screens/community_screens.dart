@@ -7,7 +7,9 @@ import 'package:flutter/material.dart';
 import '../services/backend.dart';
 import '../services/community.dart';
 import '../services/device_contacts.dart';
+import '../services/phone.dart';
 import '../theme.dart';
+import 'phone_verify_screen.dart';
 import 'social_screens.dart' show BusyMixin;
 import '../l10n/language.dart';
 import '../l10n/language_picker.dart';
@@ -34,7 +36,12 @@ class _FindFriendsCardState extends State<FindFriendsCard> with BusyMixin {
   final query = TextEditingController();
   bool discoverable = false;
   List<ContactMatch>? matches;
+  PhoneStatus? phone;
   Backend get api => widget.backend;
+
+  /// Numbers only match once verification is switched on; until then they are
+  /// neither searched nor sent.
+  bool get phoneOn => api.phone == null || phone?.available == true;
 
   @override
   void initState() {
@@ -43,6 +50,7 @@ class _FindFriendsCardState extends State<FindFriendsCard> with BusyMixin {
       (_) => run(() async {
         final d = await api.contactDiscoverable();
         if (mounted) setState(() => discoverable = d);
+        await loadPhone();
       }),
     );
   }
@@ -51,6 +59,56 @@ class _FindFriendsCardState extends State<FindFriendsCard> with BusyMixin {
   void dispose() {
     query.dispose();
     super.dispose();
+  }
+
+  Future<void> loadPhone() async {
+    final p = await api.phone?.status();
+    if (mounted) setState(() => phone = p);
+  }
+
+  Future<void> verifyPhone() async {
+    final done = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(builder: (_) => PhoneVerifyScreen(phone: api.phone!)),
+    );
+    if (done != true || !mounted) return;
+    await run(() async {
+      await loadPhone();
+      if (!mounted) return;
+      setState(
+        () => status = discoverable
+            ? tr('Nomor HP terverifikasi.')
+            : tr(
+                'Nomor HP terverifikasi. Nyalakan "Teman bisa menemukan saya" agar teman dapat menemukan Anda.',
+              ),
+      );
+    });
+  }
+
+  Future<void> removePhone() async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(tr('Hapus nomor HP?')),
+        content: Text(
+          tr('Teman tidak bisa lagi menemukan Anda lewat nomor ini.'),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(tr('Batal')),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(tr('Hapus')),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    await run(() async {
+      await api.phone!.remove();
+      await loadPhone();
+    });
   }
 
   Future<void> search(
@@ -100,13 +158,21 @@ class _FindFriendsCardState extends State<FindFriendsCard> with BusyMixin {
         return;
       }
       await search(
-        contactHashes(c.emails, c.phones),
+        contactHashes(c.emails, phoneOn ? c.phones : const []),
         tr('Belum ada kontak Anda yang memakai Kumpaw. Ajak mereka bergabung!'),
       );
     });
   }
 
   Future<void> searchOne() async {
+    if (!phoneOn && !query.text.contains('@')) {
+      setState(
+        () => status = tr(
+          'Pencarian lewat nomor HP belum aktif. Gunakan email teman Anda.',
+        ),
+      );
+      return;
+    }
     final hashes = hashesForQuery(query.text);
     if (hashes.isEmpty) {
       setState(() => status = tr('Masukkan email atau nomor HP yang valid.'));
@@ -176,7 +242,9 @@ class _FindFriendsCardState extends State<FindFriendsCard> with BusyMixin {
                     controller: query,
                     keyboardType: TextInputType.emailAddress,
                     decoration: InputDecoration(
-                      hintText: tr('Email / no. HP teman'),
+                      hintText: phoneOn
+                          ? tr('Email / no. HP teman')
+                          : tr('Email teman'),
                       prefixIcon: Icon(Icons.search_rounded),
                     ),
                     onSubmitted: (_) => searchOne(),
@@ -190,6 +258,28 @@ class _FindFriendsCardState extends State<FindFriendsCard> with BusyMixin {
                 ),
               ],
             ),
+            // Also shown while switched off if a number is stored, so it can
+            // always be removed.
+            if (phone != null && (phone!.available || phone!.masked != null))
+              ListTile(
+                key: const ValueKey('my-phone'),
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.phone_android_rounded),
+                title: Text(tr('Nomor HP saya')),
+                subtitle: Text(phone!.masked ?? tr('Belum diverifikasi')),
+                trailing: phone!.masked == null
+                    ? TextButton(
+                        key: const ValueKey('verify-phone'),
+                        onPressed: busy ? null : verifyPhone,
+                        child: Text(tr('Verifikasi')),
+                      )
+                    : IconButton(
+                        key: const ValueKey('remove-phone'),
+                        tooltip: tr('Hapus'),
+                        onPressed: busy ? null : removePhone,
+                        icon: const Icon(Icons.delete_outline_rounded),
+                      ),
+              ),
             SwitchListTile(
               key: const ValueKey('discoverable'),
               contentPadding: EdgeInsets.zero,
