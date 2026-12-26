@@ -898,4 +898,23 @@ const stringsEn = <String, String>{
       'Some results could not be loaded. Please try again in a moment.',
   'Orang lain bisa menemukan saya lewat nama': 'Others can find me by name',
   'Bila dinyalakan, nama dan foto profil Anda muncul di pencarian dan pengguna Kumpaw lain bisa mengirim permintaan pertemanan. Profil Anda tetap tertutup sampai Anda menerimanya.': 'When on, your name and profile photo appear in search and other Kumpaw users can send you a friend request. Your profile stays closed until you accept.',
+  'Landak': 'Hedgehog',
+  'Kura-kura': 'Turtle',
+  'Jenis hewan tersimpan': 'Kind of animal saved',
+  'Hewan kesukaan': 'Favourite animals',
+  'Pilih hewan kesukaan Anda': 'Choose your favourite animals',
+  'Feed akan mendahulukan hewan yang Anda suka.':
+      'Your feed will show the animals you like first.',
+  'Suka: {0}': 'Liked: {0}',
+  'Disembunyikan: {0}': 'Hidden: {0}',
+  'Semua hewan tampil': 'All animals are shown',
+  'Hewan apa yang ingin Anda lihat?': 'Which animals do you want to see?',
+  'Hewan yang Anda suka tampil lebih dulu di Kabar teman dan Jelajah. Hewan yang tidak Anda suka tidak ditampilkan di sana. Pilihan ini hanya Anda yang melihatnya.': 'Animals you like come first in Friends and Explore. Animals you dislike are not shown there. Only you can see this choice.',
+  'Tidak suka': 'Dislike',
+  'Biasa': 'Normal',
+  'Sisakan minimal satu hewan yang tidak disembunyikan.':
+      'Keep at least one animal that is not hidden.',
+  'Pilihan tersimpan. Feed Anda disesuaikan.':
+      'Choice saved. Your feed has been adjusted.',
+  'Unggahan Anda sendiri selalu tampil. Feed juga belajar dari jenis hewan Anda serta unggahan yang Anda beri reaksi atau simpan.': 'Your own posts are always shown. The feed also learns from the kinds of pets you have and the posts you react to or save.',
 };

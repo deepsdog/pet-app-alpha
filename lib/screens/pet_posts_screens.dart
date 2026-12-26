@@ -12,6 +12,7 @@ import '../services/social.dart';
 import '../services/video_meta.dart';
 import '../services/video_pick.dart';
 import '../theme.dart';
+import 'feed_preferences_screen.dart';
 import 'flash_screens.dart';
 import 'paw.dart';
 import 'profile_screens.dart';
@@ -492,11 +493,13 @@ class PetPostsTab extends StatelessWidget {
               backend: backend,
               posts: posts,
               flashCamera: flashCamera,
+              onPreferences: () => _refresh.value++,
             ),
             ExploreView(
               key: ValueKey('explore$n'),
               backend: backend,
               posts: posts,
+              onPreferences: () => _refresh.value++,
             ),
             MyProfileView(
               key: ValueKey('me$n'),
@@ -544,16 +547,20 @@ class _MyProfileViewState extends State<MyProfileView> {
   );
 }
 
-/// Friends' posts and mine, newest first.
+/// Friends' posts and mine, favourite animals first (migration 029).
 class FeedView extends StatefulWidget {
   final Backend backend;
   final PostsBackend posts;
   final FlashCamera flashCamera;
+
+  /// The favourite animals changed (null = only this list reloads).
+  final VoidCallback? onPreferences;
   const FeedView({
     super.key,
     required this.backend,
     required this.posts,
     this.flashCamera = takeFlashPhoto,
+    this.onPreferences,
   });
   @override
   State<FeedView> createState() => _FeedViewState();
@@ -573,8 +580,7 @@ class _FeedViewState extends State<FeedView> {
   Future<void> load({bool next = false}) async {
     setState(() => loading = true);
     try {
-      final before = next && items.isNotEmpty ? items.last.createdAt : null;
-      final rows = await widget.posts.feed(before: before);
+      final rows = await widget.posts.feed(loaded: next ? items : const []);
       if (!mounted) return;
       setState(() {
         items = next ? [...items, ...rows] : rows;
@@ -613,6 +619,10 @@ class _FeedViewState extends State<FeedView> {
             flash: widget.backend.flash!,
             camera: widget.flashCamera,
           ),
+        FeedPreferenceBar(
+          posts: widget.posts,
+          onChanged: widget.onPreferences ?? load,
+        ),
         if (loading) const LinearProgressIndicator(),
         if (status.isNotEmpty)
           Padding(padding: const EdgeInsets.all(16), child: Text(status)),

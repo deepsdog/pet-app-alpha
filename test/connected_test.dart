@@ -179,6 +179,9 @@ class FakeBackend implements Backend {
   Future<void> savePetDetails(String petId, PetDetails details) async =>
       savedDetails = details;
   @override
+  Future<void> savePetSpecies(String petId, String species) async =>
+      calls.add('species:$petId:$species');
+  @override
   Future<void> savePetMicrochip(String petId, String number) async =>
       calls.add('chip:$petId:$number');
   @override

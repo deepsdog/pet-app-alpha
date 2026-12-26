@@ -9,6 +9,7 @@ import '../services/backend.dart';
 import '../services/commerce.dart'
     show Merchant, mapCategoryForQuery, mapCategoryLabels;
 import '../services/community.dart';
+import '../services/discovery_logic.dart' show backendSpecies;
 import '../services/pet_posts.dart';
 import '../services/search.dart';
 import '../theme.dart';
@@ -437,7 +438,8 @@ class _SearchScreenState extends State<SearchScreen> {
           key: ValueKey('found-posts-$shown'),
           backend: api,
           posts: widget.posts,
-          load: (before) => search.posts(shown, before: before),
+          load: (loaded) =>
+              search.posts(shown, before: loaded.lastOrNull?.createdAt),
           emptyIcon: Icons.search_off_rounded,
           emptyText: tr('Tidak ada hasil untuk "{0}".', [shown]),
         ),
@@ -476,19 +478,13 @@ class _SearchScreenState extends State<SearchScreen> {
       child: Wrap(
         spacing: 6,
         children: [
-          for (final s in const [
-            'Cat',
-            'Dog',
-            'Rabbit',
-            'Bird',
-            'Fish',
-            'Reptile',
-          ])
-            ActionChip(
-              key: ValueKey('search-species-$s'),
-              label: Text(speciesLabel(s)),
-              onPressed: () => look(speciesLabel(s)),
-            ),
+          for (final s in backendSpecies)
+            if (s != 'Other')
+              ActionChip(
+                key: ValueKey('search-species-$s'),
+                label: Text('${speciesEmoji(s)} ${speciesLabel(s)}'),
+                onPressed: () => look(speciesLabel(s)),
+              ),
         ],
       ),
     ),

@@ -2,7 +2,7 @@
 -- juga"): people, pets and posts. Communities, merchants and hashtags use the
 -- functions that already exist (list_communities, map_merchants,
 -- search_post_tags).
--- Run once AFTER 001-028 (023, 025, 026 and 029 are separate and not needed).
+-- Run once AFTER 001-028 (023, 025, 026 and 029-032 are separate and not needed).
 -- Written to be safely re-runnable. Older app versions keep working.
 --
 -- Who and what can be found:
@@ -130,7 +130,7 @@ language sql immutable set search_path = '' as $$
 $$;
 
 -- Species meant by a word, in both app languages. Beginnings count from three
--- letters on ("kuc"). Kinds the app does not know yet simply never match.
+-- letters on ("kuc"). 
 create or replace function private.species_for_word(w text) returns text[]
 language sql immutable set search_path = '' as $$
   select coalesce(array_agg(distinct k.species), '{}')

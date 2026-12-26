@@ -101,9 +101,12 @@ void main() {
     await loadFont('MaterialIcons', [
       '${Platform.environment['FLUTTER_ROOT'] ?? '/opt/flutter'}/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf',
     ]);
+    const emoji = '/usr/share/fonts/truetype/noto/NotoColorEmoji.ttf';
+    if (File(emoji).existsSync()) await loadFont('Emoji', [emoji]);
   });
 
   Widget app() {
+    final theme = kumpawTheme();
     final posts = MediaPosts(rows)
       ..unseen = 3
       ..saved.add('p1')
@@ -139,7 +142,9 @@ void main() {
     ]);
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      theme: kumpawTheme(),
+      theme: theme.copyWith(
+        textTheme: theme.textTheme.apply(fontFamilyFallback: const ['Emoji']),
+      ),
       home: ConnectedHome(
         backend: MeBackend()
           ..posts = posts
@@ -211,6 +216,29 @@ void main() {
       await t.pumpAndSettle();
       await t.enterText(find.byKey(const ValueKey('search-field')), 'mochi');
       await t.pump(const Duration(seconds: 1));
+    }),
+  );
+  testWidgets(
+    'favourite animals',
+    (t) => scene(t, '36_hewan_kesukaan', () async {
+      await t.tap(find.byKey(const ValueKey('feed-preferences')));
+      await t.pumpAndSettle();
+      for (final k in ['Cat-1', 'Hedgehog-1', 'Dog--1']) {
+        await t.tap(find.byKey(ValueKey('pref-$k')));
+      }
+    }),
+  );
+  testWidgets(
+    'feed with favourite animals',
+    (t) => scene(t, '37_feed_disesuaikan', () async {
+      await t.tap(find.byKey(const ValueKey('feed-preferences')));
+      await t.pumpAndSettle();
+      for (final k in ['Cat-1', 'Hedgehog-1', 'Dog--1']) {
+        await t.tap(find.byKey(ValueKey('pref-$k')));
+      }
+      await t.tap(find.byKey(const ValueKey('save-preferences')));
+      await t.pump(const Duration(seconds: 1));
+      await t.pump(const Duration(seconds: 6));
     }),
   );
   testWidgets('feed', (t) => scene(t, '30_feed_baru', () async {}));
