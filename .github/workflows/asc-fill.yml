@@ -1,6 +1,8 @@
-# Fills Kumpaw's App Store Connect texts (no submission). Manual run only.
+# Fills Kumpaw's App Store Connect texts (no submission). Runs on push to ops/asc-fill.
 name: App Store Connect fill texts
 on:
+  push:
+    branches: [ops/asc-fill]
   workflow_dispatch:
 permissions:
   contents: read
