@@ -258,7 +258,7 @@ const stringsEn = <String, String>{
   'Ketentuan Merchant': 'Merchant Terms',
   'Keterangan (opsional)': 'Caption (optional)',
   'Ketuk peta untuk menandai area.': 'Tap the map to mark the area.',
-  'Khusus foto dan video hewan peliharaan. Unggahan yang bukan hewan peliharaan, berisi kekerasan terhadap hewan, atau konten tidak pantas akan disembunyikan dan dapat dihapus. Lokasi dan data kamera dihapus otomatis sebelum diunggah. Video maks. {0} detik dan 20 MB.': 'Pet photos and videos only. Posts that are not about pets, show animal cruelty, or contain inappropriate content will be hidden and may be removed. Location and camera data are removed automatically before upload. Videos max. {0} seconds and 20 MB.',
+  'Khusus foto dan video hewan peliharaan. Foto harus memperlihatkan hewan: foto orang saja atau tempat saja ditolak otomatis, foto Anda bersama hewan boleh. Unggahan yang bukan hewan peliharaan, berisi kekerasan terhadap hewan, atau konten tidak pantas akan disembunyikan dan dapat dihapus. Lokasi dan data kamera dihapus otomatis sebelum diunggah. Video maks. {0} detik dan 20 MB.': 'Pet photos and videos only. A photo must show an animal: photos of only people or only a place are refused automatically, photos of you with an animal are fine. Posts that are not about pets, show animal cruelty, or contain inappropriate content will be hidden and may be removed. Location and camera data are removed automatically before upload. Videos max. {0} seconds and 20 MB.',
   'Kirim': 'Send',
   'Kirim ke pemilik': 'Send to owner',
   'Kirim komentar': 'Send comment',
@@ -620,7 +620,8 @@ const stringsEn = <String, String>{
       'Upload {0} (JPG/PNG photo or PDF, max. 5 MB). {1}',
   'Unggah {0} terlebih dahulu.': 'Upload {0} first.',
   'Unggahan': 'Posts',
-  'Unggahan ini disembunyikan karena dilaporkan beberapa pengguna dan sedang ditinjau. Hanya Anda yang melihatnya.': 'This post is hidden because several users reported it and it is under review. Only you can see it.',
+  'Hanya Anda yang melihat unggahan ini. Fotonya masih diperiksa, tidak memperlihatkan hewan, atau unggahannya dilaporkan beberapa pengguna dan sedang ditinjau.': 'Only you can see this post. Its photo is still being checked, shows no animal, or the post was reported by several users and is under review.',
+  'Tidak ada hewan yang terlihat di foto ini. Pilih foto yang memperlihatkan hewan Anda dengan jelas. Foto Anda bersama hewan tetap boleh.': 'No animal is visible in this photo. Choose a photo that clearly shows your pet. A photo of you with your pet is fine.',
   'Unggahan kini hanya untuk teman.': 'The post is now friends only.',
   'Unggahan kini Publik: terlihat oleh semua pengguna Kumpaw.':
       'The post is now Public: visible to all Kumpaw users.',

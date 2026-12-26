@@ -1,6 +1,6 @@
 # Pedoman Komunitas Kumpaw
 
-Versi 1.7, berlaku sejak 25 Desember 2026.
+Versi 1.8, berlaku sejak 26 Desember 2026.
 
 Kumpaw adalah tempat pencinta hewan saling kenal, berbagi, dan bertemu. Pedoman ini berlaku untuk profil, pesan pribadi, komunitas, foto, dan semua interaksi di Kumpaw.
 
@@ -13,7 +13,7 @@ Kumpaw adalah tempat pencinta hewan saling kenal, berbagi, dan bertemu. Pedoman 
 
 ## Foto & video anabul
 
-- Unggahan di profil **khusus foto dan video hewan peliharaan**. Setiap unggahan wajib menandai salah satu hewan Anda. Foto/video yang bukan hewan peliharaan (misalnya swafoto, iklan, meme, barang) akan disembunyikan dan dapat dihapus.
+- Unggahan di profil **khusus foto dan video hewan peliharaan**. Setiap unggahan wajib menandai salah satu hewan Anda. **Foto harus memperlihatkan hewan**: foto orang saja atau tempat saja ditolak otomatis, foto Anda bersama hewan boleh. Foto/video yang bukan hewan peliharaan (misalnya swafoto, iklan, meme, barang) akan disembunyikan dan dapat dihapus.
 - Unggah hanya foto/video milik Anda sendiri atau yang Anda berhak bagikan.
 - Unggahan **Publik** terlihat oleh semua pengguna Kumpaw; pilih **Teman** bila hanya untuk teman.
 - Hindari memperlihatkan alamat rumah, plat nomor, atau wajah orang lain tanpa izin.

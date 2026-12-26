@@ -5,8 +5,16 @@
 - **Halaman "Hewan kesukaan"** (baris di atas Kabar teman dan Jelajah): setiap jenis hewan ditandai Suka, Biasa, atau Tidak suka. Pilihan bersifat pribadi.
 - **Urutan feed:** waktu unggahan ditambah keunggulan jam: hewan yang disukai +72 jam di Jelajah dan +24 jam di Kabar teman; jenis hewan sendiri serta unggahan yang diberi reaksi/disimpan 60 hari terakhir paling banyak sepertiganya; reaksi dan komentar di Jelajah maksimal +24 jam. Hewan yang tidak disukai tidak ditampilkan (unggahan sendiri tetap tampil). Profil, tagar, dan Tersimpan tidak disaring.
 - **Jenis hewan baru:** Hamster, Landak, Sugar glider, Kura-kura. Jenis hewan yang sudah terdaftar dapat diganti di halaman edit hewan.
-- Kebijakan Privasi menyebut pilihan hewan kesukaan dan cara feed diurutkan.
+- Kebijakan Privasi v1.8 menyebut pilihan hewan kesukaan dan cara feed diurutkan.
 - Migration `029_feed_preferences.sql` (also in `setup_all.sql`; 028 dipakai PR lain): tabel `feed_preferences`, RPC `my_feed_preferences`, `set_feed_preferences`, `ranked_feed`; angka urutan diatur di `private.settings` (`feed_*`). `pet_feed` dan `explore_posts` tidak berubah, jadi versi aplikasi lama tetap berjalan; aplikasi baru memakai urutan lama bila migration belum ada.
+
+## Belum dirilis — foto harus ada hewannya (2026-12-26)
+- Pak D (2026-12-26): "foto yang diupload harus ada binatangnya, tidak boleh manusia saja atau lokasi saja".
+- Foto di tab Anabul diperiksa saat diterbitkan. Foto orang saja, tempat, makanan, atau barang ditolak dengan pesan yang jelas; foto orang bersama hewan boleh. Video belum diperiksa.
+- Pemeriksaan oleh Edge Function baru `check-post-photo` dengan model kecil di server sendiri: tanpa layanan berbayar, foto tidak dikirim ke pihak lain, ukuran aplikasi dan web tidak bertambah. Cara kerja, akurasi, dan panduan admin: docs/ANIMAL_CHECK.md.
+- Aplikasi versi lama tetap bisa mengunggah; fotonya baru terlihat orang lain setelah lolos pemeriksaan (biasanya 1-2 menit).
+- Berkas milik unggahan yang sudah terbit tidak bisa lagi diganti dengan berkas lain bernama sama.
+- Migration `028_photo_animal_check.sql` (also in `setup_all.sql`). Kebijakan v1.8 (Privasi, Pedoman Komunitas).
 
 ## 1.0.0 — rilis App Store pertama (2026-12-26)
 - Versi aplikasi dinaikkan ke 1.0.0 agar sama dengan versi 1.0 di App Store Connect (nomor versi build iOS harus sama dengan versi di halaman App Store).
