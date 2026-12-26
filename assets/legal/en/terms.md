@@ -1,14 +1,14 @@
 # Kumpaw Terms & Conditions
 
-Version 1.4, effective from 21 December 2026.
+Version 1.9, effective from 26 December 2026.
 
 *This English text is a translation provided for convenience. If it differs from the Indonesian version, the Indonesian version prevails.*
 
 These Terms & Conditions (the "**Terms**") are an agreement between you and PT Qode Tech Indonesia ("**We**") regarding the use of the Kumpaw app and website ("**Kumpaw**"). By signing up for or using Kumpaw, you agree to these Terms, the [Privacy Policy](privacy) and the [Community Guidelines](community).
 
-## 1. Alpha status
+## 1. Service status
 
-Kumpaw is a **closed alpha** version for testing. Features may change, be interrupted or be discontinued, and test data may be reset with prior notice. Please report any problems you find.
+Kumpaw is under continuous development. Features may change, be interrupted or be discontinued; We give prior notice when a change affects your data. Please report any problems you find.
 
 ## 2. Account
 
@@ -50,7 +50,7 @@ We may remove content, restrict features or deactivate accounts that violate the
 
 ## 8. Limitation of liability
 
-Kumpaw is provided "as is" during the alpha period. To the extent permitted by law, We are not liable for indirect losses, loss of test data, or actions of other users and Merchants. This limitation does not remove your rights as a consumer under Law Number 8 of 1999 on Consumer Protection, and does not apply to losses caused by Our wilful misconduct or gross negligence.
+Kumpaw is provided "as is". To the extent permitted by law, We are not liable for indirect losses, loss of data, or actions of other users and Merchants. This limitation does not remove your rights as a consumer under Law Number 8 of 1999 on Consumer Protection, and does not apply to losses caused by Our wilful misconduct or gross negligence.
 
 ## 9. Changes
 

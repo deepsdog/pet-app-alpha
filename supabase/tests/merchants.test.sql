@@ -20,7 +20,8 @@ insert into auth.users(id, email) values
   ('30000000-0000-0000-0000-00000000000c', 'x@example.test');
 insert into public.profiles(id, display_name) values
   ('10000000-0000-0000-0000-00000000000a', 'Merchant Owner'), ('20000000-0000-0000-0000-00000000000b', 'Customer'),
-  ('30000000-0000-0000-0000-00000000000c', 'Other');
+  ('30000000-0000-0000-0000-00000000000c', 'Other')
+  on conflict (id) do update set display_name = excluded.display_name;
 
 -- 1. Registration and protected fields
 select pg_temp.act('10000000-0000-0000-0000-00000000000a');

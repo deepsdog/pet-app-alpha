@@ -4,6 +4,8 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 select no_plan();
+-- The animal check of 028 has its own test (photo_animal_check.test.sql).
+update private.settings set value = 0 where key = 'post_photo_check';
 -- Report trust (015) is covered in post_upload_limits.test.sql; here every
 -- test account counts as a trusted reporter.
 update private.settings set value = 0 where key in ('report_trust_min_days', 'report_trust_require_pet');
@@ -38,7 +40,8 @@ insert into auth.users(id, email) values
 insert into public.profiles(id, display_name) values
   ('a0000000-0000-0000-0000-00000000000a', 'Ana'), ('b0000000-0000-0000-0000-00000000000b', 'Budi'),
   ('c0000000-0000-0000-0000-00000000000c', 'Cici'), ('d0000000-0000-0000-0000-00000000000d', 'Dodi'),
-  ('e0000000-0000-0000-0000-00000000000e', 'Eka'), ('f0000000-0000-0000-0000-00000000000f', 'Fani');
+  ('e0000000-0000-0000-0000-00000000000e', 'Eka'), ('f0000000-0000-0000-0000-00000000000f', 'Fani')
+  on conflict (id) do update set display_name = excluded.display_name;
 insert into public.pets(id, owner_id, name, species) values
   ('aa000000-0000-0000-0000-0000000000a1', 'a0000000-0000-0000-0000-00000000000a', 'Mochi', 'Cat'),
   ('bb000000-0000-0000-0000-0000000000b1', 'b0000000-0000-0000-0000-00000000000b', 'Bruno', 'Dog');

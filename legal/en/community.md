@@ -15,7 +15,7 @@ Kumpaw is a place where animal lovers get to know each other, share and meet. Th
 
 ## Pet photos & videos
 
-- Profile posts are **only for photos and videos of pets**. Every post must tag one of your pets. Photos/videos that are not of pets (for example selfies, ads, memes, items) will be hidden and may be deleted.
+- Profile posts are **only for photos and videos of pets**. Every post must tag one of your pets. **A photo must show an animal**: photos of only people or only a place are refused automatically, photos of you with an animal are fine. Photos/videos that are not of pets (for example selfies, ads, memes, items) will be hidden and may be deleted.
 - Only upload photos/videos you own or have the right to share.
 - **Public** posts are visible to all Kumpaw users; choose **Friends** if they are only for friends.
 - Avoid showing home addresses, licence plates or other people's faces without permission.

@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../config/legal.dart';
 import 'legal_screens.dart' show openPolicy;
 import 'merchant_inbox_screen.dart';
+import 'merchant_listing_screens.dart';
 import '../services/backend.dart';
 import '../services/commerce.dart';
 import '../services/media.dart' show preparePhoto;
@@ -16,9 +17,9 @@ import 'social_screens.dart' show BusyMixin;
 import '../l10n/language.dart';
 import '../l10n/language_picker.dart';
 
-/// "Layanan" tab. While the merchant directory is closed ([merchantsLive]
-/// false, the default) it lists the coming categories as "Segera hadir" and
-/// offers businesses a pre-registration form. When open: pet services
+/// "Layanan" tab. While the full directory is closed ([merchantsLive] false,
+/// the default) it lists verified merchants by category and offers
+/// businesses the registration form. When open: pet services
 /// nearby, promos (opt-in), bookings, own business, premium (coming soon)
 /// and policy links.
 class ServicesTab extends StatefulWidget {
@@ -27,9 +28,10 @@ class ServicesTab extends StatefulWidget {
   final PaymentGateway payments;
   final bool merchantsLive;
   final DocumentPicker pickDocument;
+  final PointPicker pickPoint;
 
-  /// iOS build: only the business sign-up form, without "segera hadir"
-  /// categories or Premium (App Store 2.1/2.2).
+  /// iOS build: only the business sign-up form, without the category list
+  /// or Premium (App Store 2.1/2.2).
   final bool iosVariant;
   const ServicesTab({
     super.key,
@@ -38,6 +40,7 @@ class ServicesTab extends StatefulWidget {
     this.payments = const PaymentsNotEnabled(),
     this.merchantsLive = merchantsLiveDefault,
     this.pickDocument = pickDocumentFile,
+    this.pickPoint = pickPointOnMap,
     this.iosVariant = false,
   });
   @override
@@ -67,7 +70,13 @@ class _ServicesTabState extends State<ServicesTab> with BusyMixin {
       // application) are removed automatically; failures are retried next time.
       unawaited(api.cleanOrphanMerchantDocuments().catchError((_) => 0));
       final a = await api.myMerchantApplications();
-      if (mounted) setState(() => applications = a);
+      final m = await api.myMerchants();
+      if (mounted) {
+        setState(() {
+          applications = a;
+          mine = m;
+        });
+      }
       return;
     }
     final c = await api.promoConsent();
@@ -169,7 +178,7 @@ class _ServicesTabState extends State<ServicesTab> with BusyMixin {
   }
 
   Future<void> openApplicationForm() async {
-    final sent = await Navigator.of(context).push<bool>(
+    final sent = await Navigator.of(context).push<SentApplication>(
       MaterialPageRoute(
         builder: (_) => MerchantApplicationScreen(
           backend: api,
@@ -177,26 +186,95 @@ class _ServicesTabState extends State<ServicesTab> with BusyMixin {
         ),
       ),
     );
-    if (sent == true && mounted) {
-      await showDialog<void>(
+    if (sent != null && mounted) {
+      final list = await showDialog<bool>(
         context: context,
         builder: (c) => AlertDialog(
           title: Text(tr('Terima kasih!')),
           content: Text(
             tr(
-              'Pendaftaran usaha Anda sudah kami terima. Tim Kumpaw akan menghubungi Anda sebelum fitur merchant dibuka. Status pendaftaran dapat dilihat di bagian "Pendaftaran usaha saya".',
+              'Pendaftaran usaha Anda sudah kami terima dan akan diperiksa tim Kumpaw. Agar usaha tampil di peta setelah disetujui, tandai lokasinya sekarang. Anda juga dapat melakukannya nanti di "Pendaftaran usaha saya".',
             ),
           ),
           actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(c, false),
+              child: Text(tr('Nanti')),
+            ),
             FilledButton(
-              onPressed: () => Navigator.pop(c),
-              child: Text(tr('Oke')),
+              key: const Key('sent-mark-location'),
+              onPressed: () => Navigator.pop(c, true),
+              child: Text(tr('Tandai lokasi usaha')),
             ),
           ],
         ),
       );
+      if (list == true && mounted) {
+        await openListing(sent.id, sent.businessName);
+        return;
+      }
     }
     await run(load);
+  }
+
+  /// Marks the location and records consent to show the business.
+  Future<void> openListing(String id, String businessName) async {
+    final saved = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => MerchantListingScreen(
+          backend: api,
+          locator: widget.locator,
+          applicationId: id,
+          businessName: businessName,
+          pickPoint: widget.pickPoint,
+        ),
+      ),
+    );
+    await run(() async {
+      await load();
+      if (saved == true && mounted) {
+        final live = applications.any(
+          (a) => a.id == id && a.status == 'approved',
+        );
+        setState(
+          () => status = live
+              ? tr('Usaha Anda sekarang tampil di peta.')
+              : tr(
+                  'Lokasi tersimpan. Usaha Anda tampil di peta setelah disetujui tim Kumpaw.',
+                ),
+        );
+      }
+    });
+  }
+
+  Future<void> removeListing(OwnMerchant m) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text(tr('Hapus dari peta?')),
+        content: Text(
+          tr('"{0}" tidak lagi terlihat oleh pengguna Kumpaw.', [m.name]),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(c, false),
+            child: Text(tr('Batal')),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(c, true),
+            child: Text(tr('Hapus')),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    await run(() async {
+      await api.removeMyMerchant(m.id);
+      await load();
+      if (mounted) {
+        setState(() => status = tr('Usaha dihapus dari peta.'));
+      }
+    });
   }
 
   Future<void> withdraw(OwnApplication a) async {
@@ -206,7 +284,7 @@ class _ServicesTabState extends State<ServicesTab> with BusyMixin {
         title: Text(tr('Tarik pendaftaran?')),
         content: Text(
           tr(
-            'Pendaftaran "{0}" dan data kontaknya akan dihapus dari Kumpaw. Anda dapat mendaftar lagi kapan saja.',
+            'Pendaftaran "{0}" dan data kontaknya akan dihapus dari Kumpaw, dan usaha tidak lagi tampil di peta. Anda dapat mendaftar lagi kapan saja.',
             [a.businessName],
           ),
         ),
@@ -259,14 +337,11 @@ class _ServicesTabState extends State<ServicesTab> with BusyMixin {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      tr('Merchant Kumpaw segera hadir'),
-                      style: text.titleLarge,
-                    ),
+                    Text(tr('Layanan hewan di Kumpaw'), style: text.titleLarge),
                     const SizedBox(height: 6),
                     Text(
                       tr(
-                        'Sebentar lagi Anda dapat menemukan dan memesan layanan hewan terpercaya di sekitar Anda langsung dari Kumpaw. Saat ini kami sedang mengajak para pelaku usaha bergabung.',
+                        'Pilih kategori untuk melihat usaha yang sudah diverifikasi tim Kumpaw, lalu telepon atau buka rutenya. Hanya usaha yang mendaftar sendiri yang tampil.',
                       ),
                     ),
                   ],
@@ -286,14 +361,13 @@ class _ServicesTabState extends State<ServicesTab> with BusyMixin {
                     child: Icon(merchantCategoryIcons[c.key] ?? Icons.pets),
                   ),
                   title: Text(c.title),
-                  // Label under the text so long titles keep one line.
-                  subtitle: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(c.subtitle),
-                      const SizedBox(height: 6),
-                      const ComingSoonChip(),
-                    ],
+                  subtitle: Text(c.subtitle),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) =>
+                          MerchantCategoryScreen(backend: api, category: c.key),
+                    ),
                   ),
                 ),
               ),
@@ -318,7 +392,7 @@ class _ServicesTabState extends State<ServicesTab> with BusyMixin {
                             'Klinik hewan, grooming, pet shop, penitipan, dan layanan hewan lainnya dapat mendaftar gratis. Tim Kumpaw akan menghubungi Anda lewat WhatsApp atau telepon.',
                           )
                         : tr(
-                            'Daftarkan usaha Anda sekarang, gratis. Tim Kumpaw akan menghubungi Anda dan usaha Anda dapat tampil sejak hari pertama fitur merchant dibuka.',
+                            'Daftarkan usaha Anda, gratis. Setelah diperiksa dan disetujui tim Kumpaw, usaha Anda tampil di peta dan di daftar kategori.',
                           ),
                   ),
                   const SizedBox(height: 10),
@@ -337,18 +411,53 @@ class _ServicesTabState extends State<ServicesTab> with BusyMixin {
             Text(tr('Pendaftaran usaha saya'), style: text.titleMedium),
             ...applications.map(
               (a) => Card(
+                child: Column(
+                  children: [
+                    ListTile(
+                      leading: const Icon(Icons.store_outlined),
+                      title: Text(a.businessName),
+                      subtitle: Text(
+                        '${a.categories.map(merchantCategoryTitle).join(', ')}\n'
+                        '${a.area}, ${a.city}\n'
+                        '${a.statusLabel}',
+                      ),
+                      isThreeLine: true,
+                      trailing: IconButton(
+                        tooltip: tr('Tarik pendaftaran'),
+                        onPressed: busy ? null : () => withdraw(a),
+                        icon: const Icon(Icons.delete_outline),
+                      ),
+                    ),
+                    if (!a.listingConsented && a.status != 'rejected')
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                        child: OutlinedButton.icon(
+                          key: Key('list-application-${a.id}'),
+                          onPressed: busy
+                              ? null
+                              : () => openListing(a.id, a.businessName),
+                          icon: const Icon(Icons.add_location_alt_outlined),
+                          label: Text(tr('Tampilkan di peta')),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+          if (mine.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            Text(tr('Usaha saya di peta'), style: text.titleMedium),
+            ...mine.map(
+              (m) => Card(
                 child: ListTile(
-                  leading: const Icon(Icons.store_outlined),
-                  title: Text(a.businessName),
-                  subtitle: Text(
-                    '${a.categories.map(merchantCategoryTitle).join(', ')}\n'
-                    '${a.area}, ${a.city}\n'
-                    '${applicationStatusLabels[a.status] ?? a.status}',
-                  ),
-                  isThreeLine: true,
+                  leading: const Icon(Icons.place_outlined),
+                  title: Text(m.name),
+                  subtitle: Text(ownMerchantStatus(m)),
                   trailing: IconButton(
-                    tooltip: tr('Tarik pendaftaran'),
-                    onPressed: busy ? null : () => withdraw(a),
+                    key: Key('remove-merchant-${m.id}'),
+                    tooltip: tr('Hapus dari peta'),
+                    onPressed: busy ? null : () => removeListing(m),
                     icon: const Icon(Icons.delete_outline),
                   ),
                 ),
@@ -487,12 +596,7 @@ class _ServicesTabState extends State<ServicesTab> with BusyMixin {
           (m) => ListTile(
             leading: const Icon(Icons.store),
             title: Text(m.name),
-            subtitle: Text(switch (m.verificationStatus) {
-              'pending' => tr('Menunggu verifikasi'),
-              'verified' => tr('Terverifikasi'),
-              'rejected' => tr('Ditolak'),
-              _ => tr('Ditangguhkan'),
-            }),
+            subtitle: Text(ownMerchantStatus(m)),
           ),
         ),
         OutlinedButton.icon(
@@ -530,6 +634,13 @@ class _ServicesTabState extends State<ServicesTab> with BusyMixin {
     ),
   );
 }
+
+String ownMerchantStatus(OwnMerchant m) => switch (m.verificationStatus) {
+  'pending' => tr('Menunggu verifikasi'),
+  'verified' => tr('Terverifikasi'),
+  'rejected' => tr('Ditolak'),
+  _ => tr('Ditangguhkan'),
+};
 
 const merchantCategoryIcons = <String, IconData>{
   'vet': Icons.medical_services_outlined,
@@ -892,6 +1003,9 @@ class _RegisterMerchantScreenState extends State<RegisterMerchantScreen>
 /// Merchant pre-registration form (0.5.2). Saves to merchant_applications,
 /// readable only by Kumpaw administrators. Consent per UU PDP is explicit,
 /// unticked by default and recorded with [merchantFormConsentVersion].
+/// Returned by the form after a successful submit.
+typedef SentApplication = ({String id, String businessName});
+
 typedef DocumentPicker = Future<PickedDocument?> Function();
 
 /// Picks a KTP photo or akta (JPG/PNG/PDF). Photos are re-encoded as JPEG
@@ -1006,8 +1120,9 @@ class _MerchantApplicationScreenState extends State<MerchantApplicationScreen>
     }
     await run(() async {
       final path = await widget.backend.uploadMerchantDocument(doc);
+      final String id;
       try {
-        await widget.backend.submitMerchantApplication(form, path);
+        id = await widget.backend.submitMerchantApplication(form, path);
       } catch (_) {
         // Do not leave an unattached identity document behind.
         try {
@@ -1015,7 +1130,9 @@ class _MerchantApplicationScreenState extends State<MerchantApplicationScreen>
         } catch (_) {}
         rethrow;
       }
-      if (mounted) Navigator.of(context).pop(true);
+      if (mounted) {
+        Navigator.of(context).pop((id: id, businessName: form.businessName));
+      }
     });
   }
 
@@ -1053,7 +1170,7 @@ class _MerchantApplicationScreenState extends State<MerchantApplicationScreen>
           if (busy) const LinearProgressIndicator(),
           Text(
             tr(
-              'Fitur merchant Kumpaw segera hadir. Isi formulir ini agar tim Kumpaw dapat menghubungi Anda sebelum peluncuran. Gratis dan tanpa pembayaran apa pun. Tanda * wajib diisi.',
+              'Isi formulir ini agar tim Kumpaw dapat memeriksa usaha Anda dan menghubungi Anda. Gratis dan tanpa pembayaran apa pun. Tanda * wajib diisi.',
             ),
           ),
           const SizedBox(height: 12),
@@ -1091,7 +1208,7 @@ class _MerchantApplicationScreenState extends State<MerchantApplicationScreen>
           ),
           field(
             'social',
-            tr('Instagram atau website'),
+            tr('Media sosial atau website'),
             hint: tr('@namausaha atau https://…'),
             max: 200,
           ),

@@ -10,6 +10,11 @@ class AdminApplication {
   final String? email, address, social, description, applicantType;
   final String? documentType, documentPath, adminNote;
   final DateTime createdAt;
+
+  /// Location marked by the applicant with consent to publish; null = not yet.
+  final double? listingLat, listingLng;
+  final bool isListed;
+  bool get canList => listingLat != null && listingLng != null;
   const AdminApplication({
     required this.id,
     required this.businessName,
@@ -28,6 +33,9 @@ class AdminApplication {
     this.documentType,
     this.documentPath,
     this.adminNote,
+    this.listingLat,
+    this.listingLng,
+    this.isListed = false,
   });
   factory AdminApplication.fromRow(Map<String, dynamic> r) => AdminApplication(
     id: '${r['id']}',
@@ -47,6 +55,9 @@ class AdminApplication {
     documentType: r['document_type'] as String?,
     documentPath: r['document_path'] as String?,
     adminNote: r['admin_note'] as String?,
+    listingLat: (r['listing_latitude'] as num?)?.toDouble(),
+    listingLng: (r['listing_longitude'] as num?)?.toDouble(),
+    isListed: r['is_listed'] == true,
   );
 }
 
