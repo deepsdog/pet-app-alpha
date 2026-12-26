@@ -1,6 +1,6 @@
 # Delete Your Kumpaw Account
 
-Version 1.9, effective from 26 December 2026. The Kumpaw app is operated by PT Qode Tech Indonesia.
+Version 1.10, effective from 26 December 2026. The Kumpaw app is operated by PT Qode Tech Indonesia.
 
 *This English text is a translation provided for convenience. If it differs from the Indonesian version, the Indonesian version prevails.*
 

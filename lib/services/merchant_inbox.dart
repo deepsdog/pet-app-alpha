@@ -13,6 +13,9 @@ class AdminApplication {
 
   /// Location marked by the applicant with consent to publish; null = not yet.
   final double? listingLat, listingLng;
+
+  /// Google Maps link from the form (030).
+  final String? mapsUrl;
   final bool isListed;
   bool get canList => listingLat != null && listingLng != null;
   const AdminApplication({
@@ -36,6 +39,7 @@ class AdminApplication {
     this.listingLat,
     this.listingLng,
     this.isListed = false,
+    this.mapsUrl,
   });
   factory AdminApplication.fromRow(Map<String, dynamic> r) => AdminApplication(
     id: '${r['id']}',
@@ -58,6 +62,7 @@ class AdminApplication {
     listingLat: (r['listing_latitude'] as num?)?.toDouble(),
     listingLng: (r['listing_longitude'] as num?)?.toDouble(),
     isListed: r['is_listed'] == true,
+    mapsUrl: r['maps_url'] as String?,
   );
 }
 

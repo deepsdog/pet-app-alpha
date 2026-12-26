@@ -3,6 +3,14 @@
 ## Unreleased — child safety standards page (Google Play)
 - New policy page "Standar Keselamatan Anak" / "Child Safety Standards" (legal/child-safety.md + legal/en), required by Google Play for social apps: CSAE/CSAM ban, 18+, in-app Laporkan + email reporting, removal, reporting to Polri/NCMEC, contact point. Listed in the app with the other policies.
 
+## Belum dirilis — link Google Maps di formulir merchant (2026-12-26)
+- Pak D (2026-12-26): "di form daftar bisnis, merchant bisa masukan titik google maps lokasi usaha mereka".
+- Formulir "Daftarkan usaha" punya isian opsional "Link Google Maps lokasi usaha". Yang diterima: link Google Maps (termasuk teks yang dibagikan aplikasi Google Maps) atau koordinat. Link situs lain ditolak oleh aplikasi dan database.
+- Admin: Layanan > Pendaftar merchant > pilih pendaftar > tombol "Buka di Google Maps".
+- Jika link memuat koordinat, peta "Tandai lokasi usaha" langsung terbuka di titik itu. Link pendek dari aplikasi Google Maps tidak memuat koordinat, jadi titiknya tetap ditandai sendiri oleh pemilik usaha.
+- Link hanya dilihat tim Kumpaw dan tidak tampil di peta. Kebijakan Privasi v1.10.
+- Migration `030_merchant_maps_link.sql` (also in `setup_all.sql`). Aplikasi versi lama tetap bisa mengirim formulir.
+
 ## Belum dirilis — feed yang membuat betah (2026-12-26)
 - Pak D (2026-12-26): "buatkan algoritma juga agar orang bisa tertarik terus melihat feed".
 - **Selalu ada yang baru:** unggahan yang sudah dilihat mundur 96 jam dalam urutan. Pemilik yang sering Anda beri reaksi atau komentari naik, dan unggahan yang lama dilihat ikut mengajari feed. Pilihan Suka / Tidak suka tetap berbobot terbesar.
