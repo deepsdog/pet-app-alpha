@@ -11,7 +11,7 @@
 begin;
 
 insert into private.settings(key, value, note) values
-  ('phone_verification_enabled', 0, '1 = phone verification on (needs provider, hook and secrets).'),
+  ('phone_verification_enabled', 0, '0 = off, 1 = on for everyone, 2 = test: accounts in private.admins only.'),
   ('max_phone_codes_per_day', 5, 'Codes one account may request per 24 h.'),
   ('max_phone_codes_per_number_per_day', 5, 'Codes sent to one number per 24 h, all accounts.'),
   ('max_phone_codes_total_per_day', 200, 'Cost ceiling: codes per 24 h for the whole app.')
@@ -28,12 +28,20 @@ create table if not exists private.phone_code_sends(
 );
 create index if not exists phone_code_sends_at on private.phone_code_sends(at);
 
+create or replace function private.phone_verification_on(u uuid) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select case coalesce(private.setting('phone_verification_enabled'), 0)
+           when 1 then true
+           when 2 then exists (select 1 from private.admins a where a.user_id = u)
+           else false end
+$$;
+
 -- Returns 'ok' (and counts the message) or the reason for refusing it.
 create or replace function public.phone_code_permit(p_user uuid, p_phone text) returns text
 language plpgsql security definer set search_path = '' as $$
 declare h text; since timestamptz := now() - interval '24 hours';
 begin
-  if coalesce(private.setting('phone_verification_enabled'), 0) <> 1 then
+  if not private.phone_verification_on(p_user) then
     return 'Phone verification is not available yet / Verifikasi nomor HP belum tersedia';
   end if;
   -- Indonesian mobile numbers only: foreign numbers cost far more and are the
@@ -73,7 +81,7 @@ language plpgsql stable security definer set search_path = '' as $$
 declare u uuid := private.require_user();
 begin
   return query
-    select coalesce(private.setting('phone_verification_enabled'), 0) = 1,
+    select private.phone_verification_on(u),
            case when a.phone_confirmed_at is not null and coalesce(a.phone, '') <> ''
                 then '+' || left(a.phone, 5) || '••••' || right(a.phone, 3) end
       from auth.users a where a.id = u;
@@ -91,6 +99,7 @@ begin
 end $$;
 
 revoke all on private.phone_code_sends from public, anon, authenticated;
+revoke all on function private.phone_verification_on(uuid) from public, anon, authenticated;
 revoke all on function public.phone_code_permit(uuid, text), public.my_phone_status(), public.remove_my_phone()
   from public, anon, authenticated;
 grant execute on function public.phone_code_permit(uuid, text) to service_role;

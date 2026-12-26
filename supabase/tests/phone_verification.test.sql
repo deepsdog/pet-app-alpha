@@ -2,7 +2,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
-select plan(28);
+select plan(31);
 insert into auth.users(id, email, email_confirmed_at) values
   ('26000000-0000-0000-0000-000000000001', 'p1@example.test', now()),
   ('26000000-0000-0000-0000-000000000002', 'p2@example.test', null),
@@ -24,6 +24,11 @@ select ok(not has_table_privilege('authenticated', 'private.phone_code_sends', '
 
 select is((select value from private.settings where key = 'phone_verification_enabled'), 0::numeric, 'off by default');
 select matches(pg_temp.permit(1, '6281234567890'), 'belum tersedia', 'off: refused');
+update private.settings set value = 2 where key = 'phone_verification_enabled';
+insert into private.admins(user_id) values (pg_temp.u(3));
+select matches(pg_temp.permit(1, '6281234567890'), 'belum tersedia', 'test mode: ordinary account refused');
+select is(private.phone_verification_on(pg_temp.u(3)), true, 'test mode: admin allowed');
+select is(private.phone_verification_on(pg_temp.u(1)), false, 'test mode: hidden for others');
 update private.settings set value = 1 where key = 'phone_verification_enabled';
 
 select matches(pg_temp.permit(1, '14155550100'), 'nomor HP Indonesia', 'foreign number refused');

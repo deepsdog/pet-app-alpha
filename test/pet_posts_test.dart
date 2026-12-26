@@ -96,16 +96,39 @@ class FakePosts implements PostsBackend {
     friends: 2,
   );
   @override
-  Future<List<PetPost>> feed({DateTime? before}) async {
+  Future<List<PetPost>> feed({List<PetPost> loaded = const []}) async {
     calls.add('feed');
     return rows;
   }
 
   @override
-  Future<List<PetPost>> explore({DateTime? before}) async {
+  Future<List<PetPost>> explore({List<PetPost> loaded = const []}) async {
     calls.add('explore');
     return rows.where((p) => p.isPublic).toList();
   }
+
+  Map<String, int> preferences = {};
+
+  /// Older server without migration 029.
+  bool noPreferences = false;
+  @override
+  Future<Map<String, int>> feedPreferences() async =>
+      noPreferences ? throw Exception('no function') : preferences;
+  @override
+  Future<void> setFeedPreferences(Map<String, int> p) async {
+    calls.add('preferences');
+    preferences = p;
+  }
+
+  bool learning = true;
+  final views = <String, int>{};
+  @override
+  Future<bool> feedLearning() async => learning;
+  @override
+  Future<void> setFeedLearning(bool enabled) async => learning = enabled;
+  @override
+  Future<void> recordViews(Map<String, int> seconds) async =>
+      views.addAll(seconds);
 
   PreparedMedia? published;
   bool? publishedPublic;
@@ -160,8 +183,12 @@ class FakePosts implements PostsBackend {
   @override
   Future<List<PostComment>> postComments(String postId) async => comments;
   @override
-  Future<void> addPostComment(String postId, String body) async {
-    calls.add('comment:$body');
+  Future<void> addPostComment(
+    String postId,
+    String body, {
+    String? parentId,
+  }) async {
+    calls.add('comment:$body${parentId == null ? '' : ':to=$parentId'}');
     comments.add(
       PostComment(
         id: 'c${comments.length}',
@@ -170,8 +197,53 @@ class FakePosts implements PostsBackend {
         body: body.trim(),
         createdAt: DateTime(2026, 12, 10, 9),
         canDelete: true,
+        parentId: parentId,
       ),
     );
+  }
+
+  @override
+  Future<bool> toggleCommentLike(String commentId) async {
+    calls.add('likeComment:$commentId');
+    return true;
+  }
+
+  final saved = <String>{};
+  @override
+  Future<bool> togglePostSave(String postId) async {
+    calls.add('save:$postId');
+    return saved.remove(postId) ? false : saved.add(postId);
+  }
+
+  @override
+  Future<List<PetPost>> savedPosts({DateTime? before}) async =>
+      rows.where((p) => saved.contains(p.id)).toList();
+  @override
+  Future<List<PetPost>> postsByTag(String tag, {DateTime? before}) async {
+    calls.add('tag:$tag');
+    return rows.where((p) => p.caption?.contains('#$tag') ?? false).toList();
+  }
+
+  List<(String, int)> tags = const [];
+  @override
+  Future<List<(String, int)>> searchTags([String prefix = '']) async {
+    calls.add('searchTags:$prefix');
+    return tags.where((t) => t.$1.startsWith(prefix)).toList();
+  }
+
+  @override
+  Future<PetPost> postById(String postId) async =>
+      rows.firstWhere((p) => p.id == postId);
+  List<PostActivity> activities = const [];
+  int unseen = 0;
+  @override
+  Future<List<PostActivity>> activity({DateTime? before}) async => activities;
+  @override
+  Future<int> activityUnseen() async => unseen;
+  @override
+  Future<void> markActivitySeen() async {
+    calls.add('activitySeen');
+    unseen = 0;
   }
 
   @override
@@ -335,12 +407,12 @@ void main() {
       expect(merged[0].topReactions.first.key, 'wow');
       expect(merged[1].reactions, isEmpty);
       expect(postReactions.map((r) => r.$1), [
+        'paw',
         'love',
         'cute',
         'haha',
         'wow',
         'sad',
-        'paw',
       ]);
       expect(postReactionLabel('wow'), 'Kagum');
     });
@@ -374,7 +446,7 @@ void main() {
           visibility: 'public',
         ),
       ]);
-    tester.view.physicalSize = const Size(1200, 4000);
+    tester.view.physicalSize = const Size(1200, 4400);
     addTearDown(tester.view.resetPhysicalSize);
     await tester.pumpWidget(
       MaterialApp(
@@ -395,13 +467,13 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('Kabar teman'), findsOneWidget);
-    expect(find.text('Bruno main bola'), findsNWidgets(2));
-    expect(find.text('Publik Bruno'), findsOneWidget);
+    expect(find.textContaining('Bruno main bola'), findsNWidgets(2));
+    expect(find.textContaining('Publik Bruno'), findsOneWidget);
     await tester.tap(find.text('Jelajah'));
     await tester.pumpAndSettle();
-    expect(find.text('Publik Bruno'), findsOneWidget);
+    expect(find.byKey(const ValueKey('explore-p3')), findsOneWidget);
     expect(
-      find.text('Bruno main bola'),
+      find.byKey(const ValueKey('explore-p1')),
       findsNothing,
       reason: 'friends-only not in Jelajah',
     );
@@ -596,8 +668,8 @@ void main() {
     );
     await tester.tap(find.byKey(const ValueKey('like-p1')));
     await tester.pumpAndSettle();
-    expect(posts.calls, contains('react:p1:love'));
-    expect(find.text('❤️ 4'), findsOneWidget);
+    expect(posts.calls, contains('react:p1:paw'));
+    expect(find.text('🐾 4'), findsOneWidget);
     await tester.enterText(
       find.byKey(const ValueKey('comment-field')),
       ' Lucu! ',
@@ -635,7 +707,7 @@ void main() {
     await tester.tap(find.text('Simpan'));
     await tester.pumpAndSettle();
     expect(posts.calls, contains('caption:m1:Baru'));
-    expect(find.text('Baru'), findsOneWidget);
+    expect(find.text('Saya Baru'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('post-menu')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Jadikan publik'));

@@ -6,7 +6,7 @@ Version {{VERSI}}, effective from {{TANGGAL_BERLAKU}}.
 
 ## 1. Current status
 
-During the alpha period, **in-app payment is not active yet**. A booking on Kumpaw is a schedule request; payment is made directly to the Merchant as agreed between you and the Merchant. Kumpaw never asks for transfers to personal bank accounts. Report any such request as fraud.
+At present, **in-app payment is not active yet**. A booking on Kumpaw is a schedule request; payment is made directly to the Merchant as agreed between you and the Merchant. Kumpaw never asks for transfers to personal bank accounts. Report any such request as fraud.
 
 ## 2. Bookings
 

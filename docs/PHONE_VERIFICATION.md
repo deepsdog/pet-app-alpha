@@ -19,8 +19,8 @@ Daftar akun atau masuk memakai nomor HP tetap ditolak oleh `send-otp`.
 2. Buat template kategori **Authentication**, nama `kumpaw_kode`, bahasa `id`, tombol
    "copy code", kedaluwarsa 5 menit. Tunggu disetujui.
 3. Gabungkan migration 026 ke `main` (dijalankan oleh workflow Supabase).
-4. Deploy fungsi: `supabase functions deploy send-otp --no-verify-jwt` (keamanannya dari
-   tanda tangan hook). Workflow deploy otomatis hanya menangani `cleanup-post-media`.
+4. Fungsi `send-otp` ikut di-deploy oleh workflow yang sama (tanpa JWT; keamanannya dari
+   tanda tangan hook).
 5. Dashboard > Authentication > Hooks: aktifkan **Send SMS** ke
    `https://betqztaxtkyzuxjurljy.supabase.co/functions/v1/send-otp`, buat secret-nya.
 6. Secret Edge Function: `SEND_SMS_HOOK_SECRET`, `WHATSAPP_TOKEN` (token system user
@@ -31,7 +31,7 @@ Daftar akun atau masuk memakai nomor HP tetap ditolak oleh `send-otp`.
 8. Kebijakan Privasi (ID + EN): tambahkan teks di bawah, naikkan versi, jalankan
    `python3 tool/build_legal.py`.
 9. Terakhir: `update private.settings set value = 1 where key = 'phone_verification_enabled';`
-   Mematikan lagi: nilai 0.
+   Mematikan lagi: nilai 0. Mode uji: nilai 2, hanya untuk akun di `private.admins`.
 10. Uji dengan dua akun: verifikasi, cari lewat nomor, sambungkan kontak, hapus nomor.
 
 ## Teks kebijakan privasi
