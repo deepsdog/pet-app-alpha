@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.0 — rilis App Store pertama (2026-12-26)
+- Versi aplikasi dinaikkan ke 1.0.0 agar sama dengan versi 1.0 di App Store Connect (nomor versi build iOS harus sama dengan versi di halaman App Store).
+- Berisi semua perubahan di bawah sejak 0.7.2: kebijakan v1.7 tanpa label alpha, teks isi minimal 14 px, jejak kaki untuk Flash dan reaksi.
+
 ## Belum dirilis — kebijakan siap App Store (2026-12-25)
 - Pak D (2026-12-25): "perbaiki yang kamu bisa perbaiki sekarang".
 - Kebijakan Privasi, Syarat & Ketentuan, Merchant, dan Pembayaran v1.7: tidak lagi menyebut "alpha tertutup", "versi untuk pengujian", atau "data uji dapat direset" (App Store 2.2 menolak app berlabel beta/uji).
