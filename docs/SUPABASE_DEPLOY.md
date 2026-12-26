@@ -64,6 +64,9 @@ mengubah `supabase/migrations/` atau fungsi `cleanup-post-media` langsung ditera
   pg_net diaktifkan bila belum), lalu fungsi dipanggil sekali sebagai uji.
   Job cron lama untuk fungsi yang sama (buatan Dashboard) dihapus agar tidak
   memakai token lama.
+- Edge Function `check-post-photo` (foto harus ada hewan, docs/ANIMAL_CHECK.md): dibundel di
+  runner dengan Docker karena memuat model gambar, lalu diuji dengan GET (menjalankan model
+  sekali), dan dipasang jadwal `kumpaw-check-post-photo` per menit. Tidak perlu secret baru.
 
 ## Aturan untuk migration baru
 - Nama file `NNN_nama.sql` di `supabase/migrations/`, nomor lebih besar dari yang terakhir.

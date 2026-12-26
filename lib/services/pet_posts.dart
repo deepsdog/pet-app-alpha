@@ -585,6 +585,7 @@ class SupabasePosts implements PostsBackend {
         fileOptions: FileOptions(contentType: media.contentType, upsert: false),
       );
       uploaded.add(mediaPath);
+      if (!media.isVideo) await _requireAnimal(mediaPath);
       String? thumbPath;
       if (media.thumb != null) {
         thumbPath = '$uid/t/$stamp.jpg';
@@ -606,6 +607,28 @@ class SupabasePosts implements PostsBackend {
         } catch (_) {} // left for my_orphan_post_media
       }
       rethrow;
+    }
+  }
+
+  /// Photos must show an animal (migration 028, Edge Function
+  /// check-post-photo). If the check itself fails, publishing goes on: the
+  /// server keeps the post hidden for others until it has been checked.
+  Future<void> _requireAnimal(String path) async {
+    final Object? answer;
+    try {
+      final res = await db.functions
+          .invoke('check-post-photo', body: {'path': path})
+          .timeout(const Duration(seconds: 25));
+      answer = res.data;
+    } catch (_) {
+      return;
+    }
+    if (answer is Map && answer['animal'] == false) {
+      throw PostMediaError(
+        tr(
+          'Tidak ada hewan yang terlihat di foto ini. Pilih foto yang memperlihatkan hewan Anda dengan jelas. Foto Anda bersama hewan tetap boleh.',
+        ),
+      );
     }
   }
 
