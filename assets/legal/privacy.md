@@ -1,6 +1,6 @@
 # Kebijakan Privasi Kumpaw
 
-Versi 1.10, berlaku sejak 26 Desember 2026.
+Versi 1.11, berlaku sejak 26 Desember 2026.
 
 Kebijakan ini menjelaskan bagaimana PT Qode Tech Indonesia ("**Kami**"), selaku Pengendali Data Pribadi aplikasi dan situs Kumpaw ("**Kumpaw**"), memproses data pribadi Anda sesuai Undang-Undang Nomor 27 Tahun 2022 tentang Pelindungan Data Pribadi ("**UU PDP**") dan peraturan pelaksananya.
 
@@ -39,6 +39,7 @@ Kami tidak mengumpulkan lokasi di latar belakang (lokasi live hanya dikirim saat
 | Membuat dan mengelola akun, profil, dan data hewan | Pelaksanaan perjanjian (Syarat & Ketentuan) |
 | Menampilkan hewan di sekitar berdasarkan area perkiraan | Persetujuan Anda, dapat ditarik kapan saja dengan "Sembunyikan" |
 | Mencocokkan kontak untuk mencari teman | Persetujuan Anda |
+| Menampilkan nama dan foto profil Anda di pencarian orang | Persetujuan Anda (bawaan: mati) |
 | Mengurutkan feed menurut hewan kesukaan yang Anda pilih, jenis hewan Anda, serta unggahan yang Anda lihat, beri reaksi, komentari, atau simpan dalam 60 hari terakhir | Pelaksanaan perjanjian; untuk catatan lihat: kepentingan sah Kami, dapat Anda matikan kapan saja |
 | Pesan, komunitas, pertemanan, booking | Pelaksanaan perjanjian |
 | Promo dari merchant | Persetujuan Anda (bawaan: mati) |
@@ -50,7 +51,8 @@ Kami tidak mengumpulkan lokasi di latar belakang (lokasi live hanya dikirim saat
 ## 3. Siapa yang dapat melihat data Anda
 
 - **Pengguna lain** yang masuk akun dapat melihat nama tampilan, bio, foto, dan hewan Anda bila Anda membagikan area atau berteman dengan mereka. Anggota komunitas dapat melihat nama dan pesan Anda di komunitas itu. Pengguna yang Anda blokir tidak dapat melihat Anda.
-- **Foto & video anabul** Anda pilih tampilannya per unggahan. **Teman** (bawaan): dapat dilihat, disukai, dan dikomentari oleh pengguna yang boleh melihat profil Anda (teman, permintaan pertemanan, dan pengguna dalam radius sekitar 100 m sesuai aturan di atas). **Publik**: dapat dilihat oleh semua pengguna Kumpaw yang masuk akun, termasuk di tab Jelajah, bersama nama tampilan, foto profil, dan nama hewan Anda (tanpa lokasi), dan dapat ditemukan lewat tagar (#) yang Anda tulis di keterangan. Anda dapat mengubah pilihan ini atau menghapus unggahan kapan saja. Unggahan tidak pernah terlihat oleh pengguna yang Anda blokir atau oleh publik di luar aplikasi. Foto yang Anda unggah diperiksa otomatis untuk memastikan ada hewan di dalamnya. Pemeriksaan berjalan di server Kumpaw sendiri (Supabase); foto tidak dikirim ke layanan lain, wajah tidak dikenali, dan yang disimpan hanya nilai hasil pemeriksaan (paling lama sekitar 30 hari). Unggahan yang dilaporkan beberapa pengguna disembunyikan otomatis dan ditinjau tim admin Kumpaw.
+- **Foto & video anabul** Anda pilih tampilannya per unggahan. **Teman** (bawaan): dapat dilihat, disukai, dan dikomentari oleh pengguna yang boleh melihat profil Anda (teman, permintaan pertemanan, dan pengguna dalam radius sekitar 100 m sesuai aturan di atas). **Publik**: dapat dilihat oleh semua pengguna Kumpaw yang masuk akun, termasuk di tab Jelajah, bersama nama tampilan, foto profil, dan nama hewan Anda (tanpa lokasi), dan dapat ditemukan di pencarian lewat nama atau jenis hewan, isi keterangan, dan tagar (#). Anda dapat mengubah pilihan ini atau menghapus unggahan kapan saja. Unggahan tidak pernah terlihat oleh pengguna yang Anda blokir atau oleh publik di luar aplikasi. Foto yang Anda unggah diperiksa otomatis untuk memastikan ada hewan di dalamnya. Pemeriksaan berjalan di server Kumpaw sendiri (Supabase); foto tidak dikirim ke layanan lain, wajah tidak dikenali, dan yang disimpan hanya nilai hasil pemeriksaan (paling lama sekitar 30 hari). Unggahan yang dilaporkan beberapa pengguna disembunyikan otomatis dan ditinjau tim admin Kumpaw.
+- **Pencarian.** Nama dan foto profil Anda hanya muncul di pencarian orang bagi teman Anda, atau bagi semua pengguna yang masuk akun bila Anda menyalakan "Orang lain bisa menemukan saya lewat nama" di halaman Cari. Pengguna yang menemukan Anda dengan cara itu dapat mengirim permintaan pertemanan; profil dan unggahan "Teman" Anda tetap tertutup baginya sampai Anda menerimanya. Pengguna yang Anda blokir tidak dapat menemukan Anda. Kata yang Anda cari dikirim ke server untuk mencari hasil dan tidak Kami simpan sebagai riwayat pencarian.
 - **Pengumuman pet hilang** dapat dilihat oleh pengguna Kumpaw yang masuk akun dan mencari dalam radius sekitar 10 km dari area pengumuman, serta teman Anda di mana pun, bersama nama tampilan Anda, nama dan jenis hewan, foto, nama area, waktu, keterangan, dan nomor WhatsApp/telepon bila Anda menyalakannya. Pengguna yang Anda blokir tidak dapat melihatnya. Pengumuman yang ditandai "Sudah ditemukan" atau ditutup langsung tidak terlihat oleh pengguna lain. Isi pengumuman yang Anda **bagikan** sendiri (WhatsApp, email, salin) dapat dibaca siapa pun yang menerimanya. Laporan "Saya melihatnya" hanya dapat dilihat oleh pemilik pengumuman.
 - **Flash** dikirim ke semua teman Anda (pertemanan yang sudah diterima), tidak pernah ke orang yang bukan teman atau yang Anda blokir. Bagi setiap teman, Flash hilang setelah dibuka (aplikasi masih bisa memuat fotonya selama 10 menit) atau setelah 24 jam bila tidak dibuka. Anda dapat melihat siapa yang sudah membuka Flash Anda dan reaksinya, dan dapat menghapus (menarik kembali) Flash kapan saja. Teman dapat membisukan Flash Anda tanpa pemberitahuan. Kumpaw tidak dapat mencegah teman memotret layar.
 - **Tim admin Kumpaw** saja yang dapat melihat isi formulir pendaftaran merchant beserta KTP/akta. KTP/akta disimpan di penyimpanan privat yang tidak dapat dibuka pengguna lain, dan isi formulir tidak ditampilkan ke publik, kecuali data usaha yang Anda setujui untuk ditampilkan (lihat butir berikut).
@@ -90,7 +92,7 @@ Anda berhak untuk:
 - mengakses dan memperoleh salinan data Anda;
 - memperbaiki data yang tidak akurat (sebagian besar dapat dilakukan langsung di app);
 - menghapus data dan mengakhiri pemrosesan (tombol **Hapus akun** di Beranda);
-- menarik persetujuan (mis. mematikan "Teman bisa menemukan saya", "Sembunyikan" area, atau mematikan promo, atau menarik pendaftaran merchant);
+- menarik persetujuan (mis. mematikan "Teman bisa menemukan saya" atau "Orang lain bisa menemukan saya lewat nama", "Sembunyikan" area, atau mematikan promo, atau menarik pendaftaran merchant);
 - menunda atau membatasi pemrosesan;
 - mengajukan keberatan atas keputusan yang semata-mata otomatis;
 - memperoleh data dalam format yang umum dipakai; dan
