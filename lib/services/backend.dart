@@ -72,6 +72,7 @@ abstract class Backend {
   String get myId;
   Future<void> saveBio(String bio);
   Future<void> savePetBio(String petId, String bio);
+  Future<void> savePetSpecies(String petId, String species);
   Future<PetDetails> petDetails(String petId);
   Future<void> savePetDetails(String petId, PetDetails details);
 
@@ -390,6 +391,10 @@ class SupabaseBackend implements Backend {
         .update({'bio': bio.trim().isEmpty ? null : bio.trim()})
         .eq('id', petId);
   }
+
+  @override
+  Future<void> savePetSpecies(String petId, String species) =>
+      db.from('pets').update({'species': species}).eq('id', petId);
 
   @override
   Future<PetDetails> petDetails(String petId) async => PetDetails.fromRow(
