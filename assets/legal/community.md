@@ -1,6 +1,6 @@
 # Pedoman Komunitas Kumpaw
 
-Versi 1.8, berlaku sejak 26 Desember 2026.
+Versi 1.10, berlaku sejak 26 Desember 2026.
 
 Kumpaw adalah tempat pencinta hewan saling kenal, berbagi, dan bertemu. Pedoman ini berlaku untuk profil, pesan pribadi, komunitas, foto, dan semua interaksi di Kumpaw.
 

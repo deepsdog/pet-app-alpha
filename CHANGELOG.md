@@ -1,5 +1,14 @@
 # Changelog
 
+## Belum dirilis — langganan bulanan merchant (2026-12-26)
+- Pak D (2026-12-26): "gimana kalau langganan bulanan saja?" dan "ok setuju". Menggantikan komisi booking.
+- **Paket:** Dasar gratis; Pro Rp199.000 per bulan (tampil paling atas dengan label "Bersponsor", promo, booking); usaha baru mendapat Pro gratis 3 bulan, satu kali per usaha.
+- **Merchant (web saja):** Layanan > Paket usaha saya: buat tagihan 1/3/6/12 bulan, transfer dengan kode, tekan "Saya sudah transfer". Aplikasi Android dan iOS tidak menampilkan harga atau ajakan membayar (aturan App Store dan Google Play).
+- **Admin:** Layanan > Langganan merchant: isi rekening Kumpaw, konfirmasi "Uang sudah masuk", lihat masa berlaku setiap usaha.
+- **Booking dan promo dibuka** untuk usaha Pro: tombol "Minta booking" di detail usaha, daftar booking di Layanan, dan halaman "Kelola promo".
+- Kebijakan v1.10: Ketentuan Merchant (paket dan biaya, tanpa komisi), Pembayaran, dan Privasi.
+- Migration `034_merchant_subscription.sql` (also in `setup_all.sql`).
+
 ## Belum dirilis — feed sesuai hewan kesukaan (2026-12-26)
 - Pak D (2026-12-26): "buatkan algoritma feed yang ditunjukan sesuai peliharaan kesukaan mereka ... siapkan page khusus agar pengguna bisa memilih feed apa yang mereka suka, dan tidak suka".
 - **Halaman "Hewan kesukaan"** (baris di atas Kabar teman dan Jelajah): setiap jenis hewan ditandai Suka, Biasa, atau Tidak suka. Pilihan bersifat pribadi.

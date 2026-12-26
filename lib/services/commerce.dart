@@ -89,6 +89,7 @@ class Booking {
   final DateTime slotAt;
   final int? priceIdr;
   final bool mine; // true = I am the customer; false = booking for my business
+  final String? merchantName, customerName, note;
   const Booking({
     required this.id,
     required this.merchantId,
@@ -98,6 +99,9 @@ class Booking {
     required this.slotAt,
     required this.mine,
     this.priceIdr,
+    this.merchantName,
+    this.customerName,
+    this.note,
   });
   factory Booking.fromRow(Map<String, dynamic> r, String me) => Booking(
     id: '${r['id']}',
@@ -108,6 +112,9 @@ class Booking {
     slotAt: DateTime.parse('${r['slot_at']}'),
     priceIdr: (r['price_idr'] as num?)?.toInt(),
     mine: r['user_id'] == me,
+    merchantName: r['merchant_name'] as String?,
+    customerName: r['customer_name'] as String?,
+    note: r['note'] as String?,
   );
 }
 

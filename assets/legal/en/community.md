@@ -1,6 +1,6 @@
 # Kumpaw Community Guidelines
 
-Version 1.8, effective from 26 December 2026.
+Version 1.10, effective from 26 December 2026.
 
 *This English text is a translation provided for convenience. If it differs from the Indonesian version, the Indonesian version prevails.*
 

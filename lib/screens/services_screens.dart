@@ -14,6 +14,7 @@ import '../services/payments.dart';
 import '../theme.dart';
 import 'connected.dart' show Locator;
 import 'social_screens.dart' show BusyMixin;
+import 'subscription_screens.dart';
 import '../l10n/language.dart';
 import '../l10n/language_picker.dart';
 
@@ -33,6 +34,9 @@ class ServicesTab extends StatefulWidget {
   /// iOS build: only the business sign-up form, without the category list
   /// or Premium (App Store 2.1/2.2).
   final bool iosVariant;
+
+  /// Whether this build sells the Pro plan: web only (store rules).
+  final bool sellPlans;
   const ServicesTab({
     super.key,
     required this.backend,
@@ -42,6 +46,7 @@ class ServicesTab extends StatefulWidget {
     this.pickDocument = pickDocumentFile,
     this.pickPoint = pickPointOnMap,
     this.iosVariant = false,
+    this.sellPlans = sellsPlans,
   });
   @override
   State<ServicesTab> createState() => _ServicesTabState();
@@ -71,10 +76,16 @@ class _ServicesTabState extends State<ServicesTab> with BusyMixin {
       unawaited(api.cleanOrphanMerchantDocuments().catchError((_) => 0));
       final a = await api.myMerchantApplications();
       final m = await api.myMerchants();
+      final b = await api.bookings();
+      final c = !widget.iosVariant && await api.promoConsent();
+      final p = c ? await api.promosForMe() : <Promo>[];
       if (mounted) {
         setState(() {
           applications = a;
           mine = m;
+          bookings = b;
+          consent = c;
+          promos = p;
         });
       }
       return;
@@ -119,7 +130,12 @@ class _ServicesTabState extends State<ServicesTab> with BusyMixin {
   Widget bookingTile(Booking b) => Card(
     child: ListTile(
       title: Text(
-        '${b.service} • ${b.mine ? tr('Pesanan saya') : tr('Untuk bisnis saya')}',
+        b.mine
+            ? '${b.service} • ${b.merchantName ?? tr('Pesanan saya')}'
+            : tr('{0} dari {1}', [
+                b.service,
+                b.customerName ?? tr('pelanggan'),
+              ]),
       ),
       subtitle: Text(
         [
@@ -127,7 +143,8 @@ class _ServicesTabState extends State<ServicesTab> with BusyMixin {
           bookingStatusLabels[b.status] ?? b.status,
           if (b.priceIdr != null) rupiah(b.priceIdr!),
           if (b.status == 'confirmed' && b.paymentStatus == 'unpaid')
-            tr('Bayar di tempat; pembayaran online belum aktif'),
+            tr('Bayar langsung ke usaha'),
+          if (!b.mine && b.note != null) '"${b.note}"',
         ].join(' • '),
       ),
       trailing: Wrap(
@@ -164,6 +181,41 @@ class _ServicesTabState extends State<ServicesTab> with BusyMixin {
       ),
     ),
   );
+
+  List<Widget> promoOptIn() => [
+    SwitchListTile(
+      key: const Key('promo-consent'),
+      contentPadding: EdgeInsets.zero,
+      title: Text(tr('Terima promo dari bisnis terdekat')),
+      subtitle: Text(
+        tr(
+          'Opsional. Promo hanya muncul saat Anda membagikan area. Bisnis tidak melihat siapa Anda. Dapat dimatikan kapan saja.',
+        ),
+      ),
+      value: consent,
+      onChanged: busy
+          ? null
+          : (v) => run(() async {
+              await api.setPromoConsent(v);
+              await load();
+            }),
+    ),
+    ...promos.map(
+      (p) => Card(
+        child: ListTile(
+          leading: const Icon(Icons.local_offer_outlined),
+          title: Text(p.title),
+          subtitle: Text(
+            tr('Promo • {0} • ±{1} km{2}', [
+              p.merchantName,
+              p.distanceKm,
+              p.body == null ? '' : '\n${p.body}',
+            ]),
+          ),
+        ),
+      ),
+    ),
+  ];
 
   Future<void> confirmBooking(Booking b) async {
     final price = await showDialog<int>(
@@ -329,6 +381,8 @@ class _ServicesTabState extends State<ServicesTab> with BusyMixin {
             ),
           if (api.merchantInbox != null)
             MerchantInboxCard(inbox: api.merchantInbox!),
+          if (api.subscriptions != null)
+            AdminProCard(subscriptions: api.subscriptions!),
           if (!ios) ...[
             Card(
               color: KumpawColors.mint,
@@ -464,6 +518,23 @@ class _ServicesTabState extends State<ServicesTab> with BusyMixin {
               ),
             ),
           ],
+          // Not in the iOS app: promo tools come with a plan sold elsewhere
+          // (App Store 3.1.1). Bookings are real-world services and stay.
+          if (!ios && mine.isNotEmpty && api.subscriptions != null)
+            SubscriptionSection(
+              subscriptions: api.subscriptions!,
+              sell: widget.sellPlans,
+            ),
+          if (bookings.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            Text('Booking', style: text.titleMedium),
+            ...bookings.map(bookingTile),
+          ],
+          if (!ios) ...[
+            const SizedBox(height: 12),
+            Text(tr('Promo di sekitar Anda'), style: text.titleMedium),
+            ...promoOptIn(),
+          ],
           const SizedBox(height: 12),
           if (!ios)
             Card(
@@ -505,38 +576,7 @@ class _ServicesTabState extends State<ServicesTab> with BusyMixin {
       children: [
         if (busy) const LinearProgressIndicator(),
         if (status.isNotEmpty) Text(status),
-        SwitchListTile(
-          key: const Key('promo-consent'),
-          contentPadding: EdgeInsets.zero,
-          title: Text(tr('Terima promo dari bisnis terdekat')),
-          subtitle: Text(
-            tr(
-              'Opsional. Promo hanya muncul saat Anda membagikan area. Bisnis tidak melihat siapa Anda. Dapat dimatikan kapan saja.',
-            ),
-          ),
-          value: consent,
-          onChanged: busy
-              ? null
-              : (v) => run(() async {
-                  await api.setPromoConsent(v);
-                  await load();
-                }),
-        ),
-        ...promos.map(
-          (p) => Card(
-            child: ListTile(
-              leading: const Icon(Icons.local_offer_outlined),
-              title: Text(p.title),
-              subtitle: Text(
-                tr('Promo • {0} • ±{1} km{2}', [
-                  p.merchantName,
-                  p.distanceKm,
-                  p.body == null ? '' : '\n${p.body}',
-                ]),
-              ),
-            ),
-          ),
-        ),
+        ...promoOptIn(),
         const Divider(),
         Text(
           tr('Layanan terdekat'),
@@ -599,6 +639,11 @@ class _ServicesTabState extends State<ServicesTab> with BusyMixin {
             subtitle: Text(ownMerchantStatus(m)),
           ),
         ),
+        if (mine.isNotEmpty && api.subscriptions != null)
+          SubscriptionSection(
+            subscriptions: api.subscriptions!,
+            sell: widget.sellPlans,
+          ),
         OutlinedButton.icon(
           onPressed: busy
               ? null
@@ -855,7 +900,7 @@ class _MerchantScreenState extends State<MerchantScreen> with BusyMixin {
           ),
           Text(
             tr(
-              'Bisnis akan mengonfirmasi harga. Pembayaran online belum aktif.',
+              'Usaha menerima nama profil dan catatan Anda, lalu mengonfirmasi harga. Tulis nomor telepon di catatan bila ingin dihubungi. Bayar langsung ke usaha.',
             ),
           ),
         ],

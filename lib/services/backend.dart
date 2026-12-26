@@ -16,6 +16,7 @@ import 'social.dart';
 import 'social_login.dart';
 import 'live_location.dart';
 import 'merchant_inbox.dart';
+import 'subscription.dart';
 import '../l10n/language.dart';
 import '../l10n/server_messages.dart';
 
@@ -37,6 +38,9 @@ abstract class Backend {
   /// Merchant application inbox for administrators (0.7.1); null where not
   /// available.
   MerchantInboxBackend? get merchantInbox;
+
+  /// Monthly plan and promos of businesses (034); null where not available.
+  SubscriptionBackend? get subscriptions;
   Future<String?> displayName();
   Future<void> saveProfile(String name);
   Future<List<Map<String, dynamic>>> myPets();
@@ -184,6 +188,8 @@ class SupabaseBackend implements Backend {
 
   @override
   late final MerchantInboxBackend merchantInbox = SupabaseMerchantInbox(db);
+  @override
+  late final SubscriptionBackend subscriptions = SupabaseSubscriptions(db);
 
   @override
   Future<String?> displayName() async {
@@ -800,14 +806,8 @@ class SupabaseBackend implements Backend {
 
   @override
   Future<List<Booking>> bookings() async =>
-      (await db
-              .from('bookings')
-              .select(
-                'id,user_id,merchant_id,service,status,payment_status,slot_at,price_idr',
-              )
-              .order('slot_at')
-              .limit(100))
-          .map((r) => Booking.fromRow(r, uid))
+      (await db.rpc('my_bookings') as List)
+          .map((r) => Booking.fromRow(Map<String, dynamic>.from(r as Map), uid))
           .toList();
 
   @override

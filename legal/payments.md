@@ -6,6 +6,8 @@ Versi {{VERSI}}, berlaku sejak {{TANGGAL_BERLAKU}}.
 
 Saat ini, **pembayaran di dalam app belum aktif**. Booking di Kumpaw adalah permintaan jadwal; pembayaran dilakukan langsung kepada Merchant sesuai kesepakatan Anda dengan Merchant. Kumpaw tidak pernah meminta transfer ke rekening pribadi. Laporkan permintaan seperti itu sebagai penipuan.
 
+Satu-satunya biaya yang diterima Kumpaw adalah langganan paket Pro dari Merchant sesuai [Ketentuan Merchant](merchant). Pengguna tidak membayar apa pun kepada Kumpaw.
+
 ## 2. Booking
 
 - Anda mengirim permintaan booking dengan layanan, jadwal, dan catatan.

@@ -1,6 +1,6 @@
 # Ketentuan Merchant Kumpaw
 
-Versi 1.8, berlaku sejak 26 Desember 2026.
+Versi 1.10, berlaku sejak 26 Desember 2026.
 
 Ketentuan ini berlaku bagi pelaku usaha yang mendaftar di tab **Layanan** ("**Merchant**"), misalnya klinik hewan, grooming, penitipan, pet shop, atau pelatih. Ketentuan ini melengkapi [Syarat & Ketentuan](terms).
 
@@ -18,15 +18,20 @@ Ketentuan ini berlaku bagi pelaku usaha yang mendaftar di tab **Layanan** ("**Me
 - Menanggapi permintaan booking dengan wajar dan memberi tahu pengguna bila ada perubahan jadwal.
 - Memakai data pengguna hanya untuk melayani booking tersebut, menjaga kerahasiaannya, dan tidak mengirim promosi di luar fitur promo Kumpaw.
 
-## 3. Booking dan komisi
+## 3. Paket usaha dan biaya
 
-- Pengguna mengirim permintaan booking; Merchant menerima dengan harga final atau menolak.
-- Kumpaw dapat mengenakan komisi atas booking yang selesai. Besaran komisi diberitahukan sebelum berlaku dan dihitung oleh sistem, bukan oleh Merchant.
-- Saat ini, pembayaran di dalam app belum aktif. Pembayaran dilakukan langsung antara pengguna dan Merchant, dan komisi belum ditagih.
+- **Dasar** gratis: usaha tampil di peta dan daftar kategori dengan tombol telepon dan rute.
+- **Pro** berbayar per bulan: semua isi Dasar, tampil lebih atas dengan label "Bersponsor", membuat promo, dan menerima booking.
+- Usaha baru mendapat Pro gratis selama 3 bulan sejak pertama kali tampil. Masa gratis berlaku satu kali untuk setiap usaha.
+- Pro dibayar di muka untuk 1, 3, 6, atau 12 bulan. Harga dan rincian pembayaran ditampilkan sebelum Merchant memesan. Pro aktif setelah Kami mengonfirmasi pembayaran.
+- Pro tidak diperpanjang otomatis. Setelah masa Pro berakhir, usaha kembali ke Dasar: tetap tampil, tetapi promo berhenti dan booking baru tidak diterima.
+- Biaya masa Pro yang sudah aktif tidak dikembalikan, kecuali fitur Pro tidak dapat dipakai karena kesalahan Kami atau diwajibkan oleh hukum.
+- Perubahan harga diberitahukan sebelum berlaku dan tidak mengubah masa yang sudah dibayar.
 
-## 4. Promo dan bersponsor
+## 4. Booking, promo, dan bersponsor
 
-Promo hanya dikirim kepada pengguna yang menyetujuinya dan diatur dalam [Kebijakan Promo & Sponsor](promotions). Penempatan bersponsor selalu diberi label "Bersponsor".
+- Pengguna mengirim permintaan booking; Merchant menerima dengan harga final atau menolak. Pembayaran dilakukan langsung antara pengguna dan Merchant. Kumpaw tidak menerima uang pengguna dan tidak mengenakan komisi booking.
+- Promo hanya dikirim kepada pengguna yang menyetujuinya dan diatur dalam [Kebijakan Promo & Sponsor](promotions). Penempatan bersponsor, termasuk selama masa gratis, selalu diberi label "Bersponsor".
 
 ## 5. Penangguhan
 
