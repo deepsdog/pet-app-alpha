@@ -16,7 +16,9 @@ import '../services/community.dart' show chatTime;
 import '../services/media.dart';
 import '../services/pet_details.dart';
 import '../services/social.dart';
+import 'chip_scan_sheet.dart';
 import 'profile_screens.dart' show ProfileView;
+import 'safety_menu.dart';
 import '../l10n/language.dart';
 import '../l10n/language_picker.dart';
 
@@ -238,6 +240,68 @@ class _PetEditorScreenState extends State<PetEditorScreen> with BusyMixin {
     });
   }
 
+  /// Reads the chip and writes the number straight to this pet's profile.
+  Future<void> scanMicrochip() async {
+    final reading = await scanChip(context, widget.name);
+    final number = reading?.number;
+    if (number == null || !mounted) return;
+    PetDetails? current;
+    await run(
+      () async => current = await widget.backend.petDetails(widget.petId),
+    );
+    if (current == null || !mounted) return; // run() shows the error
+    final saved = current!.microchipNumber;
+    if (saved != number) {
+      final question = saved != null
+          ? tr('Profil {0} sudah berisi nomor {1}. Ganti dengan {2}?', [
+              widget.name,
+              saved,
+              number,
+            ])
+          : !reading!.iso
+          ? tr(
+              'Nomor {0} hanya {1} karakter, sedangkan mikrocip standar 15 angka. Simpan nomor ini?',
+              [number, number.length],
+            )
+          : null;
+      if (question != null && !await _confirmChip(question)) return;
+      if (!mounted) return;
+    }
+    await run(() async {
+      if (saved != number) {
+        await widget.backend.savePetMicrochip(widget.petId, number);
+      }
+      if (!mounted) return;
+      setState(() {
+        text['microchip_number']!.text = number;
+        status = tr('Nomor mikrocip {0} tersimpan di profil {1}', [
+          number,
+          widget.name,
+        ]);
+      });
+    });
+  }
+
+  Future<bool> _confirmChip(String question) async =>
+      await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: Text(tr('Simpan nomor mikrocip?')),
+          content: Text(question),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: Text(tr('Batal')),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: Text(tr('Simpan')),
+            ),
+          ],
+        ),
+      ) ??
+      false;
+
   Widget field(String key) => TextField(
     key: Key('pet-$key'),
     controller: text[key],
@@ -366,6 +430,14 @@ class _PetEditorScreenState extends State<PetEditorScreen> with BusyMixin {
           icon: const Icon(Icons.photo_library_outlined),
           label: Text(tr('Pilih foto')),
         ),
+        const SizedBox(height: 8),
+        OutlinedButton.icon(
+          key: const Key('scan-chip'),
+          onPressed: busy ? null : scanMicrochip,
+          icon: const Icon(Icons.sensors),
+          label: Text(tr('Pindai mikrocip')),
+        ),
+        const SizedBox(height: 12),
         TextField(
           controller: bio,
           maxLength: 500,
@@ -455,7 +527,18 @@ class _OwnerProfileScreenState extends State<OwnerProfileScreen>
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(profile?.displayName ?? tr('Profil'))),
+    appBar: AppBar(
+      title: Text(profile?.displayName ?? tr('Profil')),
+      actions: [
+        if (profile case final p? when p.connection != 'self')
+          SafetyMenu(
+            backend: api,
+            otherId: p.ownerId,
+            otherName: p.displayName,
+            isFriend: p.connection == 'accepted',
+          ),
+      ],
+    ),
     body: Column(
       children: [
         if (busy) const LinearProgressIndicator(),
@@ -482,10 +565,14 @@ class FriendsTab extends StatefulWidget {
   final Backend backend;
   final PhotoPicker picker;
   final UrlOpener openUrl;
+
+  /// Whether the tab is on screen (all tabs stay alive in an IndexedStack).
+  final bool active;
   const FriendsTab({
     super.key,
     required this.backend,
     required this.picker,
+    this.active = true,
     this.openUrl = openExternal,
   });
   @override
@@ -495,18 +582,41 @@ class FriendsTab extends StatefulWidget {
 class _FriendsTabState extends State<FriendsTab> with BusyMixin {
   List<Connection> items = [];
   StreamSubscription<void>? sub;
+  Timer? timer;
+  late final AppLifecycleListener lifecycle;
   Backend get api => widget.backend;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) => run(load));
-    sub = api.messageEvents().listen((_) => run(load));
+    sub = api.messageEvents().listen((_) => refresh());
+    // Friend requests have no live event: check while the tab is on screen.
+    timer = Timer.periodic(const Duration(seconds: 20), (_) {
+      if (widget.active && _foreground) refresh();
+    });
+    lifecycle = AppLifecycleListener(onResume: refresh);
   }
+
+  @override
+  void didUpdateWidget(FriendsTab old) {
+    super.didUpdateWidget(old);
+    if (widget.active && !old.active) refresh();
+  }
+
+  bool get _foreground {
+    final s = WidgetsBinding.instance.lifecycleState;
+    return s == null || s == AppLifecycleState.resumed;
+  }
+
+  /// Quiet reload: no progress bar, errors wait for the next reload.
+  void refresh() => load().catchError((_) {});
 
   @override
   void dispose() {
     sub?.cancel();
+    timer?.cancel();
+    lifecycle.dispose();
     super.dispose();
   }
 
@@ -639,6 +749,7 @@ class _ChatScreenState extends State<ChatScreen> with BusyMixin {
   final input = TextEditingController();
   List<ChatMessage> messages = [];
   StreamSubscription<void>? sub;
+  late final AppLifecycleListener lifecycle;
   Backend get api => widget.backend;
 
   @override
@@ -646,11 +757,14 @@ class _ChatScreenState extends State<ChatScreen> with BusyMixin {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) => run(load));
     sub = api.messageEvents().listen((_) => load().catchError((_) {}));
+    // Messages that arrived while the phone was locked.
+    lifecycle = AppLifecycleListener(onResume: () => load().catchError((_) {}));
   }
 
   @override
   void dispose() {
     sub?.cancel();
+    lifecycle.dispose();
     input.dispose();
     super.dispose();
   }
@@ -684,6 +798,12 @@ class _ChatScreenState extends State<ChatScreen> with BusyMixin {
           tooltip: tr('Muat ulang'),
           onPressed: busy ? null : () => run(load),
           icon: const Icon(Icons.refresh),
+        ),
+        SafetyMenu(
+          backend: api,
+          otherId: widget.otherId,
+          otherName: widget.otherName,
+          isFriend: true,
         ),
       ],
     ),

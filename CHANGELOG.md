@@ -3,8 +3,83 @@
 ## Belum dirilis — pembayaran online lewat DOKU, masih MATI (2026-12-22)
 - Pak D (2026-12-22): "ok pasang semua fitur itu agar bisa bekerja real".
 - Migration `025_payments_doku.sql`: table payment_orders, RPC payment_options / create_payment_order, service-only RPCs, settings payments_mode (0 = off), listing_price_idr 199000, listing_days 30. Edge Functions `payment-checkout` and `payment-webhook` (501 until the DOKU secrets are set). Not deployed.
-- Booking dibayar online: DOKU membagi dana langsung ke rekening bisnis dan komisi Kumpaw. "Tampil utama" dijual di web saja (aturan Apple 3.1.3(g)). Premium tidak lewat DOKU.
+- Booking dibayar online: dirancang agar DOKU membagi dana ke rekening bisnis dan komisi Kumpaw; DOKU belum mengonfirmasi bahwa rekening merchant boleh dipakai. "Tampil utama" dijual di web saja (aturan Apple 3.1.3(g)). Premium tidak lewat DOKU.
 - Tombol batal tidak lagi muncul pada booking yang sudah lunas. Details: docs/PAYMENTS.md.
+- Pak D (2026-12-26): merchant yang disetujui mengisi formulir kedua untuk menerima pembayaran, dan Kumpaw tidak menampung uang pengguna. Migration `031_merchant_payout_accounts.sql`: formulir rekening merchant dan pemeriksaan admin, masih disembunyikan (payout_form_open = 0).
+
+## Belum dirilis — foto harus ada hewannya (2026-12-26)
+- Pak D (2026-12-26): "foto yang diupload harus ada binatangnya, tidak boleh manusia saja atau lokasi saja".
+- Foto di tab Anabul diperiksa saat diterbitkan. Foto orang saja, tempat, makanan, atau barang ditolak dengan pesan yang jelas; foto orang bersama hewan boleh. Video belum diperiksa.
+- Pemeriksaan oleh Edge Function baru `check-post-photo` dengan model kecil di server sendiri: tanpa layanan berbayar, foto tidak dikirim ke pihak lain, ukuran aplikasi dan web tidak bertambah. Cara kerja, akurasi, dan panduan admin: docs/ANIMAL_CHECK.md.
+- Aplikasi versi lama tetap bisa mengunggah; fotonya baru terlihat orang lain setelah lolos pemeriksaan (biasanya 1-2 menit).
+- Berkas milik unggahan yang sudah terbit tidak bisa lagi diganti dengan berkas lain bernama sama.
+- Migration `028_photo_animal_check.sql` (also in `setup_all.sql`). Kebijakan v1.8 (Privasi, Pedoman Komunitas).
+
+## 1.0.0 — rilis App Store pertama (2026-12-26)
+- Versi aplikasi dinaikkan ke 1.0.0 agar sama dengan versi 1.0 di App Store Connect (nomor versi build iOS harus sama dengan versi di halaman App Store).
+- Berisi semua perubahan di bawah sejak 0.7.2: kebijakan v1.7 tanpa label alpha, teks isi minimal 14 px, jejak kaki untuk Flash dan reaksi.
+
+## Belum dirilis — kebijakan siap App Store (2026-12-25)
+- Pak D (2026-12-25): "perbaiki yang kamu bisa perbaiki sekarang".
+- Kebijakan Privasi, Syarat & Ketentuan, Merchant, dan Pembayaran v1.7: tidak lagi menyebut "alpha tertutup", "versi untuk pengujian", atau "data uji dapat direset" (App Store 2.2 menolak app berlabel beta/uji).
+- Kebijakan Privasi menyebut Masuk dengan Apple, termasuk email penerusan "Sembunyikan Email Saya".
+
+## Belum dirilis — QA 25 Des: ukuran teks, avatar profil, label status (2026-12-25)
+- Pak D (2026-12-25): "perbaiki yang kamu bisa perbaiki sekarang" (temuan Low QA harian 25 Des).
+- Teks isi kembali minimal 14 px agar mudah dibaca: `bodyMedium` 13,5 → 14, `bodyLarge` 14,5 → 15, `bodySmall` 12 → 12,5, `labelLarge` 13,5 → 14, `labelMedium` 11,5 → 12. Judul tetap ringkas (ukuran judul tidak berubah).
+- Beranda: baris avatar + "Foto profil" diberi jarak 16/20 px sehingga tidak lagi menimpa tombol di atas dan label "Tentang saya".
+- Label status pet hilang "Disembunyikan" / selesai / kedaluwarsa memakai #7A5A44 (kontras 6,2:1 dengan teks putih; sebelumnya #A08A78, 3,3:1).
+- Halaman Hapus Akun (ID/EN) kini menyebut unggahan, komentar, reaksi, unggahan tersimpan, Flash, pengumuman pet hilang, lokasi live, dan pencabutan akses Sign in with Apple.
+- Tidak ada perubahan database.
+
+## 0.7.2 — pindai mikrocip hewan (2026-12-22)
+- Pak D (2026-12-22): "adakan fitur untuk baca chip peliharaan, dan langsung menulis datanya di profile pet tersebut".
+- **Pindai mikrocip** (edit hewan > tombol "Pindai mikrocip"): alat baca chip Bluetooth/USB dalam mode keyboard (HID) mengetik nomor, aplikasi memeriksanya dan langsung menyimpannya ke profil hewan itu. Nomor juga bisa diketik manual. Mengganti nomor lama, atau menyimpan nomor pendek (9-10 karakter, chip non-ISO), meminta konfirmasi.
+- Ponsel tidak bisa membaca chip langsung: chip hewan 134,2 kHz (ISO 11784/11785), NFC ponsel 13,56 MHz. Chip hanya berisi nomor, bukan nama atau data pemilik.
+- Pemeriksaan nomor: 15 angka, kode 999 (chip uji) dan nomor di atas batas 38 bit ditolak, pindaian ganda digabung.
+- Nomor tetap privat kecuali pemilik menampilkannya. Tidak ada perubahan database (kolom sudah ada sejak migration 005) dan tidak ada izin perangkat baru.
+
+## Belum dirilis — ciri khas Kumpaw: jejak kaki (2026-12-24)
+- Pak D (2026-12-24) menyetujui saran agar tampilan lebih khas Kumpaw sebelum diajukan ke App Store (pedoman 4.1).
+- Avatar Flash kini berbentuk jejak kaki (avatar sebagai bantalan, empat jari di atasnya) menggantikan cincin gradasi.
+- Tombol utama di bawah foto, ketuk dua kali, dan suka komentar memakai jejak kaki. Reaksi cepatnya sekarang "Tos kaki" 🐾; ❤️ Suka tetap ada di pilihan reaksi dan reaksi lama tidak berubah.
+- Aktivitas memakai ikon lonceng. Label tautan usaha menjadi "Media sosial atau website".
+- Tidak ada perubahan database.
+- Verified: flutter test 187/187, flutter analyze 0 errors/warnings.
+
+## Belum dirilis — feed ala Instagram dan font lebih kecil (2026-12-24)
+- Pak D (2026-12-24): "buat font kumpaw di app sedikit lebih kecil agar lebih menarik, tampilan pet social media juga masih kurang menarik, saya perlu fitur2 yang ada di instagram di masukan juga".
+- **Font** sekitar 10% lebih kecil di seluruh app (teks isi 15 → 13,5; judul bar 22 → 19; tombol 16 → 14,5; paling kecil 11) dan jarak huruf lebih rapat. Tinggi tombol tetap minimal 48.
+- **Tampilan:** foto feed selebar layar, header ringkas, keterangan dengan nama tebal, komentar terbaru di bawah foto, waktu singkat ("3 jam"); Jelajah berupa mosaik; tombol unggah pindah ke bar atas sehingga tidak menutupi foto.
+- **Fitur baru:** ketuk dua kali untuk suka, simpan unggahan (pribadi, tab "Tersimpan" di profil), balas dan suka komentar, tagar (#) yang bisa diketuk dan dicari, serta halaman Aktivitas dengan angka baru.
+- Tagar tidak pernah menampilkan unggahan khusus teman kepada orang yang bukan teman. Tidak ada yang bisa melihat siapa yang menyimpan unggahan.
+- Migration `027_social_feed.sql` (also in `setup_all.sql`; 023, 025 dan 026 dipakai PR lain dan tidak diperlukan). Older app versions keep working.
+- Kebijakan Privasi v1.6 (simpanan, balasan, tagar, Aktivitas).
+- Verified: pgTAP 936/936 (56 baru), flutter test 187/187 (10 baru; uji dua akun dilewati karena tidak ada server Supabase lokal), flutter analyze 0 errors/warnings.
+
+## Belum dirilis — cabut akses Apple saat akun dihapus (2026-12-23)
+- Pak D (2026-12-23) menyetujui perbaikan temuan QA A1 sebelum review Apple (App Store 5.1.1(v), Apple TN3194).
+- Pengguna yang masuk dengan Apple: sebelum akun dihapus, lembar Apple muncul sekali lagi, lalu Edge Function baru `apple-revoke` mencabut akses Kumpaw di Apple. Token Apple tidak pernah disimpan. Hanya akun Apple yang tertaut ke akun Kumpaw itu yang bisa dicabut.
+- Bila pengguna menutup lembar Apple atau pencabutan gagal, akun tetap bisa dihapus dan cara mencabut sendiri ditampilkan.
+- `supabase-deploy.yml` men-deploy `apple-revoke`. Perlu secret `APPLE_SIGNIN_KEY_ID` dan `APPLE_SIGNIN_KEY_P8` (docs/SUPABASE_DEPLOY.md).
+
+## Belum dirilis — merchant nyata di peta (2026-12-22)
+- Pak D (2026-12-22): "ok pasang semua fitur itu agar bisa bekerja real".
+- Pendaftar menandai lokasi usaha dan memberi persetujuan tampil (terpisah dari persetujuan formulir); setelah admin menyetujui, usaha tampil di peta dan di daftar kategori tab Layanan. Pemilik dapat menghapusnya kapan saja.
+- Kotak masuk admin menunjukkan titik lokasi dan apakah usaha sudah bisa tampil.
+- 15 merchant contoh dihapus; label "Segera hadir" pada kategori merchant dihapus.
+- Migration `024_real_merchants.sql` (also in `setup_all.sql`). Older app versions keep working; their applicants give the consent after updating.
+- Kebijakan Privasi dan Ketentuan Merchant v1.5.
+- Verified: pgTAP 880/880 (36 baru), flutter test 172/172 (4 baru), flutter analyze 0 errors/warnings. Peta di layar pemilih titik belum dilihat dengan gambar peta sungguhan (server peta tidak terjangkau dari lingkungan uji).
+
+## Belum dirilis — uji dua akun dan perbaikan chat (2026-12-22)
+- Pak D (2026-12-22): "ok pasang semua fitur itu agar bisa bekerja real".
+- Diperbaiki: setelah layar chat ditutup, daftar teman berhenti menerima pesan baru (dua langganan Realtime dengan nama sama). Kini satu langganan dipakai bersama, dan tanda "Dibaca" muncul langsung.
+- Permintaan teman kini muncul sendiri: tab Teman dimuat ulang saat dibuka, tiap 20 detik selama tampil, dan saat kembali ke aplikasi. Chat dan Flash juga dimuat ulang saat kembali ke aplikasi.
+- Menu baru di chat dan di profil orang lain: Laporkan, Hapus teman, Blokir. Sebelumnya teman tidak dapat dilaporkan atau diblokir dari sana.
+- Teks Beranda tidak lagi menyebut lokasi live belum tersedia.
+- Baris Flash tidak lagi hilang saat koneksi terputus sesaat.
+- Uji baru `test/e2e_two_accounts_test.dart`: kode klien aplikasi dengan tiga akun di server Supabase lokal (teman, chat, blokir, laporan, Flash, lokasi live, unggahan, hapus akun). Dilewati bila server lokal tidak ada.
 
 ## Belum dirilis — profil otomatis untuk akun baru (2026-12-22)
 - Akun yang belum menekan "Simpan profil" tidak punya baris `profiles`, sehingga menambah hewan dan mengirim Flash gagal, dan bio tidak tersimpan.

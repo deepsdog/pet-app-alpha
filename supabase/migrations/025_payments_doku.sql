@@ -98,6 +98,7 @@ begin
     'payable_bookings', coalesce((
       select jsonb_agg(b.id) from public.bookings b
         join private.merchant_settlement s on s.merchant_id = b.merchant_id
+        join public.merchants m on m.id = b.merchant_id and m.verification_status = 'verified'
        where b.user_id = u and b.status = 'confirmed' and b.payment_status in ('unpaid','failed')), '[]'::jsonb),
     'pending_orders', coalesce((
       select jsonb_agg(o.id) from public.payment_orders o
@@ -131,7 +132,8 @@ begin
     if not exists (select 1 from private.merchant_settlement s where s.merchant_id = b.merchant_id) then
       raise exception 'This business does not accept online payment yet / Bisnis ini belum menerima pembayaran online';
     end if;
-    select * into m from public.merchants x where x.id = b.merchant_id;
+    select * into m from public.merchants x where x.id = b.merchant_id and x.verification_status = 'verified';
+    if m.id is null then raise exception 'This business is not available / Bisnis ini tidak tersedia'; end if;
     amount := b.price_idr;
   else
     select * into m from public.merchants x

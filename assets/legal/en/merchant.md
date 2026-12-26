@@ -1,6 +1,6 @@
 # Kumpaw Merchant Terms
 
-Version 1.4, effective from 21 December 2026.
+Version 1.8, effective from 26 December 2026.
 
 *This English text is a translation provided for convenience. If it differs from the Indonesian version, the Indonesian version prevails.*
 
@@ -10,7 +10,8 @@ These terms apply to businesses that register in the **Services** tab ("**Mercha
 
 - Merchants provide true business data: name, category, location, contacts and the required business licences (for example the NIB, and a veterinary practice licence for clinics).
 - Merchants are only shown to users after We verify them. We may request supporting documents and refuse or revoke verification.
-- The business location is taken from the device GPS at registration and shown to users on the map and as a distance. Register from the business location, not from home.
+- Merchants mark their business location on the map themselves and agree that the business data is shown to users. If you work from home, mark a point around your service area, not exactly your home.
+- Merchants can remove their business from the map at any time in the Services tab.
 
 ## 2. Merchant obligations
 
@@ -23,7 +24,7 @@ These terms apply to businesses that register in the **Services** tab ("**Mercha
 
 - Users send booking requests; the Merchant accepts with a final price or declines.
 - Kumpaw may charge a commission on completed bookings. The commission rate is announced before it applies and is calculated by the system, not by the Merchant.
-- During the alpha period, in-app payment is not active yet. Payment is made directly between the user and the Merchant, and no commission is charged yet.
+- At present, in-app payment is not active yet. Payment is made directly between the user and the Merchant, and no commission is charged yet.
 
 ## 4. Promos and sponsorship
 

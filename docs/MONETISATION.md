@@ -6,7 +6,7 @@ Model approved 2026-12-08: users free, businesses pay. See docs/ROADMAP.md (M1�
 | Stage | Built | Not built (needs approval/contracts) |
 | --- | --- | --- |
 | M1 Merchant listing | Business registration (max 3 per account), verification status, verified-only map listing, "Sponsored" label for featured listings, promos (max 3 active, ≤10 km, ≤31 days) delivered only to users who opted in and currently share an area; consent changes logged | Paid featuring: checkout built, off (web only) |
-| M2 Booking commission | Booking request → merchant confirms with price → commission computed server-side (default 10%, range 0–15%); cancellation of unpaid bookings | Online payment: built, off, with a direct split to the business (DOKU); invoices |
+| M2 Booking commission | Booking request → merchant confirms with price → commission computed server-side (default 10%, range 0–15%); cancellation of unpaid bookings | Online payment: built, off; paying businesses directly awaits DOKU's confirmation; invoices |
 | M3 Sponsorship | `sponsored_campaigns` table (administrator-managed, read-only for users) | Contest/event screens |
 | M4 Premium | `subscriptions` table, `is_premium()`; "coming soon" card | Purchase flow (app-store billing rules apply) |
 | M5 Affiliates | `affiliate_partners` table with mandatory disclosure text | Partner screens |

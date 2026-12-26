@@ -13,9 +13,11 @@ import 'flash.dart';
 import 'pet_posts.dart';
 import 'community.dart';
 import 'social.dart';
+import 'social_login.dart';
 import 'live_location.dart';
 import 'merchant_inbox.dart';
 import 'payments.dart';
+import 'payout.dart';
 import '../l10n/language.dart';
 import '../l10n/server_messages.dart';
 
@@ -40,6 +42,9 @@ abstract class Backend {
 
   /// Online payments (migration 025); null where not available.
   PaymentGateway? get payments;
+
+  /// Bank accounts of businesses (migration 031); null where not available.
+  PayoutBackend? get payouts;
   Future<String?> displayName();
   Future<void> saveProfile(String name);
   Future<List<Map<String, dynamic>>> myPets();
@@ -60,6 +65,14 @@ abstract class Backend {
   Future<List<Merchant>> mapMerchants(String? category, String? query);
   Future<void> block(String ownerId);
   Future<void> report(String ownerId, String reason);
+
+  /// True when Sign in with Apple is linked to this account.
+  bool get hasAppleLogin;
+
+  /// Ends the app's Sign in with Apple access before the account is deleted
+  /// (App Store guideline 5.1.1(v)). Shows the Apple sheet once more. False
+  /// when it could not be done; the user can then end it in Apple settings.
+  Future<bool> revokeAppleAccess();
   Future<void> deleteAccount();
   Future<void> signOut();
 
@@ -69,6 +82,9 @@ abstract class Backend {
   Future<void> savePetBio(String petId, String bio);
   Future<PetDetails> petDetails(String petId);
   Future<void> savePetDetails(String petId, PetDetails details);
+
+  /// Writes only the chip number; its visibility stays as the owner set it.
+  Future<void> savePetMicrochip(String petId, String number);
   Future<String> uploadPhoto(String kind, Uint8List jpeg);
   Future<void> setPetPhoto(String petId, String path);
   Future<void> setAvatar(String path);
@@ -143,6 +159,11 @@ abstract class Backend {
   Future<List<OwnApplication>> myMerchantApplications();
   Future<void> withdrawMerchantApplication(String id);
 
+  // 024: real merchants on the map
+  /// Location and consent to show the business once it is approved.
+  Future<void> setMerchantListing(String applicationId, double lat, double lng);
+  Future<void> removeMyMerchant(String merchantId);
+
   // 0.5.3: identity document (KTP / akta) in the private merchant-docs bucket
   Future<String> uploadMerchantDocument(PickedDocument doc);
   Future<void> deleteMerchantDocument(String path);
@@ -173,6 +194,9 @@ class SupabaseBackend implements Backend {
 
   @override
   late final PaymentGateway payments = SupabasePayments(db);
+
+  @override
+  late final PayoutBackend payouts = SupabasePayouts(db);
 
   @override
   Future<String?> displayName() async {
@@ -292,6 +316,12 @@ class SupabaseBackend implements Backend {
   );
 
   @override
+  bool get hasAppleLogin => userHasAppleLogin(db.auth.currentUser);
+
+  @override
+  Future<bool> revokeAppleAccess() => revokeAppleNative(db);
+
+  @override
   Future<void> deleteAccount() async {
     // Photos first: storage files are removed through the Storage API.
     // list() returns at most `limit` files, so page until a folder is empty.
@@ -390,6 +420,17 @@ class SupabaseBackend implements Backend {
   }
 
   @override
+  Future<void> savePetMicrochip(String petId, String number) async {
+    // select().single() fails when no row changed (deleted or not my pet).
+    await db
+        .from('pets')
+        .update({'microchip_number': number})
+        .eq('id', petId)
+        .select('id')
+        .single();
+  }
+
+  @override
   Future<String> uploadPhoto(String kind, Uint8List jpeg) async {
     final path = '$uid/$kind/${DateTime.now().millisecondsSinceEpoch}.jpg';
     await db.storage
@@ -479,23 +520,41 @@ class SupabaseBackend implements Backend {
   Future<void> markRead(String otherId) =>
       db.rpc('mark_read', params: {'other': otherId});
 
-  /// Fires whenever a message visible to this user is inserted (Realtime
+  /// Fires when a message visible to this user arrives or is read (Realtime
   /// respects RLS, so only the user's own conversations are delivered).
+  ///
+  /// One shared channel: the friends list and an open chat listen at the same
+  /// time, and a second channel with the same topic would close the first.
   @override
-  Stream<void> messageEvents() {
-    final controller = StreamController<void>.broadcast();
-    final channel = db.channel('messages-$uid');
-    channel
-        .onPostgresChanges(
-          event: PostgresChangeEvent.insert,
-          schema: 'public',
-          table: 'messages',
-          callback: (_) => controller.add(null),
-        )
-        .subscribe();
-    controller.onCancel = () => db.removeChannel(channel);
-    return controller.stream;
-  }
+  Stream<void> messageEvents() => _messageEvents.stream;
+
+  RealtimeChannel? _messageChannel;
+  var _messageChannelNo = 0;
+  late final StreamController<void> _messageEvents =
+      StreamController<void>.broadcast(
+        onListen: () {
+          void notify(PostgresChangePayload _) => _messageEvents.add(null);
+          _messageChannel = db.channel('messages-$uid-${_messageChannelNo++}')
+            ..onPostgresChanges(
+              event: PostgresChangeEvent.insert,
+              schema: 'public',
+              table: 'messages',
+              callback: notify,
+            )
+            ..onPostgresChanges(
+              event: PostgresChangeEvent.update, // read receipts
+              schema: 'public',
+              table: 'messages',
+              callback: notify,
+            )
+            ..subscribe();
+        },
+        onCancel: () {
+          final channel = _messageChannel;
+          _messageChannel = null;
+          if (channel != null) db.removeChannel(channel);
+        },
+      );
 
   @override
   Future<bool> contactDiscoverable() async {
@@ -778,7 +837,9 @@ class SupabaseBackend implements Backend {
   Future<List<OwnApplication>> myMerchantApplications() async =>
       (await db
               .from('merchant_applications')
-              .select('id,business_name,categories,city,area,status,created_at')
+              .select(
+                'id,business_name,categories,city,area,status,created_at,listing_consented_at',
+              )
               .order('created_at', ascending: false)
               .limit(20))
           .map(OwnApplication.fromRow)
@@ -792,6 +853,25 @@ class SupabaseBackend implements Backend {
     );
     if (path is String && path.isNotEmpty) await deleteMerchantDocument(path);
   }
+
+  @override
+  Future<void> setMerchantListing(
+    String applicationId,
+    double lat,
+    double lng,
+  ) => db.rpc(
+    'set_merchant_listing',
+    params: {
+      'application': applicationId,
+      'lat': lat,
+      'lng': lng,
+      'consent_version': merchantListingConsentVersion,
+    },
+  );
+
+  @override
+  Future<void> removeMyMerchant(String merchantId) =>
+      db.rpc('remove_my_merchant', params: {'merchant': merchantId});
 
   static const merchantDocsBucket = 'merchant-docs';
 

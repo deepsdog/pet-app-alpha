@@ -5113,3 +5113,868 @@ select private.create_profile_for(u.id, to_jsonb(u) -> 'raw_user_meta_data')
  where not exists (select 1 from public.profiles p where p.id = u.id);
 
 commit;
+
+-- ===== supabase/migrations/024_real_merchants.sql =====
+-- 024_real_merchants.sql — real merchants on the map (Pak D 2026-12-22:
+-- "pasang semua fitur itu agar bisa bekerja real").
+-- Run once AFTER 001-022 (the Supabase deploy workflow applies it). Re-runnable.
+--
+--   1. The applicant marks the business location and consents to being shown
+--      publicly (set_merchant_listing). This consent is separate from the
+--      consent to process the form and is recorded in private.consent_log.
+--   2. An administrator approves the application (inbox in the app, or the
+--      status column in the dashboard).
+--   3. As soon as BOTH are true, a verified row in public.merchants is
+--      created and the business appears on the map. The order does not matter.
+--   * Changing the status away from "approved" hides the listing (suspended).
+--   * Withdrawing the application deletes the listing too.
+--   * When the application row is purged after 12 months, the listing stays;
+--     the owner can remove it any time with remove_my_merchant.
+--   * The 15 fictional demo businesses of migration 012 are removed.
+--   * Never copied to the listing: contact name, email, identity document.
+begin;
+
+delete from public.merchants where is_demo;
+
+alter table public.merchant_applications
+  add column if not exists listing_location extensions.geography(Point, 4326),
+  add column if not exists listing_consented_at timestamptz,
+  add column if not exists listing_consent_version text
+    check (listing_consent_version is null or char_length(listing_consent_version) <= 40);
+do $$ begin
+  if not exists (select 1 from pg_constraint where conname = 'merchant_applications_listing_complete') then
+    alter table public.merchant_applications add constraint merchant_applications_listing_complete
+      check ((listing_consented_at is null) = (listing_location is null)
+         and (listing_consented_at is null) = (listing_consent_version is null));
+  end if;
+end $$;
+grant select (listing_consented_at) on public.merchant_applications to authenticated;
+
+alter table public.merchants
+  add column if not exists application_id uuid references public.merchant_applications(id) on delete set null,
+  add column if not exists categories text[] not null default '{}';
+create unique index if not exists merchants_application on public.merchants(application_id)
+  where application_id is not null;
+
+------------------------------------------------------------------------------
+-- Application -> listing
+------------------------------------------------------------------------------
+-- Form categories that have no map category of their own become 'other'.
+create or replace function private.map_categories(cats text[]) returns text[]
+language sql immutable set search_path = '' as $$
+  select coalesce(array_agg(k.key order by k.pos), array['other'])
+    from unnest(array['vet','hotel','grooming','pet_shop','trainer','cafe','other']) with ordinality k(key, pos)
+   where k.key = any(cats) or (k.key = 'other' and cats && array['sitter','transport'])
+$$;
+
+-- "@name" (Instagram) or an https link; anything else is not shown.
+create or replace function private.listing_website(social text) returns text
+language sql immutable set search_path = '' as $$
+  select case
+    when btrim(social) ~ '^@[A-Za-z0-9_.]{1,30}$' then 'https://www.instagram.com/' || substr(btrim(social), 2)
+    when btrim(social) ~ '^https://[^ ]{4,190}$' then btrim(social)
+  end
+$$;
+
+create or replace function private.sync_merchant_listing() returns trigger
+language plpgsql security definer set search_path = '' as $$
+declare cats text[];
+begin
+  if new.status = 'approved' and new.listing_consented_at is not null then
+    -- Hidden earlier and approved again: show it, keep the owner's edits.
+    update public.merchants m set verification_status = 'verified' where m.application_id = new.id;
+    if not found then
+      cats := private.map_categories(new.categories);
+      insert into public.merchants(owner_id, application_id, name, category, categories, description, phone,
+                                   website, address_text, city, location, verification_status)
+      values (new.user_id, new.id, left(btrim(new.business_name), 80), cats[1],
+              array(select distinct c from unnest(new.categories || cats) c order by c), new.description, new.phone,
+              private.listing_website(new.social), coalesce(new.address, new.area), new.city,
+              new.listing_location, 'verified');
+    end if;
+  else
+    update public.merchants m set verification_status = 'suspended'
+     where m.application_id = new.id and m.verification_status = 'verified';
+  end if;
+  return new;
+end $$;
+
+drop trigger if exists merchant_application_listing on public.merchant_applications;
+create trigger merchant_application_listing
+  after update of status, listing_consented_at on public.merchant_applications
+  for each row
+  when (old.status is distinct from new.status or old.listing_consented_at is distinct from new.listing_consented_at)
+  execute function private.sync_merchant_listing();
+
+-- Applicant: business location + consent to publish the business data.
+create or replace function public.set_merchant_listing(application uuid, lat double precision,
+                                                       lng double precision, consent_version text)
+returns void
+language plpgsql security definer set search_path = '' as $$
+declare u uuid := private.require_user(); v text := btrim(coalesce(consent_version, ''));
+begin
+  if v = '' or char_length(v) > 40 then
+    raise exception 'Consent required / Persetujuan wajib diberikan';
+  end if;
+  -- Indonesia only (bounding box); also rejects null, NaN and 0,0.
+  if lat is null or lng is null or not (lat between -11.5 and 6.5 and lng between 94.5 and 141.5) then
+    raise exception 'Mark a location in Indonesia / Tandai lokasi usaha di Indonesia';
+  end if;
+  if exists (select 1 from public.merchants m where m.application_id = application and m.owner_id = u) then
+    raise exception 'Already listed; contact Kumpaw to move it / Usaha sudah tercantum; hubungi Kumpaw untuk memindahkan lokasi';
+  end if;
+  update public.merchant_applications a
+     set listing_location = private.point(lat, lng), listing_consented_at = now(),
+         listing_consent_version = v, updated_at = now()
+   where a.id = application and a.user_id = u;
+  if not found then raise exception 'Application not found / Pendaftaran tidak ditemukan'; end if;
+  insert into private.consent_log(user_id, purpose, granted, consent_version)
+    values (u, 'merchant_listing', true, v);
+end $$;
+
+-- Owner: take the business off the map for good. The publication consent on
+-- the application is withdrawn with it, so approval alone cannot restore it.
+create or replace function public.remove_my_merchant(merchant uuid) returns void
+language plpgsql security definer set search_path = '' as $$
+declare u uuid := private.require_user(); app uuid; v text;
+begin
+  delete from public.merchants m where m.id = merchant and m.owner_id = u returning m.application_id into app;
+  if not found then raise exception 'Business not found / Usaha tidak ditemukan'; end if;
+  select a.listing_consent_version into v from public.merchant_applications a where a.id = app;
+  update public.merchant_applications a
+     set listing_location = null, listing_consented_at = null, listing_consent_version = null, updated_at = now()
+   where a.id = app;
+  insert into private.consent_log(user_id, purpose, granted, consent_version)
+    values (u, 'merchant_listing', false, coalesce(v, 'unknown'));
+end $$;
+
+-- As in 010, and the listing goes too (consent withdrawn).
+create or replace function public.withdraw_merchant_application(application uuid) returns text
+language plpgsql security definer set search_path = '' as $$
+declare u uuid := private.require_user(); v text; doc text;
+begin
+  delete from public.merchants m where m.application_id = application and m.owner_id = u;
+  delete from public.merchant_applications a where a.id = application and a.user_id = u
+    returning a.consent_version, a.document_path into v, doc;
+  if v is null then raise exception 'Application not found / Pendaftaran tidak ditemukan'; end if;
+  insert into private.consent_log(user_id, purpose, granted, consent_version)
+    values (u, 'merchant_application', false, v);
+  return doc;
+end $$;
+
+------------------------------------------------------------------------------
+-- Administrator inbox: also returns the marked location and listing state
+------------------------------------------------------------------------------
+drop function if exists public.admin_merchant_applications(text);
+create function public.admin_merchant_applications(status_filter text default null)
+returns table(id uuid, business_name text, categories text[], contact_name text, phone text,
+              email text, city text, area text, address text, social text, description text,
+              applicant_type text, document_type text, document_path text,
+              status text, admin_note text, created_at timestamptz, updated_at timestamptz,
+              listing_latitude double precision, listing_longitude double precision, is_listed boolean)
+language plpgsql stable security definer set search_path = '' as $$
+#variable_conflict use_column
+begin
+  perform private.require_admin();
+  if status_filter is not null and status_filter not in ('new','contacted','approved','rejected') then
+    raise exception 'Invalid status';
+  end if;
+  return query
+  select a.id, a.business_name, a.categories, a.contact_name, a.phone, a.email, a.city, a.area,
+         a.address, a.social, a.description, a.applicant_type, a.document_type, a.document_path,
+         a.status, a.admin_note, a.created_at, a.updated_at,
+         extensions.st_y(a.listing_location::extensions.geometry),
+         extensions.st_x(a.listing_location::extensions.geometry),
+         exists (select 1 from public.merchants m
+                  where m.application_id = a.id and m.verification_status = 'verified')
+    from public.merchant_applications a
+   where status_filter is null or a.status = status_filter
+   order by a.created_at desc
+   limit 500;
+end $$;
+
+------------------------------------------------------------------------------
+-- Map search: a business is found under every category it offers
+------------------------------------------------------------------------------
+create or replace function public.map_merchants(category_filter text default null, search text default null)
+returns table(id uuid, name text, category text, description text, phone text, website text,
+              address_text text, city text, latitude double precision, longitude double precision,
+              distance_km double precision, is_featured boolean, is_demo boolean)
+language plpgsql security definer set search_path = '' as $$
+#variable_conflict use_column
+declare
+  u uuid := private.require_user();
+  me extensions.geography := private.my_position(u);
+  q text := nullif(btrim(coalesce(search, '')), '');
+begin
+  if category_filter is not null and category_filter not in
+     ('vet','grooming','pet_shop','cafe','hotel','trainer','sitter','transport','other') then
+    raise exception 'Invalid search / Pencarian tidak valid';
+  end if;
+  if q is not null and (char_length(q) > 60 or q ~ '[[:cntrl:]]') then
+    raise exception 'Invalid search / Pencarian tidak valid';
+  end if;
+  perform private.consume('merchant_search', private.setting('max_merchant_search_per_hour'), interval '1 hour');
+  q := replace(replace(replace(q, '\', '\\'), '%', '\%'), '_', '\_');
+  return query
+  select m.id, m.name, m.category, m.description, m.phone, m.website, m.address_text, m.city,
+         extensions.st_y(m.location::extensions.geometry), extensions.st_x(m.location::extensions.geometry),
+         case when me is null then null
+              else round((extensions.st_distance(m.location, me) / 1000)::numeric, 1)::double precision end,
+         coalesce(m.featured_until > now(), false),
+         m.is_demo
+    from public.merchants m
+   where m.verification_status = 'verified'
+     and (category_filter is null or m.category = category_filter or category_filter = any(m.categories))
+     and (q is null or m.name ilike '%' || q || '%' or m.city ilike '%' || q || '%'
+          or m.address_text ilike '%' || q || '%')
+     and (m.owner_id is null or not private.are_blocked(u, m.owner_id))
+   order by coalesce(m.featured_until > now(), false) desc,
+            case when me is null then 0 else extensions.st_distance(m.location, me) end,
+            m.name, m.id
+   limit private.setting('max_map_merchants')::int;
+end $$;
+
+------------------------------------------------------------------------------
+-- Privileges
+------------------------------------------------------------------------------
+revoke all on function
+  public.set_merchant_listing(uuid, double precision, double precision, text),
+  public.remove_my_merchant(uuid), public.withdraw_merchant_application(uuid),
+  public.admin_merchant_applications(text), public.map_merchants(text, text)
+from public, anon;
+grant execute on function
+  public.set_merchant_listing(uuid, double precision, double precision, text),
+  public.remove_my_merchant(uuid), public.withdraw_merchant_application(uuid),
+  public.admin_merchant_applications(text), public.map_merchants(text, text)
+to authenticated;
+revoke all on function private.map_categories(text[]), private.listing_website(text),
+  private.sync_merchant_listing() from public, anon, authenticated;
+
+commit;
+
+-- ===== supabase/migrations/027_social_feed.sql =====
+-- 027_social_feed.sql — social features for pet posts (Pak D, 2026-12-24):
+-- save posts, reply to and like comments, hashtags, Activity list.
+-- Run once AFTER 001-024 (023, 025 and 026 are separate and not needed).
+-- Written to be safely re-runnable. Older app versions keep working.
+--
+-- * Saved posts are private: only the person who saved can list them, and
+--   nobody (also not the post owner) can see who saved a post.
+-- * Hashtags come from the caption (trigger). posts_by_tag never returns a
+--   friends-only post of somebody who is not an accepted friend, so a tag
+--   cannot reveal who is within the 100 m map rule.
+-- * The Activity list is computed from existing rows (reactions, comments,
+--   replies, comment likes); only "last opened" is stored per user.
+begin;
+
+insert into private.settings(key, value, note) values
+  ('max_post_saves_per_hour',    300, 'Save/unsave actions per account per hour.'),
+  ('max_comment_likes_per_hour', 300, 'Comment likes/unlikes per account per hour.'),
+  ('max_post_tags',              10,  'Hashtags indexed per post (the rest stays plain text).')
+on conflict (key) do nothing;
+
+------------------------------------------------------------------------------
+-- 1. Tables
+------------------------------------------------------------------------------
+create table if not exists public.pet_post_saves(
+  user_id uuid not null references public.profiles(id) on delete cascade,
+  post_id uuid not null references public.pet_posts(id) on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key (user_id, post_id)
+);
+create index if not exists pet_post_saves_post on public.pet_post_saves(post_id);
+
+-- One level of replies: parent_id is always a top-level comment.
+alter table public.pet_post_comments
+  add column if not exists parent_id uuid references public.pet_post_comments(id) on delete cascade;
+create index if not exists pet_post_comments_parent on public.pet_post_comments(parent_id) where parent_id is not null;
+create index if not exists pet_post_comments_author on public.pet_post_comments(author_id);
+
+create table if not exists public.pet_post_comment_likes(
+  comment_id uuid not null references public.pet_post_comments(id) on delete cascade,
+  user_id uuid not null references public.profiles(id) on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key (comment_id, user_id)
+);
+create index if not exists pet_post_comment_likes_user on public.pet_post_comment_likes(user_id);
+
+create table if not exists public.pet_post_tags(
+  post_id uuid not null references public.pet_posts(id) on delete cascade,
+  tag text not null check (char_length(tag) between 2 and 30),
+  primary key (post_id, tag)
+);
+create index if not exists pet_post_tags_tag on public.pet_post_tags(tag text_pattern_ops);
+
+create table if not exists public.activity_seen(
+  user_id uuid primary key references public.profiles(id) on delete cascade,
+  seen_at timestamptz not null default now()
+);
+
+alter table public.pet_post_saves enable row level security;
+alter table public.pet_post_comment_likes enable row level security;
+alter table public.pet_post_tags enable row level security;
+alter table public.activity_seen enable row level security;
+revoke all on public.pet_post_saves, public.pet_post_comment_likes, public.pet_post_tags, public.activity_seen
+  from anon, authenticated;
+
+------------------------------------------------------------------------------
+-- 2. Hashtags
+------------------------------------------------------------------------------
+-- "#KucingLucu" -> kucinglucu. Same rule as hashtagPattern in the app.
+create or replace function private.caption_tags(caption text) returns setof text
+language sql stable set search_path = '' as $$
+  select t.tag from (
+    select lower(m[1]) as tag, min(n) as first
+      from regexp_matches(coalesce(caption, ''), '#([[:alnum:]_]{2,30})', 'g') with ordinality as r(m, n)
+     group by lower(m[1])) t
+   where char_length(t.tag) between 2 and 30
+   order by t.first
+   limit (select value::int from private.settings where key = 'max_post_tags')
+$$;
+
+create or replace function private.sync_post_tags() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  if tg_op = 'UPDATE' then
+    delete from public.pet_post_tags t where t.post_id = new.id;
+  end if;
+  insert into public.pet_post_tags(post_id, tag)
+  select new.id, t from private.caption_tags(new.caption) t
+  on conflict do nothing;
+  return null;
+end $$;
+
+drop trigger if exists pet_posts_tags on public.pet_posts;
+create trigger pet_posts_tags after insert or update of caption on public.pet_posts
+  for each row execute function private.sync_post_tags();
+
+-- Posts that already exist.
+insert into public.pet_post_tags(post_id, tag)
+select p.id, t from public.pet_posts p cross join lateral private.caption_tags(p.caption) t
+ where p.caption like '%#%'
+on conflict do nothing;
+
+-- Accepted friends only (not the 100 m map rule of can_view).
+create or replace function private.are_friends(a uuid, b uuid) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from public.connections c
+                  where c.status = 'accepted'
+                    and ((c.sender = a and c.receiver = b) or (c.sender = b and c.receiver = a)))
+$$;
+
+-- Public posts of everyone, plus my own and my friends' posts, with a tag.
+create or replace function public.posts_by_tag(tag text, before timestamptz default null, lim int default 30)
+returns table(id uuid, owner_id uuid, owner_name text, owner_avatar text, pet_id uuid, pet_name text,
+              pet_species text, kind text, media_path text, thumb_path text, duration_s numeric,
+              caption text, visibility text, created_at timestamptz, like_count bigint,
+              comment_count bigint, liked_by_me boolean, hidden boolean)
+language plpgsql security definer set search_path = '' as $$
+declare u uuid := private.require_user(); t text := lower(ltrim(btrim(coalesce(tag, '')), '#'));
+begin
+  perform private.consume('explore', private.setting('max_explore_per_hour'), interval '1 hour');
+  return query
+  select * from private.post_rows(u, array(
+    select p.id from public.pet_post_tags x join public.pet_posts p on p.id = x.post_id
+     where x.tag = t
+       and (p.owner_id = u
+            or (p.hidden_at is null and not private.are_blocked(u, p.owner_id)
+                and (p.visibility = 'public' or private.are_friends(u, p.owner_id))))
+       and (before is null or p.created_at < before)
+     order by p.created_at desc, p.id
+     limit least(greatest(coalesce(lim, 30), 1), 50)));
+end $$;
+
+-- Popular tags of public posts (last 60 days), or tags starting with a prefix.
+create or replace function public.search_post_tags(prefix text default null, lim int default 12)
+returns table(tag text, posts bigint)
+language plpgsql security definer set search_path = '' as $$
+declare u uuid := private.require_user(); q text := lower(ltrim(btrim(coalesce(prefix, '')), '#'));
+begin
+  perform private.consume('explore', private.setting('max_explore_per_hour'), interval '1 hour');
+  return query
+  select x.tag, count(*)
+    from public.pet_post_tags x join public.pet_posts p on p.id = x.post_id
+   where p.visibility = 'public' and p.hidden_at is null
+     and not private.are_blocked(u, p.owner_id)
+     and (case when q = '' then p.created_at > now() - interval '60 days' else starts_with(x.tag, q) end)
+   group by x.tag
+   order by count(*) desc, x.tag
+   limit least(greatest(coalesce(lim, 12), 1), 30);
+end $$;
+
+------------------------------------------------------------------------------
+-- 3. Saved posts
+------------------------------------------------------------------------------
+create or replace function public.toggle_post_save(post uuid) returns boolean
+language plpgsql security definer set search_path = '' as $$
+declare u uuid := private.require_user();
+begin
+  perform private.consume('post_save', private.setting('max_post_saves_per_hour'), interval '1 hour');
+  delete from public.pet_post_saves s where s.post_id = post and s.user_id = u;
+  if found then return false; end if;
+  if not private.can_see_post(u, post) then raise exception 'Post not found / Unggahan tidak ditemukan'; end if;
+  insert into public.pet_post_saves(post_id, user_id) values (post, u);
+  return true;
+end $$;
+
+-- My saved posts that I may still see, newest post first.
+create or replace function public.saved_posts(before timestamptz default null, lim int default 30)
+returns table(id uuid, owner_id uuid, owner_name text, owner_avatar text, pet_id uuid, pet_name text,
+              pet_species text, kind text, media_path text, thumb_path text, duration_s numeric,
+              caption text, visibility text, created_at timestamptz, like_count bigint,
+              comment_count bigint, liked_by_me boolean, hidden boolean)
+language plpgsql stable security definer set search_path = '' as $$
+declare u uuid := private.require_user();
+begin
+  return query
+  select * from private.post_rows(u, array(
+    select p.id from public.pet_post_saves s join public.pet_posts p on p.id = s.post_id
+     where s.user_id = u
+       and (before is null or p.created_at < before)
+       and private.post_visible(u, p.owner_id, p.visibility, p.hidden_at)
+     order by p.created_at desc, p.id
+     limit least(greatest(coalesce(lim, 30), 1), 50)));
+end $$;
+
+------------------------------------------------------------------------------
+-- 4. Comments: replies and likes
+------------------------------------------------------------------------------
+-- A comment the viewer may see: post visible, author (and the author of the
+-- comment it replies to) not blocked.
+create or replace function private.can_see_comment(viewer uuid, comment uuid) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select exists (
+    select 1 from public.pet_post_comments c
+      left join public.pet_post_comments r on r.id = c.parent_id
+     where c.id = comment
+       and private.can_see_post(viewer, c.post_id)
+       and not private.are_blocked(viewer, c.author_id)
+       and (r.id is null or not private.are_blocked(viewer, r.author_id)))
+$$;
+
+drop function if exists public.post_comments(uuid);
+create function public.post_comments(post uuid)
+returns table(id uuid, author_id uuid, author_name text, author_avatar text, body text,
+              created_at timestamptz, can_delete boolean, parent_id uuid, like_count bigint, liked_by_me boolean)
+language plpgsql stable security definer set search_path = '' as $$
+declare u uuid := private.require_user(); owner uuid;
+begin
+  if not private.can_see_post(u, post) then raise exception 'Post not found / Unggahan tidak ditemukan'; end if;
+  select p.owner_id into owner from public.pet_posts p where p.id = post;
+  return query
+  select c.id, c.author_id, o.display_name, o.avatar_path, c.body, c.created_at,
+         (c.author_id = u or owner = u), c.parent_id,
+         (select count(*) from public.pet_post_comment_likes l where l.comment_id = c.id),
+         exists (select 1 from public.pet_post_comment_likes l where l.comment_id = c.id and l.user_id = u)
+    from public.pet_post_comments c
+    join public.profiles o on o.id = c.author_id
+    left join public.pet_post_comments r on r.id = c.parent_id
+   where c.post_id = post and not private.are_blocked(u, c.author_id)
+     and (r.id is null or not private.are_blocked(u, r.author_id))
+   order by c.created_at, c.id
+   limit 200;
+end $$;
+
+drop function if exists public.add_post_comment(uuid, text);
+create or replace function public.add_post_comment(post uuid, body text, parent uuid default null) returns uuid
+language plpgsql security definer set search_path = '' as $$
+declare u uuid := private.require_user(); owner uuid; new_id uuid; b text := btrim(body); root uuid;
+begin
+  if not private.can_see_post(u, post) then raise exception 'Post not found / Unggahan tidak ditemukan'; end if;
+  select p.owner_id into owner from public.pet_posts p where p.id = post;
+  if private.are_blocked(u, owner) then raise exception 'Post not found / Unggahan tidak ditemukan'; end if;
+  if b is null or char_length(b) not between 1 and 300 then
+    raise exception 'Comment 1-300 characters / Komentar 1-300 karakter';
+  end if;
+  if parent is not null then
+    -- A reply to a reply joins the same conversation.
+    select coalesce(c.parent_id, c.id) into root from public.pet_post_comments c
+     where c.id = parent and c.post_id = post and private.can_see_comment(u, c.id);
+    if root is null then raise exception 'Comment not found / Komentar tidak ditemukan'; end if;
+  end if;
+  perform private.consume('post_comment', private.setting('max_comments_per_hour'), interval '1 hour');
+  insert into public.pet_post_comments(post_id, author_id, body, parent_id) values (post, u, b, root) returning id into new_id;
+  return new_id;
+end $$;
+
+create or replace function public.toggle_comment_like(comment uuid) returns boolean
+language plpgsql security definer set search_path = '' as $$
+declare u uuid := private.require_user();
+begin
+  if not private.can_see_comment(u, comment) then
+    raise exception 'Comment not found / Komentar tidak ditemukan';
+  end if;
+  perform private.consume('comment_like', private.setting('max_comment_likes_per_hour'), interval '1 hour');
+  delete from public.pet_post_comment_likes l where l.comment_id = comment and l.user_id = u;
+  if found then return false; end if;
+  insert into public.pet_post_comment_likes(comment_id, user_id) values (comment, u);
+  return true;
+end $$;
+
+------------------------------------------------------------------------------
+-- 5. Extras for a page of posts, and one post by id
+------------------------------------------------------------------------------
+-- Saved by me + the newest comment (shown under the caption in the feed).
+create or replace function public.post_extras(ids uuid[])
+returns table(post_id uuid, saved boolean, comment_author text, comment_body text)
+language plpgsql stable security definer set search_path = '' as $$
+declare u uuid := private.require_user();
+begin
+  if coalesce(array_length(ids, 1), 0) > 60 then
+    raise exception 'Too many posts / Terlalu banyak unggahan';
+  end if;
+  return query
+  select p.id,
+         exists (select 1 from public.pet_post_saves s where s.post_id = p.id and s.user_id = u),
+         k.display_name, k.body
+    from public.pet_posts p
+    left join lateral (
+      select o.display_name, c.body from public.pet_post_comments c
+        join public.profiles o on o.id = c.author_id
+       where c.post_id = p.id and c.parent_id is null and not private.are_blocked(u, c.author_id)
+       order by c.created_at desc, c.id limit 1) k on true
+   where p.id = any(ids) and private.can_see_post(u, p.id);
+end $$;
+
+create or replace function public.pet_post(post uuid)
+returns table(id uuid, owner_id uuid, owner_name text, owner_avatar text, pet_id uuid, pet_name text,
+              pet_species text, kind text, media_path text, thumb_path text, duration_s numeric,
+              caption text, visibility text, created_at timestamptz, like_count bigint,
+              comment_count bigint, liked_by_me boolean, hidden boolean)
+language plpgsql stable security definer set search_path = '' as $$
+declare u uuid := private.require_user();
+begin
+  if not private.can_see_post(u, post) then raise exception 'Post not found / Unggahan tidak ditemukan'; end if;
+  return query select * from private.post_rows(u, array[post]);
+end $$;
+
+------------------------------------------------------------------------------
+-- 6. Activity
+------------------------------------------------------------------------------
+-- kind: reaction (on my post), comment (on my post), reply (to my comment),
+-- comment_like (my comment). Only posts I may still see; blocked users hidden.
+create or replace function private.activity_rows(u uuid)
+returns table(kind text, actor uuid, post_id uuid, reaction text, body text, at timestamptz)
+language sql stable security definer set search_path = '' as $$
+  select 'reaction', l.user_id, l.post_id, l.reaction, null::text, l.created_at
+    from public.pet_posts p join public.pet_post_likes l on l.post_id = p.id
+   where p.owner_id = u and l.user_id <> u and not private.are_blocked(u, l.user_id)
+  union all
+  select 'comment', c.author_id, c.post_id, null, c.body, c.created_at
+    from public.pet_posts p join public.pet_post_comments c on c.post_id = p.id
+    left join public.pet_post_comments r on r.id = c.parent_id
+   where p.owner_id = u and c.author_id <> u and not private.are_blocked(u, c.author_id)
+     and (r.id is null or (r.author_id <> u and not private.are_blocked(u, r.author_id)))
+  union all
+  select 'reply', c.author_id, c.post_id, null, c.body, c.created_at
+    from public.pet_post_comments r join public.pet_post_comments c on c.parent_id = r.id
+   where r.author_id = u and c.author_id <> u and not private.are_blocked(u, c.author_id)
+     and private.can_see_post(u, c.post_id)
+  union all
+  select 'comment_like', l.user_id, c.post_id, null, c.body, l.created_at
+    from public.pet_post_comments c join public.pet_post_comment_likes l on l.comment_id = c.id
+   where c.author_id = u and l.user_id <> u and not private.are_blocked(u, l.user_id)
+     and private.can_see_post(u, c.post_id)
+$$;
+
+-- Never opened yet: only the last 7 days count as new.
+create or replace function private.activity_seen_at(u uuid) returns timestamptz
+language sql stable security definer set search_path = '' as $$
+  select coalesce((select s.seen_at from public.activity_seen s where s.user_id = u), now() - interval '7 days')
+$$;
+
+create or replace function public.my_activity(before timestamptz default null, lim int default 40)
+returns table(kind text, actor_id uuid, actor_name text, actor_avatar text, post_id uuid, post_kind text,
+              media_path text, thumb_path text, reaction text, body text, created_at timestamptz, is_new boolean)
+language plpgsql stable security definer set search_path = '' as $$
+declare u uuid := private.require_user(); seen timestamptz := private.activity_seen_at(u);
+begin
+  return query
+  select a.kind, a.actor, o.display_name, o.avatar_path, p.id, p.kind, p.media_path, p.thumb_path,
+         a.reaction, a.body, a.at, a.at > seen
+    from private.activity_rows(u) a
+    join public.profiles o on o.id = a.actor
+    join public.pet_posts p on p.id = a.post_id
+   where before is null or a.at < before
+   order by a.at desc, a.actor, a.kind
+   limit least(greatest(coalesce(lim, 40), 1), 100);
+end $$;
+
+create or replace function public.activity_unseen() returns int
+language plpgsql stable security definer set search_path = '' as $$
+declare u uuid := private.require_user(); seen timestamptz := private.activity_seen_at(u);
+begin
+  return (select count(*)::int from (select 1 from private.activity_rows(u) a where a.at > seen limit 100) x);
+end $$;
+
+create or replace function public.mark_activity_seen() returns void
+language plpgsql security definer set search_path = '' as $$
+declare u uuid := private.require_user();
+begin
+  insert into public.activity_seen(user_id, seen_at) values (u, now())
+  on conflict (user_id) do update set seen_at = excluded.seen_at;
+end $$;
+
+------------------------------------------------------------------------------
+-- 7. Privileges
+------------------------------------------------------------------------------
+revoke all on function
+  private.caption_tags(text), private.sync_post_tags(), private.are_friends(uuid, uuid),
+  private.can_see_comment(uuid, uuid), private.activity_rows(uuid), private.activity_seen_at(uuid)
+from public, anon, authenticated;
+revoke all on function
+  public.posts_by_tag(text, timestamptz, int), public.search_post_tags(text, int),
+  public.toggle_post_save(uuid), public.saved_posts(timestamptz, int),
+  public.post_comments(uuid), public.add_post_comment(uuid, text, uuid), public.toggle_comment_like(uuid),
+  public.post_extras(uuid[]), public.pet_post(uuid),
+  public.my_activity(timestamptz, int), public.activity_unseen(), public.mark_activity_seen()
+from public, anon;
+grant execute on function
+  public.posts_by_tag(text, timestamptz, int), public.search_post_tags(text, int),
+  public.toggle_post_save(uuid), public.saved_posts(timestamptz, int),
+  public.post_comments(uuid), public.add_post_comment(uuid, text, uuid), public.toggle_comment_like(uuid),
+  public.post_extras(uuid[]), public.pet_post(uuid),
+  public.my_activity(timestamptz, int), public.activity_unseen(), public.mark_activity_seen()
+to authenticated;
+
+commit;
+
+-- ===== supabase/migrations/028_photo_animal_check.sql =====
+-- 028_photo_animal_check.sql — photo posts must show an animal (Pak D,
+-- 2026-12-26: "foto yang diupload harus ada binatangnya, tidak boleh manusia
+-- saja atau lokasi saja"). Run once AFTER 001-027. Safe to re-run. Older app
+-- versions keep working.
+--
+-- * The Edge Function check-post-photo looks at the uploaded photo with a small
+--   model that runs inside the function (no paid service, photos never leave
+--   Supabase) and stores a verdict here. A person together with an animal is
+--   fine; a photo of only people, a place, food or a toy is refused.
+-- * create_pet_post refuses a photo with a negative verdict. Without a verdict
+--   (older app, or the function was unreachable) the post is created but stays
+--   hidden for others (hidden_reason 'photo_check') until the function has
+--   checked it; a job calls the function every minute while such posts exist.
+--   No animal found: the post stays hidden (hidden_reason 'no_animal').
+-- * The verdict belongs to one stored file (storage.objects.id), so replacing
+--   the file under the same name needs a new check.
+-- * Only photo posts of the tab Anabul. Videos are not checked; they still
+--   have the report reason "Bukan hewan peliharaan".
+-- * Settings: post_photo_check (1 on, 0 off) and post_photo_min_score.
+begin;
+
+insert into private.settings(key, value, note) values
+  ('post_photo_check',     1,    '1 = photo posts must show an animal (Edge Function check-post-photo); 0 = off.'),
+  ('post_photo_min_score', 0.6, 'Lowest animal score (0-1) that passes. Lower = fewer pet photos refused, more photos without a pet accepted.')
+on conflict (key) do nothing;
+
+create table if not exists private.post_photo_checks(
+  object_id uuid primary key,          -- storage.objects.id of the checked file
+  score numeric not null check (score between 0 and 1),
+  has_animal boolean not null,
+  checked_at timestamptz not null default now()
+);
+create index if not exists post_photo_checks_at on private.post_photo_checks(checked_at);
+alter table private.post_photo_checks enable row level security;
+
+alter table public.pet_posts add column if not exists photo_check_tries int not null default 0;
+
+create or replace function private.post_object_id(p_name text) returns uuid
+language sql stable security definer set search_path = '' as $$
+  select o.id from storage.objects o where o.bucket_id = 'pet-posts' and o.name = p_name
+$$;
+
+-- true / false, or null when this exact file has not been checked yet.
+create or replace function private.post_photo_verdict(p_name text) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select c.has_animal from private.post_photo_checks c where c.object_id = private.post_object_id(p_name)
+$$;
+
+------------------------------------------------------------------------------
+-- 1. For the Edge Function (service role only)
+------------------------------------------------------------------------------
+-- The file to check and, if it was checked before, its verdict.
+create or replace function public.admin_post_photo(p_name text)
+returns table(object_id uuid, has_animal boolean)
+language sql stable security definer set search_path = '' as $$
+  select o.id, private.post_photo_verdict(p_name)
+    from storage.objects o
+   where o.bucket_id = 'pet-posts' and o.name = p_name
+$$;
+
+-- Stores the score and answers whether the photo passes. Posts waiting for
+-- this file become visible, or stay hidden when there is no animal.
+create or replace function public.admin_record_post_photo(p_name text, p_object uuid, p_score numeric)
+returns boolean
+language plpgsql security definer set search_path = '' as $$
+declare ok boolean := p_score >= private.setting('post_photo_min_score');
+begin
+  insert into private.post_photo_checks(object_id, score, has_animal) values (p_object, p_score, ok)
+  on conflict (object_id) do update set score = excluded.score, has_animal = excluded.has_animal, checked_at = now();
+  -- Verdicts are needed only between the upload and the post.
+  delete from private.post_photo_checks c where c.checked_at < now() - interval '30 days';
+  if private.post_object_id(p_name) = p_object then
+    if ok then
+      update public.pet_posts p set hidden_at = null, hidden_reason = null
+       where p.media_path = p_name and p.hidden_reason = 'photo_check';
+    else
+      update public.pet_posts p set hidden_reason = 'no_animal'
+       where p.media_path = p_name and p.hidden_reason = 'photo_check';
+    end if;
+  end if;
+  return ok;
+end $$;
+
+-- Posts waiting for a check. After 5 tries a post is left to the administrator
+-- (it is in private.pet_posts_review).
+create or replace function public.admin_pending_post_photos(lim int default 3) returns setof text
+language sql volatile security definer set search_path = '' as $$
+  update public.pet_posts p set photo_check_tries = p.photo_check_tries + 1
+   where p.id in (select x.id from public.pet_posts x
+                   where x.hidden_reason = 'photo_check' and x.photo_check_tries < 5
+                   order by x.photo_check_tries, x.created_at
+                   limit least(greatest(coalesce(lim, 3), 1), 10)
+                   for update skip locked)
+  returning p.media_path
+$$;
+
+-- For the every-minute job: is there anything to do?
+create or replace function private.post_photos_waiting() returns boolean
+language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from public.pet_posts p
+                  where p.hidden_reason = 'photo_check' and p.photo_check_tries < 5)
+$$;
+create index if not exists pet_posts_photo_check on public.pet_posts(created_at)
+  where hidden_reason = 'photo_check';
+
+------------------------------------------------------------------------------
+-- 2. Upload rule (from 015) and create_pet_post (from 015) with the check
+------------------------------------------------------------------------------
+create or replace function private.can_upload_post_media(p_name text) returns boolean
+language plpgsql stable security definer set search_path = '' as $$
+declare
+  u uuid := auth.uid();
+  pending int; recent int;
+begin
+  if u is null or coalesce((auth.jwt() ->> 'is_anonymous')::boolean, false) then return false; end if;
+  if (storage.foldername(p_name))[1] is distinct from u::text
+     or (storage.foldername(p_name))[2] not in ('p', 't') then
+    return false;
+  end if;
+  -- 028: a file that belongs to a post can no longer be deleted and replaced
+  -- by another one under the same name (that would skip the photo check).
+  if exists (select 1 from public.pet_posts p where p.media_path = p_name or p.thumb_path = p_name) then
+    return false;
+  end if;
+  select count(*) into pending
+    from storage.objects o
+   where o.bucket_id = 'pet-posts' and (storage.foldername(o.name))[1] = u::text
+     and not exists (select 1 from public.pet_posts p where p.media_path = o.name or p.thumb_path = o.name);
+  if pending >= private.setting('post_pending_max') then return false; end if;
+  select count(*) into recent
+    from storage.objects o
+   where o.bucket_id = 'pet-posts' and (storage.foldername(o.name))[1] = u::text
+     and o.created_at > now() - interval '1 hour';
+  if recent >= private.setting('post_uploads_per_hour') then return false; end if;
+  if private.post_bucket_bytes(u) >= private.setting('max_post_storage_mb_user') * 1048576 then return false; end if;
+  if private.post_bucket_bytes(null) >= private.setting('max_post_storage_mb_total') * 1048576 then return false; end if;
+  return true;
+end $$;
+
+create or replace function public.create_pet_post(
+  pet uuid, kind text, media_path text, thumb_path text default null,
+  caption text default null, duration_s numeric default null, visibility text default 'friends')
+returns uuid
+language plpgsql security definer set search_path = '' as $$
+declare
+  u uuid := private.require_user();
+  m_size bigint; m_mime text; t_size bigint; t_mime text;
+  new_id uuid; cap text := nullif(btrim(caption), '');
+  verdict boolean; wait_check boolean := false;
+begin
+  if kind not in ('photo', 'video') then raise exception 'Invalid post type / Jenis unggahan tidak valid'; end if;
+  if coalesce(visibility, 'friends') not in ('friends', 'public') then
+    raise exception 'Invalid visibility / Pilihan tampilan tidak valid';
+  end if;
+  if not exists (select 1 from public.pets x where x.id = pet and x.owner_id = u) then
+    raise exception 'Choose one of your pets / Pilih salah satu hewan peliharaan Anda';
+  end if;
+  if media_path is null or media_path not like u::text || '/p/%' then
+    raise exception 'Invalid file / Berkas tidak valid';
+  end if;
+  if exists (select 1 from public.pet_posts p where p.media_path = create_pet_post.media_path) then
+    raise exception 'File already posted / Berkas sudah diunggah';
+  end if;
+  if cap is not null and char_length(cap) > 500 then
+    raise exception 'Caption max 500 characters / Keterangan maksimal 500 karakter';
+  end if;
+
+  select o.size_bytes, o.mime into m_size, m_mime from private.post_object(media_path) o;
+  if m_size is null then raise exception 'Upload not found, try again / Unggahan tidak ditemukan, coba lagi'; end if;
+  if kind = 'photo' then
+    if m_mime <> 'image/jpeg' then raise exception 'Photo must be JPEG / Foto harus JPEG'; end if;
+    if m_size > private.setting('post_photo_max_bytes') then raise exception 'Photo too large / Foto terlalu besar'; end if;
+    if thumb_path is not null then raise exception 'Invalid file / Berkas tidak valid'; end if;
+    if private.setting('post_photo_check') = 1 then
+      verdict := private.post_photo_verdict(media_path);
+      if verdict is false then
+        raise exception 'No animal found in this photo. Choose a photo that clearly shows your pet / Tidak ada hewan yang terlihat di foto ini. Pilih foto yang memperlihatkan hewan Anda dengan jelas';
+      end if;
+      wait_check := verdict is null;
+    end if;
+  else
+    if m_mime not in ('video/mp4', 'video/quicktime') then
+      raise exception 'Video must be MP4/MOV / Video harus MP4/MOV';
+    end if;
+    if m_size > private.setting('post_video_max_bytes') then
+      raise exception 'Video too large (max 20 MB) / Video terlalu besar (maks. 20 MB)';
+    end if;
+    if duration_s is not null and duration_s > private.setting('post_video_max_seconds') + 1 then
+      raise exception 'Video too long (max 30 seconds) / Video terlalu panjang (maks. 30 detik)';
+    end if;
+    if thumb_path is not null then
+      if thumb_path not like u::text || '/t/%' then raise exception 'Invalid file / Berkas tidak valid'; end if;
+      select o.size_bytes, o.mime into t_size, t_mime from private.post_object(thumb_path) o;
+      if t_size is null or t_mime <> 'image/jpeg' or t_size > private.setting('post_thumb_max_bytes') then
+        raise exception 'Invalid video cover / Sampul video tidak valid';
+      end if;
+    end if;
+  end if;
+
+  perform pg_advisory_xact_lock(hashtextextended('pet_posts_budget', 0));
+  if private.post_bucket_bytes(u) > private.setting('max_post_storage_mb_user') * 1048576 then
+    raise exception 'Your storage for posts is full; delete old posts first / Ruang unggahan Anda penuh; hapus unggahan lama dulu';
+  end if;
+  if private.post_bucket_bytes(null) > private.setting('max_post_storage_mb_total') * 1048576 then
+    raise exception 'Kumpaw storage is temporarily full, please try later / Penyimpanan Kumpaw sedang penuh, coba lagi nanti';
+  end if;
+  perform private.consume('pet_post', private.setting('max_posts_per_day'), interval '1 day');
+  if kind = 'video' then
+    perform private.consume('pet_post_video', private.setting('max_video_posts_per_day'), interval '1 day');
+  end if;
+  insert into public.pet_posts(owner_id, pet_id, kind, media_path, thumb_path, size_bytes, duration_s, caption, visibility,
+                               hidden_at, hidden_reason)
+  values (u, pet, kind, media_path, thumb_path, m_size + coalesce(t_size, 0),
+          case when kind = 'video' then duration_s end, cap, coalesce(visibility, 'friends'),
+          case when wait_check then now() end, case when wait_check then 'photo_check' end)
+  returning id into new_id;
+  return new_id;
+end $$;
+
+------------------------------------------------------------------------------
+-- 3. Privileges
+------------------------------------------------------------------------------
+revoke all on private.post_photo_checks from public, anon, authenticated;
+revoke all on function
+  private.post_object_id(text), private.post_photo_verdict(text), private.post_photos_waiting(),
+  private.can_upload_post_media(text)
+from public, anon, authenticated;
+revoke all on function
+  public.admin_post_photo(text), public.admin_record_post_photo(text, uuid, numeric),
+  public.admin_pending_post_photos(int)
+from public, anon, authenticated;
+grant execute on function
+  public.admin_post_photo(text), public.admin_record_post_photo(text, uuid, numeric),
+  public.admin_pending_post_photos(int)
+to service_role;
+
+commit;

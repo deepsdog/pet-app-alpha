@@ -68,6 +68,14 @@ select throws_like($$select public.create_payment_order('premium', pg_temp.id('m
 reset role;
 select pg_temp.act('20000000-0000-0000-0000-00000000000b');
 select is(jsonb_array_length(public.payment_options() -> 'payable_bookings'), 2, 'payable bookings listed');
+reset role;
+select private.admin_set_merchant_status(pg_temp.id('m'), 'suspended');
+select pg_temp.act('20000000-0000-0000-0000-00000000000b');
+select throws_like($$select public.create_payment_order('booking', 'b0000000-0000-0000-0000-000000000001')$$, '%tidak tersedia%', 'suspended business cannot be paid');
+select is(jsonb_array_length(public.payment_options() -> 'payable_bookings'), 0, 'suspended business not offered');
+reset role;
+select private.admin_set_merchant_status(pg_temp.id('m'), 'verified');
+select pg_temp.act('20000000-0000-0000-0000-00000000000b');
 insert into ids select 'o1', public.create_payment_order('booking', 'b0000000-0000-0000-0000-000000000001');
 select is((select amount_idr from public.payment_orders where id = pg_temp.id('o1')), 150000::bigint, 'amount comes from the booking');
 select throws_ok($$update public.payment_orders set status = 'paid'$$, '42501', null, 'payer cannot mark paid');

@@ -134,9 +134,9 @@ String rupiah(int value) {
 // 0.5.2: merchant directory "coming soon" + pre-registration form.
 // ---------------------------------------------------------------------------
 
-/// Whether the merchant directory (search, booking, promos) is open. Until
-/// then the Layanan tab shows the categories as "Segera hadir" and a
-/// pre-registration form for businesses. Build with
+/// Whether the full directory (radius search, booking, promos) is open. Until
+/// then the Layanan tab lists verified merchants by category (call, route)
+/// and offers the registration form for businesses. Build with
 /// --dart-define=MERCHANTS_LIVE=true to open it.
 const merchantsLiveDefault = bool.fromEnvironment('MERCHANTS_LIVE');
 
@@ -205,6 +205,10 @@ String merchantCategoryTitle(String key) => merchantApplicationCategories
 /// Version of the consent text on the form; stored with each application
 /// (evidence of consent, UU PDP Pasal 22-24). Change it when the text changes.
 const merchantFormConsentVersion = 'merchant-form-2026-12-10b';
+
+/// Version of the consent to show the business publicly
+/// (MerchantListingScreen). Change it when that text changes.
+const merchantListingConsentVersion = 'merchant-listing-2026-12-22';
 
 /// Applicant types and the identity document each must upload.
 Map<String, ({String label, String document})> get applicantTypes => {
@@ -296,6 +300,9 @@ class OwnApplication {
   final String id, businessName, city, area, status;
   final List<String> categories;
   final DateTime createdAt;
+
+  /// Location marked and consent given to show the business (024).
+  final bool listingConsented;
   const OwnApplication({
     required this.id,
     required this.businessName,
@@ -304,7 +311,17 @@ class OwnApplication {
     required this.area,
     required this.status,
     required this.createdAt,
+    this.listingConsented = false,
   });
+
+  /// Status line the applicant sees.
+  String get statusLabel => switch ((status, listingConsented)) {
+    ('approved', true) => tr('Disetujui dan tampil di peta Kumpaw'),
+    ('approved', false) => tr(
+      'Disetujui. Tekan "Tampilkan di peta" agar usaha Anda muncul.',
+    ),
+    _ => applicationStatusLabels[status] ?? status,
+  };
   factory OwnApplication.fromRow(Map<String, dynamic> r) => OwnApplication(
     id: '${r['id']}',
     businessName: '${r['business_name']}',
@@ -313,13 +330,14 @@ class OwnApplication {
     area: '${r['area']}',
     status: '${r['status']}',
     createdAt: DateTime.parse('${r['created_at']}'),
+    listingConsented: r['listing_consented_at'] != null,
   );
 }
 
 Map<String, String> get applicationStatusLabels => {
   'new': tr('Terkirim, menunggu dihubungi tim Kumpaw'),
   'contacted': tr('Sudah dihubungi tim Kumpaw'),
-  'approved': tr('Disetujui, siap tampil saat peluncuran'),
+  'approved': tr('Disetujui'),
   'rejected': tr('Belum dapat diterima'),
 };
 

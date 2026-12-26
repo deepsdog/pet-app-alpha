@@ -17,14 +17,14 @@ const maxCaption = 500;
 const maxComment = 300;
 
 /// Reactions on a post (0.7.0, migration 019): code, emoji. The first one
-/// is the plain "Suka" of the heart button.
+/// is the quick "Tos kaki" of the paw button (and of a double tap).
 const postReactions = <(String, String)>[
+  ('paw', '🐾'),
   ('love', '❤️'),
   ('cute', '🥰'),
   ('haha', '😂'),
   ('wow', '🤩'),
   ('sad', '😢'),
-  ('paw', '🐾'),
 ];
 
 /// Name of a reaction, shown in the picker and read by screen readers.
@@ -61,6 +61,13 @@ class PetPost {
 
   /// Count per reaction code, when known (empty = not loaded).
   final Map<String, int> reactions;
+
+  /// Saved by me; null when the server does not support saving yet
+  /// (migration 027), then the button is not shown.
+  final bool? saved;
+
+  /// Newest comment, shown under the caption in the feed.
+  final String? previewAuthor, previewBody;
   const PetPost({
     required this.id,
     required this.ownerId,
@@ -82,6 +89,9 @@ class PetPost {
     this.visibility = 'friends',
     this.myReaction,
     this.reactions = const {},
+    this.saved,
+    this.previewAuthor,
+    this.previewBody,
   });
 
   bool get isVideo => kind == 'video';
@@ -116,6 +126,9 @@ class PetPost {
     String? visibility,
     String? Function()? myReaction,
     Map<String, int>? reactions,
+    bool? saved,
+    String? previewAuthor,
+    String? previewBody,
   }) => PetPost(
     id: id,
     ownerId: ownerId,
@@ -137,6 +150,9 @@ class PetPost {
     visibility: visibility ?? this.visibility,
     myReaction: myReaction == null ? this.myReaction : myReaction(),
     reactions: reactions ?? this.reactions,
+    saved: saved ?? this.saved,
+    previewAuthor: previewAuthor ?? this.previewAuthor,
+    previewBody: previewBody ?? this.previewBody,
   );
 
   /// My reaction, or 'love' for a like from an older summary.
@@ -197,6 +213,65 @@ List<PetPost> applyReactionSummary(
   ];
 }
 
+/// Merges rows of post_extras (post_id, saved, comment_author, comment_body).
+List<PetPost> applyPostExtras(
+  List<PetPost> posts,
+  List<Map<String, dynamic>> extras,
+) {
+  final byId = {for (final r in extras) '${r['post_id']}': r};
+  return [
+    for (final p in posts)
+      if (byId[p.id] case final r?)
+        p.copyWith(
+          saved: r['saved'] == true,
+          previewAuthor: r['comment_author'] as String?,
+          previewBody: r['comment_body'] as String?,
+        )
+      else
+        p,
+  ];
+}
+
+/// Hashtag in a caption: letters, digits and _, 2-30 long (same rule as
+/// private.caption_tags in the database).
+final hashtagPattern = RegExp(r'#([\p{L}\p{N}_]{2,30})', unicode: true);
+
+/// One row of the Activity list (migration 027).
+class PostActivity {
+  /// reaction | comment | reply | comment_like
+  final String kind;
+  final String actorId, actorName, postId;
+  final String? actorAvatar, coverPath, reaction, body;
+  final DateTime createdAt;
+  final bool isNew;
+  const PostActivity({
+    required this.kind,
+    required this.actorId,
+    required this.actorName,
+    required this.postId,
+    required this.createdAt,
+    this.actorAvatar,
+    this.coverPath,
+    this.reaction,
+    this.body,
+    this.isNew = false,
+  });
+  factory PostActivity.fromRow(Map<String, dynamic> r) => PostActivity(
+    kind: '${r['kind']}',
+    actorId: '${r['actor_id']}',
+    actorName: '${r['actor_name']}',
+    actorAvatar: r['actor_avatar'] as String?,
+    postId: '${r['post_id']}',
+    coverPath:
+        (r['post_kind'] == 'video' ? r['thumb_path'] : r['media_path'])
+            as String?,
+    reaction: r['reaction'] as String?,
+    body: r['body'] as String?,
+    createdAt: DateTime.parse('${r['created_at']}'),
+    isNew: r['is_new'] == true,
+  );
+}
+
 class PostReactor {
   final String userId, displayName, reaction;
   final String? avatarPath;
@@ -233,6 +308,11 @@ class PostComment {
   final String? authorAvatar;
   final DateTime createdAt;
   final bool canDelete;
+
+  /// The top-level comment this one replies to.
+  final String? parentId;
+  final int likeCount;
+  final bool likedByMe;
   const PostComment({
     required this.id,
     required this.authorId,
@@ -241,6 +321,9 @@ class PostComment {
     required this.createdAt,
     this.authorAvatar,
     this.canDelete = false,
+    this.parentId,
+    this.likeCount = 0,
+    this.likedByMe = false,
   });
   factory PostComment.fromRow(Map<String, dynamic> r) => PostComment(
     id: '${r['id']}',
@@ -250,6 +333,9 @@ class PostComment {
     body: '${r['body']}',
     createdAt: DateTime.parse('${r['created_at']}'),
     canDelete: r['can_delete'] == true,
+    parentId: r['parent_id'] as String?,
+    likeCount: (r['like_count'] as num?)?.toInt() ?? 0,
+    likedByMe: r['liked_by_me'] == true,
   );
 }
 
@@ -375,7 +461,22 @@ abstract class PostsBackend {
   /// Who reacted with what (owner of the post only).
   Future<List<PostReactor>> postReactors(String postId);
   Future<List<PostComment>> postComments(String postId);
-  Future<void> addPostComment(String postId, String body);
+  Future<void> addPostComment(String postId, String body, {String? parentId});
+
+  /// Likes or unlikes a comment; returns whether it is liked now.
+  Future<bool> toggleCommentLike(String commentId);
+
+  /// Saves or unsaves a post (private); returns whether it is saved now.
+  Future<bool> togglePostSave(String postId);
+  Future<List<PetPost>> savedPosts({DateTime? before});
+  Future<List<PetPost>> postsByTag(String tag, {DateTime? before});
+
+  /// Popular hashtags, or those starting with [prefix], with post counts.
+  Future<List<(String, int)>> searchTags([String prefix = '']);
+  Future<PetPost> postById(String postId);
+  Future<List<PostActivity>> activity({DateTime? before});
+  Future<int> activityUnseen();
+  Future<void> markActivitySeen();
   Future<void> deletePostComment(String commentId);
   Future<void> reportPost(String postId, String category, String? note);
   Future<String?> postMediaUrl(String? path);
@@ -395,22 +496,30 @@ class SupabasePosts implements PostsBackend {
           .map(PetPost.fromRow)
           .toList();
 
-  /// Posts with reaction counts and my reaction (migration 019). Without
-  /// that migration the posts are returned as they are.
+  /// Posts with reaction counts and my reaction (migration 019), saved state
+  /// and newest comment (027). Without them the posts are returned as is.
   Future<List<PetPost>> _posts(Object? rows) async {
     final list = _rows(rows);
     if (list.isEmpty) return list;
-    try {
-      final summary = List<Map<String, dynamic>>.from(
-        await db.rpc(
-          'post_reaction_summary',
-          params: {'ids': list.map((p) => p.id).toList()},
-        ) as List,
-      );
-      return applyReactionSummary(list, summary);
-    } catch (_) {
-      return list;
+    final ids = list.map((p) => p.id).toList();
+    Future<List<Map<String, dynamic>>?> extra(String fn) async {
+      try {
+        return List<Map<String, dynamic>>.from(
+          await db.rpc(fn, params: {'ids': ids}) as List,
+        );
+      } catch (_) {
+        return null;
+      }
     }
+
+    final (summary, extras) = await (
+      extra('post_reaction_summary'),
+      extra('post_extras'),
+    ).wait;
+    var out = list;
+    if (summary != null) out = applyReactionSummary(out, summary);
+    if (extras != null) out = applyPostExtras(out, extras);
+    return out;
   }
 
   @override
@@ -476,6 +585,7 @@ class SupabasePosts implements PostsBackend {
         fileOptions: FileOptions(contentType: media.contentType, upsert: false),
       );
       uploaded.add(mediaPath);
+      if (!media.isVideo) await _requireAnimal(mediaPath);
       String? thumbPath;
       if (media.thumb != null) {
         thumbPath = '$uid/t/$stamp.jpg';
@@ -497,6 +607,28 @@ class SupabasePosts implements PostsBackend {
         } catch (_) {} // left for my_orphan_post_media
       }
       rethrow;
+    }
+  }
+
+  /// Photos must show an animal (migration 028, Edge Function
+  /// check-post-photo). If the check itself fails, publishing goes on: the
+  /// server keeps the post hidden for others until it has been checked.
+  Future<void> _requireAnimal(String path) async {
+    final Object? answer;
+    try {
+      final res = await db.functions
+          .invoke('check-post-photo', body: {'path': path})
+          .timeout(const Duration(seconds: 25));
+      answer = res.data;
+    } catch (_) {
+      return;
+    }
+    if (answer is Map && answer['animal'] == false) {
+      throw PostMediaError(
+        tr(
+          'Tidak ada hewan yang terlihat di foto ini. Pilih foto yang memperlihatkan hewan Anda dengan jelas. Foto Anda bersama hewan tetap boleh.',
+        ),
+      );
     }
   }
 
@@ -550,13 +682,76 @@ class SupabasePosts implements PostsBackend {
       ).map(PostComment.fromRow).toList();
 
   @override
-  Future<void> addPostComment(String postId, String body) async {
+  Future<void> addPostComment(
+    String postId,
+    String body, {
+    String? parentId,
+  }) async {
     tolakKataKasar(teks: [body]);
     await db.rpc(
       'add_post_comment',
-      params: {'post': postId, 'body': body.trim()},
+      // 'parent' only for replies, so comments work before migration 027.
+      params: {'post': postId, 'body': body.trim(), 'parent': ?parentId},
     );
   }
+
+  @override
+  Future<bool> toggleCommentLike(String commentId) async =>
+      await db.rpc('toggle_comment_like', params: {'comment': commentId}) ==
+      true;
+
+  @override
+  Future<bool> togglePostSave(String postId) async =>
+      await db.rpc('toggle_post_save', params: {'post': postId}) == true;
+
+  @override
+  Future<List<PetPost>> savedPosts({DateTime? before}) async => _posts(
+    await db.rpc(
+      'saved_posts',
+      params: {'before': before?.toUtc().toIso8601String(), 'lim': 30},
+    ),
+  );
+
+  @override
+  Future<List<PetPost>> postsByTag(String tag, {DateTime? before}) async =>
+      _posts(
+        await db.rpc(
+          'posts_by_tag',
+          params: {
+            'tag': tag,
+            'before': before?.toUtc().toIso8601String(),
+            'lim': 30,
+          },
+        ),
+      );
+
+  @override
+  Future<List<(String, int)>> searchTags([String prefix = '']) async => [
+    for (final r in List<Map<String, dynamic>>.from(
+      await db.rpc('search_post_tags', params: {'prefix': prefix}) as List,
+    ))
+      ('${r['tag']}', (r['posts'] as num).toInt()),
+  ];
+
+  @override
+  Future<PetPost> postById(String postId) async =>
+      (await _posts(await db.rpc('pet_post', params: {'post': postId}))).first;
+
+  @override
+  Future<List<PostActivity>> activity({DateTime? before}) async =>
+      List<Map<String, dynamic>>.from(
+        await db.rpc(
+          'my_activity',
+          params: {'before': before?.toUtc().toIso8601String(), 'lim': 40},
+        ) as List,
+      ).map(PostActivity.fromRow).toList();
+
+  @override
+  Future<int> activityUnseen() async =>
+      (await db.rpc('activity_unseen') as num?)?.toInt() ?? 0;
+
+  @override
+  Future<void> markActivitySeen() => db.rpc('mark_activity_seen');
 
   @override
   Future<void> deletePostComment(String commentId) =>

@@ -8,7 +8,8 @@ Ketentuan ini berlaku bagi pelaku usaha yang mendaftar di tab **Layanan** ("**Me
 
 - Merchant memberikan data usaha yang benar: nama, kategori, lokasi, kontak, dan izin usaha yang diwajibkan (misalnya NIB, serta izin praktik dokter hewan untuk klinik).
 - Merchant baru tampil kepada pengguna setelah diverifikasi oleh Kami. Kami dapat meminta dokumen pendukung dan menolak atau mencabut verifikasi.
-- Lokasi usaha diambil dari GPS perangkat saat pendaftaran dan ditampilkan kepada pengguna di peta dan sebagai jarak. Daftarkan dari lokasi usaha, bukan dari rumah.
+- Merchant menandai sendiri lokasi usahanya di peta dan menyetujui data usaha ditampilkan kepada pengguna. Bila melayani dari rumah, tandai titik di sekitar area layanan, bukan tepat di rumah.
+- Merchant dapat menghapus usahanya dari peta kapan saja di tab Layanan.
 
 ## 2. Kewajiban Merchant
 
@@ -21,7 +22,7 @@ Ketentuan ini berlaku bagi pelaku usaha yang mendaftar di tab **Layanan** ("**Me
 
 - Pengguna mengirim permintaan booking; Merchant menerima dengan harga final atau menolak.
 - Kumpaw dapat mengenakan komisi atas booking yang selesai. Besaran komisi diberitahukan sebelum berlaku dan dihitung oleh sistem, bukan oleh Merchant.
-- Selama masa alpha, pembayaran di dalam app belum aktif. Pembayaran dilakukan langsung antara pengguna dan Merchant, dan komisi belum ditagih.
+- Saat ini, pembayaran di dalam app belum aktif. Pembayaran dilakukan langsung antara pengguna dan Merchant, dan komisi belum ditagih.
 
 ## 4. Promo dan bersponsor
 
