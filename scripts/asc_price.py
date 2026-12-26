@@ -25,24 +25,15 @@ def call(method, path, payload=None, ok404=False):
         return None
 
 aid = call("GET", "/v1/apps?filter[bundleId]=com.qodetech.kumpaw")["data"][0]["id"]
-# 1. Price: free, base territory Indonesia.
-pts = call("GET", f"/v1/apps/{aid}/appPricePoints?filter[territory]=IDN&limit=200")["data"]
-free = next(p for p in pts if float(p["attributes"]["customerPrice"]) == 0)
-r = call("POST", "/v1/appPriceSchedules", {
-    "data": {"type": "appPriceSchedules", "relationships": {
-        "app": {"data": {"type": "apps", "id": aid}},
-        "baseTerritory": {"data": {"type": "territories", "id": "IDN"}},
-        "manualPrices": {"data": [{"type": "appPrices", "id": "${p0}"}]}}},
-    "included": [{"type": "appPrices", "id": "${p0}", "attributes": {"startDate": None},
-                  "relationships": {"appPricePoint": {"data": {"type": "appPricePoints", "id": free["id"]}}}}]})
-print("price free:", "ok" if r is not None else "failed")
 # 2. Availability: Indonesia only, not in new territories.
+terrs = [t["id"] for t in call("GET", "/v1/territories?limit=200")["data"]]
 r = call("POST", "/v2/appAvailabilities", {
     "data": {"type": "appAvailabilities", "attributes": {"availableInNewTerritories": False},
              "relationships": {"app": {"data": {"type": "apps", "id": aid}},
-                               "territoryAvailabilities": {"data": [{"type": "territoryAvailabilities", "id": "${idn}"}]}}},
-    "included": [{"type": "territoryAvailabilities", "id": "${idn}", "attributes": {"available": True},
-                  "relationships": {"territory": {"data": {"type": "territories", "id": "IDN"}}}}]})
+                               "territoryAvailabilities": {"data": [{"type": "territoryAvailabilities", "id": "${%s}" % t} for t in terrs]}}},
+    "included": [{"type": "territoryAvailabilities", "id": "${%s}" % t, "attributes": {"available": t == "IDN"},
+                  "relationships": {"territory": {"data": {"type": "territories", "id": t}}}} for t in terrs]
+               + [{"type": "territories", "id": t} for t in terrs]})
 if r is not None:
     print("availability: ok (Indonesia only)")
 else:
@@ -64,3 +55,12 @@ if av:
     tas = call("GET", f"/v2/appAvailabilities/{av['data']['id']}/territoryAvailabilities?limit=200&include=territory")["data"]
     print("now available in:", [t["relationships"]["territory"]["data"]["id"] for t in tas if t["attributes"].get("available")],
           "newTerritories:", av["data"]["attributes"].get("availableInNewTerritories"))
+
+# Review details: presence only, never values.
+ver = [v for v in call("GET", f"/v1/apps/{aid}/appStoreVersions")["data"] if v["attributes"]["platform"] == "IOS"][0]
+rd = call("GET", f"/v1/appStoreVersions/{ver['id']}/appStoreReviewDetail", ok404=True)
+if rd:
+    a = rd["data"]["attributes"]
+    print("review detail filled:", {k: bool(v) for k, v in a.items()})
+else:
+    print("review detail: none")
