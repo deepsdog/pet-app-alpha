@@ -173,8 +173,10 @@ const stringsEn = <String, String>{
   'Hanya terlihat oleh pemilik.': 'Only visible to the owner.',
   'Hapus': 'Delete',
   'Akses Apple belum dicabut': 'Apple access not removed yet',
-  'Akun Kumpaw tetap bisa dihapus. Setelah itu, cabut sendiri akses Kumpaw di iPhone: Pengaturan > nama Anda > Masuk dengan Apple, atau di account.apple.com.': 'Your Kumpaw account can still be deleted. Afterwards, remove Kumpaw yourself on your iPhone: Settings > your name > Sign in with Apple, or at account.apple.com.',
-  'Apple akan meminta konfirmasi sekali lagi untuk mengakhiri akses Kumpaw ke Akun Apple Anda.': 'Apple will ask you to confirm once more to end Kumpaw\'s access to your Apple Account.',
+  'Akun Kumpaw tetap bisa dihapus. Setelah itu, cabut sendiri akses Kumpaw di iPhone: Pengaturan > nama Anda > Masuk dengan Apple, atau di account.apple.com.':
+      'Your Kumpaw account can still be deleted. Afterwards, remove Kumpaw yourself on your iPhone: Settings > your name > Sign in with Apple, or at account.apple.com.',
+  'Apple akan meminta konfirmasi sekali lagi untuk mengakhiri akses Kumpaw ke Akun Apple Anda.':
+      'Apple will ask you to confirm once more to end Kumpaw\'s access to your Apple Account.',
   'Tetap hapus': 'Delete anyway',
   'Hapus akun': 'Delete account',
   'Hapus akun?': 'Delete account?',
@@ -371,21 +373,30 @@ const stringsEn = <String, String>{
       'This is not a valid microchip number. Please scan again.',
   'Nomor tidak terbaca utuh. Mikrocip standar berisi 15 angka.':
       'The number was not read completely. A standard microchip has 15 digits.',
-  'Pindai mikrocip': 'Scan microchip',
-  'Pindai mikrocip {0}': 'Scan {0}\'s microchip',
-  '1. Sambungkan alat baca mikrocip ke perangkat ini lewat Bluetooth atau USB (mode keyboard/HID).': '1. Connect a microchip reader to this device by Bluetooth or USB (keyboard/HID mode).',
-  '2. Dekatkan alat ke tengkuk atau bahu hewan, lalu tekan tombol pindai pada alat.': '2. Hold the reader near the pet\'s neck or shoulders and press its scan button.',
+  'Pindai mikrocip':
+      'Scan microchip',
+  'Pindai mikrocip {0}':
+      'Scan {0}\'s microchip',
+  '1. Sambungkan alat baca mikrocip ke perangkat ini lewat Bluetooth atau USB (mode keyboard/HID).':
+      '1. Connect a microchip reader to this device by Bluetooth or USB (keyboard/HID mode).',
+  '2. Dekatkan alat ke tengkuk atau bahu hewan, lalu tekan tombol pindai pada alat.':
+      '2. Hold the reader near the pet\'s neck or shoulders and press its scan button.',
   '3. Nomor langsung tersimpan di profil hewan.':
       '3. The number is saved to the pet\'s profile right away.',
-  'Pindai atau ketik nomor': 'Scan or type the number',
-  'Simpan ke profil': 'Save to profile',
-  'Ponsel tidak bisa membaca mikrocip tanpa alat, karena frekuensinya berbeda dengan NFC. Belum punya alat? Minta nomornya dari dokter hewan, lalu ketik di sini.': 'A phone cannot read a microchip without a reader, because the chip uses a different frequency from NFC. No reader? Ask your vet for the number and type it here.',
+  'Pindai atau ketik nomor':
+      'Scan or type the number',
+  'Simpan ke profil':
+      'Save to profile',
+  'Ponsel tidak bisa membaca mikrocip tanpa alat, karena frekuensinya berbeda dengan NFC. Belum punya alat? Minta nomornya dari dokter hewan, lalu ketik di sini.':
+      'A phone cannot read a microchip without a reader, because the chip uses a different frequency from NFC. No reader? Ask your vet for the number and type it here.',
   'Profil {0} sudah berisi nomor {1}. Ganti dengan {2}?':
       '{0}\'s profile already has number {1}. Replace it with {2}?',
-  'Nomor {0} hanya {1} karakter, sedangkan mikrocip standar 15 angka. Simpan nomor ini?': 'Number {0} has only {1} characters, while a standard microchip has 15 digits. Save this number?',
+  'Nomor {0} hanya {1} karakter, sedangkan mikrocip standar 15 angka. Simpan nomor ini?':
+      'Number {0} has only {1} characters, while a standard microchip has 15 digits. Save this number?',
   'Nomor mikrocip {0} tersimpan di profil {1}':
       'Microchip number {0} saved to {1}\'s profile',
-  'Simpan nomor mikrocip?': 'Save the microchip number?',
+  'Simpan nomor mikrocip?':
+      'Save the microchip number?',
   'Nomor mikrocip 9-23 huruf/angka': 'Microchip 9-23 letters/digits',
   'Nomor registrasi': 'Registration number',
   'Nomor telepon tidak valid (8-15 angka).':
@@ -866,8 +877,7 @@ const stringsEn = <String, String>{
   'Belum ada aktivitas. Reaksi, komentar, dan balasan dari pengguna lain muncul di sini.': 'No activity yet. Reactions, comments and replies from other users appear here.',
   'Sebelumnya': 'Earlier',
   'Lihat semua {0} komentar': 'View all {0} comments',
-  'Disimpan di profil Anda. Hanya Anda yang melihatnya.':
-      'Saved to your profile. Only you can see it.',
+  'Disimpan di profil Anda. Hanya Anda yang melihatnya.': 'Saved to your profile. Only you can see it.',
   'Dihapus dari simpanan.': 'Removed from saved.',
   'Hapus dari simpanan': 'Remove from saved',
   'Simpan unggahan': 'Save post',
@@ -877,34 +887,16 @@ const stringsEn = <String, String>{
   'Suka komentar': 'Like comment',
   'Membalas {0}': 'Replying to {0}',
   'Batal membalas': 'Cancel reply',
-  'Tambahkan tagar agar mudah ditemukan, misalnya #kucinglucu':
-      'Add hashtags so others can find it, e.g. #cutecat',
-  'Hanya Anda yang melihat unggahan tersimpan.':
-      'Only you can see your saved posts.',
-  'Belum ada yang disimpan. Ketuk ikon pita di bawah foto untuk menyimpannya.':
-      'Nothing saved yet. Tap the ribbon icon below a photo to save it.',
-  'Orang': 'People',
-  'Usaha': 'Businesses',
-  'Lihat semua': 'See all',
-  'Tagar': 'Hashtags',
-  'Tagar populer': 'Popular hashtags',
-  'Jenis hewan': 'Kinds of animals',
-  'milik {0}': 'with {0}',
-  'Cari hewan, orang, unggahan...': 'Search pets, people, posts...',
-  'Tidak ada hasil untuk "{0}".': 'No results for "{0}".',
-  'Hanya teman dan orang yang mengizinkan dirinya ditemukan yang muncul di sini.':
-      'Only friends and people who allow others to find them appear here.',
-  'Sebagian hasil belum bisa dimuat. Coba lagi sebentar lagi.':
-      'Some results could not be loaded. Please try again in a moment.',
-  'Orang lain bisa menemukan saya lewat nama': 'Others can find me by name',
-  'Bila dinyalakan, nama dan foto profil Anda muncul di pencarian dan pengguna Kumpaw lain bisa mengirim permintaan pertemanan. Profil Anda tetap tertutup sampai Anda menerimanya.': 'When on, your name and profile photo appear in search and other Kumpaw users can send you a friend request. Your profile stays closed until you accept.',
+  'Tambahkan tagar agar mudah ditemukan, misalnya #kucinglucu': 'Add hashtags so others can find it, e.g. #cutecat',
+  'Hanya Anda yang melihat unggahan tersimpan.': 'Only you can see your saved posts.',
+  'Belum ada yang disimpan. Ketuk ikon pita di bawah foto untuk menyimpannya.': 'Nothing saved yet. Tap the ribbon icon below a photo to save it.',
   'Landak': 'Hedgehog',
   'Kura-kura': 'Turtle',
+  'Jenis hewan': 'Kind of animal',
   'Jenis hewan tersimpan': 'Kind of animal saved',
   'Hewan kesukaan': 'Favourite animals',
   'Pilih hewan kesukaan Anda': 'Choose your favourite animals',
-  'Feed akan mendahulukan hewan yang Anda suka.':
-      'Your feed will show the animals you like first.',
+  'Feed akan mendahulukan hewan yang Anda suka.': 'Your feed will show the animals you like first.',
   'Suka: {0}': 'Liked: {0}',
   'Disembunyikan: {0}': 'Hidden: {0}',
   'Semua hewan tampil': 'All animals are shown',
@@ -912,9 +904,24 @@ const stringsEn = <String, String>{
   'Hewan yang Anda suka tampil lebih dulu di Kabar teman dan Jelajah. Hewan yang tidak Anda suka tidak ditampilkan di sana. Pilihan ini hanya Anda yang melihatnya.': 'Animals you like come first in Friends and Explore. Animals you dislike are not shown there. Only you can see this choice.',
   'Tidak suka': 'Dislike',
   'Biasa': 'Normal',
-  'Sisakan minimal satu hewan yang tidak disembunyikan.':
-      'Keep at least one animal that is not hidden.',
-  'Pilihan tersimpan. Feed Anda disesuaikan.':
-      'Choice saved. Your feed has been adjusted.',
-  'Unggahan Anda sendiri selalu tampil. Feed juga belajar dari jenis hewan Anda serta unggahan yang Anda beri reaksi atau simpan.': 'Your own posts are always shown. The feed also learns from the kinds of pets you have and the posts you react to or save.',
+  'Sisakan minimal satu hewan yang tidak disembunyikan.': 'Keep at least one animal that is not hidden.',
+  'Pilihan tersimpan. Feed Anda disesuaikan.': 'Choice saved. Your feed has been adjusted.',
+  'Disarankan untuk Anda': 'Suggested for you',
+  'Unggahan publik dari pengguna lain.': 'Public posts from other users.',
+  'Anda sudah melihat semuanya. Tarik ke bawah untuk kabar baru.': 'You have seen everything. Pull down for new posts.',
+  'Feed belajar dari aktivitas saya': 'Feed learns from my activity',
+  'Memakai jenis hewan Anda, reaksi, komentar, simpanan, dan lama Anda melihat unggahan. Bila dimatikan, riwayat lihat Anda dihapus.': 'Uses the kinds of pets you have, your reactions, comments, saved posts and how long you view posts. Switching it off deletes your viewing history.',
+  'Unggahan Anda sendiri selalu tampil di Kabar teman.': 'Your own posts are always shown in Friends.',
+  'Orang': 'People',
+  'Usaha': 'Businesses',
+  'Lihat semua': 'See all',
+  'Tagar': 'Hashtags',
+  'Tagar populer': 'Popular hashtags',
+  'milik {0}': 'with {0}',
+  'Cari hewan, orang, unggahan...': 'Search pets, people, posts...',
+  'Tidak ada hasil untuk "{0}".': 'No results for "{0}".',
+  'Hanya teman dan orang yang mengizinkan dirinya ditemukan yang muncul di sini.': 'Only friends and people who allow others to find them appear here.',
+  'Sebagian hasil belum bisa dimuat. Coba lagi sebentar lagi.': 'Some results could not be loaded. Please try again in a moment.',
+  'Orang lain bisa menemukan saya lewat nama': 'Others can find me by name',
+  'Bila dinyalakan, nama dan foto profil Anda muncul di pencarian dan pengguna Kumpaw lain bisa mengirim permintaan pertemanan. Profil Anda tetap tertutup sampai Anda menerimanya.': 'When on, your name and profile photo appear in search and other Kumpaw users can send you a friend request. Your profile stays closed until you accept.',
 };

@@ -450,6 +450,15 @@ abstract class PostsBackend {
   /// Species → 1 liked, 0 normal, -1 disliked. Empty = not chosen yet.
   Future<Map<String, int>> feedPreferences();
   Future<void> setFeedPreferences(Map<String, int> preferences);
+
+  /// Whether the feed learns from what I view and react to (migration 032).
+  Future<bool> feedLearning();
+
+  /// Switching off also deletes my viewing data on the server.
+  Future<void> setFeedLearning(bool enabled);
+
+  /// Seconds I looked at each post (post id → seconds, at most 50 posts).
+  Future<void> recordViews(Map<String, int> seconds);
   Future<String> publishPost({
     required String petId,
     required PreparedMedia media,
@@ -613,6 +622,19 @@ class SupabasePosts implements PostsBackend {
       params: {'likes': having(1), 'dislikes': having(-1)},
     );
   }
+
+  @override
+  Future<bool> feedLearning() async => await db.rpc('my_feed_learning') == true;
+
+  @override
+  Future<void> setFeedLearning(bool enabled) =>
+      db.rpc('set_feed_learning', params: {'enabled': enabled});
+
+  @override
+  Future<void> recordViews(Map<String, int> seconds) => db.rpc(
+    'record_post_views',
+    params: {'ids': seconds.keys.toList(), 'seconds': seconds.values.toList()},
+  );
 
   @override
   Future<String> publishPost({

@@ -11,6 +11,7 @@ import '../services/community.dart' show chatTime;
 import '../services/pet_posts.dart';
 import '../theme.dart';
 import 'feed_preferences_screen.dart';
+import 'feed_scroll.dart';
 import 'pet_posts_screens.dart';
 import 'search_screen.dart';
 import 'social_screens.dart';
@@ -123,6 +124,12 @@ class PagedPostGrid extends StatefulWidget {
   final String emptyText;
   final IconData emptyIcon;
   final bool mosaic;
+
+  /// Jelajah: opening a post teaches the feed (migration 032).
+  final bool countViews;
+
+  /// Whether a post still belongs here after it was opened (saved list).
+  final bool Function(PetPost)? keep;
   const PagedPostGrid({
     super.key,
     required this.backend,
@@ -132,6 +139,8 @@ class PagedPostGrid extends StatefulWidget {
     this.emptyIcon = Icons.photo_camera_outlined,
     this.pageSize = 30,
     this.mosaic = false,
+    this.countViews = false,
+    this.keep,
   });
   @override
   State<PagedPostGrid> createState() => PagedPostGridState();
@@ -148,13 +157,22 @@ class PagedPostGridState extends State<PagedPostGrid> {
     reload();
   }
 
+  /// Next page while scrolling; after an error only the button tries again.
+  Future<void> loadMore() async {
+    if (more && !loading && status.isEmpty) await reload(next: true);
+  }
+
   Future<void> reload({bool next = false}) async {
     setState(() => loading = true);
     try {
       final rows = await widget.load(next ? items : const []);
       if (!mounted) return;
       setState(() {
-        items = next ? [...items, ...rows] : rows;
+        final ids = {
+          if (next)
+            for (final p in items) p.id,
+        };
+        items = [if (next) ...items, ...rows.where((p) => ids.add(p.id))];
         more = rows.length >= widget.pageSize;
         status = '';
       });
@@ -165,9 +183,24 @@ class PagedPostGridState extends State<PagedPostGrid> {
     }
   }
 
+  /// The grid keeps its order and place; only the opened post is updated.
   Future<void> open(PetPost p) async {
+    final time = Stopwatch()..start();
     await openPost(context, widget.backend, widget.posts, p);
-    if (mounted) await reload();
+    if (widget.countViews && p.ownerId != widget.posts.myId) {
+      final log = PostViewLog(widget.posts)..add(p.id, time.elapsed.inSeconds);
+      await log.flush();
+    }
+    final now = await refreshPost(widget.posts, p);
+    // A post I no longer see, or no longer save, leaves the list.
+    final keep = now != null && (widget.keep?.call(now) ?? true);
+    if (!mounted) return;
+    setState(
+      () => items = [
+        for (final x in items)
+          if (x.id != p.id) x else if (keep) now,
+      ],
+    );
   }
 
   @override
@@ -326,57 +359,66 @@ class _ExploreViewState extends State<ExploreView> {
     onRefresh: () async {
       await Future.wait([loadTags(), ?grid.currentState?.reload()]);
     },
-    child: ListView(
-      padding: const EdgeInsets.only(bottom: 24),
-      children: [
-        if (widget.backend.search != null)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(12, 10, 12, 6),
-            child: TextField(
-              key: const ValueKey('explore-search'),
-              readOnly: true,
-              onTap: () => openSearch(context, widget.backend, widget.posts),
-              decoration: InputDecoration(
-                isDense: true,
-                hintText: tr('Cari hewan, orang, unggahan...'),
-                prefixIcon: const Icon(Icons.search_rounded, size: 22),
+    child: LoadMoreOnScroll(
+      onLoad: () => grid.currentState?.loadMore(),
+      child: ListView(
+        padding: const EdgeInsets.only(bottom: 24),
+        children: [
+          if (widget.backend.search != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 10, 12, 6),
+              child: TextField(
+                key: const ValueKey('explore-search'),
+                readOnly: true,
+                onTap: () => openSearch(context, widget.backend, widget.posts),
+                decoration: InputDecoration(
+                  isDense: true,
+                  hintText: tr('Cari hewan, orang, unggahan...'),
+                  prefixIcon: const Icon(Icons.search_rounded, size: 22),
+                ),
               ),
             ),
-          ),
-        if (tags.isNotEmpty)
-          SizedBox(
-            height: 48,
-            child: ListView.separated(
-              key: const ValueKey('tag-chips'),
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              itemCount: tags.length,
-              separatorBuilder: (_, _) => const SizedBox(width: 6),
-              itemBuilder: (_, i) => ActionChip(
-                label: Text('#${tags[i].$1}  ${tags[i].$2}'),
-                onPressed: () =>
-                    openTag(context, widget.backend, widget.posts, tags[i].$1),
+          if (tags.isNotEmpty)
+            SizedBox(
+              height: 48,
+              child: ListView.separated(
+                key: const ValueKey('tag-chips'),
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                itemCount: tags.length,
+                separatorBuilder: (_, _) => const SizedBox(width: 6),
+                itemBuilder: (_, i) => ActionChip(
+                  label: Text('#${tags[i].$1}  ${tags[i].$2}'),
+                  onPressed: () => openTag(
+                    context,
+                    widget.backend,
+                    widget.posts,
+                    tags[i].$1,
+                  ),
+                ),
               ),
             ),
+          FeedPreferenceBar(
+            posts: widget.posts,
+            onChanged:
+                widget.onPreferences ?? () => grid.currentState?.reload(),
           ),
-        FeedPreferenceBar(
-          posts: widget.posts,
-          onChanged: widget.onPreferences ?? () => grid.currentState?.reload(),
-        ),
-        const SizedBox(height: 6),
-        PagedPostGrid(
-          key: grid,
-          backend: widget.backend,
-          posts: widget.posts,
-          mosaic: true,
-          pageSize: 20,
-          load: (loaded) => widget.posts.explore(loaded: loaded),
-          emptyIcon: Icons.public_rounded,
-          emptyText: tr(
-            'Belum ada unggahan publik. Saat mengunggah, nyalakan "Publik" agar semua pengguna Kumpaw bisa melihatnya.',
+          const SizedBox(height: 6),
+          PagedPostGrid(
+            key: grid,
+            backend: widget.backend,
+            posts: widget.posts,
+            mosaic: true,
+            countViews: true,
+            pageSize: 20,
+            load: (loaded) => widget.posts.explore(loaded: loaded),
+            emptyIcon: Icons.public_rounded,
+            emptyText: tr(
+              'Belum ada unggahan publik. Saat mengunggah, nyalakan "Publik" agar semua pengguna Kumpaw bisa melihatnya.',
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     ),
   );
 }

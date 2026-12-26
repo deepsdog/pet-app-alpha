@@ -52,6 +52,9 @@ select ('f' || n || '000000-0000-0000-0000-000000000000')::uuid, o::uuid, p::uui
     (8, 'c0000000-0000-0000-0000-00000000000c', 'cc000000-0000-0000-0000-0000000000c2', 'friends', 1)    -- not my friend
   ) t(n, o, p, v, h);
 
+-- Variety per owner (032) is tested in feed_engagement.test.sql.
+update private.settings set value = 0 where key = 'feed_owner_gap_hours';
+
 create function pg_temp.feed(scope text, seen uuid[] default '{}', lim int default 20) returns text language sql as $$
   select coalesce(string_agg(substr(r.id::text, 2, 1), ',' order by r.ordinality), '')
     from public.ranked_feed(scope, seen, lim) with ordinality r
