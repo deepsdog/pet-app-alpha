@@ -1,6 +1,6 @@
 # Kumpaw Privacy Policy
 
-Version 1.16, effective from 27 December 2026.
+Version 1.17, effective from 27 December 2026.
 
 *This English text is a translation provided for convenience. If it differs from the Indonesian version, the Indonesian version prevails.*
 
@@ -115,7 +115,7 @@ We apply Row Level Security in the database, encryption in transit (HTTPS), requ
 
 ## 8. Children
 
-Kumpaw is intended for users aged 18 and over. Users under 18 may only use Kumpaw with the consent and supervision of a parent or guardian (Article 25 PDP Law). If We learn of a child's account without such consent, We will delete it.
+Kumpaw is intended for users aged 13 and over. Users aged 13 to under 18 may only use Kumpaw with the consent and supervision of a parent or guardian (Article 25 PDP Law). We do not knowingly process the data of children under 13. If We learn of an account belonging to a child under 13, or a child under 18 without such consent, We will delete it.
 
 ## 9. Changes to this policy
 

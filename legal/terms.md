@@ -10,7 +10,7 @@ Kumpaw terus dikembangkan. Fitur dapat berubah, terganggu, atau dihentikan; Kami
 
 ## 2. Akun
 
-- Anda berusia minimal 18 tahun, atau memakai Kumpaw dengan persetujuan dan pendampingan orang tua atau wali.
+- Anda berusia minimal 13 tahun. Jika Anda berusia di bawah 18 tahun, Anda memakai Kumpaw dengan persetujuan dan pendampingan orang tua atau wali.
 - Data yang Anda berikan benar, dan Anda bertanggung jawab menjaga kerahasiaan kata sandi.
 - Satu orang satu akun pribadi. Nama yang meniru staf Kumpaw, merek, atau orang lain tidak diizinkan.
 - Anda dapat menghapus akun kapan saja melalui menu **Hapus akun**.

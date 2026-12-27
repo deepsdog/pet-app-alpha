@@ -1,6 +1,6 @@
 # Syarat & Ketentuan Kumpaw
 
-Versi 1.16, berlaku sejak 27 Desember 2026.
+Versi 1.17, berlaku sejak 27 Desember 2026.
 
 Syarat & Ketentuan ini ("**Syarat**") adalah perjanjian antara Anda dan PT Qode Tech Indonesia ("**Kami**") mengenai penggunaan aplikasi dan situs Kumpaw ("**Kumpaw**"). Dengan mendaftar atau memakai Kumpaw, Anda menyetujui Syarat ini, [Kebijakan Privasi](privacy), dan [Pedoman Komunitas](community).
 
@@ -10,7 +10,7 @@ Kumpaw terus dikembangkan. Fitur dapat berubah, terganggu, atau dihentikan; Kami
 
 ## 2. Akun
 
-- Anda berusia minimal 18 tahun, atau memakai Kumpaw dengan persetujuan dan pendampingan orang tua atau wali.
+- Anda berusia minimal 13 tahun. Jika Anda berusia di bawah 18 tahun, Anda memakai Kumpaw dengan persetujuan dan pendampingan orang tua atau wali.
 - Data yang Anda berikan benar, dan Anda bertanggung jawab menjaga kerahasiaan kata sandi.
 - Satu orang satu akun pribadi. Nama yang meniru staf Kumpaw, merek, atau orang lain tidak diizinkan.
 - Anda dapat menghapus akun kapan saja melalui menu **Hapus akun**.

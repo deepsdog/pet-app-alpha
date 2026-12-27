@@ -132,7 +132,7 @@ Kumpaw is a social app for pet owners in Indonesia. Sign in with the demo accoun
 - User-generated content: Yes. Messaging and chat: Yes. Advertising: No.
 - Violence, sexual content, nudity, profanity, horror, drugs/alcohol/tobacco, simulated gambling, medical/treatment info: None.
 - Health or wellness topics: No.
-- Expected result: 13+ (because of UGC and chat). The Terms say 18+ or with a parent; if Apple offers "override to a higher age", choose 16+ only if Pak D prefers.
+- Minimum age decided by Pak D 2026-12-27: 13+ (under 18 with parent/guardian consent, per Terms, Privacy and sign-up checkbox). The questionnaire gives 13+ (UGC and chat); no override needed.
 
 ## 4. App Privacy (nutrition label)
 Tracking: **No** (no data used for tracking, no third-party ads or analytics SDKs).

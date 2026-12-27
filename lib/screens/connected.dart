@@ -275,7 +275,7 @@ class _LoginState extends State<Login> {
           onChanged: (v) => setState(() => agreed = v ?? false),
           title: Text(
             tr(
-              'Untuk mendaftar, saya menyetujui Syarat & Ketentuan dan Kebijakan Privasi Kumpaw.',
+              'Untuk mendaftar, saya menyatakan berusia 13 tahun ke atas (jika di bawah 18 tahun, dengan izin orang tua/wali) dan menyetujui Syarat & Ketentuan dan Kebijakan Privasi Kumpaw.',
             ),
             style: Theme.of(context).textTheme.bodySmall,
           ),

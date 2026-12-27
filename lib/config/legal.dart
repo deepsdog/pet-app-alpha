@@ -12,6 +12,7 @@ List<(String slug, String title)> get legalDocuments =>
       ('promotions', tr('Kebijakan Promo & Sponsor')),
       ('payments', tr('Pembayaran, Pembatalan & Refund')),
       ('delete-account', tr('Hapus Akun')),
+      ('child-safety', tr('Standar Keselamatan Anak')),
     ];
 
 /// Web copies live next to the web app. Override with LEGAL_BASE_URL when the

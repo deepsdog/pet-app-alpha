@@ -1,6 +1,6 @@
 # Kebijakan Privasi Kumpaw
 
-Versi 1.16, berlaku sejak 27 Desember 2026.
+Versi 1.17, berlaku sejak 27 Desember 2026.
 
 Kebijakan ini menjelaskan bagaimana PT Qode Tech Indonesia ("**Kami**"), selaku Pengendali Data Pribadi aplikasi dan situs Kumpaw ("**Kumpaw**"), memproses data pribadi Anda sesuai Undang-Undang Nomor 27 Tahun 2022 tentang Pelindungan Data Pribadi ("**UU PDP**") dan peraturan pelaksananya.
 
@@ -113,7 +113,7 @@ Kami menerapkan Row Level Security pada basis data, enkripsi saat transit (HTTPS
 
 ## 8. Anak
 
-Kumpaw ditujukan untuk pengguna berusia 18 tahun ke atas. Pengguna di bawah 18 tahun hanya boleh memakai Kumpaw dengan persetujuan dan pendampingan orang tua atau wali (Pasal 25 UU PDP). Jika Kami mengetahui ada akun anak tanpa persetujuan tersebut, Kami akan menghapusnya.
+Kumpaw ditujukan untuk pengguna berusia 13 tahun ke atas. Pengguna berusia 13 sampai di bawah 18 tahun hanya boleh memakai Kumpaw dengan persetujuan dan pendampingan orang tua atau wali (Pasal 25 UU PDP). Kami tidak dengan sengaja memproses data anak di bawah 13 tahun. Jika Kami mengetahui ada akun milik anak di bawah 13 tahun, atau akun anak di bawah 18 tahun tanpa persetujuan tersebut, Kami akan menghapusnya.
 
 ## 9. Perubahan kebijakan
 
