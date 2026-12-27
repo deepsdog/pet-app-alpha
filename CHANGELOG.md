@@ -1,5 +1,14 @@
 # Changelog
 
+## Belum dirilis — diskon merchant untuk pengguna Premium (2026-12-27)
+- Pak D (2026-12-27): "untuk pengguna premium, tawarkan diskon dari merchant, berarti siapkan juga bentuk kerjasama tersebut".
+- **Merchant** (Layanan > Kerja sama diskon Premium; web dan Android): semua usaha terverifikasi, Dasar maupun Pro, dapat menawarkan maksimal 3 diskon (persen atau rupiah) tanpa biaya. Setiap diskon mencatat persetujuan ketentuan kerja sama.
+- **Pengguna Premium** (Layanan > Diskon Premium): daftar diskon dan kode 6 angka yang berlaku 15 menit. Merchant memeriksa kode di aplikasi dan tidak melihat identitas anggota.
+- **Admin** (Layanan > Diskon merchant untuk Premium): melihat dan menghentikan diskon dengan alasan.
+- Premium sendiri belum dijual. Pengguna lain hanya melihat jumlah diskon yang sudah disiapkan. Aplikasi iOS tidak menampilkan apa pun sebelum pengguna memiliki Premium.
+- Kebijakan v1.14: Ketentuan Merchant bagian 5 (baru), Promo, dan Privasi.
+- Migration `037_member_discounts.sql` (also in `setup_all.sql`).
+
 ## Belum dirilis — langganan bulanan merchant (2026-12-26)
 - Pak D (2026-12-26): "gimana kalau langganan bulanan saja?" dan "ok setuju". Menggantikan komisi booking.
 - **Paket:** Dasar gratis; Pro Rp199.000 per bulan (tampil paling atas dengan label "Bersponsor", promo, booking); usaha baru mendapat Pro gratis 3 bulan, satu kali per usaha.
