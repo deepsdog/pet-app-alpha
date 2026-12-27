@@ -40,6 +40,12 @@ fi
 if [[ -f $PLIST ]] && ! grep -q 'NSLocationWhenInUseUsageDescription' $PLIST; then
   perl -0pi -e 's#</dict>\s*</plist>\s*$#\t<key>NSLocationWhenInUseUsageDescription</key>\n\t<string>Kumpaw memakai lokasi Anda saat Anda memilih berbagi area (dibulatkan) atau membagikan lokasi live ke teman (lokasi tepat, hanya selama aplikasi terbuka).</string>\n\t<key>NSPhotoLibraryUsageDescription</key>\n\t<string>Kumpaw memakai foto yang Anda pilih untuk profil dan hewan peliharaan.</string>\n\t<key>NSCameraUsageDescription</key>\n\t<string>Kumpaw memakai kamera bila Anda memotret hewan peliharaan.</string>\n</dict>\n</plist>\n#' $PLIST
 fi
+# Apple requires this text because the location plugin contains the "Always" API
+# (ITMS-90683). Kumpaw never asks for "Always": the plugin asks for "While
+# Using" whenever NSLocationWhenInUseUsageDescription is present.
+if [[ -f $PLIST ]] && ! grep -q 'NSLocationAlwaysAndWhenInUseUsageDescription' $PLIST; then
+  perl -0pi -e 's#</dict>\s*</plist>\s*$#\t<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>\n\t<string>Kumpaw memakai lokasi Anda hanya selama aplikasi terbuka, saat Anda memilih berbagi area (dibulatkan) atau membagikan lokasi live ke teman (lokasi tepat). Kumpaw tidak memakai lokasi di latar belakang.</string>\n</dict>\n</plist>\n#' $PLIST
+fi
 # Branding: launcher icons, iOS app icon and launch screen from branding/ (re-applied on every run).
 if [[ -d android/app/src/main/res ]]; then
   cp -R branding/android-res/. android/app/src/main/res/

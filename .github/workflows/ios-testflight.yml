@@ -53,6 +53,8 @@ jobs:
           xcodebuild -version
           test -f config/connected.json || { echo "::error::config/connected.json missing: an App Store build must be connected, not demo."; exit 1; }
           /usr/libexec/PlistBuddy -c 'Print :NSMicrophoneUsageDescription' ios/Runner/Info.plist
+          /usr/libexec/PlistBuddy -c 'Print :NSLocationWhenInUseUsageDescription' ios/Runner/Info.plist
+          /usr/libexec/PlistBuddy -c 'Print :NSLocationAlwaysAndWhenInUseUsageDescription' ios/Runner/Info.plist
           grep -q 'CODE_SIGN_ENTITLEMENTS = Runner/Runner.entitlements' ios/Runner.xcodeproj/project.pbxproj
 
       - name: Build (unsigned, pull request check)

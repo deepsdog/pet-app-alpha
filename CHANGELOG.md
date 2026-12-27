@@ -1,5 +1,8 @@
 # Changelog
 
+## Belum dirilis — teks izin lokasi iOS (2026-12-27)
+- Email Apple untuk build 1.0.0 (2002), ITMS-90683: `Info.plist` kini memuat `NSLocationAlwaysAndWhenInUseUsageDescription`. Aplikasi tetap hanya meminta izin "Saat Menggunakan App"; tidak ada lokasi latar belakang.
+
 ## Unreleased — child safety page, minimum age 13+, Play bundle on version bump
 - **Minimum age 13+** (Pak D, 2026-12-27): Terms, Privacy and Child Safety set 13 as the floor; 13-17 only with parent/guardian consent. Sign-up and policy consent checkboxes now state the age. Policies v1.17 (existing users are asked to agree again). App Store rating 13+.
 - Workflow "Android AAB (Google Play)" also runs on main when pubspec.yaml changes (each version bump yields a signed .aab artifact).
