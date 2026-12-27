@@ -44,6 +44,7 @@ Kumpaw adalah tempat pencinta hewan saling kenal, berbagi, dan bertemu. Pedoman 
 ## Peran pemilik komunitas
 
 - Pemilik komunitas menetapkan topik komunitasnya dan dapat menghapus pesan, serta mengeluarkan dan memblokir anggota yang melanggar.
+- Pemilik dapat memasang gambar profil komunitas, termasuk logo. Pakai gambar milik sendiri atau yang berhak dipakai; gambar yang melanggar dapat dilaporkan dan disembunyikan.
 - Pemilik tetap terikat pedoman ini dan tidak boleh memakai komunitas untuk tujuan yang dilarang.
 - Saat pemilik menghapus akun, komunitas dialihkan ke anggota terlama.
 

@@ -1,5 +1,13 @@
 # Changelog
 
+## Belum dirilis — gambar profil komunitas (2026-12-27)
+- Pak D (2026-12-27): "untuk communities, ada pilihan untuk upload gambar profile communities tersebut".
+- Pemilik komunitas bisa menambah, mengganti, dan menghapus gambar profil saat membuat komunitas atau lewat Info komunitas > "Ubah info & gambar". Gambar tampil di daftar komunitas, pencarian, judul obrolan, dan Info komunitas; tanpa gambar tetap huruf pertama nama.
+- Logo boleh: pemeriksaan "foto harus ada hewan" tidak berlaku untuk gambar komunitas. Anggota bisa melaporkan gambar; setelah 3 pelapor tepercaya gambar disembunyikan.
+- Gambar dengan latar transparan kini diberi latar putih (sebelumnya bisa menjadi hitam), berlaku untuk semua unggahan foto.
+- Kebijakan v1.13: Privasi dan Pedoman Komunitas menyebut gambar profil komunitas.
+- Migration `036_community_photo.sql` (also in `setup_all.sql`).
+
 ## Belum dirilis — langganan bulanan merchant (2026-12-26)
 - Pak D (2026-12-26): "gimana kalau langganan bulanan saja?" dan "ok setuju". Menggantikan komisi booking.
 - **Paket:** Dasar gratis; Pro Rp199.000 per bulan (tampil paling atas dengan label "Bersponsor", promo, booking); usaha baru mendapat Pro gratis 3 bulan, satu kali per usaha.

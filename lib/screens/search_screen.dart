@@ -14,7 +14,7 @@ import '../services/pet_posts.dart';
 import '../services/search.dart';
 import '../theme.dart';
 import 'area_map.dart' show mapMerchantIcons;
-import 'community_screens.dart' show CommunityChatScreen;
+import 'community_screens.dart' show CommunityAvatar, CommunityChatScreen;
 import 'merchant_listing_screens.dart' show showMerchantSheet;
 import 'pet_posts_screens.dart';
 import 'social_feed_screens.dart';
@@ -288,10 +288,7 @@ class _SearchScreenState extends State<SearchScreen> {
   Widget communityRow(Community c) => ListTile(
     key: ValueKey('found-community-${c.id}'),
     onTap: c.isMember ? () => openCommunity(c) : null,
-    leading: CircleAvatar(
-      backgroundColor: KumpawColors.butter,
-      child: Text(c.name.characters.first.toUpperCase()),
-    ),
+    leading: CommunityAvatar(backend: api, community: c),
     title: Text(c.name),
     subtitle: Text(
       [
