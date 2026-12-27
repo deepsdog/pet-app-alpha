@@ -8,6 +8,13 @@
 - Kebijakan v1.15: Privasi dan Pedoman Komunitas menyebut gambar profil komunitas.
 - Migration `036_community_photo.sql` (also in `setup_all.sql`).
 
+## Belum dirilis — animasi transisi halaman (2026-12-27)
+- Pak D (2026-12-27): "setiap pergantian page, tambahkan animasi transisi agar tampilan lebih menarik".
+- Halaman baru meluncur dari kanan sebagai kartu membulat, halaman lama mundur sedikit; menutup halaman memutar kebalikannya. iPhone tetap memakai geseran bawaan agar usap-kembali berfungsi.
+- Tab bawah, pilih bahasa, dan masuk/keluar akun berganti dengan geser dan pudar.
+- "Kurangi gerakan" di pengaturan HP mematikan animasi ini.
+- Kode: `lib/transitions.dart`. Layar baru dengan `MaterialPageRoute` otomatis ikut.
+
 ## Belum dirilis — diskon merchant untuk pengguna Premium (2026-12-27)
 - Pak D (2026-12-27): "untuk pengguna premium, tawarkan diskon dari merchant, berarti siapkan juga bentuk kerjasama tersebut".
 - **Merchant** (Layanan > Kerja sama diskon Premium; web dan Android): semua usaha terverifikasi, Dasar maupun Pro, dapat menawarkan maksimal 3 diskon (persen atau rupiah) tanpa biaya. Setiap diskon mencatat persetujuan ketentuan kerja sama.

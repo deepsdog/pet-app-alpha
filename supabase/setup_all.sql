@@ -7532,6 +7532,9 @@ grant execute on function
   public.report_community_photo(uuid, text), public.list_communities(text)
 to authenticated;
 revoke all on function private.clear_photo_of_old_owner() from public, anon, authenticated;
+
+commit;
+
 -- ===== supabase/migrations/037_member_discounts.sql =====
 -- 037_member_discounts.sql — discounts from merchants for Premium users
 -- (Pak D 2026-12-27: "untuk pengguna premium, tawarkan diskon dari merchant,

@@ -7,6 +7,7 @@ import 'services/demo_store.dart';
 import 'screens/home.dart';
 import 'screens/connected.dart';
 import 'theme.dart';
+import 'transitions.dart';
 
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -34,7 +35,16 @@ Future<void> main() async {
           supportedLocales: const [Locale('id'), Locale('en')],
           localizationsDelegates: GlobalMaterialLocalizations.delegates,
           theme: kumpawTheme(),
-          home: const LanguageGate(child: ConnectedGate()),
+          home: LanguageGate(
+            // Signing in or out swaps the whole page.
+            child: StreamBuilder<AuthState>(
+              stream: Supabase.instance.client.auth.onAuthStateChange,
+              builder: (context, _) => PageSwitch(
+                page: Supabase.instance.client.auth.currentUser?.id ?? '',
+                child: const ConnectedGate(),
+              ),
+            ),
+          ),
         ),
       ),
     );

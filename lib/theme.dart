@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'transitions.dart';
+
 /// Kumpaw look (brand 2026-12): warm cream background, sunny yellow and
 /// cocoa brown from the K logo, orange from the cat-and-dog mascot, rounded
 /// type (Fredoka for titles, Nunito for text) and soft rounded shapes.
@@ -78,6 +80,7 @@ ThemeData kumpawTheme() {
   );
   return base.copyWith(
     scaffoldBackgroundColor: KumpawColors.cream,
+    pageTransitionsTheme: kumpawPageTransitions,
     textTheme: text.copyWith(
       displayLarge: d(text.displayLarge, 50),
       displayMedium: d(text.displayMedium, 40),
