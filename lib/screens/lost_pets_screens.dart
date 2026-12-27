@@ -1331,17 +1331,18 @@ class _LostPetFormScreenState extends State<LostPetFormScreen> {
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback(
-      (_) => run(() async {
-        final p = await widget.backend.myPets();
-        if (!mounted) return;
-        setState(() {
-          pets = p;
-          loaded = true;
-          if (p.length == 1) petId = '${p.first['id']}';
-        });
-      }),
-    );
+    WidgetsBinding.instance.addPostFrameCallback((_) => run(loadPets));
+  }
+
+  Future<void> loadPets() async {
+    final p = await widget.backend.myPets();
+    if (!mounted) return;
+    setState(() {
+      pets = p;
+      loaded = true;
+      status = '';
+      if (p.length == 1) petId = '${p.first['id']}';
+    });
   }
 
   @override
@@ -1365,7 +1366,7 @@ class _LostPetFormScreenState extends State<LostPetFormScreen> {
     }
   }
 
-  Future<void> pickPhoto() async {
+  Future<void> pickPhoto() => run(() async {
     final raw = await widget.picker();
     if (raw == null) return;
     final jpeg = preparePhoto(raw);
@@ -1378,7 +1379,7 @@ class _LostPetFormScreenState extends State<LostPetFormScreen> {
         status = '';
       }
     });
-  }
+  });
 
   Future<void> useMyLocation() => run(() async {
     final pos = await widget.locator();
@@ -1516,6 +1517,13 @@ class _LostPetFormScreenState extends State<LostPetFormScreen> {
           padding: const EdgeInsets.all(16),
           children: [
             if (busy) const LinearProgressIndicator(),
+            if (!loaded && !busy)
+              OutlinedButton.icon(
+                key: const Key('lost-pets-retry'),
+                onPressed: () => run(loadPets),
+                icon: const Icon(Icons.refresh),
+                label: Text(tr('Coba lagi')),
+              ),
             if (loaded && pets.isEmpty)
               Text(
                 tr(

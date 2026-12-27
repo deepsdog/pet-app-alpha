@@ -70,8 +70,20 @@ class LiveLocationCard extends StatefulWidget {
   State<LiveLocationCard> createState() => _LiveLocationCardState();
 }
 
-class _LiveLocationCardState extends State<LiveLocationCard> {
-  LiveSession? session;
+class _LiveLocationCardState extends State<LiveLocationCard>
+    with AutomaticKeepAliveClientMixin {
+  LiveSession? _session;
+  LiveSession? get session => _session;
+  set session(LiveSession? s) {
+    _session = s;
+    updateKeepAlive();
+  }
+
+  /// The card sits in a scrolling list. While sharing it must stay alive when
+  /// scrolled off screen, or the timer below stops and friends see an old spot.
+  @override
+  bool get wantKeepAlive => _session != null;
+
   List<LiveFriend> friends = [];
   String status = '';
   bool busy = false;
@@ -127,13 +139,13 @@ class _LiveLocationCardState extends State<LiveLocationCard> {
   }
 
   Future<void> sendPosition() async {
-    final fix = await widget.locator();
-    if (!mounted) return;
-    if (fix.lat == null || fix.lng == null) {
-      setState(() => status = fix.error ?? tr('Lokasi tidak tersedia'));
-      return;
-    }
     try {
+      final fix = await widget.locator(); // throws when no fix within 20 s
+      if (!mounted) return;
+      if (fix.lat == null || fix.lng == null) {
+        setState(() => status = fix.error ?? tr('Lokasi tidak tersedia'));
+        return;
+      }
       final still = await api.update(fix.lat!, fix.lng!, fix.accuracy);
       if (!mounted) return;
       setState(() {
@@ -224,6 +236,7 @@ class _LiveLocationCardState extends State<LiveLocationCard> {
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     final s = session;
     final text = Theme.of(context).textTheme;
     return Card(

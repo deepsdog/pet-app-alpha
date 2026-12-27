@@ -514,11 +514,14 @@ class _FlashViewerScreenState extends State<FlashViewerScreen> {
     });
     try {
       final u = await widget.flash.open(f.id);
-      if (mounted) setState(() => url = u);
+      if (mounted && current?.id == f.id) setState(() => url = u);
     } catch (e) {
-      if (mounted) setState(() => status = friendlyError(e));
+      if (mounted && current?.id == f.id) {
+        setState(() => status = friendlyError(e));
+      }
     } finally {
-      if (mounted) setState(() => loading = false);
+      // A late answer for a Flash already skipped must not touch this one.
+      if (mounted && current?.id == f.id) setState(() => loading = false);
     }
   }
 
@@ -537,14 +540,15 @@ class _FlashViewerScreenState extends State<FlashViewerScreen> {
     final value = reaction == code ? null : code;
     try {
       await widget.flash.react(f.id, value);
-      if (mounted) setState(() => reaction = value);
+      if (mounted && current?.id == f.id) setState(() => reaction = value);
     } catch (e) {
       if (mounted) setState(() => status = friendlyError(e));
     }
   }
 
   Future<void> sendReply() async {
-    final text = reply.text.trim();
+    final sent = reply.text;
+    final text = sent.trim();
     final f = current;
     if (text.isEmpty || f == null) return;
     try {
@@ -554,8 +558,8 @@ class _FlashViewerScreenState extends State<FlashViewerScreen> {
             ? tr('⚡ Balasan Flash: {0}', [text])
             : tr('⚡ Balasan Flash "{0}": {1}', [f.caption, text]),
       );
-      reply.clear();
       if (mounted) {
+        clearSent(reply, sent);
         setState(
           () => notice = tr('Balasan terkirim ke chat {0}', [widget.ownerName]),
         );

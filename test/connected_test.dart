@@ -792,6 +792,9 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Blokir'));
     await tester.pumpAndSettle();
+    expect(api.calls, isNot(contains('block:o1'))); // asks first
+    await tester.tap(find.widgetWithText(FilledButton, 'Blokir'));
+    await tester.pumpAndSettle();
     expect(api.calls, containsAllInOrder(['report:o1', 'block:o1']));
   });
 

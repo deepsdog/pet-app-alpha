@@ -47,13 +47,31 @@ Future<String?> uploadPickedPhoto(
   return api.uploadPhoto(kind, jpeg);
 }
 
+/// Empties [c] after a successful send, but keeps what was typed while the
+/// message was on its way.
+void clearSent(TextEditingController c, String sent) {
+  final now = c.text;
+  if (now == sent) {
+    c.clear();
+  } else if (now.startsWith(sent)) {
+    final rest = now.substring(sent.length);
+    c.value = TextEditingValue(
+      text: rest,
+      selection: TextSelection.collapsed(offset: rest.length),
+    );
+  }
+}
+
 /// Small helper so every screen handles busy state and safe errors alike.
 mixin BusyMixin<T extends StatefulWidget> on State<T> {
   bool busy = false;
   String status = '';
   Future<void> run(Future<void> Function() action) async {
     if (busy) return;
-    setState(() => busy = true);
+    setState(() {
+      busy = true;
+      status = ''; // an old error must not outlive a later success
+    });
     try {
       await action();
     } catch (e) {
@@ -184,6 +202,10 @@ class _PetEditorScreenState extends State<PetEditorScreen> with BusyMixin {
   DateTime? birthDate;
   bool registrationPublic = false, microchipPublic = false;
 
+  /// The form may only be saved once the stored details are in it: saving
+  /// writes every field, so an unloaded form would erase them all.
+  bool detailsLoaded = false;
+
   @override
   void initState() {
     super.initState();
@@ -203,6 +225,7 @@ class _PetEditorScreenState extends State<PetEditorScreen> with BusyMixin {
       birthDate = d.birthDate;
       registrationPublic = d.registrationPublic;
       microchipPublic = d.microchipPublic;
+      detailsLoaded = true;
     });
   }
 
@@ -330,6 +353,19 @@ class _PetEditorScreenState extends State<PetEditorScreen> with BusyMixin {
       tr('Detail & stamboom (opsional)'),
       style: Theme.of(context).textTheme.titleMedium,
     ),
+    if (!detailsLoaded) ...[
+      if (!busy)
+        OutlinedButton.icon(
+          key: const Key('pet-details-retry'),
+          onPressed: () => run(loadDetails),
+          icon: const Icon(Icons.refresh),
+          label: Text(tr('Coba lagi')),
+        ),
+    ] else
+      ...detailFields(),
+  ];
+
+  List<Widget> detailFields() => [
     field('registered_name'),
     field('registry'),
     field('registration_number'),
@@ -807,8 +843,10 @@ class _ChatScreenState extends State<ChatScreen> with BusyMixin {
       return;
     }
     await run(() async {
-      await api.sendMessage(widget.otherId, input.text);
-      input.clear();
+      final sent = input.text;
+      await api.sendMessage(widget.otherId, sent);
+      if (!mounted) return;
+      clearSent(input, sent);
       await load();
     });
   }

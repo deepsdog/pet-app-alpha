@@ -6,6 +6,32 @@ import '../l10n/language.dart';
 import '../services/backend.dart';
 import 'connected.dart' show ReportDialog;
 
+/// Asks before something that cannot simply be undone.
+Future<bool> confirmAction(
+  BuildContext context,
+  String title,
+  String body,
+  String action,
+) async =>
+    await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text(title),
+        content: Text(body),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(c, false),
+            child: Text(tr('Batal')),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(c, true),
+            child: Text(action),
+          ),
+        ],
+      ),
+    ) ==
+    true;
+
 class SafetyMenu extends StatelessWidget {
   final Backend backend;
   final String otherId, otherName;
@@ -17,31 +43,6 @@ class SafetyMenu extends StatelessWidget {
     required this.otherName,
     required this.isFriend,
   });
-
-  Future<bool> _confirm(
-    BuildContext context,
-    String title,
-    String body,
-    String action,
-  ) async =>
-      await showDialog<bool>(
-        context: context,
-        builder: (c) => AlertDialog(
-          title: Text(title),
-          content: Text(body),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(c, false),
-              child: Text(tr('Batal')),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(c, true),
-              child: Text(action),
-            ),
-          ],
-        ),
-      ) ==
-      true;
 
   Future<void> _select(BuildContext context, String action) async {
     // Both outlive this screen, which closes after a block or unfriend.
@@ -60,7 +61,7 @@ class SafetyMenu extends StatelessWidget {
           await backend.report(otherId, reason);
           say(tr('Laporan terkirim. Terima kasih.'));
         case 'block':
-          if (!await _confirm(
+          if (!await confirmAction(
             context,
             tr('Blokir {0}?', [otherName]),
             tr('Anda tidak akan saling melihat profil, unggahan dan pesan.'),
@@ -72,7 +73,7 @@ class SafetyMenu extends StatelessWidget {
           say(tr('{0} diblokir', [otherName]));
           navigator.popUntil((r) => r.isFirst);
         case 'unfriend':
-          if (!await _confirm(
+          if (!await confirmAction(
             context,
             tr('Hapus {0} dari teman?', [otherName]),
             tr('Chat, Flash, dan lokasi live di antara Anda berhenti.'),

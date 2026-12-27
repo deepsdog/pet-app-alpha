@@ -1469,12 +1469,10 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
       return;
     }
     await guard(() async {
-      await widget.posts.addPostComment(
-        post.id,
-        comment.text,
-        parentId: replyTo?.id,
-      );
-      comment.clear();
+      final sent = comment.text;
+      await widget.posts.addPostComment(post.id, sent, parentId: replyTo?.id);
+      if (!mounted) return;
+      clearSent(comment, sent);
       replyTo = null;
       status = '';
     });
@@ -1603,7 +1601,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
       await widget.posts.updatePost(post.id, text);
       setState(
         () => post = post.copyWith(
-          caption: text.trim().isEmpty ? null : text.trim(),
+          caption: () => text.trim().isEmpty ? null : text.trim(),
         ),
       );
     });
@@ -1994,18 +1992,26 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
   @override
   void initState() {
     super.initState();
-    widget.backend
-        .myPets()
-        .then((rows) {
-          if (!mounted) return;
-          setState(() {
-            pets = rows;
-            if (rows.length == 1) petId = '${rows.first['id']}';
-          });
-        })
-        .catchError((Object e) {
-          if (mounted) setState(() => status = friendlyError(e));
-        });
+    loadPets();
+  }
+
+  bool petsFailed = false;
+
+  Future<void> loadPets() async {
+    try {
+      final rows = await widget.backend.myPets();
+      if (!mounted) return;
+      setState(() {
+        pets = rows;
+        if (rows.length == 1) petId = '${rows.first['id']}';
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        petsFailed = true;
+        status = friendlyError(e);
+      });
+    }
   }
 
   @override
@@ -2187,7 +2193,20 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
             ],
           ),
           const SizedBox(height: 12),
-          if (list == null)
+          if (list == null && petsFailed)
+            OutlinedButton.icon(
+              key: const ValueKey('post-pets-retry'),
+              onPressed: () {
+                setState(() {
+                  petsFailed = false;
+                  status = '';
+                });
+                loadPets();
+              },
+              icon: const Icon(Icons.refresh),
+              label: Text(tr('Coba lagi')),
+            )
+          else if (list == null)
             const LinearProgressIndicator()
           else if (list.isEmpty)
             Text(

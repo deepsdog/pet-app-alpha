@@ -1,5 +1,13 @@
 # Changelog
 
+## Belum dirilis — audit bug (2026-12-27)
+- **Data hilang:** "Simpan detail" pet tidak bisa ditekan sebelum detail lama termuat (sebelumnya gagal muat lalu simpan mengosongkan semua kolom, termasuk nomor mikrocip). Nama dan bio yang sedang diketik tidak lagi tertimpa saat halaman memuat ulang. Keterangan unggahan yang sudah dihapus tidak muncul lagi saat mengganti Teman/Publik. Teks yang diketik selama pesan dikirim tidak ikut terhapus (chat, komunitas, komentar, balasan Flash).
+- **Lokasi live** tetap terkirim saat kartunya tergulir keluar layar, dan tidak macet bila GPS gagal.
+- **Konfirmasi** sebelum menghapus pet dan memblokir dari daftar sekitar.
+- **Obrolan komunitas** memuat pesan yang masuk selama mengirim dan saat aplikasi dibuka kembali.
+- Flash: foto yang terlambat datang tidak tampil di Flash berikutnya. Pesan galat lama hilang setelah aksi berikutnya. Formulir unggah dan pet hilang punya tombol "Coba lagi".
+- Migration `038_declined_and_post_avatar.sql` (also in `setup_all.sql`): yang menolak permintaan teman kini bisa meminta sendiri di kemudian hari (penolakan tetap tidak diungkap); foto profil pemilik unggahan Publik tampil bagi semua pengguna yang masuk, sesuai Kebijakan Privasi.
+
 ## Belum dirilis — teks izin lokasi iOS (2026-12-27)
 - Email Apple untuk build 1.0.0 (2002), ITMS-90683: `Info.plist` kini memuat `NSLocationAlwaysAndWhenInUseUsageDescription`. Aplikasi tetap hanya meminta izin "Saat Menggunakan App"; tidak ada lokasi latar belakang.
 

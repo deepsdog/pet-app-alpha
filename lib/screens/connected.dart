@@ -30,6 +30,7 @@ import 'pet_posts_screens.dart';
 import 'policy_consent_screen.dart';
 import 'services_screens.dart';
 import 'social_button.dart';
+import 'safety_menu.dart';
 import 'social_screens.dart';
 import '../l10n/language.dart';
 import '../l10n/language_picker.dart';
@@ -738,7 +739,10 @@ class _HomeTabState extends State<HomeTab> {
 
   Future<void> run(Future<void> Function() action) async {
     if (busy) return;
-    setState(() => busy = true);
+    setState(() {
+      busy = true;
+      status = '';
+    });
     try {
       await action();
     } catch (e) {
@@ -748,12 +752,20 @@ class _HomeTabState extends State<HomeTab> {
     }
   }
 
+  /// Name and bio as last read from the server.
+  String loadedName = '', loadedBio = '';
+
+  /// False when an existing profile could not be read: an empty bio field
+  /// then does not mean that the user has no bio.
+  bool bioReady = false;
+
   Future<void> load() async {
     OwnerProfile? me;
+    Object? profileError;
     try {
       me = await api.ownerProfile(api.myId);
-    } catch (_) {
-      me = null; // profile not saved yet
+    } catch (e) {
+      profileError = e; // expected while the profile is not saved yet
     }
     final url = await api.photoUrl(me?.avatarPath);
     final n = await api.displayName();
@@ -770,9 +782,17 @@ class _HomeTabState extends State<HomeTab> {
     if (!mounted) return;
     setState(() {
       if (m != null) merchants = m;
-      name.text = n ?? '';
-      bio.text = me?.bio ?? '';
-      avatarUrl = url;
+      // Never overwrite what the user is still typing.
+      if (name.text == loadedName) name.text = n ?? '';
+      loadedName = n ?? '';
+      if (me != null) {
+        if (bio.text == loadedBio) bio.text = me.bio ?? '';
+        loadedBio = me.bio ?? '';
+        avatarUrl = url;
+      } else if (n != null) {
+        status = friendlyError(profileError!);
+      }
+      bioReady = me != null || n == null;
       own = pets;
       discovery = s;
       if (!s.visible) {
@@ -1185,6 +1205,7 @@ class _HomeTabState extends State<HomeTab> {
                       return;
                     }
                     await api.saveProfile(name.text);
+                    loadedName = name.text;
                     await load();
                     if (mounted) {
                       setState(() => status = tr('Profil tersimpan'));
@@ -1242,7 +1263,12 @@ class _HomeTabState extends State<HomeTab> {
                       setState(() => status = err);
                       return;
                     }
+                    if (!bioReady && bio.text.trim().isEmpty) {
+                      await load();
+                      return;
+                    }
                     await api.saveBio(bio.text);
+                    loadedBio = bio.text;
                     if (mounted) {
                       setState(() => status = tr('Bio tersimpan'));
                     }
@@ -1319,10 +1345,23 @@ class _HomeTabState extends State<HomeTab> {
                 tooltip: tr('Hapus'),
                 onPressed: busy
                     ? null
-                    : () => run(() async {
-                        await api.deletePet('${p['id']}');
-                        await load();
-                      }),
+                    : () async {
+                        if (!await confirmAction(
+                          context,
+                          tr('Hapus {0}?', ['${p['name']}']),
+                          tr(
+                            'Profil, unggahan, dan pengumuman hilang hewan ini ikut dihapus permanen.',
+                          ),
+                          tr('Hapus'),
+                        )) {
+                          return;
+                        }
+                        if (!mounted) return;
+                        await run(() async {
+                          await api.deletePet('${p['id']}');
+                          await load();
+                        });
+                      },
                 icon: const Icon(Icons.delete_outline),
               ),
             ),
@@ -1518,10 +1557,23 @@ class _HomeTabState extends State<HomeTab> {
                       tooltip: tr('Blokir'),
                       onPressed: busy
                           ? null
-                          : () => run(() async {
-                              await api.block(p.ownerId);
-                              await search();
-                            }),
+                          : () async {
+                              if (!await confirmAction(
+                                context,
+                                tr('Blokir {0}?', [p.ownerName]),
+                                tr(
+                                  'Anda tidak akan saling melihat profil, unggahan dan pesan.',
+                                ),
+                                tr('Blokir'),
+                              )) {
+                                return;
+                              }
+                              if (!mounted) return;
+                              await run(() async {
+                                await api.block(p.ownerId);
+                                await search();
+                              });
+                            },
                       icon: const Icon(Icons.block),
                     ),
                   ],

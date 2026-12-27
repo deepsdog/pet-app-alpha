@@ -13,7 +13,7 @@ import '../services/phone.dart';
 import '../theme.dart';
 import 'phone_verify_screen.dart';
 import 'social_screens.dart'
-    show BusyMixin, PhotoPicker, PhotoUrlCache, pickPhoto;
+    show BusyMixin, clearSent, PhotoPicker, PhotoUrlCache, pickPhoto;
 import '../l10n/language.dart';
 import '../l10n/language_picker.dart';
 
@@ -839,6 +839,7 @@ class _CommunityChatScreenState extends State<CommunityChatScreen>
   final input = TextEditingController();
   List<CommunityMessage> messages = [];
   StreamSubscription<void>? sub;
+  late final AppLifecycleListener lifecycle;
   Backend get api => widget.backend;
   late Community c = widget.community;
 
@@ -846,12 +847,16 @@ class _CommunityChatScreenState extends State<CommunityChatScreen>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) => run(load));
-    sub = api.communityEvents(c.id).listen((_) => run(load));
+    // Not through run(): it skips the reload while a send is in progress.
+    sub = api.communityEvents(c.id).listen((_) => load().catchError((_) {}));
+    // Messages that arrived while the phone was locked.
+    lifecycle = AppLifecycleListener(onResume: () => load().catchError((_) {}));
   }
 
   @override
   void dispose() {
     sub?.cancel();
+    lifecycle.dispose();
     input.dispose();
     super.dispose();
   }
@@ -862,11 +867,13 @@ class _CommunityChatScreenState extends State<CommunityChatScreen>
   }
 
   Future<void> send() async {
-    final text = input.text.trim();
+    final sent = input.text;
+    final text = sent.trim();
     if (text.isEmpty) return;
     await run(() async {
       await api.sendCommunityMessage(c.id, text);
-      input.clear();
+      if (!mounted) return;
+      clearSent(input, sent);
       await load();
     });
   }
