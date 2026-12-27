@@ -15,6 +15,7 @@ import '../services/payments.dart';
 import '../theme.dart';
 import 'connected.dart' show Locator;
 import 'social_screens.dart' show BusyMixin;
+import 'member_discount_screens.dart';
 import 'subscription_screens.dart';
 import '../l10n/language.dart';
 import '../l10n/language_picker.dart';
@@ -389,6 +390,8 @@ class _ServicesTabState extends State<ServicesTab> with BusyMixin {
             MerchantInboxCard(inbox: api.merchantInbox!),
           if (api.subscriptions != null)
             AdminProCard(subscriptions: api.subscriptions!),
+          if (api.memberDiscounts != null)
+            AdminDiscountCard(discounts: api.memberDiscounts!),
           if (!ios) ...[
             Card(
               color: KumpawColors.mint,
@@ -535,6 +538,8 @@ class _ServicesTabState extends State<ServicesTab> with BusyMixin {
               subscriptions: api.subscriptions!,
               sell: widget.sellPlans,
             ),
+          if (!ios && mine.isNotEmpty && api.memberDiscounts != null)
+            MerchantDiscountSection(discounts: api.memberDiscounts!),
           if (bookings.isNotEmpty) ...[
             const SizedBox(height: 12),
             Text('Booking', style: text.titleMedium),
@@ -546,25 +551,7 @@ class _ServicesTabState extends State<ServicesTab> with BusyMixin {
             ...promoOptIn(),
           ],
           const SizedBox(height: 12),
-          if (!ios)
-            Card(
-              child: ListTile(
-                leading: Icon(Icons.workspace_premium_outlined),
-                title: Text('Premium'),
-                subtitle: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      tr(
-                        'Diari tanpa batas, rekam kesehatan lengkap, lencana stamboom terverifikasi, statistik. Fitur keamanan, chat, dan peta tetap gratis.',
-                      ),
-                    ),
-                    SizedBox(height: 6),
-                    ComingSoonChip(),
-                  ],
-                ),
-              ),
-            ),
+          PremiumCard(discounts: api.memberDiscounts, hideWithoutPremium: ios),
           const Divider(),
           const LegalLinks(),
         ],
@@ -654,6 +641,8 @@ class _ServicesTabState extends State<ServicesTab> with BusyMixin {
             subscriptions: api.subscriptions!,
             sell: widget.sellPlans,
           ),
+        if (mine.isNotEmpty && api.memberDiscounts != null)
+          MerchantDiscountSection(discounts: api.memberDiscounts!),
         OutlinedButton.icon(
           onPressed: busy
               ? null
@@ -672,17 +661,7 @@ class _ServicesTabState extends State<ServicesTab> with BusyMixin {
           label: Text(tr('Daftarkan bisnis')),
         ),
         const Divider(),
-        Card(
-          child: ListTile(
-            leading: Icon(Icons.workspace_premium_outlined),
-            title: Text(tr('Premium — segera hadir')),
-            subtitle: Text(
-              tr(
-                'Diari tanpa batas, rekam kesehatan lengkap, lencana stamboom terverifikasi, statistik. Fitur keamanan, chat, dan peta tetap gratis.',
-              ),
-            ),
-          ),
-        ),
+        PremiumCard(discounts: api.memberDiscounts),
         const Divider(),
         const LegalLinks(),
       ],

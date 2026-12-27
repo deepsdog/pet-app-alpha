@@ -19,6 +19,7 @@ Kumpaw's features may change, and this policy will be updated to follow those ch
 - Services and merchants: booking requests, booking notes, and business data if you register as a merchant (business name, category, business location, phone number, website, address).
 - Merchant sign-up form: business name, service categories, city and district, business address, Google Maps link (optional, seen only by the Kumpaw team), name of the person in charge, WhatsApp/phone number, email, social media account or website, short description, and a copy of the KTP (individual applicants) or deed of establishment (business entities). You may cover KTP data that is not needed, such as religion and marital status.
 - Business plan subscription: the plan and its period, bills, transfer code, and the name of the sending account holder that you enter.
+- Premium discounts: the discounts you use, the codes created and when they were used; for merchants, the discounts offered and acceptance of their terms.
 - Business on the map: the business location point you mark and your consent to show it.
 - Consents: your choices to receive promos, to be findable by friends, and to share your area.
 
@@ -48,6 +49,7 @@ We do not collect location in the background (live location is only sent while t
 | Promos from merchants | Your consent (default: off) |
 | Verifying the identity of and contacting businesses that fill in the merchant sign-up form | Your consent on the form, which you may withdraw at any time |
 | Managing business plan subscriptions and matching transfers | Performance of a contract (Merchant Terms) and bookkeeping obligations |
+| Giving Premium discounts and applying their usage limits | Performance of a contract |
 | Showing approved businesses on the map and in service lists | Separate consent when you tap "Show on the map", which you may withdraw at any time |
 | Security, abuse prevention, report moderation | Legitimate interests of Us and other users |
 | Meeting legal obligations and lawful requests from authorities | Legal obligation |
@@ -62,6 +64,7 @@ We do not collect location in the background (live location is only sent while t
 - **The Kumpaw admin team** alone can see the contents of the merchant sign-up form, including the KTP/deed. The KTP/deed is kept in private storage that other users cannot open, and the form contents are not shown publicly, except the business data you agree to show (see the next item).
 - **Approved businesses.** Only if you tap "Show on the map" and agree, signed-in users can see the business name, categories, description, business address (or district) and city, phone/WhatsApp number, social media or website, and the location point you marked. The person in charge, email and KTP/deed are not shown.
 - **Merchants** you book receive your display name, schedule, service and booking notes.
+- **Merchants that give Premium discounts** only see that your code is valid, which discount applies and the number of uses, not your name or profile.
 - **Data Processors** working on Our behalf:
     - Supabase (database, authentication, photo storage, realtime);
     - GitHub Pages (hosting of the web version);
@@ -83,6 +86,7 @@ The servers of the providers above may be located outside Indonesia. We only tra
 - Merchant sign-up form: no longer than 12 months from the last update, or until you withdraw the application in "My business registrations" (the data and KTP/deed are deleted immediately).
 - Business on the map: until you remove it in "My businesses on the map", withdraw the application, or delete your account.
 - Payment records of business plan subscriptions (business name, amount, sender name, date): 10 years under tax bookkeeping rules, also after the account is deleted.
+- Records of Premium discounts used: while your account is active and that discount is stored.
 - Pet photos & videos with their likes and comments, and your list of saved posts: until you delete that post or your account. Leftover files from failed/cancelled uploads are deleted automatically.
 - Flash with the list of who opened it and their reactions: kept in your private archive for 7 days from sending, then deleted automatically (or sooner if you delete it or delete your account). A reported Flash may be reviewed by admins during that period.
 - Lost pet announcements with their photos and "I saw it" reports: active for 30 days (can be extended); deleted automatically 30 days after being marked found, closed or expired, or immediately when you delete them or your account.
