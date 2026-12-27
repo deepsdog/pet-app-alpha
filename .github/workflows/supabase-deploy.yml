@@ -97,6 +97,20 @@ jobs:
           fi
           echo "ada=true" >> "$GITHUB_OUTPUT"
 
+      # Hanya membaca: juga berjalan di mode cek. Key yang salah tidak menahan
+      # migration, tetapi step ini ditandai merah di ringkasan.
+      - name: Cek key Sign in with Apple
+        continue-on-error: true
+        env:
+          TEAM: ${{ secrets.APPLE_TEAM_ID }}
+          KEY_ID: ${{ secrets.APPLE_SIGNIN_KEY_ID }}
+          P8: ${{ secrets.APPLE_SIGNIN_KEY_P8 }}
+        run: |
+          if [ -z "$TEAM" ] || [ -z "$KEY_ID" ] || [ -z "$P8" ]; then
+            echo "Secret Apple belum lengkap; key tidak diperiksa."; exit 0
+          fi
+          node --experimental-strip-types scripts/check_apple_signin_key.mjs
+
       - name: Cari alamat database (connection pooler)
         if: steps.secret.outputs.ada == 'true'
         env:
