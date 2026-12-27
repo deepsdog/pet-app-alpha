@@ -303,6 +303,7 @@ const stringsEn = <String, String>{
   'Layanan, mis. vaksin, grooming': 'Service, e.g. vaccination, grooming',
   'Lewat email atau nomor HP terverifikasi yang mereka simpan.':
       'Via the verified email or phone number they have saved.',
+  'Lewati': 'Skip',
   'Lihat area (±100 m)': 'View area (±100 m)',
   'Lihat foto & kabari pemilik lewat Kumpaw: {0}':
       'See the photo & tell the owner via Kumpaw: {0}',

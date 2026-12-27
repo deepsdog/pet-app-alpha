@@ -1,5 +1,11 @@
 # Changelog
 
+## Belum dirilis — video pembuka (2026-12-27)
+- Pak D (2026-12-27): video hewan nyata berkumpul, berubah menjadi kartun, lalu membentuk ikon Kumpaw, "untuk opening kalau orang buka web atau aplikasinya".
+- Diputar sekali sehari per perangkat (5,6 detik, tanpa suara); ketuk di mana saja untuk melewati. Aplikasi tetap dimuat di belakangnya.
+- Jika video tidak siap dalam 2,5 detik, atau "Kurangi gerakan" aktif, aplikasi langsung terbuka.
+- Kode: `lib/opening_video.dart`; video: `assets/video/opening.mp4`. Tanpa migrasi.
+
 ## Belum dirilis — teks izin lokasi iOS (2026-12-27)
 - Email Apple untuk build 1.0.0 (2002), ITMS-90683: `Info.plist` kini memuat `NSLocationAlwaysAndWhenInUseUsageDescription`. Aplikasi tetap hanya meminta izin "Saat Menggunakan App"; tidak ada lokasi latar belakang.
 
