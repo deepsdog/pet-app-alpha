@@ -5,7 +5,22 @@
 - **Masuk:** Facebook biru dengan logo putih; Google putih dengan logo empat warna (aturan merek Google).
 - **Persetujuan:** akun baru lewat Google, Facebook, atau Apple harus mencentang Syarat & Ketentuan dan Kebijakan Privasi sebelum aplikasi terbuka, atau menghapus akunnya. Pendaftaran email tetap mencentang di formulir. Versi dan waktunya dicatat di `private.consent_log`. Akun lama tidak ditanya.
 - **Teman:** kartu "Cari teman" dan "Ajak teman" pindah ke bawah daftar teman; tombolnya 80% dari ukuran semula.
-- Migration `035_signup_consent.sql` (also in `setup_all.sql`). Kebijakan Privasi v1.15.
+- Migration `035_signup_consent.sql` (also in `setup_all.sql`). Kebijakan Privasi v1.16.
+
+## Belum dirilis — gambar profil komunitas (2026-12-27)
+- Pak D (2026-12-27): "untuk communities, ada pilihan untuk upload gambar profile communities tersebut".
+- Pemilik komunitas bisa menambah, mengganti, dan menghapus gambar profil saat membuat komunitas atau lewat Info komunitas > "Ubah info & gambar". Gambar tampil di daftar komunitas, pencarian, judul obrolan, dan Info komunitas; tanpa gambar tetap huruf pertama nama.
+- Logo boleh: pemeriksaan "foto harus ada hewan" tidak berlaku untuk gambar komunitas. Anggota bisa melaporkan gambar; setelah 3 pelapor tepercaya gambar disembunyikan.
+- Gambar dengan latar transparan kini diberi latar putih (sebelumnya bisa menjadi hitam), berlaku untuk semua unggahan foto.
+- Kebijakan v1.15: Privasi dan Pedoman Komunitas menyebut gambar profil komunitas.
+- Migration `036_community_photo.sql` (also in `setup_all.sql`).
+
+## Belum dirilis — animasi transisi halaman (2026-12-27)
+- Pak D (2026-12-27): "setiap pergantian page, tambahkan animasi transisi agar tampilan lebih menarik".
+- Halaman baru meluncur dari kanan sebagai kartu membulat, halaman lama mundur sedikit; menutup halaman memutar kebalikannya. iPhone tetap memakai geseran bawaan agar usap-kembali berfungsi.
+- Tab bawah, pilih bahasa, dan masuk/keluar akun berganti dengan geser dan pudar.
+- "Kurangi gerakan" di pengaturan HP mematikan animasi ini.
+- Kode: `lib/transitions.dart`. Layar baru dengan `MaterialPageRoute` otomatis ikut.
 
 ## Belum dirilis — diskon merchant untuk pengguna Premium (2026-12-27)
 - Pak D (2026-12-27): "untuk pengguna premium, tawarkan diskon dari merchant, berarti siapkan juga bentuk kerjasama tersebut".

@@ -1,6 +1,6 @@
 # Pedoman Komunitas Kumpaw
 
-Versi 1.15, berlaku sejak 27 Desember 2026.
+Versi 1.16, berlaku sejak 27 Desember 2026.
 
 Kumpaw adalah tempat pencinta hewan saling kenal, berbagi, dan bertemu. Pedoman ini berlaku untuk profil, pesan pribadi, komunitas, foto, dan semua interaksi di Kumpaw.
 
@@ -44,6 +44,7 @@ Kumpaw adalah tempat pencinta hewan saling kenal, berbagi, dan bertemu. Pedoman 
 ## Peran pemilik komunitas
 
 - Pemilik komunitas menetapkan topik komunitasnya dan dapat menghapus pesan, serta mengeluarkan dan memblokir anggota yang melanggar.
+- Pemilik dapat memasang gambar profil komunitas, termasuk logo. Pakai gambar milik sendiri atau yang berhak dipakai; gambar yang melanggar dapat dilaporkan dan disembunyikan.
 - Pemilik tetap terikat pedoman ini dan tidak boleh memakai komunitas untuk tujuan yang dilarang.
 - Saat pemilik menghapus akun, komunitas dialihkan ke anggota terlama.
 

@@ -14,6 +14,7 @@ import '../services/commerce.dart'
         mapMerchantCategories,
         merchantsLiveDefault;
 import '../theme.dart';
+import '../transitions.dart';
 import '../services/discovery_logic.dart';
 import '../services/social.dart';
 import '../services/policy_consent.dart';
@@ -571,7 +572,10 @@ class _ConnectedHomeState extends State<ConnectedHome> {
       pages.length - 1,
     );
     return Scaffold(
-      body: IndexedStack(index: selected, children: pages),
+      body: PageSwitch(
+        page: selected,
+        child: IndexedStack(index: selected, children: pages),
+      ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: selected,
         onDestinationSelected: (v) => setState(() => tab = v),

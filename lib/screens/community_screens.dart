@@ -1,16 +1,19 @@
 import 'invite.dart';
 
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 
 import '../services/backend.dart';
 import '../services/community.dart';
 import '../services/device_contacts.dart';
+import '../services/media.dart';
 import '../services/phone.dart';
 import '../theme.dart';
 import 'phone_verify_screen.dart';
-import 'social_screens.dart' show BusyMixin;
+import 'social_screens.dart'
+    show BusyMixin, PhotoPicker, PhotoUrlCache, pickPhoto;
 import '../l10n/language.dart';
 import '../l10n/language_picker.dart';
 
@@ -331,6 +334,62 @@ class _FindFriendsCardState extends State<FindFriendsCard> with BusyMixin {
   }
 }
 
+/// Round profile picture of a community, or its first letter without one.
+class CommunityAvatar extends StatefulWidget {
+  final Backend backend;
+  final Community community;
+  final double radius;
+  const CommunityAvatar({
+    super.key,
+    required this.backend,
+    required this.community,
+    this.radius = 20,
+  });
+  @override
+  State<CommunityAvatar> createState() => _CommunityAvatarState();
+}
+
+class _CommunityAvatarState extends State<CommunityAvatar> {
+  late Future<String?> url = load();
+  Future<String?> load() =>
+      PhotoUrlCache.get(widget.backend, widget.community.photoPath);
+
+  @override
+  void didUpdateWidget(CommunityAvatar old) {
+    super.didUpdateWidget(old);
+    if (old.community.photoPath != widget.community.photoPath) url = load();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = widget.community;
+    final letter = Text(
+      c.name.characters.first.toUpperCase(),
+      style: TextStyle(fontSize: widget.radius * 0.8),
+    );
+    return FutureBuilder<String?>(
+      future: url,
+      builder: (context, snap) => CircleAvatar(
+        radius: widget.radius,
+        backgroundColor: c.isMember ? KumpawColors.peach : KumpawColors.butter,
+        child: c.photoPath == null || snap.data == null
+            ? letter
+            : ClipOval(
+                child: Image.network(
+                  snap.data!,
+                  width: widget.radius * 2,
+                  height: widget.radius * 2,
+                  fit: BoxFit.cover,
+                  gaplessPlayback: true,
+                  semanticLabel: tr('Gambar komunitas'),
+                  errorBuilder: (_, _, _) => letter,
+                ),
+              ),
+      ),
+    );
+  }
+}
+
 /// Communities: browse, search, create, join.
 /// Share sheet (WhatsApp / email / copy) inviting people to [c].
 Future<void> shareCommunity(BuildContext context, Community c) =>
@@ -476,10 +535,7 @@ class _CommunitiesTabState extends State<CommunitiesTab> with BusyMixin {
 
   Widget _tile(Community c) => Card(
     child: ListTile(
-      leading: CircleAvatar(
-        backgroundColor: c.isMember ? KumpawColors.peach : KumpawColors.butter,
-        child: Text(c.name.characters.first.toUpperCase()),
-      ),
+      leading: CommunityAvatar(backend: api, community: c),
       title: Text(c.name),
       subtitle: Text(
         [
@@ -515,12 +571,18 @@ class _CommunitiesTabState extends State<CommunitiesTab> with BusyMixin {
   );
 }
 
-/// Create a community, or edit the name and description of one you own.
+/// Create a community, or edit the picture, name and description of one you own.
 /// Create returns the new id; edit returns the updated [Community].
 class CommunityFormScreen extends StatefulWidget {
   final Backend backend;
   final Community? existing;
-  const CommunityFormScreen({super.key, required this.backend, this.existing});
+  final PhotoPicker picker;
+  const CommunityFormScreen({
+    super.key,
+    required this.backend,
+    this.existing,
+    this.picker = pickPhoto,
+  });
   @override
   State<CommunityFormScreen> createState() => _CommunityFormScreenState();
 }
@@ -532,6 +594,11 @@ class _CommunityFormScreenState extends State<CommunityFormScreen> {
   );
   String? error, serverError;
   bool busy = false;
+
+  /// Current picture, and a newly chosen one that is uploaded on save.
+  late String? photoPath = widget.existing?.photoPath;
+  Uint8List? picked;
+  bool get hasPhoto => picked != null || photoPath != null;
   bool get editing => widget.existing != null;
 
   @override
@@ -540,6 +607,35 @@ class _CommunityFormScreenState extends State<CommunityFormScreen> {
     description.dispose();
     super.dispose();
   }
+
+  Future<void> choosePhoto() async {
+    setState(() {
+      busy = true;
+      serverError = null;
+    });
+    try {
+      final raw = await widget.picker();
+      if (raw == null) return;
+      final jpeg = preparePhoto(raw, maxEdge: 640);
+      if (!mounted) return;
+      setState(() {
+        if (jpeg == null) {
+          serverError = tr('Gambar tidak bisa dibaca. Pilih gambar lain.');
+        } else {
+          picked = jpeg;
+        }
+      });
+    } catch (err) {
+      if (mounted) setState(() => serverError = friendlyError(err));
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  void clearPhoto() => setState(() {
+    picked = null;
+    photoPath = null;
+  });
 
   Future<void> save() async {
     final e = validateCommunityName(name.text);
@@ -551,9 +647,14 @@ class _CommunityFormScreenState extends State<CommunityFormScreen> {
     setState(() => busy = true);
     try {
       final n = name.text.trim(), d = description.text.trim();
+      final api = widget.backend;
+      final photo = picked == null
+          ? photoPath
+          : await api.uploadPhoto('community', picked!);
       if (editing) {
         final c = widget.existing!;
-        await widget.backend.updateCommunity(c.id, n, d);
+        await api.updateCommunity(c.id, n, d);
+        if (photo != c.photoPath) await api.setCommunityPhoto(c.id, photo);
         if (!mounted) return;
         Navigator.pop(
           context,
@@ -561,13 +662,32 @@ class _CommunityFormScreenState extends State<CommunityFormScreen> {
             id: c.id,
             name: n.replaceAll(RegExp(r'\s+'), ' '),
             description: d.isEmpty ? null : d,
+            photoPath: photo,
             memberCount: c.memberCount,
             isMember: c.isMember,
             isOwner: c.isOwner,
           ),
         );
       } else {
-        final id = await widget.backend.createCommunity(n, d);
+        final id = await api.createCommunity(n, d);
+        if (photo != null) {
+          try {
+            await api.setCommunityPhoto(id, photo);
+          } catch (_) {
+            // The community exists already, so do not stay on "Buat".
+            if (mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text(
+                    tr(
+                      'Komunitas dibuat, tetapi gambarnya belum tersimpan. Tambahkan lagi lewat Info komunitas.',
+                    ),
+                  ),
+                ),
+              );
+            }
+          }
+        }
         if (mounted) Navigator.pop(context, id);
       }
     } catch (err) {
@@ -575,6 +695,30 @@ class _CommunityFormScreenState extends State<CommunityFormScreen> {
     } finally {
       if (mounted) setState(() => busy = false);
     }
+  }
+
+  Widget photoPreview() {
+    const radius = 40.0;
+    if (picked != null) {
+      return CircleAvatar(
+        key: const ValueKey('community-photo-picked'),
+        radius: radius,
+        backgroundImage: MemoryImage(picked!),
+      );
+    }
+    final c = widget.existing;
+    if (c != null && photoPath != null) {
+      return CommunityAvatar(
+        backend: widget.backend,
+        community: c,
+        radius: radius,
+      );
+    }
+    return const CircleAvatar(
+      radius: radius,
+      backgroundColor: KumpawColors.peach,
+      child: Icon(Icons.groups_rounded, size: 44, color: KumpawColors.tealDark),
+    );
   }
 
   @override
@@ -585,55 +729,90 @@ class _CommunityFormScreenState extends State<CommunityFormScreen> {
         title: Text(editing ? tr('Ubah info komunitas') : tr('Buat komunitas')),
       ),
       body: SafeArea(
-        child: Center(
+        child: Align(
+          alignment: Alignment.topCenter,
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 560),
-            child: ListView(
+            // Not a lazy list: "Buat" stays reachable on short screens.
+            child: SingleChildScrollView(
               padding: const EdgeInsets.all(16),
-              children: [
-                TextField(
-                  key: const ValueKey('community-name'),
-                  controller: name,
-                  maxLength: 60,
-                  textInputAction: TextInputAction.next,
-                  decoration: InputDecoration(
-                    labelText: tr('Nama komunitas'),
-                    hintText: tr('mis. Kucing Bekasi'),
-                    errorText: error,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    children: [
+                      photoPreview(),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Wrap(
+                          children: [
+                            TextButton.icon(
+                              key: const ValueKey('community-photo'),
+                              onPressed: busy ? null : choosePhoto,
+                              icon: const Icon(Icons.photo_camera_outlined),
+                              label: Text(
+                                hasPhoto
+                                    ? tr('Ganti gambar')
+                                    : tr('Tambah gambar profil'),
+                              ),
+                            ),
+                            if (hasPhoto)
+                              TextButton.icon(
+                                key: const ValueKey('community-photo-remove'),
+                                onPressed: busy ? null : clearPhoto,
+                                icon: const Icon(Icons.delete_outline_rounded),
+                                label: Text(tr('Hapus gambar')),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
-                ),
-                TextField(
-                  key: const ValueKey('community-description'),
-                  controller: description,
-                  maxLength: 500,
-                  maxLines: 4,
-                  decoration: InputDecoration(
-                    labelText: tr('Deskripsi (opsional)'),
-                    hintText: tr(
-                      'Untuk siapa komunitas ini, jadwal kumpul, dll.',
+                  const SizedBox(height: 8),
+                  TextField(
+                    key: const ValueKey('community-name'),
+                    controller: name,
+                    maxLength: 60,
+                    textInputAction: TextInputAction.next,
+                    decoration: InputDecoration(
+                      labelText: tr('Nama komunitas'),
+                      hintText: tr('mis. Kucing Bekasi'),
+                      errorText: error,
                     ),
                   ),
-                ),
-                if (serverError != null)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 8),
-                    child: Text(
-                      serverError!,
-                      key: const ValueKey('community-form-error'),
-                      style: TextStyle(
-                        color: Theme.of(context).colorScheme.error,
-                        fontWeight: FontWeight.w700,
+                  TextField(
+                    key: const ValueKey('community-description'),
+                    controller: description,
+                    maxLength: 500,
+                    maxLines: 4,
+                    decoration: InputDecoration(
+                      labelText: tr('Deskripsi (opsional)'),
+                      hintText: tr(
+                        'Untuk siapa komunitas ini, jadwal kumpul, dll.',
                       ),
                     ),
                   ),
-                if (busy) const LinearProgressIndicator(),
-                const SizedBox(height: 12),
-                FilledButton(
-                  key: const ValueKey('community-save'),
-                  onPressed: busy ? null : save,
-                  child: Text(label),
-                ),
-              ],
+                  if (serverError != null)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      child: Text(
+                        serverError!,
+                        key: const ValueKey('community-form-error'),
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.error,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  if (busy) const LinearProgressIndicator(),
+                  const SizedBox(height: 12),
+                  FilledButton(
+                    key: const ValueKey('community-save'),
+                    onPressed: busy ? null : save,
+                    child: Text(label),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -751,7 +930,13 @@ class _CommunityChatScreenState extends State<CommunityChatScreen>
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
-      title: Text(c.name),
+      title: Row(
+        children: [
+          CommunityAvatar(backend: api, community: c, radius: 16),
+          const SizedBox(width: 8),
+          Flexible(child: Text(c.name, overflow: TextOverflow.ellipsis)),
+        ],
+      ),
       actions: [
         IconButton(
           key: const ValueKey('community-share'),
@@ -876,8 +1061,8 @@ Future<String?> pickReportReason(BuildContext context) =>
     showModalBottomSheet<String>(
       context: context,
       builder: (context) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
+        child: ListView(
+          shrinkWrap: true, // scrolls on short screens
           children: [
             ListTile(title: Text(tr('Kenapa dilaporkan?'))),
             for (final r in reportReasons)
@@ -937,6 +1122,17 @@ class _CommunityInfoScreenState extends State<CommunityInfoScreen>
   Future<void> load() async {
     final rows = await api.communityMembers(c.id);
     if (mounted) setState(() => members = rows);
+  }
+
+  Future<void> reportPhoto() async {
+    final reason = await pickReportReason(context);
+    if (reason == null) return;
+    await run(() async {
+      await api.reportCommunityPhoto(c.id, reason);
+      if (mounted) {
+        setState(() => status = tr('Terima kasih, laporan terkirim.'));
+      }
+    });
   }
 
   Future<void> remove(CommunityMember m) async {
@@ -1018,6 +1214,19 @@ class _CommunityInfoScreenState extends State<CommunityInfoScreen>
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
+          Center(
+            child: CommunityAvatar(backend: api, community: c, radius: 48),
+          ),
+          if (c.photoPath != null && !c.isOwner)
+            Center(
+              child: TextButton.icon(
+                key: const ValueKey('report-community-photo'),
+                onPressed: busy ? null : reportPhoto,
+                icon: const Icon(Icons.flag_outlined),
+                label: Text(tr('Laporkan gambar')),
+              ),
+            ),
+          const SizedBox(height: 12),
           Text(c.name, style: t.headlineSmall),
           if ((c.description ?? '').isNotEmpty) ...[
             const SizedBox(height: 4),
@@ -1029,7 +1238,7 @@ class _CommunityInfoScreenState extends State<CommunityInfoScreen>
               key: const ValueKey('edit-community'),
               onPressed: busy ? null : edit,
               icon: const Icon(Icons.edit_rounded),
-              label: Text(tr('Ubah nama & deskripsi')),
+              label: Text(tr('Ubah info & gambar')),
             ),
           ],
           const SizedBox(height: 16),

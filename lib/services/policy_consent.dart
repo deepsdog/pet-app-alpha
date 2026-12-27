@@ -3,7 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 /// Version of the Terms & Conditions and Privacy Policy a new user agrees to,
 /// logged with each consent. Keep in step with VERSI in legal/entity.json.
-const policyConsentVersion = 'terms-privacy-1.15';
+const policyConsentVersion = 'terms-privacy-1.16';
 
 /// Sign-up metadata: records the box ticked on the email sign-up form
 /// (trigger in migration 035).

@@ -314,6 +314,16 @@ class FakeBackend implements Backend {
       .where((c) => c.name.toLowerCase().contains(search.toLowerCase()))
       .toList();
   String? communityError;
+  bool communityPhotoFails = false;
+  @override
+  Future<void> setCommunityPhoto(String id, String? path) async {
+    calls.add('setCommunityPhoto:$id:$path');
+    if (communityPhotoFails) throw StateError('offline');
+  }
+
+  @override
+  Future<void> reportCommunityPhoto(String id, String reason) async =>
+      calls.add('reportCommunityPhoto:$id:$reason');
   @override
   Future<void> updateCommunity(
     String id,
