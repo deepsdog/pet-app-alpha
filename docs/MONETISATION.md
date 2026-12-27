@@ -17,13 +17,24 @@ Pak D replaced the booking commission with a monthly plan. Customers pay busines
 - Price and free months: `pro_price_idr`, `pro_trial_months` in `private.settings`.
 - Not built: tax invoices, reminders to merchants by email (administrators can send a WhatsApp from the plan list), paying by gateway.
 
+## Merchant discounts for Premium users (2026-12-27, migration 037)
+- Any verified business can offer up to 3 discounts to Premium users, on Dasar or Pro, without fee or commission. The business bears the discount and is paid directly.
+- Agreement: legal/merchant.md section 5, accepted in the app with every offer. When that text changes, change `memberDiscountTermsVersion` in lib/services/member_discounts.dart.
+- The member shows a 6-digit code (15 minutes, one use); the business checks it in the app. Limits in `private.settings`: `max_member_offers_per_merchant`, `max_member_codes_per_day`, `max_member_code_checks_per_day`.
+- Premium cannot be bought yet, so nobody sees the offers. For a test account, in the SQL editor:
+```sql
+insert into public.subscriptions(user_id, plan, status, current_period_end)
+values ('<user uuid>', 'premium', 'active', now() + interval '30 days')
+on conflict (user_id) do update set status = 'active', current_period_end = excluded.current_period_end;
+```
+
 ## What is built
 | Stage | Built | Not built (needs approval/contracts) |
 | --- | --- | --- |
 | M1 Merchant listing | Business registration (max 3 per account), verification status, verified-only map listing, "Sponsored" label for featured listings, promos (max 3 active, ≤10 km, ≤31 days) delivered only to users who opted in and currently share an area; consent changes logged | Paid featuring checkout; merchant web portal |
 | M2 Booking commission | Booking request → merchant confirms with price → commission 0 since migration 034; cancellation of unpaid bookings | Online payment (Midtrans/Xendit), payouts, refunds, invoices |
 | M3 Sponsorship | `sponsored_campaigns` table (administrator-managed, read-only for users) | Contest/event screens |
-| M4 Premium | `subscriptions` table, `is_premium()`; "coming soon" card | Purchase flow (app-store billing rules apply) |
+| M4 Premium | `subscriptions` table, `is_premium()`; "coming soon" card; merchant discounts (037) | Purchase flow (app-store billing rules apply) |
 | M5 Affiliates | `affiliate_partners` table with mandatory disclosure text | Partner screens |
 
 ## Server-only operations (SQL editor or service role)

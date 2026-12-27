@@ -1,6 +1,6 @@
 # Kumpaw Terms & Conditions
 
-Version 1.13, effective from 27 December 2026.
+Version 1.15, effective from 27 December 2026.
 
 *This English text is a translation provided for convenience. If it differs from the Indonesian version, the Indonesian version prevails.*
 

@@ -19,10 +19,14 @@ Version {{VERSI}}, effective from {{TANGGAL_BERLAKU}}.
 
 Promos must be honest, state the applicable conditions, and comply with the Consumer Protection Law and advertising ethics. Promos that are misleading, involve protected animals or prescription-only drugs without a prescription, or violate the [Community Guidelines](community) will be removed.
 
-## 4. Affiliate partners
+## 4. Premium discounts
+
+Kumpaw Premium users can use discounts from partner Merchants. The Merchant bears the discount, as set out in section 5 of the [Merchant Terms](merchant). The Merchant only sees that your code is valid, not who you are. Merchants can end their discount at any time, so the available discounts may change.
+
+## 5. Affiliate partners
 
 Some links to partners may earn Us a commission. Such links are marked and do not increase the price for you.
 
-## 5. Contact
+## 6. Contact
 
 Complaints about promos: {{EMAIL}}.
