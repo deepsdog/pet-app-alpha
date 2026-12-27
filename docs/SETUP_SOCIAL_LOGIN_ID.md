@@ -10,7 +10,7 @@ Kode aplikasi (APK dan web) sudah siap. Tombol tiap penyedia baru muncul setelah
 - **Callback URL** (diminta Google, Meta, dan Apple): `https://betqztaxtkyzuxjurljy.supabase.co/auth/v1/callback`
 - Di Supabase → Authentication → **URL Configuration** → Redirect URLs, tambahkan:
   - `com.qodetech.kumpaw://login-callback` (untuk APK)
-  - alamat web Kumpaw, misalnya `https://kumpaw.pages.dev/**`
+  - setiap alamat web Kumpaw: `https://kumpaw.id/**`, `https://www.kumpaw.id/**`, dan `https://kumpaw.pages.dev/**` (alamat lama, tetap dipakai aplikasi dan halaman toko)
 
 ## 1. Google (gratis, ±20 menit)
 1. https://console.cloud.google.com → buat project `Kumpaw`.

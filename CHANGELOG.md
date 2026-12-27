@@ -1,5 +1,11 @@
 # Changelog
 
+## Belum dirilis — alamat web kumpaw.id (2026-12-27)
+- Pak D (2026-12-27): "pasang di kumpaw.id saja, sekalian migrasi versi web ke domain situ".
+- Undangan, pengumuman hewan hilang, dan pesan paket merchant kini memakai https://kumpaw.id.
+- Masuk lewat Google/Facebook dan tautan lupa kata sandi di web kembali ke alamat tempat pengguna memulai.
+- https://kumpaw.pages.dev tetap aktif: aplikasi yang sudah terbit dan halaman toko masih memakai halaman kebijakannya, jadi `LISTING.md` belum diubah.
+
 ## Belum dirilis — video pembuka (2026-12-27)
 - Pak D (2026-12-27): video hewan nyata berkumpul, berubah menjadi kartun, lalu membentuk ikon Kumpaw, "untuk opening kalau orang buka web atau aplikasinya".
 - Diputar sekali sehari per perangkat (5,6 detik, tanpa suara); ketuk di mana saja untuk melewati. Aplikasi tetap dimuat di belakangnya.

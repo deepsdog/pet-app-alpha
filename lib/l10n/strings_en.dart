@@ -938,7 +938,7 @@ const stringsEn = <String, String>{
   'Dasar': 'Basic',
   'Disalin: {0}': 'Copied: {0}',
   'Gratis': 'Free',
-  'Halo, saya dari tim Kumpaw. Status paket {0} di Kumpaw: {1}. Paket dapat dilihat dan diperpanjang di kumpaw.pages.dev, tab Layanan.': 'Hello, this is the Kumpaw team. Plan of {0} on Kumpaw: {1}. You can view and renew it at kumpaw.pages.dev, Services tab.',
+  'Halo, saya dari tim Kumpaw. Status paket {0} di Kumpaw: {1}. Paket dapat dilihat dan diperpanjang di kumpaw.id, tab Layanan.': 'Hello, this is the Kumpaw team. Plan of {0} on Kumpaw: {1}. You can view and renew it at kumpaw.id, Services tab.',
   'Hentikan promo': 'Stop promo',
   'Isi dan syarat promo': 'Promo details and terms',
   'Isi judul promo.': 'Enter the promo title.',

@@ -3,6 +3,17 @@ import 'package:kumpaw/services/social_login.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 void main() {
+  test('web sign-in returns to the address it started from', () {
+    expect(
+      webAuthReturn(Uri.parse('https://kumpaw.id/?code=abc#x')),
+      'https://kumpaw.id/',
+    );
+    expect(
+      webAuthReturn(Uri.parse('https://kumpaw.pages.dev/')),
+      'https://kumpaw.pages.dev/',
+    );
+  });
+
   test('parses enabled providers, ignores unknown and duplicates', () {
     expect(parseProviders(''), isEmpty);
     expect(parseProviders('google, Facebook ,apple,google,github'), [

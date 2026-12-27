@@ -764,7 +764,7 @@ class _AdminProScreenState extends State<AdminProScreen> with BusyMixin {
                           whatsAppUri(
                             b.phone!,
                             tr(
-                              'Halo, saya dari tim Kumpaw. Status paket {0} di Kumpaw: {1}. Paket dapat dilihat dan diperpanjang di kumpaw.pages.dev, tab Layanan.',
+                              'Halo, saya dari tim Kumpaw. Status paket {0} di Kumpaw: {1}. Paket dapat dilihat dan diperpanjang di kumpaw.id, tab Layanan.',
                               [b.name, planLabel(b)],
                             ),
                           ),

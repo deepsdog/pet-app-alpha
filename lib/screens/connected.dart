@@ -128,7 +128,7 @@ class _LoginState extends State<Login> {
     try {
       await Supabase.instance.client.auth.resetPasswordForEmail(
         address,
-        redirectTo: kIsWeb ? null : mobileAuthCallback,
+        redirectTo: kIsWeb ? webAuthReturn() : mobileAuthCallback,
       );
       if (mounted) {
         setState(
@@ -197,7 +197,7 @@ class _LoginState extends State<Login> {
       await Supabase.instance.client.auth.signInWithOAuth(
         provider,
         // Web returns to the current site; mobile returns via deep link.
-        redirectTo: kIsWeb ? null : mobileAuthCallback,
+        redirectTo: kIsWeb ? webAuthReturn() : mobileAuthCallback,
         authScreenLaunchMode: kIsWeb
             ? LaunchMode.platformDefault
             : LaunchMode.externalApplication,

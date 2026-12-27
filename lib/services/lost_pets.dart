@@ -216,7 +216,7 @@ String distanceLabel(double? km) {
 /// what the owner put in the announcement.
 String lostShareMessage(
   LostPetAlert a, {
-  String appUrl = 'https://kumpaw.pages.dev',
+  String appUrl = 'https://kumpaw.id',
 }) {
   final b = StringBuffer()
     ..writeln(
