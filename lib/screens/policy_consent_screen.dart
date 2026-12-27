@@ -122,7 +122,7 @@ class _PolicyConsentGateState extends State<PolicyConsentGate> {
                         : (v) => setState(() => agreed = v ?? false),
                     title: Text(
                       tr(
-                        'Saya berusia 18 tahun ke atas dan menyetujui Syarat & Ketentuan dan Kebijakan Privasi Kumpaw.',
+                        'Saya berusia 13 tahun ke atas (jika di bawah 18 tahun, dengan izin orang tua/wali) dan menyetujui Syarat & Ketentuan dan Kebijakan Privasi Kumpaw.',
                       ),
                     ),
                   ),

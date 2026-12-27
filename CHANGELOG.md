@@ -1,9 +1,9 @@
 # Changelog
 
-## Unreleased — child safety page, 18+ only, Play bundle on version bump
-- **Minimum age 18+** (Pak D, 2026-12-27): Terms, Privacy and Child Safety no longer allow under-18s with a parent; sign-up and policy consent checkboxes now say "berusia 18 tahun ke atas". Policies v1.17 (existing users are asked to agree again). App Store rating guidance: override to 18+.
+## Unreleased — child safety page, minimum age 13+, Play bundle on version bump
+- **Minimum age 13+** (Pak D, 2026-12-27): Terms, Privacy and Child Safety set 13 as the floor; 13-17 only with parent/guardian consent. Sign-up and policy consent checkboxes now state the age. Policies v1.17 (existing users are asked to agree again). App Store rating 13+.
 - Workflow "Android AAB (Google Play)" also runs on main when pubspec.yaml changes (each version bump yields a signed .aab artifact).
-- New policy page "Standar Keselamatan Anak" / "Child Safety Standards" (legal/child-safety.md + legal/en), required by Google Play for social apps: CSAE/CSAM ban, 18+, in-app Laporkan + email reporting, removal, reporting to Polri/NCMEC, contact point. Listed in the app with the other policies.
+- New policy page "Standar Keselamatan Anak" / "Child Safety Standards" (legal/child-safety.md + legal/en), required by Google Play for social apps: CSAE/CSAM ban, 13+ (under 18 with parental consent), in-app Laporkan + email reporting, removal, reporting to Polri/NCMEC, contact point. Listed in the app with the other policies.
 
 ## Belum dirilis — halaman masuk dan daftar teman (2026-12-27)
 - Pak D (2026-12-27): tombol Google dan Facebook dengan warna khasnya, persetujuan privasi wajib untuk pengguna baru, tombol cari teman dan undang lebih kecil di bawah daftar teman.
