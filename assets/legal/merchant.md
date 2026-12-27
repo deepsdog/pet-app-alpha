@@ -1,6 +1,6 @@
 # Ketentuan Merchant Kumpaw
 
-Versi 1.13, berlaku sejak 27 Desember 2026.
+Versi 1.15, berlaku sejak 27 Desember 2026.
 
 Ketentuan ini berlaku bagi pelaku usaha yang mendaftar di tab **Layanan** ("**Merchant**"), misalnya klinik hewan, grooming, penitipan, pet shop, atau pelatih. Ketentuan ini melengkapi [Syarat & Ketentuan](terms).
 
@@ -33,14 +33,29 @@ Ketentuan ini berlaku bagi pelaku usaha yang mendaftar di tab **Layanan** ("**Me
 - Pengguna mengirim permintaan booking; Merchant menerima dengan harga final atau menolak. Pembayaran dilakukan langsung antara pengguna dan Merchant. Kumpaw tidak menerima uang pengguna dan tidak mengenakan komisi booking.
 - Promo hanya dikirim kepada pengguna yang menyetujuinya dan diatur dalam [Kebijakan Promo & Sponsor](promotions). Penempatan bersponsor, termasuk selama masa gratis, selalu diberi label "Bersponsor".
 
-## 5. Penangguhan
+## 5. Kerja sama diskon Premium
+
+Bagian ini berlaku bagi Merchant yang menawarkan diskon kepada pengguna Kumpaw Premium ("**Anggota**"). Merchant menyetujuinya di aplikasi setiap kali menayangkan diskon, dan Kami mencatat versi serta waktu persetujuannya.
+
+- **Sukarela dan gratis.** Semua Merchant terverifikasi boleh ikut, baik paket Dasar maupun Pro. Tidak ada biaya, komisi, target penjualan, atau kewajiban eksklusif.
+- **Isi diskon.** Merchant menentukan sendiri besar diskon, layanan atau barang yang dicakup, minimal belanja, batas pemakaian, dan masa berlakunya (1, 3, 6, atau 12 bulan).
+- **Merchant menanggung diskon.** Anggota membayar harga setelah diskon langsung kepada Merchant. Kumpaw tidak menerima uang tersebut dan tidak mengganti nilai diskon.
+- **Harga jujur.** Diskon dihitung dari harga normal yang berlaku untuk umum. Merchant tidak menaikkan harga sebelum memberi diskon, dan diskon Anggota tidak lebih kecil daripada promo umum Merchant untuk layanan atau barang yang sama pada waktu yang sama.
+- **Kode Anggota.** Anggota menunjukkan kode 6 angka yang berlaku 15 menit dan hanya untuk satu kali pemakaian. Merchant memeriksanya di aplikasi dan wajib memberikan diskon untuk setiap kode yang sah, tanpa syarat atau biaya yang tidak tercantum pada diskon itu. Jika diskon tidak diberikan padahal kodenya sah, Merchant mengembalikan selisihnya kepada Anggota.
+- **Batasan.** Diskon tidak dapat diuangkan dan tidak digabung dengan promo lain, kecuali Merchant mengizinkannya.
+- **Data Anggota.** Merchant hanya melihat apakah kode sah dan diskon yang berlaku, bukan identitas Anggota. Merchant tidak meminta data pribadi hanya sebagai syarat diskon.
+- **Nama usaha.** Merchant mengizinkan Kami menampilkan nama usaha dan diskonnya di Kumpaw selama diskon berjalan. Kami tidak menjanjikan jumlah pelanggan atau penjualan.
+- **Pajak.** Masing-masing pihak menanggung kewajiban pajaknya sendiri.
+- **Berakhir.** Diskon berhenti sendiri pada akhir masa berlakunya. Merchant dapat menghentikannya kapan saja di aplikasi; kode yang sudah dibuat tetap dihormati sampai habis 15 menitnya. Kami dapat menghentikan diskon yang menyesatkan, dikeluhkan, atau melanggar ketentuan ini, dengan menyebutkan alasannya.
+
+## 6. Penangguhan
 
 Kami dapat menyembunyikan atau menonaktifkan Merchant yang menerima keluhan berulang, memberikan data palsu, atau melanggar ketentuan ini, dengan pemberitahuan dan kesempatan menanggapi kecuali dalam keadaan mendesak.
 
-## 6. Tanggung jawab
+## 7. Tanggung jawab
 
 Merchant bertanggung jawab penuh atas layanannya kepada pengguna. Kumpaw adalah platform perantara dan bukan pihak dalam perjanjian layanan.
 
-## 7. Kontak
+## 8. Kontak
 
 PT Qode Tech Indonesia, email goodsamaritanscompany@gmail.com.

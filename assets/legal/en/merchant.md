@@ -1,6 +1,6 @@
 # Kumpaw Merchant Terms
 
-Version 1.13, effective from 27 December 2026.
+Version 1.15, effective from 27 December 2026.
 
 *This English text is a translation provided for convenience. If it differs from the Indonesian version, the Indonesian version prevails.*
 
@@ -35,14 +35,29 @@ These terms apply to businesses that register in the **Services** tab ("**Mercha
 - Users send booking requests; the Merchant accepts with a final price or declines. Payment is made directly between the user and the Merchant. Kumpaw does not receive users' money and charges no booking commission.
 - Promos are only sent to users who agree to receive them and are governed by the [Promo & Sponsorship Policy](promotions). Sponsored placements, including during the free period, are always labelled "Sponsored".
 
-## 5. Suspension
+## 5. Premium discount partnership
+
+This section applies to Merchants that offer discounts to Kumpaw Premium users ("**Members**"). The Merchant accepts it in the app each time a discount is published, and We record the version and time of acceptance.
+
+- **Voluntary and free.** Every verified Merchant may take part, on Basic or Pro. There is no fee, commission, sales target or exclusivity.
+- **The discount.** The Merchant decides the size of the discount, the services or goods covered, the minimum spend, the usage limit and the period (1, 3, 6 or 12 months).
+- **The Merchant bears the discount.** Members pay the discounted price directly to the Merchant. Kumpaw does not receive that money and does not reimburse the discount.
+- **Honest prices.** The discount is calculated from the normal price charged to the public. The Merchant does not raise prices before giving a discount, and the Member discount is not smaller than the Merchant's public promotion for the same service or goods at the same time.
+- **Member code.** Members show a 6-digit code that is valid for 15 minutes and for one use only. The Merchant checks it in the app and must give the discount for every valid code, without conditions or charges that are not stated in the discount. If the discount is not given although the code is valid, the Merchant refunds the difference to the Member.
+- **Limits.** Discounts cannot be exchanged for cash and are not combined with other promotions, unless the Merchant allows it.
+- **Member data.** The Merchant only sees whether the code is valid and which discount applies, not who the Member is. The Merchant does not ask for personal data merely as a condition for the discount.
+- **Business name.** The Merchant allows Us to show the business name and the discount in Kumpaw while the discount is running. We do not promise a number of customers or sales.
+- **Tax.** Each party bears its own tax obligations.
+- **Ending.** A discount ends by itself at the end of its period. The Merchant can stop it at any time in the app; codes already created are honoured until their 15 minutes are over. We may stop discounts that are misleading, that cause complaints or that violate these terms, stating the reason.
+
+## 6. Suspension
 
 We may hide or deactivate Merchants that receive repeated complaints, provide false data or violate these terms, with notice and an opportunity to respond, except in urgent circumstances.
 
-## 6. Liability
+## 7. Liability
 
 Merchants are fully responsible for their services to users. Kumpaw is an intermediary platform and not a party to the service agreement.
 
-## 7. Contact
+## 8. Contact
 
 PT Qode Tech Indonesia, email goodsamaritanscompany@gmail.com.

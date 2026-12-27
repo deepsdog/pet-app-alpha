@@ -1,6 +1,6 @@
 # Kebijakan Privasi Kumpaw
 
-Versi 1.13, berlaku sejak 27 Desember 2026.
+Versi 1.15, berlaku sejak 27 Desember 2026.
 
 Kebijakan ini menjelaskan bagaimana PT Qode Tech Indonesia ("**Kami**"), selaku Pengendali Data Pribadi aplikasi dan situs Kumpaw ("**Kumpaw**"), memproses data pribadi Anda sesuai Undang-Undang Nomor 27 Tahun 2022 tentang Pelindungan Data Pribadi ("**UU PDP**") dan peraturan pelaksananya.
 
@@ -17,6 +17,7 @@ Fitur Kumpaw dapat berubah, dan kebijakan ini akan diperbarui mengikuti perubaha
 - Layanan dan merchant: permintaan booking, catatan booking, serta data usaha jika Anda mendaftar sebagai merchant (nama usaha, kategori, lokasi usaha, nomor telepon, situs web, alamat).
 - Formulir pendaftaran merchant: nama usaha, kategori layanan, kota dan kecamatan, alamat usaha, link Google Maps (opsional, hanya dilihat tim Kumpaw), nama penanggung jawab, nomor WhatsApp/telepon, email, akun media sosial atau situs web, deskripsi singkat, serta salinan KTP (pendaftar perorangan) atau akta pendirian (badan usaha). Anda boleh menutupi data KTP yang tidak diperlukan, seperti agama dan status perkawinan.
 - Langganan paket usaha: paket dan masa berlakunya, tagihan, kode transfer, dan nama pemilik rekening pengirim yang Anda isi.
+- Diskon Premium: diskon yang Anda pakai, kode yang dibuat, dan waktu pemakaiannya; bagi merchant, diskon yang ditawarkan dan persetujuan ketentuannya.
 - Usaha di peta: titik lokasi usaha yang Anda tandai dan persetujuan Anda untuk menampilkannya.
 - Persetujuan: pilihan Anda untuk menerima promo, untuk dapat ditemukan teman, dan untuk membagikan area.
 
@@ -46,6 +47,7 @@ Kami tidak mengumpulkan lokasi di latar belakang (lokasi live hanya dikirim saat
 | Promo dari merchant | Persetujuan Anda (bawaan: mati) |
 | Memverifikasi identitas dan menghubungi usaha yang mengisi formulir pendaftaran merchant | Persetujuan Anda pada formulir, dapat ditarik kapan saja |
 | Mengelola langganan paket usaha dan mencocokkan transfer | Pelaksanaan perjanjian (Ketentuan Merchant) dan kewajiban pembukuan |
+| Memberikan diskon Premium dan menerapkan batas pemakaiannya | Pelaksanaan perjanjian |
 | Menampilkan usaha yang disetujui di peta dan daftar layanan | Persetujuan terpisah saat Anda menekan "Tampilkan di peta", dapat ditarik kapan saja |
 | Keamanan, pencegahan penyalahgunaan, moderasi laporan | Kepentingan sah Kami dan pengguna lain |
 | Memenuhi kewajiban hukum dan permintaan aparat yang sah | Kewajiban hukum |
@@ -60,6 +62,7 @@ Kami tidak mengumpulkan lokasi di latar belakang (lokasi live hanya dikirim saat
 - **Tim admin Kumpaw** saja yang dapat melihat isi formulir pendaftaran merchant beserta KTP/akta. KTP/akta disimpan di penyimpanan privat yang tidak dapat dibuka pengguna lain, dan isi formulir tidak ditampilkan ke publik, kecuali data usaha yang Anda setujui untuk ditampilkan (lihat butir berikut).
 - **Usaha yang disetujui.** Hanya jika Anda menekan "Tampilkan di peta" dan menyetujuinya, pengguna yang masuk akun dapat melihat nama usaha, kategori, deskripsi, alamat usaha (atau kecamatan) dan kota, nomor telepon/WhatsApp, media sosial atau situs web, serta titik lokasi yang Anda tandai. Nama penanggung jawab, email, dan KTP/akta tidak ditampilkan.
 - **Merchant** yang Anda booking menerima nama tampilan, jadwal, layanan, dan catatan booking.
+- **Merchant yang memberi diskon Premium** hanya melihat bahwa kode Anda sah, diskon yang berlaku, dan jumlah pemakaian, bukan nama atau profil Anda.
 - **Prosesor Data** yang bekerja atas nama Kami:
     - Supabase (basis data, autentikasi, penyimpanan foto, realtime);
     - GitHub Pages (hosting versi web);
@@ -81,6 +84,7 @@ Server penyedia di atas dapat berada di luar wilayah Indonesia. Kami hanya mentr
 - Formulir pendaftaran merchant: paling lama 12 bulan sejak pembaruan terakhir, atau sampai Anda menarik pendaftaran di "Pendaftaran usaha saya" (data dan KTP/akta langsung dihapus).
 - Usaha di peta: sampai Anda menghapusnya di "Usaha saya di peta", menarik pendaftaran, atau menghapus akun.
 - Catatan pembayaran langganan paket usaha (nama usaha, jumlah, nama pengirim, tanggal): 10 tahun sesuai kewajiban penyimpanan pembukuan perpajakan, juga setelah akun dihapus.
+- Catatan pemakaian diskon Premium: selama akun Anda aktif dan diskon itu tersimpan.
 - Foto & video anabul beserta suka dan komentarnya, serta daftar simpanan Anda: sampai Anda menghapus unggahan itu atau akun Anda. Berkas sisa unggahan yang gagal/dibatalkan dihapus otomatis.
 - Flash beserta daftar yang membukanya dan reaksinya: disimpan di arsip pribadi Anda selama 7 hari sejak dikirim, lalu dihapus otomatis (atau lebih cepat bila Anda menghapusnya atau menghapus akun). Flash yang dilaporkan dapat ditinjau admin selama masa itu.
 - Pengumuman pet hilang beserta foto dan laporan "Saya melihatnya": aktif 30 hari (dapat diperpanjang); dihapus otomatis 30 hari setelah ditandai ditemukan, ditutup, atau kedaluwarsa, atau langsung saat Anda menghapusnya atau menghapus akun.
