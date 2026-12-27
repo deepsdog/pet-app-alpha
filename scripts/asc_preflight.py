@@ -42,3 +42,6 @@ for u in ("version.json", "support.html", "support-en.html", "legal/privacy.html
 cfg = json.load(open("config/connected.json"))
 e = get(cfg["SUPABASE_URL"] + "/auth/v1/settings", {"apikey": cfg["SUPABASE_KEY"]})
 print("sign-in providers on:", [k for k, x in e.get("external", {}).items() if x is True], "signup disabled:", e.get("disable_signup"), "autoconfirm:", e.get("mailer_autoconfirm"))
+print("beta groups:", [(g["attributes"]["name"], "internal" if g["attributes"].get("isInternalGroup") else "external", len(get(f"/v1/betaGroups/{g['id']}/betaTesters?limit=200").get("data", []))) for g in get(f"/v1/apps/{aid}/betaGroups").get("data", [])])
+bid = get(f"/v1/appStoreVersions/{v['id']}/build")["data"]["id"]
+print("2003 beta state:", get(f"/v1/builds/{bid}/buildBetaDetail")["data"]["attributes"])
