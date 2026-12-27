@@ -73,7 +73,7 @@ Unggah foto dan video anabul, beri reaksi (Suka, Gemas, Lucu, Kagum, Sedih, Tos 
 PRIVASI DIUTAMAKAN
 Lokasi peta hanya berupa area perkiraan, buku kontak tidak disimpan, kamu bisa melapor dan memblokir pengguna, dan akun bisa dihapus kapan saja dari aplikasi.
 
-Untuk usia 18 tahun ke atas. Tersedia dalam Bahasa Indonesia dan English.
+Untuk usia 13 tahun ke atas; di bawah 18 tahun dengan izin orang tua atau wali. Tersedia dalam Bahasa Indonesia dan English.
 ```
 
 ### Description (EN)
@@ -104,7 +104,7 @@ Post photos and videos of your pets, react (Like, Adorable, Funny, Amazed, Sad, 
 PRIVACY FIRST
 The nearby map only uses an approximate area, your address book is never stored, you can report and block users, and you can delete your account at any time in the app.
 
-For ages 18 and over. Available in Indonesian and English.
+For ages 13 and over; under 18 with the consent of a parent or guardian. Available in Indonesian and English.
 ```
 
 ### Screenshots
@@ -118,7 +118,7 @@ iPad screenshots are not needed (iPhone only, TARGETED_DEVICE_FAMILY = 1).
 - Contact: Pak D's name, phone, and goodsamaritanscompany@gmail.com.
 - Notes (EN):
 ```
-Kumpaw is a social app for pet owners in Indonesia, for users aged 18 and over. Sign in with the demo account above (email login) or with Sign in with Apple. The demo account has sample pets, one friend ("Sari Demo") and a chat.
+Kumpaw is a social app for pet owners in Indonesia, for users aged 13 and over (13 to 17 with the consent of a parent or guardian). Sign in with the demo account above (email login) or with Sign in with Apple. The demo account has sample pets, one friend ("Sari Demo") and a chat.
 - First sign-in: a new account must accept the Terms and the Privacy Policy before the app opens.
 - Language: the app starts in Indonesian; switch to English with the globe button at the top right.
 - Account deletion: Home tab > scroll down > "Delete account".
