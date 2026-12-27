@@ -20,7 +20,7 @@ Kumpaw's features may change, and this policy will be updated to follow those ch
 - Merchant sign-up form: business name, service categories, city and district, business address, Google Maps link (optional, seen only by the Kumpaw team), name of the person in charge, WhatsApp/phone number, email, social media account or website, short description, and a copy of the KTP (individual applicants) or deed of establishment (business entities). You may cover KTP data that is not needed, such as religion and marital status.
 - Business plan subscription: the plan and its period, bills, transfer code, and the name of the sending account holder that you enter.
 - Business on the map: the business location point you mark and your consent to show it.
-- Consents: your choices to receive promos, to be findable by friends, and to share your area.
+- Consents: your agreement to the Terms & Conditions and this Policy (version and time), and your choices to receive promos, to be findable by friends, and to share your area.
 
 **Data processed when you use certain features:**
 

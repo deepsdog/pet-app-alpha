@@ -16,6 +16,7 @@ import '../services/commerce.dart'
 import '../theme.dart';
 import '../services/discovery_logic.dart';
 import '../services/social.dart';
+import '../services/policy_consent.dart';
 import '../services/social_login.dart';
 import 'area_map.dart';
 import 'invite.dart';
@@ -25,7 +26,9 @@ import 'live_location_screens.dart';
 import 'lost_pets_screens.dart';
 import 'merchant_listing_screens.dart';
 import 'pet_posts_screens.dart';
+import 'policy_consent_screen.dart';
 import 'services_screens.dart';
+import 'social_button.dart';
 import 'social_screens.dart';
 import '../l10n/language.dart';
 import '../l10n/language_picker.dart';
@@ -76,10 +79,19 @@ class ConnectedGate extends StatelessWidget {
             save: (p) => db.auth.updateUser(UserAttributes(password: p)),
           );
         }
-        return ConnectedHome(
+        final backend = SupabaseBackend(db, user.id);
+        return PolicyConsentGate(
           key: ValueKey(user.id),
-          backend: SupabaseBackend(db, user.id),
-          locator: deviceLocator,
+          consent: SupabasePolicyConsent(
+            db,
+            user.id,
+            deleteAccount: () async {
+              // Best effort, as in the menu: Apple never blocks a deletion.
+              if (backend.hasAppleLogin) await backend.revokeAppleAccess();
+              await backend.deleteAccount();
+            },
+          ),
+          child: ConnectedHome(backend: backend, locator: deviceLocator),
         );
       },
     );
@@ -152,6 +164,7 @@ class _LoginState extends State<Login> {
         final result = await auth.signUp(
           email: email.text.trim(),
           password: password.text,
+          data: signupConsentData,
           emailRedirectTo: redirect.isEmpty ? null : redirect,
         );
         if (mounted && result.session == null) {
@@ -282,10 +295,10 @@ class _LoginState extends State<Login> {
           for (final p in enabledSocialProviders())
             Padding(
               padding: const EdgeInsets.only(bottom: 8),
-              child: OutlinedButton(
+              child: SocialButton(
                 key: ValueKey('oauth-${p.name}'),
+                provider: p,
                 onPressed: busy ? null : () => social(p),
-                child: Text(tr('Masuk dengan {0}', [providerLabel(p)])),
               ),
             ),
         ],
@@ -296,7 +309,7 @@ class _LoginState extends State<Login> {
           ),
         const SizedBox(height: 16),
         Text(
-          tr('Dengan masuk, Anda menyetujui:'),
+          tr('Baca sebelum mendaftar:'),
           textAlign: TextAlign.center,
           style: Theme.of(context).textTheme.bodySmall
               ?.copyWith(color: KumpawColors.inkSoft),

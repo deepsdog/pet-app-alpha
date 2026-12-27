@@ -1,5 +1,12 @@
 # Changelog
 
+## Belum dirilis — halaman masuk dan daftar teman (2026-12-27)
+- Pak D (2026-12-27): tombol Google dan Facebook dengan warna khasnya, persetujuan privasi wajib untuk pengguna baru, tombol cari teman dan undang lebih kecil di bawah daftar teman.
+- **Masuk:** Facebook biru dengan logo putih; Google putih dengan logo empat warna (aturan merek Google).
+- **Persetujuan:** akun baru lewat Google, Facebook, atau Apple harus mencentang Syarat & Ketentuan dan Kebijakan Privasi sebelum aplikasi terbuka, atau menghapus akunnya. Pendaftaran email tetap mencentang di formulir. Versi dan waktunya dicatat di `private.consent_log`. Akun lama tidak ditanya.
+- **Teman:** kartu "Cari teman" dan "Ajak teman" pindah ke bawah daftar teman; tombolnya 80% dari ukuran semula.
+- Migration `035_signup_consent.sql` (also in `setup_all.sql`). Kebijakan Privasi v1.13.
+
 ## Belum dirilis — langganan bulanan merchant (2026-12-26)
 - Pak D (2026-12-26): "gimana kalau langganan bulanan saja?" dan "ok setuju". Menggantikan komisi booking.
 - **Paket:** Dasar gratis; Pro Rp199.000 per bulan (tampil paling atas dengan label "Bersponsor", promo, booking); usaha baru mendapat Pro gratis 3 bulan, satu kali per usaha.

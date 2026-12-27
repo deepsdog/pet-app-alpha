@@ -1,6 +1,6 @@
 # Kebijakan Privasi Kumpaw
 
-Versi 1.12, berlaku sejak 26 Desember 2026.
+Versi 1.13, berlaku sejak 27 Desember 2026.
 
 Kebijakan ini menjelaskan bagaimana PT Qode Tech Indonesia ("**Kami**"), selaku Pengendali Data Pribadi aplikasi dan situs Kumpaw ("**Kumpaw**"), memproses data pribadi Anda sesuai Undang-Undang Nomor 27 Tahun 2022 tentang Pelindungan Data Pribadi ("**UU PDP**") dan peraturan pelaksananya.
 
@@ -18,7 +18,7 @@ Fitur Kumpaw dapat berubah, dan kebijakan ini akan diperbarui mengikuti perubaha
 - Formulir pendaftaran merchant: nama usaha, kategori layanan, kota dan kecamatan, alamat usaha, link Google Maps (opsional, hanya dilihat tim Kumpaw), nama penanggung jawab, nomor WhatsApp/telepon, email, akun media sosial atau situs web, deskripsi singkat, serta salinan KTP (pendaftar perorangan) atau akta pendirian (badan usaha). Anda boleh menutupi data KTP yang tidak diperlukan, seperti agama dan status perkawinan.
 - Langganan paket usaha: paket dan masa berlakunya, tagihan, kode transfer, dan nama pemilik rekening pengirim yang Anda isi.
 - Usaha di peta: titik lokasi usaha yang Anda tandai dan persetujuan Anda untuk menampilkannya.
-- Persetujuan: pilihan Anda untuk menerima promo, untuk dapat ditemukan teman, dan untuk membagikan area.
+- Persetujuan: persetujuan Anda atas Syarat & Ketentuan dan Kebijakan ini (versi dan waktunya), serta pilihan Anda untuk menerima promo, untuk dapat ditemukan teman, dan untuk membagikan area.
 
 **Data yang diproses saat Anda memakai fitur tertentu:**
 
