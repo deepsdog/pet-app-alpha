@@ -28,6 +28,7 @@ def call(method, path, payload=None):
 aid = call("GET", "/v1/apps?filter[bundleId]=com.qodetech.kumpaw")["data"][0]["id"]
 ver = [v for v in call("GET", f"/v1/apps/{aid}/appStoreVersions")["data"] if v["attributes"]["platform"] == "IOS"][0]
 build = call("GET", f"/v1/appStoreVersions/{ver['id']}/build")["data"]
+assert build["attributes"]["version"] == "2003", "Pak D approved build 2003 only"
 FEEDBACK = "goodsamaritanscompany@gmail.com"
 TEXT = {
     "id": dict(desc="Kumpaw adalah aplikasi komunitas pemilik hewan peliharaan di Indonesia: berbagi foto dan video anabul, ngobrol dengan teman, bergabung ke komunitas, mengumumkan hewan hilang, dan berbagi lokasi live ke teman. Untuk usia 13 tahun ke atas; di bawah 18 tahun dengan izin orang tua atau wali.",
