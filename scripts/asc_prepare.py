@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Prepares App Store version 1.0.0 of Kumpaw (never submits): version number,
-age rating 18+, review notes and demo account. With DEMO=1 a new random demo
+age rating 13+ (calculated), review notes and demo account. With DEMO=1 a new random demo
 password is stored in App Store Connect; only its bcrypt hash is printed, to
 create the account in the database."""
 import json, os, re, secrets, sys, time, urllib.request, urllib.error
@@ -37,7 +37,7 @@ if ver["attributes"]["versionString"] != "1.0.0":
 info = call("GET", f"/v1/apps/{app['id']}/appInfos")["data"][0]
 decl = call("GET", f"/v1/appInfos/{info['id']}/ageRatingDeclaration")["data"]
 r = call("PATCH", f"/v1/ageRatingDeclarations/{decl['id']}", {"data": {"type": "ageRatingDeclarations", "id": decl["id"],
-         "attributes": {"socialMedia": True, "ageRatingOverrideV2": "EIGHTEEN_PLUS"}}})
+         "attributes": {"socialMedia": True, "ageRatingOverrideV2": "NONE"}}})
 if r:
     a = r["data"]["attributes"]
     print("age answers:", {k: v for k, v in a.items() if v not in (None, False, "NONE")})
