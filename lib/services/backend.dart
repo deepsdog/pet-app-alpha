@@ -117,6 +117,10 @@ abstract class Backend {
   Future<List<Community>> communities(String search);
   Future<String> createCommunity(String name, String description);
   Future<void> updateCommunity(String id, String name, String description);
+
+  /// [path] from [uploadPhoto] with kind 'community'; null removes the picture.
+  Future<void> setCommunityPhoto(String id, String? path);
+  Future<void> reportCommunityPhoto(String id, String reason);
   Future<void> joinCommunity(String id);
   Future<void> leaveCommunity(String id);
   Future<void> deleteCommunity(String id);
@@ -341,7 +345,7 @@ class SupabaseBackend implements Backend {
     // Photos first: storage files are removed through the Storage API.
     // list() returns at most `limit` files, so page until a folder is empty.
     final bucket = db.storage.from(mediaBucket);
-    for (final folder in ['$uid/pets', '$uid/avatar']) {
+    for (final folder in ['$uid/pets', '$uid/avatar', '$uid/community']) {
       for (var round = 0; round < 50; round++) {
         final files = await bucket.list(
           path: folder,
@@ -636,6 +640,27 @@ class SupabaseBackend implements Backend {
     );
   }
 
+  Future<void> _removeMedia(String path) async {
+    try {
+      await db.storage.from(mediaBucket).remove([path]);
+    } catch (_) {} // no longer shown; removed with the account at the latest
+  }
+
+  @override
+  Future<void> setCommunityPhoto(String id, String? path) async {
+    final old = await db.rpc(
+      'set_community_photo',
+      params: {'community': id, 'path': path},
+    );
+    if (old is String) await _removeMedia(old);
+  }
+
+  @override
+  Future<void> reportCommunityPhoto(String id, String reason) => db.rpc(
+    'report_community_photo',
+    params: {'community': id, 'reason': reason},
+  );
+
   @override
   Future<void> joinCommunity(String id) =>
       db.rpc('join_community', params: {'community': id});
@@ -645,8 +670,15 @@ class SupabaseBackend implements Backend {
       db.rpc('leave_community', params: {'community': id});
 
   @override
-  Future<void> deleteCommunity(String id) =>
-      db.rpc('delete_community', params: {'community': id});
+  Future<void> deleteCommunity(String id) async {
+    final row = await db
+        .from('communities')
+        .select('photo_path')
+        .eq('id', id)
+        .maybeSingle();
+    await db.rpc('delete_community', params: {'community': id});
+    if (row?['photo_path'] case final String path) await _removeMedia(path);
+  }
 
   @override
   Future<List<CommunityMember>> communityMembers(String id) async =>
