@@ -44,6 +44,38 @@ class KumpawColors {
 const _body = 'Nunito';
 const _display = 'Fredoka';
 
+/// Filled button at 80% of the normal width and height (48 -> 38), for
+/// secondary actions. The tap area stays 48 high; the text stays readable.
+class SmallFilledButton extends StatelessWidget {
+  final VoidCallback? onPressed;
+  final Widget icon, label;
+  const SmallFilledButton({
+    super.key,
+    required this.onPressed,
+    required this.icon,
+    required this.label,
+  });
+  @override
+  Widget build(BuildContext context) => FractionallySizedBox(
+    widthFactor: .8,
+    child: FilledButton.icon(
+      style: FilledButton.styleFrom(
+        minimumSize: const Size.fromHeight(38),
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        iconSize: 16,
+        textStyle: const TextStyle(
+          fontFamily: _body,
+          fontWeight: FontWeight.w800,
+          fontSize: 13,
+        ),
+      ),
+      onPressed: onPressed,
+      icon: icon,
+      label: label,
+    ),
+  );
+}
+
 ThemeData kumpawTheme() {
   final scheme = ColorScheme.fromSeed(
     seedColor: KumpawColors.sun,

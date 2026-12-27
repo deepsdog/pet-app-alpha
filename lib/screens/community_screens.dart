@@ -230,7 +230,7 @@ class _FindFriendsCardState extends State<FindFriendsCard> with BusyMixin {
             ),
             const SizedBox(height: 8),
             if (widget.contactsSupported)
-              FilledButton.icon(
+              SmallFilledButton(
                 key: const ValueKey('sync-contacts'),
                 onPressed: busy ? null : syncContacts,
                 icon: const Icon(Icons.contacts_rounded),

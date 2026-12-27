@@ -671,10 +671,6 @@ class _FriendsTabState extends State<FriendsTab> with BusyMixin {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          InviteCard(open: widget.openUrl),
-          const SizedBox(height: 8),
-          FindFriendsCard(backend: api, onRequested: () => run(load)),
-          const SizedBox(height: 12),
           if (busy) const LinearProgressIndicator(),
           if (status.isNotEmpty) Text(status),
           if (incoming.isNotEmpty)
@@ -715,7 +711,7 @@ class _FriendsTabState extends State<FriendsTab> with BusyMixin {
           if (friends.isEmpty)
             Text(
               tr(
-                'Belum ada teman. Cari lewat kontak di atas atau temukan pemilik lain di Beranda. 🐾',
+                'Belum ada teman. Cari lewat kontak di bawah atau temukan pemilik lain di Beranda. 🐾',
               ),
             ),
           ...friends.map(
@@ -748,6 +744,10 @@ class _FriendsTabState extends State<FriendsTab> with BusyMixin {
               subtitle: Text(tr('Menunggu jawaban')),
             ),
           ),
+          // Below the friends list, with smaller buttons (Pak D 2026-12-27).
+          const SizedBox(height: 16),
+          FindFriendsCard(backend: api, onRequested: () => run(load)),
+          InviteCard(open: widget.openUrl),
         ],
       ),
     );

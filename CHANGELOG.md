@@ -1,5 +1,12 @@
 # Changelog
 
+## Belum dirilis — halaman masuk dan daftar teman (2026-12-27)
+- Pak D (2026-12-27): tombol Google dan Facebook dengan warna khasnya, persetujuan privasi wajib untuk pengguna baru, tombol cari teman dan undang lebih kecil di bawah daftar teman.
+- **Masuk:** Facebook biru dengan logo putih; Google putih dengan logo empat warna (aturan merek Google).
+- **Persetujuan:** akun baru lewat Google, Facebook, atau Apple harus mencentang Syarat & Ketentuan dan Kebijakan Privasi sebelum aplikasi terbuka, atau menghapus akunnya. Pendaftaran email tetap mencentang di formulir. Versi dan waktunya dicatat di `private.consent_log`. Akun lama tidak ditanya.
+- **Teman:** kartu "Cari teman" dan "Ajak teman" pindah ke bawah daftar teman; tombolnya 80% dari ukuran semula.
+- Migration `035_signup_consent.sql` (also in `setup_all.sql`). Kebijakan Privasi v1.16.
+
 ## Belum dirilis — gambar profil komunitas (2026-12-27)
 - Pak D (2026-12-27): "untuk communities, ada pilihan untuk upload gambar profile communities tersebut".
 - Pemilik komunitas bisa menambah, mengganti, dan menghapus gambar profil saat membuat komunitas atau lewat Info komunitas > "Ubah info & gambar". Gambar tampil di daftar komunitas, pencarian, judul obrolan, dan Info komunitas; tanpa gambar tetap huruf pertama nama.

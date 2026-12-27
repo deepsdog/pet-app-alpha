@@ -180,7 +180,7 @@ class InviteCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 12),
-          FilledButton.icon(
+          SmallFilledButton(
             key: const Key('invite-friends'),
             onPressed: () => showInviteSheet(context, open: open),
             icon: const Icon(Icons.share_rounded),

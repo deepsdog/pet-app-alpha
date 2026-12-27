@@ -1,6 +1,6 @@
 # Kumpaw Privacy Policy
 
-Version 1.15, effective from 27 December 2026.
+Version 1.16, effective from 27 December 2026.
 
 *This English text is a translation provided for convenience. If it differs from the Indonesian version, the Indonesian version prevails.*
 
@@ -21,7 +21,7 @@ Kumpaw's features may change, and this policy will be updated to follow those ch
 - Business plan subscription: the plan and its period, bills, transfer code, and the name of the sending account holder that you enter.
 - Premium discounts: the discounts you use, the codes created and when they were used; for merchants, the discounts offered and acceptance of their terms.
 - Business on the map: the business location point you mark and your consent to show it.
-- Consents: your choices to receive promos, to be findable by friends, and to share your area.
+- Consents: your agreement to the Terms & Conditions and this Policy (version and time), and your choices to receive promos, to be findable by friends, and to share your area.
 
 **Data processed when you use certain features:**
 
