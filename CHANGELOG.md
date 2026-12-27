@@ -1,5 +1,12 @@
 # Changelog
 
+## Belum dirilis — animasi transisi halaman (2026-12-27)
+- Pak D (2026-12-27): "setiap pergantian page, tambahkan animasi transisi agar tampilan lebih menarik".
+- Halaman baru meluncur dari kanan sebagai kartu membulat, halaman lama mundur sedikit; menutup halaman memutar kebalikannya. iPhone tetap memakai geseran bawaan agar usap-kembali berfungsi.
+- Tab bawah, pilih bahasa, dan masuk/keluar akun berganti dengan geser dan pudar.
+- "Kurangi gerakan" di pengaturan HP mematikan animasi ini.
+- Kode: `lib/transitions.dart`. Layar baru dengan `MaterialPageRoute` otomatis ikut.
+
 ## Belum dirilis — langganan bulanan merchant (2026-12-26)
 - Pak D (2026-12-26): "gimana kalau langganan bulanan saja?" dan "ok setuju". Menggantikan komisi booking.
 - **Paket:** Dasar gratis; Pro Rp199.000 per bulan (tampil paling atas dengan label "Bersponsor", promo, booking); usaha baru mendapat Pro gratis 3 bulan, satu kali per usaha.

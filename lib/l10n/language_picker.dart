@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../transitions.dart';
 import 'language.dart';
 
 /// Lets the user choose the app language. The choice is saved on the device.
@@ -66,8 +67,12 @@ class LanguageGate extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: AppLanguage.instance,
-    builder: (context, _) =>
-        AppLanguage.instance.needsChoice ? const FirstLanguageScreen() : child,
+    builder: (context, _) => PageSwitch(
+      page: AppLanguage.instance.needsChoice,
+      child: AppLanguage.instance.needsChoice
+          ? const FirstLanguageScreen()
+          : child,
+    ),
   );
 }
 
