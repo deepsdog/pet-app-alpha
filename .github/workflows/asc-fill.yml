@@ -11,9 +11,15 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-      - run: pip install -q pyjwt cryptography
+      - run: pip install -q pyjwt cryptography bcrypt
       - env:
           KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ISSUER: ${{ secrets.ASC_ISSUER_ID }}
           P8: ${{ secrets.ASC_KEY_P8 }}
-        run: python3 scripts/asc_status.py
+          DEMO: '1'
+        run: |
+          python3 scripts/asc_prepare.py || bad=1
+          python3 scripts/asc_fill.py
+          python3 scripts/asc_shots.py
+          python3 scripts/asc_status.py
+          exit ${bad:-0}
