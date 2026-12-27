@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../theme.dart';
+import '../transitions.dart';
 
 import '../data/demo_data.dart';
 import '../models/pet.dart';
@@ -95,15 +96,18 @@ class _HomeState extends State<Home> {
           Expanded(
             child: !s.onboarded
                 ? onboarding()
-                : ListView(
-                    padding: const EdgeInsets.all(16),
-                    children: switch (tab) {
-                      0 => explore(),
-                      1 => social(),
-                      2 => services(),
-                      3 => chatList(),
-                      _ => profile(),
-                    },
+                : PageSwitch(
+                    page: tab,
+                    child: ListView(
+                      padding: const EdgeInsets.all(16),
+                      children: switch (tab) {
+                        0 => explore(),
+                        1 => social(),
+                        2 => services(),
+                        3 => chatList(),
+                        _ => profile(),
+                      },
+                    ),
                   ),
           ),
         ],
