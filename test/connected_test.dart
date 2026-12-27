@@ -10,14 +10,18 @@ import 'package:kumpaw/screens/services_screens.dart';
 import 'package:kumpaw/services/media.dart';
 import 'package:kumpaw/services/pet_details.dart';
 import 'package:kumpaw/services/lost_pets.dart';
+import 'package:kumpaw/services/search.dart';
 import 'package:kumpaw/services/pet_posts.dart';
 import 'package:kumpaw/services/live_location.dart';
 import 'package:kumpaw/services/merchant_inbox.dart';
+import 'package:kumpaw/services/phone.dart';
 import 'package:kumpaw/services/flash.dart';
 import 'package:kumpaw/services/backend.dart';
 import 'package:kumpaw/services/commerce.dart';
 import 'package:kumpaw/services/discovery_logic.dart';
 import 'package:kumpaw/services/social.dart';
+import 'package:kumpaw/services/member_discounts.dart';
+import 'package:kumpaw/services/subscription.dart';
 import 'package:kumpaw/services/community.dart';
 import 'package:image/image.dart' as img;
 
@@ -30,9 +34,17 @@ class FakeBackend implements Backend {
   @override
   LostPetsBackend? lostPets;
   @override
+  SearchBackend? search;
+  @override
   LiveLocationBackend? live;
   @override
   MerchantInboxBackend? merchantInbox;
+  @override
+  SubscriptionBackend? subscriptions;
+  @override
+  MemberDiscountBackend? memberDiscounts;
+  @override
+  PhoneBackend? phone;
   final calls = <String>[];
   String? name = 'Owner A';
   bool visible = false;
@@ -302,6 +314,16 @@ class FakeBackend implements Backend {
       .where((c) => c.name.toLowerCase().contains(search.toLowerCase()))
       .toList();
   String? communityError;
+  bool communityPhotoFails = false;
+  @override
+  Future<void> setCommunityPhoto(String id, String? path) async {
+    calls.add('setCommunityPhoto:$id:$path');
+    if (communityPhotoFails) throw StateError('offline');
+  }
+
+  @override
+  Future<void> reportCommunityPhoto(String id, String reason) async =>
+      calls.add('reportCommunityPhoto:$id:$reason');
   @override
   Future<void> updateCommunity(
     String id,
@@ -1083,8 +1105,14 @@ void main() {
     }
     // Only Premium is still "coming soon".
     expect(find.text('Segera hadir'), findsOneWidget);
-    // No live directory: no search, promos or bookings.
-    expect(find.byKey(const Key('promo-consent')), findsNothing);
+    // No live directory: no radius search. Promos are open since the Pro plan
+    // (034) but stay off until the user agrees.
+    expect(
+      tester
+          .widget<SwitchListTile>(find.byKey(const Key('promo-consent')))
+          .value,
+      isFalse,
+    );
     expect(find.text('Cari layanan'), findsNothing);
     expect(api.calls.where((c) => c.startsWith('consent')), isEmpty);
 

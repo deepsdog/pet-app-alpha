@@ -16,7 +16,7 @@ Users must not:
 
 ## 2. Age limit
 
-Kumpaw is for users aged 18 and over. Accounts found to belong to a child without parental or guardian consent are deleted.
+Kumpaw is for users aged 18 and over. Accounts found to belong to anyone under 18 are deleted.
 
 ## 3. How to report
 

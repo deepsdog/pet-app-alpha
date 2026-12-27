@@ -7,11 +7,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kumpaw/screens/connected.dart';
 import 'package:kumpaw/services/flash.dart';
+import 'package:kumpaw/services/commerce.dart';
+import 'package:kumpaw/services/community.dart';
 import 'package:kumpaw/services/pet_posts.dart';
+import 'package:kumpaw/services/search.dart';
 import 'package:kumpaw/theme.dart';
 
 import '../test/connected_test.dart' show fakeGps;
 import '../test/flash_profile_test.dart' show FakeFlash;
+import '../test/search_test.dart' show FakeSearch;
 import 'appstore_test.dart' show MediaPosts, preloadMedia;
 import 'preview_posts_test.dart' show MeBackend, catPicker;
 import 'preview_test.dart' show loadFont, shoot;
@@ -152,6 +156,32 @@ void main() {
       home: ConnectedHome(
         backend: MeBackend()
           ..posts = posts
+          ..search = (FakeSearch()
+            ..postRows = [rows[0], rows[7], rows[8]]
+            ..petRows = const [
+              FoundPet(
+                petId: 'xMochi',
+                petName: 'Mochi',
+                species: 'Cat',
+                ownerId: 'o2',
+                ownerName: 'Sari',
+                coverPath: 'o2/p/mochi',
+              ),
+            ]
+            ..personRows = const [
+              FoundPerson(userId: 'o9', displayName: 'Mochi Lovers Rina'),
+            ])
+          ..communityList = const [
+            Community(id: 'c1', name: 'Mochi & Friends', memberCount: 24),
+          ]
+          ..mapMerchantRows = const [
+            Merchant(
+              id: 'm1',
+              name: 'Mochi Pet Salon',
+              category: 'grooming',
+              city: 'Jakarta Selatan',
+            ),
+          ]
           ..flash = FakeFlash(
             trayRows: [
               for (final (i, n) in ['Sari', 'Budi', 'Rina'].indexed)
@@ -180,6 +210,23 @@ void main() {
     await shoot(tester, app(suggestions), name, then: then);
   }
 
+  testWidgets(
+    'search start',
+    (t) => scene(
+      t,
+      '38_cari',
+      () => t.tap(find.byKey(const ValueKey('open-search'))),
+    ),
+  );
+  testWidgets(
+    'search results',
+    (t) => scene(t, '39_hasil_cari', () async {
+      await t.tap(find.byKey(const ValueKey('open-search')));
+      await t.pumpAndSettle();
+      await t.enterText(find.byKey(const ValueKey('search-field')), 'mochi');
+      await t.pump(const Duration(seconds: 1));
+    }),
+  );
   testWidgets(
     'favourite animals',
     (t) => scene(t, '36_hewan_kesukaan', () async {

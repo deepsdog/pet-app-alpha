@@ -1,6 +1,6 @@
 # Kumpaw Community Guidelines
 
-Version 1.10, effective from 26 December 2026.
+Version 1.17, effective from 27 December 2026.
 
 *This English text is a translation provided for convenience. If it differs from the Indonesian version, the Indonesian version prevails.*
 
@@ -46,6 +46,7 @@ Kumpaw is a place where animal lovers get to know each other, share and meet. Th
 ## The role of community owners
 
 - Community owners set their community's topic and can delete messages, and remove and block members who break the rules.
+- Owners can set a community profile picture, including a logo. Use a picture that is your own or that you may use; pictures that break the rules can be reported and hidden.
 - Owners are still bound by these guidelines and must not use a community for prohibited purposes.
 - When an owner deletes their account, the community is transferred to the longest-standing member.
 

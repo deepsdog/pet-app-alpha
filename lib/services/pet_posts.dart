@@ -795,6 +795,19 @@ class SupabasePosts implements PostsBackend {
         ),
       );
 
+  /// Used by SupabaseSearch (migration 033).
+  Future<List<PetPost>> searchPosts(String query, {DateTime? before}) async =>
+      _posts(
+        await db.rpc(
+          'search_posts',
+          params: {
+            'q': query,
+            'before': before?.toUtc().toIso8601String(),
+            'lim': 30,
+          },
+        ),
+      );
+
   @override
   Future<List<(String, int)>> searchTags([String prefix = '']) async => [
     for (final r in List<Map<String, dynamic>>.from(

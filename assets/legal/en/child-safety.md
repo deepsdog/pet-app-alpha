@@ -1,6 +1,6 @@
 # Kumpaw Child Safety Standards
 
-Version 1.10, effective from 26 December 2026. The Kumpaw app is operated by PT Qode Tech Indonesia.
+Version 1.17, effective from 27 December 2026. The Kumpaw app is operated by PT Qode Tech Indonesia.
 
 *This English text is a translation provided for convenience. If it differs from the Indonesian version, the Indonesian version prevails.*
 
@@ -16,7 +16,7 @@ Users must not:
 
 ## 2. Age limit
 
-Kumpaw is for users aged 18 and over. Accounts found to belong to a child without parental or guardian consent are deleted.
+Kumpaw is for users aged 18 and over. Accounts found to belong to anyone under 18 are deleted.
 
 ## 3. How to report
 

@@ -1,6 +1,6 @@
 # Standar Keselamatan Anak Kumpaw
 
-Versi 1.10, berlaku sejak 26 Desember 2026. Aplikasi Kumpaw dikelola oleh PT Qode Tech Indonesia.
+Versi 1.17, berlaku sejak 27 Desember 2026. Aplikasi Kumpaw dikelola oleh PT Qode Tech Indonesia.
 
 Kumpaw melarang keras segala bentuk eksploitasi dan pelecehan seksual terhadap anak (child sexual abuse and exploitation, "**CSAE**"), termasuk materi pelecehan seksual anak (child sexual abuse material, "**CSAM**").
 
@@ -14,7 +14,7 @@ Pengguna dilarang:
 
 ## 2. Batas usia
 
-Kumpaw ditujukan untuk pengguna berusia 18 tahun ke atas. Akun yang diketahui milik anak tanpa persetujuan orang tua atau wali akan dihapus.
+Kumpaw ditujukan untuk pengguna berusia 18 tahun ke atas. Akun yang diketahui milik orang di bawah 18 tahun akan dihapus.
 
 ## 3. Cara melapor
 

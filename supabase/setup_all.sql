@@ -5353,6 +5353,116 @@ revoke all on function private.map_categories(text[]), private.listing_website(t
 
 commit;
 
+-- ===== supabase/migrations/026_phone_verification.sql =====
+-- 026: verify the user's own phone number (one-time code by WhatsApp), so
+-- friends can find them by number. Matching itself exists since 007/008 and
+-- only accepts auth.users.phone with phone_confirmed_at.
+--
+-- Supabase Auth creates and checks the code (updateUser + verifyOtp
+-- 'phone_change'). Its "Send SMS" hook calls the Edge Function send-otp, which
+-- asks phone_code_permit() before every (paid) message.
+--
+-- OFF until activated: phone_verification_enabled = 0 refuses every code and
+-- the app hides the feature. See docs/PHONE_VERIFICATION.md.
+begin;
+
+insert into private.settings(key, value, note) values
+  ('phone_verification_enabled', 0, '0 = off, 1 = on for everyone, 2 = test: accounts in private.admins only.'),
+  ('max_phone_codes_per_day', 5, 'Codes one account may request per 24 h.'),
+  ('max_phone_codes_per_number_per_day', 5, 'Codes sent to one number per 24 h, all accounts.'),
+  ('max_phone_codes_total_per_day', 200, 'Cost ceiling: codes per 24 h for the whole app.')
+on conflict (key) do nothing;
+
+-- Only a hash of the number is kept; rows older than 48 h are deleted on the
+-- next request. user_id becomes null
+-- when the account is deleted, so deleting it does not reset the limits.
+create table if not exists private.phone_code_sends(
+  id bigint generated always as identity primary key,
+  user_id uuid references auth.users(id) on delete set null,
+  phone_hash text not null,
+  at timestamptz not null default now()
+);
+create index if not exists phone_code_sends_at on private.phone_code_sends(at);
+
+create or replace function private.phone_verification_on(u uuid) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select case coalesce(private.setting('phone_verification_enabled'), 0)
+           when 1 then true
+           when 2 then exists (select 1 from private.admins a where a.user_id = u)
+           else false end
+$$;
+
+-- Returns 'ok' (and counts the message) or the reason for refusing it.
+create or replace function public.phone_code_permit(p_user uuid, p_phone text) returns text
+language plpgsql security definer set search_path = '' as $$
+declare h text; since timestamptz := now() - interval '24 hours';
+begin
+  if not private.phone_verification_on(p_user) then
+    return 'Phone verification is not available yet / Verifikasi nomor HP belum tersedia';
+  end if;
+  -- Indonesian mobile numbers only: foreign numbers cost far more and are the
+  -- usual target of SMS pumping fraud.
+  if p_phone is null or p_phone !~ '^628[0-9]{7,11}$' then
+    return 'Only Indonesian mobile numbers can be used / Hanya nomor HP Indonesia yang dapat dipakai';
+  end if;
+  -- An existing account with a verified email or a Google/Facebook/Apple login.
+  if not exists (
+    select 1 from auth.users a
+     where a.id = p_user and not coalesce(a.is_anonymous, false)
+       and (a.email_confirmed_at is not null
+            or exists (select 1 from auth.identities i
+                        where i.user_id = a.id and i.provider not in ('phone', 'email')))) then
+    return 'Account not eligible / Akun belum memenuhi syarat';
+  end if;
+  h := private.contact_hash(p_phone);
+  -- One at a time, so parallel requests cannot pass the limits together.
+  perform pg_advisory_xact_lock(hashtextextended('phone_code_permit', 0));
+  delete from private.phone_code_sends s where s.at < now() - interval '48 hours';
+  if (select count(*) from private.phone_code_sends s where s.user_id = p_user and s.at > since)
+       >= private.setting('max_phone_codes_per_day')
+     or (select count(*) from private.phone_code_sends s where s.phone_hash = h and s.at > since)
+       >= private.setting('max_phone_codes_per_number_per_day')
+     or (select count(*) from private.phone_code_sends s where s.at > since)
+       >= private.setting('max_phone_codes_total_per_day') then
+    return 'Code limit reached, try again tomorrow / Batas kode tercapai, coba lagi besok';
+  end if;
+  insert into private.phone_code_sends(user_id, phone_hash) values (p_user, h);
+  return 'ok';
+end $$;
+
+-- The caller's own number, masked ("+62812••••890").
+create or replace function public.my_phone_status()
+returns table(available boolean, masked text)
+language plpgsql stable security definer set search_path = '' as $$
+declare u uuid := private.require_user();
+begin
+  return query
+    select private.phone_verification_on(u),
+           case when a.phone_confirmed_at is not null and coalesce(a.phone, '') <> ''
+                then '+' || left(a.phone, 5) || '••••' || right(a.phone, 3) end
+      from auth.users a where a.id = u;
+end $$;
+
+-- Withdraw the number (UU PDP). Also cancels a code that is still pending.
+create or replace function public.remove_my_phone() returns void
+language plpgsql security definer set search_path = '' as $$
+declare u uuid := private.require_user();
+begin
+  update auth.users set phone = null, phone_confirmed_at = null,
+         phone_change = '', phone_change_token = '', phone_change_sent_at = null
+   where id = u;
+  delete from auth.identities where user_id = u and provider = 'phone';
+end $$;
+
+revoke all on private.phone_code_sends from public, anon, authenticated;
+revoke all on function private.phone_verification_on(uuid) from public, anon, authenticated;
+revoke all on function public.phone_code_permit(uuid, text), public.my_phone_status(), public.remove_my_phone()
+  from public, anon, authenticated;
+grant execute on function public.phone_code_permit(uuid, text) to service_role;
+grant execute on function public.my_phone_status(), public.remove_my_phone() to authenticated;
+
+commit;
+
 -- ===== supabase/migrations/027_social_feed.sql =====
 -- 027_social_feed.sql — social features for pet posts (Pak D, 2026-12-24):
 -- save posts, reply to and like comments, hashtags, Activity list.
@@ -6570,5 +6680,1243 @@ revoke all on function public.my_feed_learning(), public.set_feed_learning(boole
   public.record_post_views(uuid[], int[]), public.ranked_feed(text, uuid[], int) from public, anon;
 grant execute on function public.my_feed_learning(), public.set_feed_learning(boolean),
   public.record_post_views(uuid[], int[]), public.ranked_feed(text, uuid[], int) to authenticated;
+
+commit;
+
+-- ===== supabase/migrations/033_search.sql =====
+-- 033_search.sql — one search page (Pak D, 2026-12-26: "siapkan fitur search
+-- juga"): people, pets and posts. Communities, merchants and hashtags use the
+-- functions that already exist (list_communities, map_merchants,
+-- search_post_tags).
+-- Run once AFTER 001-028 (023, 025, 026 and 029-032 are separate and not needed).
+-- Written to be safely re-runnable. Older app versions keep working.
+--
+-- Who and what can be found:
+--   * Posts: public ones, mine and my accepted friends'. Never hidden posts,
+--     never blocked users, and never through the 100 m map rule or a pending
+--     request (a search result must not reveal who is nearby).
+--   * Pets: mine, my friends', and pets shown in a post I can find. Breed is
+--     matched only for my own and my friends' pets.
+--   * People: my friends, and people who switched on "findable by name"
+--     (default OFF, recorded in private.consent_log).
+--   * A friend request to somebody found by name does NOT open their profile
+--     while it is pending (other requests do, see private.can_view).
+begin;
+
+insert into private.settings(key, value, note) values
+  ('max_app_search_per_hour', 600, 'Search page requests per account per hour (three per search).')
+on conflict (key) do nothing;
+-- The search page also asks map_merchants, while the user types.
+update private.settings set value = 400 where key = 'max_merchant_search_per_hour' and value = 120;
+
+------------------------------------------------------------------------------
+-- 1. Opt-in: findable by name
+------------------------------------------------------------------------------
+alter table public.profiles add column if not exists name_searchable boolean not null default false;
+
+create or replace function public.set_name_searchable(enabled boolean, consent_version text) returns void
+language plpgsql security definer set search_path = '' as $$
+declare u uuid := private.require_user(); v text := btrim(coalesce(consent_version, ''));
+begin
+  if enabled is null or char_length(v) not between 1 and 40 then
+    raise exception 'Invalid choice / Pilihan tidak valid';
+  end if;
+  update public.profiles p set name_searchable = enabled where p.id = u and p.name_searchable <> enabled;
+  if found then
+    insert into private.consent_log(user_id, purpose, granted, consent_version)
+      values (u, 'name_search', enabled, v);
+  end if;
+end $$;
+
+-- The profile photo of a findable person (and only that file) is readable.
+create or replace function public.can_read_search_avatar(p_name text) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select auth.uid() is not null and exists (
+    select 1 from public.profiles p
+     where p.avatar_path = p_name and p.name_searchable
+       and p_name like p.id::text || '/%'
+       and not private.are_blocked(auth.uid(), p.id))
+$$;
+drop policy if exists pet_media_search_avatar on storage.objects;
+create policy pet_media_search_avatar on storage.objects for select to authenticated
+  using (bucket_id = 'pet-media' and public.can_read_search_avatar(name));
+
+------------------------------------------------------------------------------
+-- 2. Friend requests to people found by name
+------------------------------------------------------------------------------
+alter table public.connections add column if not exists via_search boolean not null default false;
+
+-- As in 013; a request sent from the search page opens nothing for its sender
+-- until it is accepted.
+create or replace function private.can_view(viewer uuid, target uuid) returns boolean
+language plpgsql stable security definer set search_path = '' as $$
+declare st text; a extensions.geography; b extensions.geography;
+begin
+  if viewer is null or target is null then return false; end if;
+  if viewer = target then return true; end if;
+  if private.are_blocked(viewer, target) then return false; end if;
+  st := private.connection_status(viewer, target);
+  if st = 'accepted' then return true; end if;
+  if st = 'pending' and not exists (select 1 from public.connections c
+                                     where c.sender = viewer and c.receiver = target and c.via_search) then
+    return true;
+  end if;
+  a := private.my_position(viewer);
+  b := private.my_position(target);
+  return a is not null and b is not null
+     and extensions.st_dwithin(a, b, private.setting('stranger_radius_m'))
+     and private.strangers_around(viewer, a) >= private.setting('stranger_min_group');
+end $$;
+
+-- As in 007, and also allowed for people who are findable by name.
+create or replace function public.request_connection(target uuid) returns text
+language plpgsql security definer set search_path = '' as $$
+#variable_conflict use_variable
+declare u uuid := private.require_user(); st text; known boolean;
+begin
+  if target is null or target = u then raise exception 'Invalid target / Target tidak valid'; end if;
+  known := private.can_view(u, target)
+           or exists (select 1 from private.contact_matches m
+                       where m.user_id = u and m.target = target and m.expires_at > now());
+  if private.are_blocked(u, target)
+     or not (known or exists (select 1 from public.profiles p where p.id = target and p.name_searchable)) then
+    raise exception 'Profile not available / Profil tidak tersedia';
+  end if;
+  perform private.consume('connect', private.setting('max_connection_requests_per_day'), interval '1 day');
+  update public.connections set status = 'accepted'
+   where sender = target and receiver = u and status = 'pending';
+  if found then return 'accepted'; end if;
+  st := private.connection_status(u, target);
+  if st is not null then
+    if st = 'declined' then return 'pending'; end if;  -- do not reveal a decline
+    return st;
+  end if;
+  insert into public.connections(sender, receiver, status, via_search) values (u, target, 'pending', not known)
+    on conflict do nothing;
+  return 'pending';
+end $$;
+
+------------------------------------------------------------------------------
+-- 3. Matching
+------------------------------------------------------------------------------
+-- "  Kucing  Lucu " -> {kucing,lucu}: every word must match (any order).
+create or replace function private.search_words(q text) returns text[]
+language plpgsql immutable set search_path = '' as $$
+declare c text := lower(btrim(coalesce(q, '')));
+begin
+  if char_length(c) not between 2 and 60 or c ~ '[[:cntrl:]]' then
+    raise exception 'Type 2-60 characters / Ketik 2-60 karakter';
+  end if;
+  return array(select distinct w from regexp_split_to_table(c, '\s+') w where w not in ('', '#') limit 8);
+end $$;
+
+create or replace function private.like_word(w text) returns text
+language sql immutable set search_path = '' as $$
+  select '%' || replace(replace(replace(w, '\', '\\'), '%', '\%'), '_', '\_') || '%'
+$$;
+
+-- Species meant by a word, in both app languages. Beginnings count from three
+-- letters on ("kuc"). 
+create or replace function private.species_for_word(w text) returns text[]
+language sql immutable set search_path = '' as $$
+  select coalesce(array_agg(distinct k.species), '{}')
+    from (values ('Dog','anjing'), ('Dog','dog'), ('Dog','dogs'), ('Cat','kucing'), ('Cat','cat'), ('Cat','cats'),
+                 ('Rabbit','kelinci'), ('Rabbit','rabbit'), ('Rabbit','rabbits'), ('Hamster','hamster'),
+                 ('Hedgehog','landak'), ('Hedgehog','hedgehog'), ('SugarGlider','sugar'), ('SugarGlider','glider'),
+                 ('SugarGlider','sugarglider'), ('Bird','burung'), ('Bird','bird'), ('Bird','birds'),
+                 ('Turtle','kura-kura'), ('Turtle','kurakura'), ('Turtle','turtle'),
+                 ('Reptile','reptil'), ('Reptile','reptile'), ('Fish','ikan'), ('Fish','fish')) k(species, word)
+   where k.word = ltrim(w, '#') or (char_length(ltrim(w, '#')) >= 3 and starts_with(k.word, ltrim(w, '#')))
+$$;
+
+-- Every word occurs in the text or names the species.
+create or replace function private.words_match(words text[], body text, species text) returns boolean
+language sql immutable set search_path = '' as $$
+  select coalesce(cardinality(words), 0) > 0
+     and not exists (select 1 from unnest(words) w
+                      where not (coalesce(body, '') ilike private.like_word(w)
+                                 or coalesce(species = any(private.species_for_word(w)), false)))
+$$;
+
+-- May this post be found? (Same rule as posts_by_tag.)
+create or replace function private.post_findable(viewer uuid, owner uuid, vis text, hidden timestamptz)
+returns boolean
+language sql stable security definer set search_path = '' as $$
+  select viewer = owner
+      or (hidden is null and (vis = 'public' or private.are_friends(viewer, owner))
+          and not private.are_blocked(viewer, owner))
+$$;
+
+------------------------------------------------------------------------------
+-- 4. Search
+------------------------------------------------------------------------------
+create or replace function public.search_people(q text, lim int default 20)
+returns table(user_id uuid, display_name text, avatar_path text, status text)
+language plpgsql security definer set search_path = '' as $$
+#variable_conflict use_column
+declare u uuid := private.require_user(); words text[] := private.search_words(q);
+begin
+  perform private.consume('app_search', private.setting('max_app_search_per_hour'), interval '1 hour');
+  return query
+  select p.id, p.display_name, p.avatar_path,
+         case when c.status = 'accepted' then 'accepted'
+              when c.status = 'pending' and c.receiver = u then 'pending_received'
+              when c.status is not null then 'pending_sent'  -- also declined: not revealed
+              else 'none' end
+    from public.profiles p
+    left join lateral (select x.status, x.receiver from public.connections x
+                        where (x.sender = u and x.receiver = p.id) or (x.sender = p.id and x.receiver = u)
+                        order by x.status = 'accepted' desc limit 1) c on true
+   where p.id <> u
+     and (p.name_searchable or c.status = 'accepted')
+     and private.words_match(words, p.display_name, null)
+     and not private.are_blocked(u, p.id)
+   order by c.status is not distinct from 'accepted' desc,
+            starts_with(lower(p.display_name), words[1]) desc, p.display_name, p.id
+   limit least(greatest(coalesce(lim, 20), 1), 50);
+end $$;
+
+create or replace function public.search_pets(q text, lim int default 20)
+returns table(pet_id uuid, pet_name text, species text, owner_id uuid, owner_name text,
+              photo_path text, cover_path text)
+language plpgsql security definer set search_path = '' as $$
+#variable_conflict use_column
+declare u uuid := private.require_user(); words text[] := private.search_words(q);
+begin
+  perform private.consume('app_search', private.setting('max_app_search_per_hour'), interval '1 hour');
+  return query
+  select x.id, x.name, x.species, x.owner_id, o.display_name,
+         case when r.close then x.photo_path end,
+         case when l.kind = 'video' then l.thumb_path else l.media_path end
+    from public.pets x
+    join public.profiles o on o.id = x.owner_id
+    cross join lateral (select x.owner_id = u or private.are_friends(u, x.owner_id) as close) r
+    left join lateral (
+      select p.kind, p.media_path, p.thumb_path, p.created_at from public.pet_posts p
+       where p.pet_id = x.id and private.post_findable(u, p.owner_id, p.visibility, p.hidden_at)
+       order by p.created_at desc, p.id limit 1) l on true
+   where (r.close or l.kind is not null)
+     and private.words_match(words, case when r.close then concat_ws(' ', x.name, x.breed) else x.name end, x.species)
+     and not private.are_blocked(u, x.owner_id)
+   order by starts_with(lower(x.name), words[1]) desc, r.close desc, l.created_at desc nulls last, x.name, x.id
+   limit least(greatest(coalesce(lim, 20), 1), 50);
+end $$;
+
+-- Newest first, paged with "before". Words are looked up in the caption, the
+-- pet's name and the kind of animal.
+create or replace function public.search_posts(q text, before timestamptz default null, lim int default 30)
+returns table(id uuid, owner_id uuid, owner_name text, owner_avatar text, pet_id uuid, pet_name text,
+              pet_species text, kind text, media_path text, thumb_path text, duration_s numeric,
+              caption text, visibility text, created_at timestamptz, like_count bigint,
+              comment_count bigint, liked_by_me boolean, hidden boolean)
+language plpgsql security definer set search_path = '' as $$
+declare u uuid := private.require_user(); words text[] := private.search_words(q);
+begin
+  perform private.consume('app_search', private.setting('max_app_search_per_hour'), interval '1 hour');
+  return query
+  select * from private.post_rows(u, array(
+    select p.id from public.pet_posts p join public.pets x on x.id = p.pet_id
+     where (before is null or p.created_at < before)
+       and private.words_match(words, concat_ws(' ', x.name, p.caption), x.species)
+       and private.post_findable(u, p.owner_id, p.visibility, p.hidden_at)
+     order by p.created_at desc, p.id
+     limit least(greatest(coalesce(lim, 30), 1), 50)));
+end $$;
+
+------------------------------------------------------------------------------
+-- 5. Privileges
+------------------------------------------------------------------------------
+revoke all on function
+  private.can_view(uuid, uuid), private.search_words(text), private.like_word(text),
+  private.species_for_word(text), private.words_match(text[], text, text),
+  private.post_findable(uuid, uuid, text, timestamptz)
+from public, anon, authenticated;
+revoke all on function
+  public.set_name_searchable(boolean, text), public.can_read_search_avatar(text), public.request_connection(uuid),
+  public.search_people(text, int), public.search_pets(text, int), public.search_posts(text, timestamptz, int)
+from public, anon;
+grant execute on function
+  public.set_name_searchable(boolean, text), public.can_read_search_avatar(text), public.request_connection(uuid),
+  public.search_people(text, int), public.search_pets(text, int), public.search_posts(text, timestamptz, int)
+to authenticated;
+
+commit;
+
+-- ===== supabase/migrations/034_merchant_subscription.sql =====
+-- 034_merchant_subscription.sql — monthly plan for businesses (Pak D 2026-12-26:
+-- "gimana kalau langganan bulanan saja?" / "ok setuju"). Replaces the booking
+-- commission. Run once AFTER 001-024 (does not need 025-033). Re-runnable.
+--
+--   Dasar (free)  on the map and in its category, call and route buttons.
+--   Pro           shown first (labelled "Bersponsor"), promos and bookings.
+--   Every business gets Pro free for 3 months from its first listing.
+--
+--   * Pro lasts until merchants.featured_until; afterwards the business is on
+--     Dasar again without any job having to run.
+--   * private.merchant_plans survives removal of the listing, so removing and
+--     registering again neither repeats the trial nor loses paid time.
+--   * Payment is a bank transfer to Kumpaw's own account, confirmed by an
+--     administrator. No renewal is automatic. Customers pay businesses
+--     directly; their money never passes through Kumpaw.
+--   * No invoice can be made until an administrator has entered the account.
+begin;
+
+insert into private.settings(key, value, note) values
+  ('pro_price_idr',    199000, 'Pro plan: price per month (Rp).'),
+  ('pro_trial_months', 3,      'Pro plan: free months from the first listing.'),
+  ('max_pro_invoices_per_day', 10, 'Pro invoices per account per 24 h.')
+on conflict (key) do nothing;
+-- The subscription replaces the commission.
+update private.settings set value = 0, note = 'Commission on bookings: none since the Pro plan (034).'
+ where key = 'commission_rate_default';
+
+------------------------------------------------------------------------------
+-- Plans
+------------------------------------------------------------------------------
+create table if not exists private.merchant_plans(
+  id uuid primary key default gen_random_uuid(),
+  owner_id uuid not null references public.profiles(id) on delete cascade,
+  merchant_id uuid unique references public.merchants(id) on delete set null,
+  application_id uuid,
+  name_key text not null,
+  trial_ends_at timestamptz not null,
+  pro_until timestamptz not null,
+  created_at timestamptz not null default now()
+);
+create index if not exists merchant_plans_owner on private.merchant_plans(owner_id);
+
+create or replace function private.start_merchant_plan(m public.merchants) returns void
+language plpgsql security definer set search_path = '' as $$
+declare p private.merchant_plans; trial timestamptz;
+begin
+  if m.owner_id is null or exists (select 1 from private.merchant_plans x where x.merchant_id = m.id) then
+    return;
+  end if;
+  -- Listed before by the same owner: continue that plan.
+  select * into p from private.merchant_plans x
+   where x.merchant_id is null and x.owner_id = m.owner_id
+     and (x.application_id = m.application_id or x.name_key = lower(btrim(m.name)))
+   order by coalesce(x.application_id = m.application_id, false) desc, x.pro_until desc limit 1 for update;
+  if found then
+    update private.merchant_plans x set merchant_id = m.id where x.id = p.id;
+    update public.merchants x set featured_until = p.pro_until where x.id = m.id;
+  else
+    trial := now() + make_interval(months => private.setting('pro_trial_months')::int);
+    insert into private.merchant_plans(owner_id, merchant_id, application_id, name_key, trial_ends_at, pro_until)
+      values (m.owner_id, m.id, m.application_id, lower(btrim(m.name)), trial, greatest(trial, m.featured_until));
+    update public.merchants x set featured_until = greatest(trial, x.featured_until) where x.id = m.id;
+  end if;
+end $$;
+
+create or replace function private.on_merchant_verified() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  perform private.start_merchant_plan(new);
+  return null;
+end $$;
+drop trigger if exists merchant_plan_start on public.merchants;
+create trigger merchant_plan_start after insert or update of verification_status on public.merchants
+  for each row when (new.verification_status = 'verified') execute function private.on_merchant_verified();
+
+-- Keeps the plan equal to featured_until, whoever changes it.
+create or replace function private.on_merchant_featured() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  update private.merchant_plans p set pro_until = coalesce(new.featured_until, now())
+   where p.merchant_id = new.id;
+  return null;
+end $$;
+drop trigger if exists merchant_plan_sync on public.merchants;
+create trigger merchant_plan_sync after update of featured_until on public.merchants
+  for each row when (old.featured_until is distinct from new.featured_until)
+  execute function private.on_merchant_featured();
+
+-- Businesses that are already listed get the free months from today.
+do $$ declare m public.merchants; begin
+  for m in select * from public.merchants where verification_status = 'verified' loop
+    perform private.start_merchant_plan(m);
+  end loop;
+end $$;
+
+create or replace function private.is_pro(merchant uuid) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from public.merchants m
+                  where m.id = merchant and m.verification_status = 'verified' and m.featured_until > now())
+$$;
+
+------------------------------------------------------------------------------
+-- Payments by bank transfer
+------------------------------------------------------------------------------
+create table if not exists private.pro_account(
+  one boolean primary key default true check (one),
+  bank_name text not null check (char_length(bank_name) between 2 and 60 and bank_name !~ '[[:cntrl:]]'),
+  account_number text not null check (account_number ~ '^[0-9]{6,20}$'),
+  holder_name text not null check (char_length(holder_name) between 2 and 100 and holder_name !~ '[[:cntrl:]]'),
+  updated_at timestamptz not null default now(),
+  updated_by uuid references auth.users(id) on delete set null
+);
+
+-- Kept when the business or the account is deleted (bookkeeping).
+create table if not exists private.pro_payments(
+  id uuid primary key default gen_random_uuid(),
+  plan_id uuid references private.merchant_plans(id) on delete set null,
+  business_name text not null,
+  months int not null check (months in (1, 3, 6, 12)),
+  amount_idr bigint not null check (amount_idr > 0),
+  reference text not null unique,
+  status text not null default 'awaiting' check (status in ('awaiting','reported','confirmed','cancelled')),
+  sender_name text check (char_length(sender_name) between 2 and 100 and sender_name !~ '[[:cntrl:]]'),
+  note text check (char_length(note) <= 300),
+  created_at timestamptz not null default now(),
+  reported_at timestamptz,
+  confirmed_at timestamptz,
+  confirmed_by uuid references auth.users(id) on delete set null,
+  period_start timestamptz,
+  period_end timestamptz
+);
+create unique index if not exists pro_payments_one_open on private.pro_payments(plan_id)
+  where status in ('awaiting','reported');
+
+create or replace function public.my_merchant_plans() returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare u uuid := private.require_user();
+begin
+  return jsonb_build_object(
+    'price_idr', private.setting('pro_price_idr')::bigint,
+    'trial_months', private.setting('pro_trial_months')::int,
+    'account', (select jsonb_build_object('bank_name', a.bank_name, 'account_number', a.account_number,
+                                          'holder_name', a.holder_name) from private.pro_account a),
+    'businesses', coalesce((
+      select jsonb_agg(jsonb_build_object(
+               'merchant_id', m.id, 'name', m.name,
+               'plan', case when m.featured_until > now() then
+                         case when p.trial_ends_at > now() then 'trial' else 'pro' end else 'basic' end,
+               'until', m.featured_until,
+               'payment', (select jsonb_build_object('id', y.id, 'months', y.months, 'amount_idr', y.amount_idr,
+                                    'reference', y.reference, 'status', y.status, 'note', y.note)
+                             from private.pro_payments y
+                            where y.plan_id = p.id and y.status in ('awaiting','reported')))
+             order by m.name, m.id)
+        from public.merchants m join private.merchant_plans p on p.merchant_id = m.id
+       where m.owner_id = u and m.verification_status = 'verified'), '[]'::jsonb));
+end $$;
+
+create or replace function public.create_pro_payment(merchant uuid, months int) returns void
+language plpgsql security definer set search_path = '' as $$
+#variable_conflict use_variable
+declare u uuid := private.require_user(); plan uuid; business text;
+begin
+  select p.id, m.name into plan, business
+    from public.merchants m join private.merchant_plans p on p.merchant_id = m.id
+   where m.id = merchant and m.owner_id = u and m.verification_status = 'verified' for update of p;
+  if plan is null then raise exception 'Business not found / Usaha tidak ditemukan'; end if;
+  if months is null or months not in (1, 3, 6, 12) then raise exception 'Invalid period / Periode tidak valid'; end if;
+  if not exists (select 1 from private.pro_account) then
+    raise exception 'Payment is not open yet / Pembayaran belum dibuka';
+  end if;
+  if exists (select 1 from private.pro_payments y where y.plan_id = plan and y.status in ('awaiting','reported')) then
+    raise exception 'Finish or cancel the current bill first / Selesaikan atau batalkan tagihan yang ada dahulu';
+  end if;
+  perform private.consume('pro_invoice', private.setting('max_pro_invoices_per_day'), interval '1 day');
+  insert into private.pro_payments(plan_id, business_name, months, amount_idr, reference)
+    values (plan, business, months, months * private.setting('pro_price_idr')::bigint,
+            'KMP' || upper(substr(md5(gen_random_uuid()::text), 1, 7)));
+end $$;
+
+-- "I have transferred". Tells the administrator; changes nothing on the plan.
+create or replace function public.report_pro_payment(payment uuid, sender_name text) returns void
+language plpgsql security definer set search_path = '' as $$
+#variable_conflict use_variable
+declare u uuid := private.require_user(); s text := btrim(coalesce(sender_name, ''));
+begin
+  if char_length(s) not between 2 and 100 or s ~ '[[:cntrl:]]' then
+    raise exception 'Enter the sender name / Isi nama pengirim transfer';
+  end if;
+  update private.pro_payments y set status = 'reported', sender_name = s, reported_at = now(), note = null
+   where y.id = payment and y.status = 'awaiting'
+     and exists (select 1 from private.merchant_plans p where p.id = y.plan_id and p.owner_id = u);
+  if not found then raise exception 'Bill not found / Tagihan tidak ditemukan'; end if;
+end $$;
+
+create or replace function public.cancel_pro_payment(payment uuid) returns void
+language plpgsql security definer set search_path = '' as $$
+declare u uuid := private.require_user();
+begin
+  update private.pro_payments y set status = 'cancelled'
+   where y.id = payment and y.status = 'awaiting'
+     and exists (select 1 from private.merchant_plans p where p.id = y.plan_id and p.owner_id = u);
+  if not found then raise exception 'Bill not found / Tagihan tidak ditemukan'; end if;
+end $$;
+
+------------------------------------------------------------------------------
+-- Administrator
+------------------------------------------------------------------------------
+create or replace function public.admin_pro_overview() returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  perform private.require_admin();
+  return jsonb_build_object(
+    'account', (select jsonb_build_object('bank_name', a.bank_name, 'account_number', a.account_number,
+                                          'holder_name', a.holder_name) from private.pro_account a),
+    'payments', coalesce((
+      select jsonb_agg(to_jsonb(z) - 'rank' order by z.rank, z.created_at desc) from (
+        select y.id, y.business_name, y.months, y.amount_idr, y.reference, y.status, y.sender_name, y.note,
+               y.created_at, y.reported_at, y.confirmed_at, y.period_end,
+               array_position(array['reported','awaiting','confirmed'], y.status) as rank
+          from private.pro_payments y where y.status <> 'cancelled'
+         order by rank, y.created_at desc limit 200) z), '[]'::jsonb),
+    'businesses', coalesce((
+      select jsonb_agg(jsonb_build_object('merchant_id', m.id, 'name', m.name, 'phone', m.phone,
+               'plan', case when m.featured_until > now() then
+                         case when p.trial_ends_at > now() then 'trial' else 'pro' end else 'basic' end,
+               'until', m.featured_until) order by m.featured_until, m.name)
+        from public.merchants m join private.merchant_plans p on p.merchant_id = m.id
+       where m.verification_status = 'verified'), '[]'::jsonb));
+end $$;
+
+create or replace function public.admin_set_pro_account(bank_name text, account_number text, holder_name text)
+returns void
+language plpgsql security definer set search_path = '' as $$
+#variable_conflict use_column
+declare u uuid := private.require_admin(); n text := regexp_replace(coalesce($2, ''), '[ .-]', '', 'g');
+begin
+  if n !~ '^[0-9]{6,20}$' or char_length(btrim(coalesce($1, ''))) < 2 or char_length(btrim(coalesce($3, ''))) < 2 then
+    raise exception 'Complete the bank account / Lengkapi data rekening';
+  end if;
+  insert into private.pro_account(bank_name, account_number, holder_name, updated_by)
+    values (btrim($1), n, btrim($3), u)
+    on conflict (one) do update set bank_name = excluded.bank_name, account_number = excluded.account_number,
+      holder_name = excluded.holder_name, updated_at = now(), updated_by = excluded.updated_by;
+end $$;
+
+-- received = true: the money is in the account; Pro is extended.
+-- received = false: not found; the business sees the note and can report again.
+create or replace function public.admin_review_pro_payment(payment uuid, received boolean, note text default null)
+returns void
+language plpgsql security definer set search_path = '' as $$
+#variable_conflict use_variable
+declare u uuid := private.require_admin(); y private.pro_payments; p private.merchant_plans; starts timestamptz; ends timestamptz;
+begin
+  select * into y from private.pro_payments x where x.id = payment for update;
+  if not found or received is null or y.status not in ('awaiting','reported') then
+    raise exception 'Bill not found or already handled / Tagihan tidak ditemukan atau sudah diproses';
+  end if;
+  if not received then
+    update private.pro_payments x
+       set status = 'awaiting', note = coalesce(nullif(left(btrim(note), 300), ''), 'Transfer belum ditemukan.')
+     where x.id = payment;
+    return;
+  end if;
+  select * into p from private.merchant_plans x where x.id = y.plan_id for update;
+  if not found then raise exception 'The owner deleted the account / Pemilik sudah menghapus akunnya'; end if;
+  starts := greatest(p.pro_until, now());
+  ends := starts + make_interval(months => y.months);
+  update private.merchant_plans x set pro_until = ends where x.id = p.id;
+  update public.merchants m set featured_until = ends where m.id = p.merchant_id;
+  update private.pro_payments x
+     set status = 'confirmed', confirmed_at = now(), confirmed_by = u, note = null,
+         period_start = starts, period_end = ends
+   where x.id = payment;
+end $$;
+
+-- Email to the administrator, same Vault secrets as 021; silent without them.
+create or replace function private.notify_pro_payment() returns trigger
+language plpgsql security definer set search_path = '' as $$
+declare api_key text; recipient text;
+begin
+  if to_regclass('vault.decrypted_secrets') is null
+     or to_regprocedure('net.http_post(text,jsonb,jsonb,jsonb,integer)') is null then
+    return null;
+  end if;
+  execute $q$select max(decrypted_secret) filter (where name = 'resend_api_key'),
+                    max(decrypted_secret) filter (where name in ('kumpaw_notify_email', 'merchant_notify_email'))
+             from vault.decrypted_secrets$q$ into api_key, recipient;
+  if coalesce(api_key, '') = '' or coalesce(recipient, '') = '' then return null; end if;
+  execute 'select net.http_post(url := $1, body := $2, headers := $3, timeout_milliseconds := 10000)'
+    using 'https://api.resend.com/emails',
+          jsonb_build_object(
+            'from', 'Kumpaw <onboarding@resend.dev>',
+            'to', jsonb_build_array(recipient),
+            'subject', 'Transfer langganan Pro: ' || left(new.business_name, 80),
+            'html', '<p><b>' || private.html_escape(new.business_name) || '</b> melaporkan transfer Rp'
+              || replace(to_char(new.amount_idr, 'FM999,999,999'), ',', '.') || ' untuk ' || new.months || ' bulan.</p>'
+              || '<p>Pengirim: ' || private.html_escape(new.sender_name) || '<br>Berita transfer: ' || new.reference || '</p>'
+              || '<p>Cocokkan dengan mutasi rekening, lalu konfirmasi di Kumpaw &gt; Layanan &gt; Langganan merchant.</p>'),
+          jsonb_build_object('Authorization', 'Bearer ' || api_key, 'Content-Type', 'application/json');
+  return null;
+exception when others then
+  return null;  -- the report itself must never fail because of the email
+end $$;
+drop trigger if exists pro_payment_notify on private.pro_payments;
+create trigger pro_payment_notify after update of status on private.pro_payments
+  for each row when (new.status = 'reported' and old.status <> 'reported')
+  execute function private.notify_pro_payment();
+
+------------------------------------------------------------------------------
+-- What Pro unlocks: promos and bookings (as in 006, plus the plan check)
+------------------------------------------------------------------------------
+create or replace function public.create_promo(merchant uuid, title text, body text, radius_km double precision, days int)
+returns uuid language plpgsql security definer set search_path = '' as $$
+declare u uuid := private.require_user(); new_id uuid;
+begin
+  if not exists (select 1 from public.merchants m where m.id = merchant and m.owner_id = u and m.verification_status = 'verified') then
+    raise exception 'Only verified businesses can run promos / Hanya bisnis terverifikasi';
+  end if;
+  if not private.is_pro(merchant) then
+    raise exception 'Promos are not available for this business / Promo tidak tersedia untuk usaha ini';
+  end if;
+  if days is null or days not between 1 and 31 then raise exception 'Promo length 1-31 days / Durasi 1-31 hari'; end if;
+  if radius_km > private.setting('max_promo_radius_km') then raise exception 'Radius too large / Radius terlalu besar'; end if;
+  if (select count(*) from public.merchant_promos p where p.merchant_id = merchant and p.active and p.ends_at > now())
+     >= private.setting('max_active_promos_per_merchant') then
+    raise exception 'Too many active promos / Terlalu banyak promo aktif';
+  end if;
+  insert into public.merchant_promos(merchant_id, title, body, radius_km, ends_at)
+    values (merchant, btrim(title), nullif(btrim(body), ''), radius_km, now() + make_interval(days => days))
+    returning id into new_id;
+  return new_id;
+end $$;
+
+create or replace function public.end_promo(promo uuid) returns void
+language plpgsql security definer set search_path = '' as $$
+declare u uuid := private.require_user();
+begin
+  update public.merchant_promos p set active = false
+   where p.id = promo and p.active
+     and exists (select 1 from public.merchants m where m.id = p.merchant_id and m.owner_id = u);
+  if not found then raise exception 'Promo not found / Promo tidak ditemukan'; end if;
+end $$;
+
+create or replace function public.promos_for_me()
+returns table(promo_id uuid, merchant_id uuid, merchant_name text, title text, body text,
+              ends_at timestamptz, distance_km double precision)
+language plpgsql stable security definer set search_path = '' as $$
+#variable_conflict use_column
+declare u uuid := private.require_user(); me extensions.geography;
+begin
+  if not coalesce((select c.nearby_promos from public.marketing_consents c where c.user_id = u), false) then
+    return;  -- no consent: nothing
+  end if;
+  select d.cell_center into me from public.discovery_cells d where d.owner_id = u and d.expires_at > now();
+  if me is null then return; end if;
+  return query
+  select p.id, m.id, m.name, p.title, p.body, p.ends_at,
+         round((extensions.st_distance(m.location, me) / 1000)::numeric, 1)::double precision
+    from public.merchant_promos p join public.merchants m on m.id = p.merchant_id
+   where p.active and p.starts_at <= now() and p.ends_at > now()
+     and m.verification_status = 'verified' and m.featured_until > now()
+     and extensions.st_dwithin(m.location, me, p.radius_km * 1000)
+     and not private.are_blocked(u, m.owner_id)
+   order by 7
+   limit 20;
+end $$;
+
+create or replace function public.request_booking(merchant uuid, service text, slot_at timestamptz, note text default null)
+returns uuid language plpgsql security definer set search_path = '' as $$
+declare u uuid := private.require_user(); new_id uuid; owner uuid;
+begin
+  select m.owner_id into owner from public.merchants m where m.id = merchant and m.verification_status = 'verified';
+  if owner is null or private.are_blocked(u, owner) then raise exception 'Business not available / Bisnis tidak tersedia'; end if;
+  if owner = u then raise exception 'Cannot book your own business / Tidak bisa memesan bisnis sendiri'; end if;
+  if not private.is_pro(merchant) then
+    raise exception 'This business does not take bookings here; please call / Usaha ini belum menerima booking di Kumpaw; silakan telepon';
+  end if;
+  if slot_at is null or slot_at < now() + interval '1 hour' or slot_at > now() + interval '90 days' then
+    raise exception 'Choose a time between 1 hour and 90 days ahead / Pilih waktu 1 jam - 90 hari ke depan';
+  end if;
+  perform private.consume('booking', private.setting('max_booking_requests_per_day'), interval '1 day');
+  insert into public.bookings(user_id, merchant_id, service, note, slot_at, commission_rate)
+    values (u, merchant, btrim(service), nullif(btrim(note), ''), slot_at, private.setting('commission_rate_default'))
+    returning id into new_id;
+  return new_id;
+end $$;
+
+-- Bookings I made and bookings for my businesses, with the names both sides
+-- need. Bookings already made stay visible when a business leaves Pro.
+create or replace function public.my_bookings()
+returns table(id uuid, user_id uuid, merchant_id uuid, merchant_name text, merchant_phone text, customer_name text,
+              service text, note text, slot_at timestamptz, status text, price_idr bigint, payment_status text)
+language plpgsql stable security definer set search_path = '' as $$
+#variable_conflict use_column
+declare u uuid := private.require_user();
+begin
+  return query
+  select b.id, b.user_id, b.merchant_id, m.name, m.phone, c.display_name, b.service, b.note, b.slot_at,
+         b.status, b.price_idr, b.payment_status
+    from public.bookings b
+    join public.merchants m on m.id = b.merchant_id
+    join public.profiles c on c.id = b.user_id
+   where b.user_id = u or m.owner_id = u
+   order by b.created_at desc
+   limit 50;
+end $$;
+
+------------------------------------------------------------------------------
+-- Privileges
+------------------------------------------------------------------------------
+revoke all on function
+  public.my_merchant_plans(), public.create_pro_payment(uuid, int), public.report_pro_payment(uuid, text),
+  public.cancel_pro_payment(uuid), public.admin_pro_overview(), public.admin_set_pro_account(text, text, text),
+  public.admin_review_pro_payment(uuid, boolean, text), public.end_promo(uuid), public.my_bookings()
+from public, anon;
+grant execute on function
+  public.my_merchant_plans(), public.create_pro_payment(uuid, int), public.report_pro_payment(uuid, text),
+  public.cancel_pro_payment(uuid), public.admin_pro_overview(), public.admin_set_pro_account(text, text, text),
+  public.admin_review_pro_payment(uuid, boolean, text), public.end_promo(uuid), public.my_bookings()
+to authenticated;
+revoke all on private.merchant_plans, private.pro_account, private.pro_payments from public, anon, authenticated;
+revoke all on function private.start_merchant_plan(public.merchants), private.on_merchant_verified(),
+  private.on_merchant_featured(), private.is_pro(uuid), private.notify_pro_payment() from public, anon, authenticated;
+
+commit;
+
+-- ===== supabase/migrations/035_signup_consent.sql =====
+-- 035_signup_consent.sql — every new account agrees to the Terms & Conditions
+-- and the Privacy Policy (Pak D 2026-12-27: "setiap user baru harus centang
+-- dulu persetujuan privacy").
+-- Run once AFTER 001-034. Written to be safely re-runnable. Older app versions
+-- keep working (they do not ask).
+--
+--   * Email sign-up: the box is on the sign-up screen. The version ticked is
+--     sent as sign-up metadata and logged when the account is created.
+--   * Google, Facebook, Apple: the account is created without a form, so the
+--     app asks on the first sign-in, before anything else opens.
+--   * Accounts that existed before this migration are not asked.
+-- Evidence (who, version, when) is kept in private.consent_log.
+begin;
+
+-- "New" starts when this migration first runs; a re-run keeps the first time.
+insert into private.settings(key, value, note) values
+  ('signup_consent_from', extract(epoch from now()),
+   'Accounts created from this time (epoch seconds) must agree to the terms and privacy policy.')
+on conflict (key) do nothing;
+
+create index if not exists consent_log_user_purpose on private.consent_log(user_id, purpose);
+
+create or replace function private.has_policy_consent(p_user uuid) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from private.consent_log c
+                  where c.user_id = p_user and c.purpose = 'terms_privacy' and c.granted)
+$$;
+
+-- True when the app must show the consent screen to the signed-in user.
+create or replace function public.policy_consent_needed() returns boolean
+language plpgsql stable security definer set search_path = '' as $$
+declare u uuid := private.require_user();
+begin
+  return not private.has_policy_consent(u) and exists (
+    select 1 from auth.users a
+     where a.id = u
+       and extract(epoch from a.created_at) >=
+           (select s.value from private.settings s where s.key = 'signup_consent_from'));
+end $$;
+
+create or replace function public.accept_policies(consent_version text) returns void
+language plpgsql security definer set search_path = '' as $$
+declare u uuid := private.require_user(); v text := btrim(coalesce(consent_version, ''));
+begin
+  if char_length(v) not between 1 and 40 then
+    raise exception 'Invalid choice / Pilihan tidak valid';
+  end if;
+  -- One row per version: a double tap or a retry adds nothing.
+  perform pg_advisory_xact_lock(hashtextextended('policy_consent:' || u::text, 0));
+  if not exists (select 1 from private.consent_log c
+                  where c.user_id = u and c.purpose = 'terms_privacy'
+                    and c.granted and c.consent_version = v) then
+    insert into private.consent_log(user_id, purpose, granted, consent_version)
+      values (u, 'terms_privacy', true, v);
+  end if;
+end $$;
+
+create or replace function private.log_signup_consent() returns trigger
+language plpgsql security definer set search_path = '' as $$
+declare v text := btrim(coalesce(to_jsonb(new) -> 'raw_user_meta_data' ->> 'policy_consent', ''));
+begin
+  if char_length(v) between 1 and 40 then
+    insert into private.consent_log(user_id, purpose, granted, consent_version)
+      values (new.id, 'terms_privacy', true, v);
+  end if;
+  return new;
+exception when others then
+  -- Never block a sign-up; the app then asks on the first sign-in.
+  raise warning 'log_signup_consent failed: %', sqlerrm;
+  return new;
+end $$;
+
+drop trigger if exists log_signup_consent on auth.users;
+create trigger log_signup_consent after insert on auth.users
+  for each row execute function private.log_signup_consent();
+
+revoke all on function private.has_policy_consent(uuid), private.log_signup_consent()
+  from public, anon, authenticated;
+revoke all on function public.policy_consent_needed(), public.accept_policies(text) from public, anon;
+grant execute on function public.policy_consent_needed(), public.accept_policies(text) to authenticated;
+
+commit;
+
+-- ===== supabase/migrations/036_community_photo.sql =====
+-- 036_community_photo.sql — profile picture for a community (Pak D,
+-- 2026-12-27: "untuk communities, ada pilihan untuk upload gambar profile
+-- communities tersebut").
+-- Run once AFTER 001-034 (035 is separate and not needed). Written to be
+-- safely re-runnable. Older app versions keep working.
+--
+-- Rules
+--   * Only the owner of a community sets, replaces or removes its picture.
+--   * The file is in the existing private bucket pet-media, in the owner's own
+--     folder: <owner_id>/community/<file>.jpg (004 policies for writing).
+--   * Everybody who can find the community (signed in, not blocked with the
+--     owner) sees the picture, also before joining.
+--   * Logos are fine: the animal check (028) is only for posts in tab Anabul.
+--   * Reports: after community_photo_hide_report_count different trusted
+--     reporters (015 rule) the picture is hidden until the owner sets another
+--     one or an administrator shows it again:
+--       update public.communities set photo_hidden_at = null where id = '...';
+--   * When a community passes to another owner (008 L5), the picture goes: the
+--     file belongs to the account that leaves.
+begin;
+
+insert into private.settings(key, value, note) values
+  ('community_photo_hide_report_count', 3, 'Different trusted reporters before a community picture is hidden.'),
+  ('community_photo_max_bytes', 3145728, 'Max size of a community picture (bytes).')
+on conflict (key) do nothing;
+
+alter table public.communities add column if not exists photo_path text;
+alter table public.communities add column if not exists photo_hidden_at timestamptz;
+alter table public.communities drop constraint if exists communities_photo_of_owner;
+alter table public.communities add constraint communities_photo_of_owner
+  check (photo_path is null or photo_path like owner::text || '/community/%');
+create unique index if not exists communities_photo_path on public.communities(photo_path);
+
+create or replace function private.clear_photo_of_old_owner() returns trigger
+language plpgsql set search_path = '' as $$
+begin
+  if new.owner is distinct from old.owner then
+    new.photo_path := null;
+    new.photo_hidden_at := null;
+  end if;
+  return new;
+end $$;
+drop trigger if exists communities_clear_photo on public.communities;
+create trigger communities_clear_photo before update of owner on public.communities
+  for each row execute function private.clear_photo_of_old_owner();
+
+------------------------------------------------------------------------------
+-- 1. Reading the file
+------------------------------------------------------------------------------
+create or replace function public.can_read_community_photo(p_name text) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select auth.uid() is not null
+     and not coalesce((auth.jwt() ->> 'is_anonymous')::boolean, false)
+     and exists (select 1 from public.communities c
+                  where c.photo_path = p_name
+                    and c.photo_hidden_at is null
+                    and not private.are_blocked(auth.uid(), c.owner))
+$$;
+
+drop policy if exists community_photo_read on storage.objects;
+create policy community_photo_read on storage.objects for select to authenticated
+  using (bucket_id = 'pet-media' and public.can_read_community_photo(name));
+
+------------------------------------------------------------------------------
+-- 2. Set, replace or remove (null). Returns the previous path, so the app can
+--    delete that file.
+------------------------------------------------------------------------------
+create or replace function public.set_community_photo(community uuid, path text) returns text
+language plpgsql security definer set search_path = '' as $$
+#variable_conflict use_variable
+declare u uuid := private.require_user(); previous text; sz bigint; mime text;
+begin
+  select c.photo_path into previous from public.communities c
+   where c.id = community and c.owner = u for update;
+  if not found then
+    raise exception 'Only the owner can edit / Hanya pemilik yang dapat mengubah';
+  end if;
+  if path is not distinct from previous then return null; end if;
+  if path is not null then
+    if path not like u::text || '/community/%' then
+      raise exception 'Invalid file / Berkas tidak valid';
+    end if;
+    select coalesce((o.metadata ->> 'size')::bigint, (o.metadata ->> 'contentLength')::bigint, -1),
+           lower(coalesce(o.metadata ->> 'mimetype', ''))
+      into sz, mime
+      from storage.objects o where o.bucket_id = 'pet-media' and o.name = path;
+    if sz is null then
+      raise exception 'Upload not found, try again / Unggahan tidak ditemukan, coba lagi';
+    end if;
+    if mime <> 'image/jpeg' or sz > private.setting('community_photo_max_bytes') then
+      raise exception 'Photo must be JPEG up to 3 MB / Foto harus JPEG maks. 3 MB';
+    end if;
+    if exists (select 1 from public.communities c where c.photo_path = path) then
+      raise exception 'Invalid file / Berkas tidak valid';
+    end if;
+  end if;
+  perform private.consume('community_edit', private.setting('max_community_edits_per_day'), interval '1 day');
+  update public.communities c set photo_path = path, photo_hidden_at = null where c.id = community;
+  return previous;
+end $$;
+
+------------------------------------------------------------------------------
+-- 3. Report
+------------------------------------------------------------------------------
+create or replace function public.report_community_photo(community uuid, reason text) returns void
+language plpgsql security definer set search_path = '' as $$
+#variable_conflict use_variable
+declare u uuid := private.require_user(); own uuid; photo text; mark text; n int;
+begin
+  select c.owner, c.photo_path into own, photo from public.communities c
+   where c.id = community and c.photo_path is not null and c.photo_hidden_at is null;
+  if own is null or private.are_blocked(u, own) then
+    raise exception 'Picture not found / Gambar tidak ditemukan';
+  end if;
+  if own = u then raise exception 'Invalid target / Target tidak valid'; end if;
+  if reason is null or char_length(btrim(reason)) not between 1 and 1700 then
+    raise exception 'Reason required (max 1700 characters) / Alasan wajib (maks. 1700 karakter)';
+  end if;
+  perform private.consume('report', private.setting('max_report_per_day'), interval '1 day');
+  mark := '[community ' || community::text || ' photo ' || photo || '] ';
+  insert into public.reports(reporter, target, reason) values (u, own, mark || btrim(reason));
+  select count(distinct r.reporter) into n from public.reports r
+   where r.target = own and starts_with(r.reason, mark) and private.trusted_reporter(r.reporter);
+  if n >= private.setting('community_photo_hide_report_count') then
+    update public.communities c set photo_hidden_at = now() where c.id = community;
+  end if;
+end $$;
+
+------------------------------------------------------------------------------
+-- 4. The list also returns the picture (return type changes: drop first)
+------------------------------------------------------------------------------
+drop function if exists public.list_communities(text);
+create function public.list_communities(search text)
+returns table(id uuid, name text, description text, member_count bigint, is_member boolean, is_owner boolean,
+              photo_path text)
+language sql stable security definer set search_path = '' as $$
+  select c.id, c.name, c.description,
+         (select count(*) from public.community_members m where m.community_id = c.id),
+         private.is_member(c.id, auth.uid()),
+         c.owner = auth.uid(),
+         case when c.photo_hidden_at is null then c.photo_path end
+    from public.communities c
+   where auth.uid() is not null
+     and (search is null or btrim(search) = '' or c.name ilike '%' || btrim(search) || '%')
+     and not private.are_blocked(auth.uid(), c.owner)
+   order by private.is_member(c.id, auth.uid()) desc, 4 desc, c.name
+   limit 100
+$$;
+
+------------------------------------------------------------------------------
+-- 5. Privileges
+------------------------------------------------------------------------------
+revoke all on function
+  public.can_read_community_photo(text), public.set_community_photo(uuid, text),
+  public.report_community_photo(uuid, text), public.list_communities(text)
+from public, anon;
+grant execute on function
+  public.can_read_community_photo(text), public.set_community_photo(uuid, text),
+  public.report_community_photo(uuid, text), public.list_communities(text)
+to authenticated;
+revoke all on function private.clear_photo_of_old_owner() from public, anon, authenticated;
+
+commit;
+
+-- ===== supabase/migrations/037_member_discounts.sql =====
+-- 037_member_discounts.sql — discounts from merchants for Premium users
+-- (Pak D 2026-12-27: "untuk pengguna premium, tawarkan diskon dari merchant,
+-- berarti siapkan juga bentuk kerjasama tersebut").
+-- Run once AFTER 001-034 (035 and 036 are separate and not needed). Re-runnable.
+--
+--   * Any verified business may offer discounts, on Dasar or Pro, free of
+--     charge. The business bears the discount; no money passes through Kumpaw.
+--   * Agreement: each offer records which version of the member discount terms
+--     the owner accepted, and when (also in private.consent_log).
+--   * Only users for whom is_premium() is true see the offers and get a code.
+--     Others only learn how many there are.
+--   * At the till the member shows a 6-digit code (15 minutes). The business
+--     checks it in the app, which uses it up. The business never learns who
+--     the member is; the member's use is stored to apply the usage limit.
+begin;
+
+insert into private.settings(key, value, note) values
+  ('max_member_offers_per_merchant', 3,   'Member discounts: running offers per business.'),
+  ('max_member_codes_per_day',       20,  'Member discounts: codes per member per 24 h.'),
+  ('max_member_code_checks_per_day', 300, 'Member discounts: codes checked per business owner per 24 h.')
+on conflict (key) do nothing;
+
+create table if not exists private.member_offers(
+  id uuid primary key default gen_random_uuid(),
+  merchant_id uuid not null references public.merchants(id) on delete cascade,
+  kind text not null check (kind in ('percent','amount')),
+  value int not null,
+  applies_to text not null check (char_length(applies_to) between 3 and 80 and applies_to !~ '[[:cntrl:]]'),
+  terms text check (char_length(terms) <= 500),
+  min_spend_idr int check (min_spend_idr between 1000 and 100000000),
+  usage text not null check (usage in ('once','monthly','unlimited')),
+  terms_version text not null check (char_length(terms_version) between 3 and 60),
+  accepted_at timestamptz not null default now(),
+  ends_at timestamptz not null,
+  stopped_at timestamptz,
+  stop_note text check (char_length(stop_note) <= 300),
+  check (case kind when 'percent' then value between 5 and 100 else value between 1000 and 100000000 end),
+  -- "Rp50.000 off from Rp20.000" would be no real offer.
+  check (kind <> 'amount' or min_spend_idr is null or min_spend_idr >= value)
+);
+create index if not exists member_offers_merchant on private.member_offers(merchant_id);
+drop trigger if exists tolak_kata_kasar on private.member_offers;
+create trigger tolak_kata_kasar before insert or update on private.member_offers
+  for each row execute function private.tolak_kata_kasar('applies_to:nama', 'terms:teks');
+
+create table if not exists private.member_codes(
+  id uuid primary key default gen_random_uuid(),
+  offer_id uuid not null references private.member_offers(id) on delete cascade,
+  user_id uuid not null references public.profiles(id) on delete cascade,
+  code text not null check (code ~ '^[0-9]{6}$'),
+  created_at timestamptz not null default now(),
+  expires_at timestamptz not null,
+  used_at timestamptz
+);
+create index if not exists member_codes_offer on private.member_codes(offer_id, user_id);
+create index if not exists member_codes_user on private.member_codes(user_id);
+
+create or replace function private.member_offer_live(o private.member_offers) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select o.stopped_at is null and o.ends_at > now()
+     and exists (select 1 from public.merchants m where m.id = o.merchant_id and m.verification_status = 'verified')
+$$;
+
+-- Used up by this member? "monthly" follows the calendar month in Jakarta.
+create or replace function private.member_offer_used(o private.member_offers, member uuid) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select o.usage <> 'unlimited' and exists (
+    select 1 from private.member_codes c
+     where c.offer_id = o.id and c.user_id = member and c.used_at is not null
+       and (o.usage = 'once' or date_trunc('month', c.used_at at time zone 'Asia/Jakarta')
+                              = date_trunc('month', now() at time zone 'Asia/Jakarta')))
+$$;
+
+create or replace function private.member_offer_json(o private.member_offers) returns jsonb
+language sql immutable set search_path = '' as $$
+  select jsonb_build_object('id', o.id, 'kind', o.kind, 'value', o.value, 'applies_to', o.applies_to,
+    'terms', o.terms, 'min_spend_idr', o.min_spend_idr, 'usage', o.usage, 'ends_at', o.ends_at)
+$$;
+
+------------------------------------------------------------------------------
+-- Premium users
+------------------------------------------------------------------------------
+create or replace function public.member_offers() returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare u uuid := private.require_user(); premium boolean := public.is_premium(); me extensions.geography;
+begin
+  if premium then
+    select d.cell_center into me from public.discovery_cells d where d.owner_id = u and d.expires_at > now();
+  end if;
+  return jsonb_build_object(
+    'premium', premium,
+    'count', (select count(*) from private.member_offers o join public.merchants m on m.id = o.merchant_id
+               where private.member_offer_live(o) and m.owner_id is distinct from u
+                 and not private.are_blocked(u, m.owner_id)),
+    'offers', case when not premium then '[]'::jsonb else coalesce((
+      select jsonb_agg(z.j order by z.distance nulls last, z.name, z.ends_at) from (
+        select private.member_offer_json(o) || jsonb_build_object(
+                 'merchant_id', m.id, 'merchant_name', m.name, 'category', m.category,
+                 'city', m.city, 'address', m.address_text, 'phone', m.phone,
+                 'distance_km', round((extensions.st_distance(m.location, me) / 1000)::numeric, 1),
+                 'used', private.member_offer_used(o, u)) as j,
+               extensions.st_distance(m.location, me) as distance, m.name, o.ends_at
+          from private.member_offers o join public.merchants m on m.id = o.merchant_id
+         where private.member_offer_live(o) and m.owner_id is distinct from u
+           and not private.are_blocked(u, m.owner_id)
+         order by distance nulls last, m.name, o.ends_at limit 200) z), '[]'::jsonb) end);
+end $$;
+
+-- Code to show at the till. Asking again while it is valid gives the same one.
+create or replace function public.member_offer_code(offer uuid) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+#variable_conflict use_variable
+declare u uuid := private.require_user(); o private.member_offers; c private.member_codes; owner uuid; n text;
+begin
+  if not public.is_premium() then
+    raise exception 'For Premium members only / Khusus anggota Premium';
+  end if;
+  select * into o from private.member_offers x where x.id = offer;
+  select m.owner_id into owner from public.merchants m where m.id = o.merchant_id;
+  if o.id is null or not private.member_offer_live(o) or private.are_blocked(u, owner) then
+    raise exception 'This discount is no longer available / Diskon ini sudah tidak tersedia';
+  end if;
+  if owner = u then
+    raise exception 'Not for your own business / Tidak berlaku di usaha sendiri';
+  end if;
+  -- One at a time per business, so that a code is unique there.
+  perform pg_advisory_xact_lock(hashtextextended('member_code:' || o.merchant_id::text, 0));
+  if private.member_offer_used(o, u) then
+    raise exception 'You have used this discount / Diskon ini sudah Anda pakai';
+  end if;
+  select * into c from private.member_codes x
+   where x.offer_id = o.id and x.user_id = u and x.used_at is null and x.expires_at > now() limit 1;
+  if c.id is null then
+    perform private.consume('member_code', private.setting('max_member_codes_per_day'), interval '1 day');
+    delete from private.member_codes x where x.user_id = u and x.used_at is null and x.expires_at < now() - interval '1 day';
+    loop
+      -- 24 random bits from a version 4 UUID (cryptographically strong).
+      n := lpad(((('x' || substr(replace(gen_random_uuid()::text, '-', ''), 1, 7))::bit(28)::int) % 1000000)::text, 6, '0');
+      exit when not exists (
+        select 1 from private.member_codes x join private.member_offers y on y.id = x.offer_id
+         where y.merchant_id = o.merchant_id and x.code = n and x.created_at > now() - interval '1 day');
+    end loop;
+    insert into private.member_codes(offer_id, user_id, code, expires_at)
+      values (o.id, u, n, now() + interval '15 minutes') returning * into c;
+  end if;
+  return jsonb_build_object('code', c.code, 'expires_at', c.expires_at);
+end $$;
+
+------------------------------------------------------------------------------
+-- Businesses
+------------------------------------------------------------------------------
+create or replace function public.my_member_offers() returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare u uuid := private.require_user();
+begin
+  return coalesce((
+    select jsonb_agg(jsonb_build_object('merchant_id', m.id, 'name', m.name, 'offers', coalesce((
+             select jsonb_agg(private.member_offer_json(o) || jsonb_build_object(
+                      'stop_note', o.stop_note,
+                      'used_count', (select count(*) from private.member_codes c
+                                      where c.offer_id = o.id and c.used_at is not null)) order by o.ends_at, o.id)
+               from private.member_offers o
+              where o.merchant_id = m.id and o.ends_at > now()
+                and (o.stopped_at is null or o.stop_note is not null)), '[]'::jsonb)) order by m.name, m.id)
+      from public.merchants m where m.owner_id = u and m.verification_status = 'verified'), '[]'::jsonb);
+end $$;
+
+create or replace function public.create_member_offer(
+  merchant uuid, kind text, value int, applies_to text, terms text, min_spend_idr int,
+  usage text, months int, terms_version text) returns uuid
+language plpgsql security definer set search_path = '' as $$
+#variable_conflict use_variable
+declare u uuid := private.require_user(); new_id uuid;
+begin
+  perform 1 from public.merchants m
+    where m.id = merchant and m.owner_id = u and m.verification_status = 'verified' for update;
+  if not found then
+    raise exception 'Only verified businesses can offer this / Hanya usaha terverifikasi';
+  end if;
+  if char_length(btrim(coalesce(terms_version, ''))) < 3 then
+    raise exception 'Accept the member discount terms first / Setujui dahulu ketentuan diskon anggota';
+  end if;
+  if months is null or months not in (1, 3, 6, 12) then
+    raise exception 'Invalid period / Periode tidak valid';
+  end if;
+  if kind is null or value is null or usage is null or usage not in ('once','monthly','unlimited')
+     or not coalesce(case kind when 'percent' then value between 5 and 100
+                               when 'amount' then value between 1000 and 100000000 end, false) then
+    raise exception 'Discount must be 5-100%% or at least Rp1,000 / Diskon harus 5-100%% atau minimal Rp1.000';
+  end if;
+  if min_spend_idr is not null and (min_spend_idr not between 1000 and 100000000
+     or (kind = 'amount' and min_spend_idr < value)) then
+    raise exception 'Minimum spend is not valid / Minimal belanja tidak valid';
+  end if;
+  if char_length(btrim(coalesce(applies_to, ''))) not between 3 and 80 or char_length(coalesce(terms, '')) > 500 then
+    raise exception 'Say what the discount is for / Isi diskon berlaku untuk apa';
+  end if;
+  if (select count(*) from private.member_offers o
+       where o.merchant_id = merchant and o.stopped_at is null and o.ends_at > now())
+     >= private.setting('max_member_offers_per_merchant') then
+    raise exception 'Too many running discounts / Terlalu banyak diskon yang berjalan';
+  end if;
+  insert into private.member_offers(merchant_id, kind, value, applies_to, terms, min_spend_idr, usage, terms_version, ends_at)
+    values (merchant, kind, value, btrim(applies_to), nullif(btrim(terms), ''), min_spend_idr, usage,
+            btrim(terms_version), now() + make_interval(months => months))
+    returning id into new_id;
+  insert into private.consent_log(user_id, purpose, granted, consent_version)
+    values (u, 'member_discount', true, btrim(terms_version));
+  return new_id;
+end $$;
+
+-- Codes already handed out stay valid for their 15 minutes.
+create or replace function public.stop_member_offer(offer uuid) returns void
+language plpgsql security definer set search_path = '' as $$
+#variable_conflict use_variable
+declare u uuid := private.require_user();
+begin
+  update private.member_offers o set stopped_at = now()
+   where o.id = offer and o.stopped_at is null
+     and exists (select 1 from public.merchants m where m.id = o.merchant_id and m.owner_id = u);
+  if not found then raise exception 'Discount not found / Diskon tidak ditemukan'; end if;
+end $$;
+
+-- Checks a member's code and uses it up. result: ok, used, expired, unknown.
+-- Wrong codes are an answer, not an error, so that they count for the limit.
+create or replace function public.redeem_member_code(merchant uuid, code text) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+#variable_conflict use_variable
+declare u uuid := private.require_user(); c private.member_codes; o private.member_offers; r text;
+begin
+  if not exists (select 1 from public.merchants m
+                  where m.id = merchant and m.owner_id = u and m.verification_status = 'verified') then
+    raise exception 'Business not found / Usaha tidak ditemukan';
+  end if;
+  perform private.consume('member_code_check', private.setting('max_member_code_checks_per_day'), interval '1 day');
+  select x.* into c from private.member_codes x join private.member_offers y on y.id = x.offer_id
+   where y.merchant_id = merchant and x.code = regexp_replace(coalesce(code, ''), '[^0-9]', '', 'g')
+     and x.created_at > now() - interval '1 day'
+   order by x.created_at desc limit 1 for update of x;
+  if c.id is null then return jsonb_build_object('result', 'unknown'); end if;
+  select * into o from private.member_offers y where y.id = c.offer_id;
+  if c.used_at is not null then
+    r := 'used';
+  elsif c.expires_at <= now() then
+    r := 'expired';
+  else
+    r := 'ok';
+    update private.member_codes x set used_at = now() where x.id = c.id returning * into c;
+  end if;
+  return jsonb_build_object('result', r, 'used_at', c.used_at, 'offer', private.member_offer_json(o));
+end $$;
+
+------------------------------------------------------------------------------
+-- Administrator: see all running offers, stop one with a reason
+------------------------------------------------------------------------------
+create or replace function public.admin_member_offers() returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  perform private.require_admin();
+  return coalesce((
+    select jsonb_agg(private.member_offer_json(o) || jsonb_build_object('merchant_id', m.id, 'merchant_name', m.name,
+             'category', m.category, 'city', m.city, 'terms_version', o.terms_version, 'accepted_at', o.accepted_at,
+             'used_count', (select count(*) from private.member_codes c where c.offer_id = o.id and c.used_at is not null))
+             order by m.name, o.ends_at)
+      from private.member_offers o join public.merchants m on m.id = o.merchant_id
+     where private.member_offer_live(o)), '[]'::jsonb);
+end $$;
+
+create or replace function public.admin_stop_member_offer(offer uuid, note text) returns void
+language plpgsql security definer set search_path = '' as $$
+#variable_conflict use_variable
+begin
+  perform private.require_admin();
+  if char_length(btrim(coalesce(note, ''))) not between 3 and 300 then
+    raise exception 'Enter the reason / Isi alasannya';
+  end if;
+  update private.member_offers o set stopped_at = now(), stop_note = btrim(note)
+   where o.id = offer and o.stopped_at is null;
+  if not found then raise exception 'Discount not found / Diskon tidak ditemukan'; end if;
+end $$;
+
+------------------------------------------------------------------------------
+-- Privileges
+------------------------------------------------------------------------------
+revoke all on private.member_offers, private.member_codes from public, anon, authenticated;
+revoke all on function private.member_offer_live(private.member_offers),
+  private.member_offer_used(private.member_offers, uuid), private.member_offer_json(private.member_offers)
+from public, anon, authenticated;
+revoke all on function
+  public.member_offers(), public.member_offer_code(uuid), public.my_member_offers(),
+  public.create_member_offer(uuid, text, int, text, text, int, text, int, text), public.stop_member_offer(uuid),
+  public.redeem_member_code(uuid, text), public.admin_member_offers(), public.admin_stop_member_offer(uuid, text)
+from public, anon;
+grant execute on function
+  public.member_offers(), public.member_offer_code(uuid), public.my_member_offers(),
+  public.create_member_offer(uuid, text, int, text, text, int, text, int, text), public.stop_member_offer(uuid),
+  public.redeem_member_code(uuid, text), public.admin_member_offers(), public.admin_stop_member_offer(uuid, text)
+to authenticated;
 
 commit;
