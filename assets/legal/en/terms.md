@@ -12,7 +12,7 @@ Kumpaw is under continuous development. Features may change, be interrupted or b
 
 ## 2. Account
 
-- You are at least 18 years old. Kumpaw is not available to users under 18.
+- You are at least 13 years old. If you are under 18, you use Kumpaw with the consent and supervision of a parent or guardian.
 - The data you provide is true, and you are responsible for keeping your password confidential.
 - One person, one personal account. Names that imitate Kumpaw staff, brands or other people are not allowed.
 - You can delete your account at any time through the **Delete account** menu.

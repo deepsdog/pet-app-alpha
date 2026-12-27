@@ -113,7 +113,7 @@ Kami menerapkan Row Level Security pada basis data, enkripsi saat transit (HTTPS
 
 ## 8. Anak
 
-Kumpaw hanya untuk pengguna berusia 18 tahun ke atas, dan Kami tidak dengan sengaja memproses data pribadi anak. Jika Kami mengetahui ada akun milik orang di bawah 18 tahun, Kami akan menghapus akun dan datanya.
+Kumpaw ditujukan untuk pengguna berusia 13 tahun ke atas. Pengguna berusia 13 sampai di bawah 18 tahun hanya boleh memakai Kumpaw dengan persetujuan dan pendampingan orang tua atau wali (Pasal 25 UU PDP). Kami tidak dengan sengaja memproses data anak di bawah 13 tahun. Jika Kami mengetahui ada akun milik anak di bawah 13 tahun, atau akun anak di bawah 18 tahun tanpa persetujuan tersebut, Kami akan menghapusnya.
 
 ## 9. Perubahan kebijakan
 

@@ -14,7 +14,7 @@ Pengguna dilarang:
 
 ## 2. Batas usia
 
-Kumpaw ditujukan untuk pengguna berusia 18 tahun ke atas. Akun yang diketahui milik orang di bawah 18 tahun akan dihapus.
+Kumpaw hanya untuk pengguna berusia 13 tahun ke atas; pengguna di bawah 18 tahun wajib mendapat persetujuan orang tua atau wali. Akun yang diketahui milik anak di bawah 13 tahun, atau anak di bawah 18 tahun tanpa persetujuan tersebut, akan dihapus.
 
 ## 3. Cara melapor
 
