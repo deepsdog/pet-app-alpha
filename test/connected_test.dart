@@ -1359,6 +1359,9 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('listing-submit')));
     await tester.pumpAndSettle();
+    // The notice sits at the top of the Layanan list: scroll back up.
+    await tester.drag(find.byType(ListView).last, const Offset(0, 5000));
+    await tester.pumpAndSettle();
     expect(find.text('Usaha Anda sekarang tampil di peta.'), findsOneWidget);
 
     await tapVisible(tester, find.byKey(const Key('remove-merchant-m7')));

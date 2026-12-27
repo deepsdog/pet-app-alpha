@@ -120,7 +120,7 @@ const stringsEn = <String, String>{
   'Coba lagi': 'Try again',
   'Satu langkah lagi': 'One more step',
   'Sebelum memakai Kumpaw, baca dan setujui Syarat & Ketentuan dan Kebijakan Privasi kami.': 'Before you use Kumpaw, read and agree to our Terms & Conditions and Privacy Policy.',
-  'Saya berusia 18 tahun ke atas dan menyetujui Syarat & Ketentuan dan Kebijakan Privasi Kumpaw.': 'I am 18 or older and agree to the Kumpaw Terms & Conditions and Privacy Policy.',
+  'Saya berusia 13 tahun ke atas (jika di bawah 18 tahun, dengan izin orang tua/wali) dan menyetujui Syarat & Ketentuan dan Kebijakan Privasi Kumpaw.': 'I am 13 or older (if under 18, with a parent\'s or guardian\'s permission) and agree to the Kumpaw Terms & Conditions and Privacy Policy.',
   'Tidak setuju dan hapus akun': 'Disagree and delete account',
   'Tidak setuju dan hapus akun?': 'Disagree and delete account?',
   'Akun Kumpaw yang baru dibuat ini dihapus permanen. Anda bisa mendaftar lagi kapan saja.': 'This newly created Kumpaw account is permanently deleted. You can register again at any time.',
@@ -628,7 +628,7 @@ const stringsEn = <String, String>{
   'Unggahan kini Publik: terlihat oleh semua pengguna Kumpaw.':
       'The post is now Public: visible to all Kumpaw users.',
   'Unggahan terbit': 'Post published',
-  'Untuk mendaftar, saya menyatakan berusia 18 tahun ke atas dan menyetujui Syarat & Ketentuan dan Kebijakan Privasi Kumpaw.': 'To register, I confirm I am 18 or older and agree to Kumpaw\'s Terms & Conditions and Privacy Policy.',
+  'Untuk mendaftar, saya menyatakan berusia 13 tahun ke atas (jika di bawah 18 tahun, dengan izin orang tua/wali) dan menyetujui Syarat & Ketentuan dan Kebijakan Privasi Kumpaw.': 'To register, I confirm I am 13 or older (if under 18, with a parent\'s or guardian\'s permission) and agree to Kumpaw\'s Terms & Conditions and Privacy Policy.',
   'Untuk siapa komunitas ini, jadwal kumpul, dll.':
       'Who this community is for, meet-up schedule, etc.',
   'Versi web: {0}': 'Web version: {0}',

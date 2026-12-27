@@ -115,7 +115,7 @@ We apply Row Level Security in the database, encryption in transit (HTTPS), requ
 
 ## 8. Children
 
-Kumpaw is only for users aged 18 and over, and We do not knowingly process children's personal data. If We learn that an account belongs to someone under 18, We will delete the account and its data.
+Kumpaw is intended for users aged 13 and over. Users aged 13 to under 18 may only use Kumpaw with the consent and supervision of a parent or guardian (Article 25 PDP Law). We do not knowingly process the data of children under 13. If We learn of an account belonging to a child under 13, or a child under 18 without such consent, We will delete it.
 
 ## 9. Changes to this policy
 
