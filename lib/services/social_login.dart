@@ -9,6 +9,14 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 /// Must also be listed in Supabase > Authentication > URL Configuration.
 const mobileAuthCallback = 'com.qodetech.kumpaw://login-callback';
 
+/// Web address a sign-in returns to: the one it started from (kumpaw.id or
+/// the older kumpaw.pages.dev). The browser keeps the sign-in secret per
+/// address, so returning to another one can not complete the sign-in.
+String webAuthReturn([Uri? base]) {
+  final u = base ?? Uri.base;
+  return '${u.origin}${u.path}';
+}
+
 /// Providers enabled for this build, from the OAUTH_PROVIDERS define
 /// (comma separated, e.g. "google,facebook,apple"). A button is shown only
 /// for providers switched on in the Supabase dashboard, so users never hit

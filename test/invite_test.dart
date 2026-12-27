@@ -8,7 +8,7 @@ void main() {
   test('invite links: WhatsApp and email carry the message and link', () {
     final wa = whatsappInviteUri();
     expect(wa.host, 'wa.me');
-    expect(wa.queryParameters['text'], contains('https://kumpaw.pages.dev'));
+    expect(wa.queryParameters['text'], contains('https://kumpaw.id'));
     final mail = emailInviteUri();
     expect(mail.scheme, 'mailto');
     expect(mail.toString(), contains('subject=Ayo%20gabung%20di%20Kumpaw'));
@@ -92,6 +92,6 @@ void main() {
     await tester.tap(find.byKey(const Key('invite-whatsapp')));
     await tester.pumpAndSettle();
     expect(find.textContaining('Pesan undangan sudah disalin'), findsOneWidget);
-    expect(copied, contains('kumpaw.pages.dev'));
+    expect(copied, contains('kumpaw.id'));
   });
 }
