@@ -44,6 +44,10 @@ if r:
     print("unanswered:", [k for k, v in a.items() if v is None])
     print("rating:", call("GET", f"/v1/appInfos/{info['id']}")["data"]["attributes"].get("appStoreAgeRating"))
 
+t = call("GET", f"/v1/appInfos/{info['id']}/territoryAgeRatings?limit=200&include=territory")
+for x in (t or {}).get("data", []):
+    c = ((x.get("relationships", {}).get("territory", {}) or {}).get("data") or {}).get("id")
+    if c in ("IDN", "USA"): print("territory", c, x["attributes"])
 notes = re.findall(r"```\n(.*?)```", open("branding/app-store/LISTING.md").read(), re.S)[6].strip()
 rd = call("GET", f"/v1/appStoreVersions/{ver['id']}/appStoreReviewDetail")["data"]
 attrs = {"notes": notes, "demoAccountRequired": True}
