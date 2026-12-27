@@ -1,0 +1,113 @@
+# Codemagic: builds the Kumpaw iOS app and uploads it to App Store Connect
+# (TestFlight). Used while GitHub's hosted Mac runners have no capacity
+# (Dec 2026). It does not submit to App Review.
+#
+# One-time setup in Codemagic (never in this repository or in chat):
+#   Teams -> (your team) -> Global variables and secrets, group "kumpaw_asc":
+#     ASC_KEY_ID      App Store Connect API key ID
+#     ASC_ISSUER_ID   Issuer ID
+#     ASC_KEY_P8      full text of AuthKey_XXXX.p8 (mark as Secure)
+#     APPLE_TEAM_ID   10-character Team ID
+# Start a build: Codemagic -> Kumpaw -> Start new build -> workflow
+# "iOS TestFlight", branch main.
+# Signing works like .github/workflows/ios-testflight.yml: archive ad-hoc,
+# then export with cloud-managed signing through the API key, so no
+# certificate or profile has to be uploaded to Codemagic.
+workflows:
+  ios-testflight:
+    name: iOS TestFlight
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    environment:
+      flutter: 3.50.2
+      xcode: latest
+      cocoapods: default
+      groups:
+        - kumpaw_asc
+    scripts:
+      - name: Check Xcode 26 and secrets
+        script: |
+          xcodebuild -version
+          xcodebuild -version | head -1 | grep -Eq 'Xcode (2[6-9]|[3-9][0-9])' || { echo "App Store uploads need Xcode 26 or later"; exit 1; }
+          for v in ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_P8 APPLE_TEAM_ID; do
+            [ -n "${!v:-}" ] || { echo "Missing $v in the kumpaw_asc group"; exit 1; }
+          done
+      - name: Generate iOS project
+        script: bash scripts/bootstrap.sh
+      - name: Analyze and test
+        script: |
+          python3 tool/build_legal.py --check
+          flutter analyze --no-fatal-infos
+          flutter test
+      - name: Check config
+        script: |
+          test -f config/connected.json || { echo "config/connected.json missing"; exit 1; }
+          /usr/libexec/PlistBuddy -c 'Print :NSMicrophoneUsageDescription' ios/Runner/Info.plist
+          grep -q 'CODE_SIGN_ENTITLEMENTS = Runner/Runner.entitlements' ios/Runner.xcodeproj/project.pbxproj
+      - name: Prepare API key
+        script: |
+          mkdir -p "$CM_BUILD_DIR/.asc"
+          python3 - "$CM_BUILD_DIR/.asc/AuthKey.p8" <<'PY'
+          import base64, os, re, sys
+          raw = os.environ["ASC_KEY_P8"].replace("\r", "").strip().strip('"').strip("'")
+          if "BEGIN" not in raw:
+              try:
+                  dec = base64.b64decode(re.sub(r"\s", "", raw)).decode()
+                  if "BEGIN" in dec:
+                      raw = dec
+              except Exception:
+                  pass
+          m = re.search(r"-----BEGIN PRIVATE KEY-----(.*?)-----END PRIVATE KEY-----", raw, re.S)
+          body = re.sub(r"[^A-Za-z0-9+/=]", "", m.group(1) if m else raw)
+          try:
+              ok = len(base64.b64decode(body, validate=True)) > 100
+          except Exception:
+              ok = False
+          if not ok:
+              print("ASC_KEY_P8 is not a valid .p8 key: paste the whole AuthKey file text.")
+              sys.exit(1)
+          lines = [body[i:i + 64] for i in range(0, len(body), 64)]
+          with open(sys.argv[1], "w") as f:
+              f.write("-----BEGIN PRIVATE KEY-----\n" + "\n".join(lines) + "\n-----END PRIVATE KEY-----\n")
+          print("ASC key ready.")
+          PY
+          cat > "$CM_BUILD_DIR/.asc/ExportOptions.plist" <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>upload</string>
+            <key>teamID</key><string>$APPLE_TEAM_ID</string>
+            <key>signingStyle</key><string>automatic</string>
+            <key>uploadSymbols</key><true/>
+            <key>manageAppVersionAndBuildNumber</key><false/>
+          </dict>
+          </plist>
+          PLIST
+      - name: Archive and upload to App Store Connect
+        script: |
+          set -euo pipefail
+          name=$(grep '^version:' pubspec.yaml | awk '{print $2}' | cut -d+ -f1)
+          # 2000+: never collides with GitHub Actions build numbers (1000+run).
+          build=$((2000 + BUILD_NUMBER))
+          flutter build ios --release --config-only --no-codesign \
+            --build-name "$name" --build-number "$build" \
+            --dart-define-from-file=config/connected.json
+          (cd ios && pod install)
+          xcodebuild -workspace ios/Runner.xcworkspace -scheme Runner \
+            -configuration Release -destination 'generic/platform=iOS' \
+            -archivePath "$CM_BUILD_DIR/Runner.xcarchive" archive \
+            DEVELOPMENT_TEAM="$APPLE_TEAM_ID" CODE_SIGN_STYLE=Manual \
+            CODE_SIGN_IDENTITY=- AD_HOC_CODE_SIGNING_ALLOWED=YES \
+            CODE_SIGNING_REQUIRED=NO PROVISIONING_PROFILE_SPECIFIER=
+          xcodebuild -exportArchive -archivePath "$CM_BUILD_DIR/Runner.xcarchive" \
+            -exportOptionsPlist "$CM_BUILD_DIR/.asc/ExportOptions.plist" \
+            -exportPath "$CM_BUILD_DIR/export" -allowProvisioningUpdates \
+            -authenticationKeyPath "$CM_BUILD_DIR/.asc/AuthKey.p8" \
+            -authenticationKeyID "$ASC_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+          rm -rf "$CM_BUILD_DIR/.asc"
+          echo "Uploaded Kumpaw $name ($build) to App Store Connect."
+    artifacts:
+      - /tmp/xcodebuild_logs/*.log

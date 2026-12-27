@@ -4,27 +4,29 @@ Versi {{VERSI}}, berlaku sejak {{TANGGAL_BERLAKU}}.
 
 Kebijakan ini menjelaskan bagaimana {{PENGELOLA}} ("**Kami**"), selaku Pengendali Data Pribadi aplikasi dan situs Kumpaw ("**Kumpaw**"), memproses data pribadi Anda sesuai Undang-Undang Nomor 27 Tahun 2022 tentang Pelindungan Data Pribadi ("**UU PDP**") dan peraturan pelaksananya.
 
-Kumpaw saat ini berstatus **alpha tertutup**: fitur dapat berubah, dan kebijakan ini akan diperbarui mengikuti perubahan tersebut.
+Fitur Kumpaw dapat berubah, dan kebijakan ini akan diperbarui mengikuti perubahan tersebut.
 
 ## 1. Data yang Kami proses
 
 **Data yang Anda berikan:**
 
-- Akun: alamat email dan kata sandi (disimpan dalam bentuk hash), atau identitas dari Google/Facebook jika Anda masuk dengan akun tersebut (nama, email, foto profil sesuai izin yang Anda berikan).
+- Akun: alamat email dan kata sandi (disimpan dalam bentuk hash), atau identitas dari Google, Facebook, atau Apple jika Anda masuk dengan akun tersebut (nama, email, foto profil sesuai izin yang Anda berikan). Jika Anda masuk dengan Apple dan memilih "Sembunyikan Email Saya", Kami hanya menerima alamat email penerusan dari Apple, bukan email asli Anda.
 - Profil: nama tampilan, bio, foto profil, bahasa.
 - Data hewan: nama, jenis, ras, jenis kelamin, tanggal lahir, berat, warna, temperamen, foto, serta data stamboom dan nomor microchip. Nomor microchip dan nomor registrasi bersifat privat kecuali Anda memilih untuk menampilkannya.
 - Komunikasi: pesan pribadi, pesan komunitas, permintaan pertemanan, laporan, dan daftar blokir.
 - Layanan dan merchant: permintaan booking, catatan booking, serta data usaha jika Anda mendaftar sebagai merchant (nama usaha, kategori, lokasi usaha, nomor telepon, situs web, alamat).
-- Formulir pendaftaran merchant: nama usaha, kategori layanan, kota dan kecamatan, alamat usaha, nama penanggung jawab, nomor WhatsApp/telepon, email, akun media sosial atau situs web, deskripsi singkat, serta salinan KTP (pendaftar perorangan) atau akta pendirian (badan usaha). Anda boleh menutupi data KTP yang tidak diperlukan, seperti agama dan status perkawinan.
+- Formulir pendaftaran merchant: nama usaha, kategori layanan, kota dan kecamatan, alamat usaha, link Google Maps (opsional, hanya dilihat tim Kumpaw), nama penanggung jawab, nomor WhatsApp/telepon, email, akun media sosial atau situs web, deskripsi singkat, serta salinan KTP (pendaftar perorangan) atau akta pendirian (badan usaha). Anda boleh menutupi data KTP yang tidak diperlukan, seperti agama dan status perkawinan.
+- Langganan paket usaha: paket dan masa berlakunya, tagihan, kode transfer, dan nama pemilik rekening pengirim yang Anda isi.
+- Diskon Premium: diskon yang Anda pakai, kode yang dibuat, dan waktu pemakaiannya; bagi merchant, diskon yang ditawarkan dan persetujuan ketentuannya.
 - Usaha di peta: titik lokasi usaha yang Anda tandai dan persetujuan Anda untuk menampilkannya.
-- Persetujuan: pilihan Anda untuk menerima promo, untuk dapat ditemukan teman, dan untuk membagikan area.
+- Persetujuan: persetujuan Anda atas Syarat & Ketentuan dan Kebijakan ini (versi dan waktunya), serta pilihan Anda untuk menerima promo, untuk dapat ditemukan teman, dan untuk membagikan area.
 
 **Data yang diproses saat Anda memakai fitur tertentu:**
 
 - **Area perkiraan.** Saat Anda menyalakan "Terlihat oleh orang sekitar & teman", lokasi GPS dibaca di perangkat Anda, lalu dibulatkan menjadi pusat kotak sekitar 50 m **sebelum** dikirim. Koordinat presisi tidak pernah dikirim. Selama 24 jam: (a) pengguna lain hanya dapat mendeteksi Anda bila mereka berada dalam radius sekitar 100 m dari Anda; mereka melihat nama dan hewan Anda sebagai "kelompok di sekitar", tanpa titik lokasi Anda, dan kelompok hanya ditampilkan bila minimal 3 orang berbagi dalam radius tersebut; (b) teman Anda (yang permintaan pertemanannya Anda terima) dapat melihat perkiraan lokasi Anda (sekitar 50 m) di peta tanpa batas jarak, selama mereka juga membagikan area. Anda dapat menyembunyikannya kapan saja. Untuk mencegah pemalsuan lokasi, posisi terakhir yang Anda bagikan disimpan secara privat (tidak terlihat siapa pun) agar perpindahan lebih dari 5 km dalam 1 jam dapat ditolak; data ini terhapus bersama akun Anda.
 - **Kontak telepon.** Hanya jika Anda menekan "Sambungkan kontak" dan menyetujuinya. Email dan nomor telepon di kontak Anda disandikan (hash SHA-256) di perangkat; nama kontak tidak dikirim. Server hanya mencocokkan sandi tersebut dengan pengguna yang mengizinkan dirinya ditemukan, lalu membuangnya. Yang disimpan hanya catatan "A cocok dengan B" selama 24 jam.
 - **Lokasi saya di peta.** Jika Anda menyalakan "Tampilkan lokasi saya (area 10 m)", lokasi dibaca di perangkat dan ditampilkan sebagai area dengan radius 10 m (bukan titik tepat), hanya di peta Anda sendiri. Lokasi ini tidak dikirim ke server.
-- **Foto & video anabul.** Foto dan video hewan peliharaan yang Anda unggah ke profil, keterangannya, hewan yang ditandai, serta suka, komentar, balasan, dan laporan terkait. Juga daftar unggahan yang Anda simpan (hanya Anda yang dapat melihatnya) dan kapan Anda terakhir membuka Aktivitas. Sebelum diunggah, aplikasi menghapus data lokasi (GPS), model kamera/ponsel, dan tanggal rekam dari berkas; foto diperkecil (maks. 1280 px) dan video di Android/iOS dikompres (maks. 30 detik dan 20 MB).
+- **Foto & video anabul.** Foto dan video hewan peliharaan yang Anda unggah ke profil, keterangannya, hewan yang ditandai, serta suka, komentar, balasan, dan laporan terkait. Juga daftar unggahan yang Anda simpan (hanya Anda yang dapat melihatnya) dan kapan Anda terakhir membuka Aktivitas. Bila Anda memilih hewan kesukaan, pilihan suka atau tidak suka itu disimpan dan hanya Anda yang dapat melihatnya. Aplikasi juga mencatat unggahan pengguna lain yang Anda lihat di feed dan lamanya (dalam detik), agar feed menampilkan unggahan baru lebih dulu dan sesuai minat Anda. Catatan ini tidak dapat dilihat pengguna lain, termasuk pemilik unggahan, dan dapat Anda matikan di "Hewan kesukaan" > "Feed belajar dari aktivitas saya"; mematikannya menghapus catatan tersebut. Sebelum diunggah, aplikasi menghapus data lokasi (GPS), model kamera/ponsel, dan tanggal rekam dari berkas; foto diperkecil (maks. 1280 px) dan video di Android/iOS dikompres (maks. 30 detik dan 20 MB).
 - **Pengumuman pet hilang.** Jika Anda membuat pengumuman: hewan yang hilang, foto (data lokasi/GPS di foto dihapus sebelum diunggah), area terakhir terlihat yang Anda tandai, nama area yang Anda tulis, waktu, keterangan, dan **hanya bila Anda menyalakannya** nomor WhatsApp/telepon Anda. Area disimpan sebagai pusat kotak sekitar 220 m (ditampilkan sebagai area ±250 m, bukan titik tepat); lokasi peta Anda yang dibagikan tidak pernah dipakai untuk pengumuman. Saat Anda menekan "Cari di sekitar lokasi saya", lokasi perangkat dikirim sekali, dibulatkan sekitar 1 km oleh server untuk mencari pengumuman dalam radius 10 km, dan **tidak disimpan**. Laporan "Saya melihatnya" berisi catatan Anda, dan bila Anda memilihnya, lokasi Anda saat itu (dibulatkan sekitar 100 m) serta nomor WhatsApp Anda.
 - **Lokasi live untuk teman.** Hanya jika Anda menekan "Bagikan lokasi live" dan memilih 15, 30, atau 60 menit: lokasi tepat perangkat Anda (beserta perkiraan akurasinya) dikirim sekitar setiap 15 detik selama aplikasi terbuka dan hanya dapat dilihat oleh teman Anda (permintaan pertemanan yang diterima, tidak diblokir). Hanya posisi terakhir yang disimpan; tidak ada riwayat perjalanan. Data dihapus saat Anda menekan Hentikan dan tidak lagi ditampilkan setelah waktunya habis.
 - **Flash.** Foto yang Anda ambil langsung dengan kamera lewat fitur Flash dan keterangannya (maks. 100 karakter), siapa saja yang sudah membukanya dan reaksinya, serta teman yang Flash-nya Anda bisukan. Sebelum dikirim, aplikasi menghapus data lokasi (GPS) dan metadata kamera dari foto dan memperkecilnya (maks. 1080 px).
@@ -39,27 +41,33 @@ Kami tidak mengumpulkan lokasi di latar belakang (lokasi live hanya dikirim saat
 | Membuat dan mengelola akun, profil, dan data hewan | Pelaksanaan perjanjian (Syarat & Ketentuan) |
 | Menampilkan hewan di sekitar berdasarkan area perkiraan | Persetujuan Anda, dapat ditarik kapan saja dengan "Sembunyikan" |
 | Mencocokkan kontak untuk mencari teman | Persetujuan Anda |
+| Menampilkan nama dan foto profil Anda di pencarian orang | Persetujuan Anda (bawaan: mati) |
+| Mengurutkan feed menurut hewan kesukaan yang Anda pilih, jenis hewan Anda, serta unggahan yang Anda lihat, beri reaksi, komentari, atau simpan dalam 60 hari terakhir | Pelaksanaan perjanjian; untuk catatan lihat: kepentingan sah Kami, dapat Anda matikan kapan saja |
 | Pesan, komunitas, pertemanan, booking | Pelaksanaan perjanjian |
 | Promo dari merchant | Persetujuan Anda (bawaan: mati) |
 | Memverifikasi identitas dan menghubungi usaha yang mengisi formulir pendaftaran merchant | Persetujuan Anda pada formulir, dapat ditarik kapan saja |
+| Mengelola langganan paket usaha dan mencocokkan transfer | Pelaksanaan perjanjian (Ketentuan Merchant) dan kewajiban pembukuan |
+| Memberikan diskon Premium dan menerapkan batas pemakaiannya | Pelaksanaan perjanjian |
 | Menampilkan usaha yang disetujui di peta dan daftar layanan | Persetujuan terpisah saat Anda menekan "Tampilkan di peta", dapat ditarik kapan saja |
 | Keamanan, pencegahan penyalahgunaan, moderasi laporan | Kepentingan sah Kami dan pengguna lain |
 | Memenuhi kewajiban hukum dan permintaan aparat yang sah | Kewajiban hukum |
 
 ## 3. Siapa yang dapat melihat data Anda
 
-- **Pengguna lain** yang masuk akun dapat melihat nama tampilan, bio, foto, dan hewan Anda bila Anda membagikan area atau berteman dengan mereka. Anggota komunitas dapat melihat nama dan pesan Anda di komunitas itu. Pengguna yang Anda blokir tidak dapat melihat Anda.
-- **Foto & video anabul** Anda pilih tampilannya per unggahan. **Teman** (bawaan): dapat dilihat, disukai, dan dikomentari oleh pengguna yang boleh melihat profil Anda (teman, permintaan pertemanan, dan pengguna dalam radius sekitar 100 m sesuai aturan di atas). **Publik**: dapat dilihat oleh semua pengguna Kumpaw yang masuk akun, termasuk di tab Jelajah, bersama nama tampilan, foto profil, dan nama hewan Anda (tanpa lokasi), dan dapat ditemukan lewat tagar (#) yang Anda tulis di keterangan. Anda dapat mengubah pilihan ini atau menghapus unggahan kapan saja. Unggahan tidak pernah terlihat oleh pengguna yang Anda blokir atau oleh publik di luar aplikasi. Unggahan yang dilaporkan beberapa pengguna disembunyikan otomatis dan ditinjau tim admin Kumpaw.
+- **Pengguna lain** yang masuk akun dapat melihat nama tampilan, bio, foto, dan hewan Anda bila Anda membagikan area atau berteman dengan mereka. Anggota komunitas dapat melihat nama dan pesan Anda di komunitas itu. Gambar profil komunitas yang Anda unggah sebagai pemilik terlihat oleh semua pengguna yang masuk akun. Pengguna yang Anda blokir tidak dapat melihat Anda.
+- **Foto & video anabul** Anda pilih tampilannya per unggahan. **Teman** (bawaan): dapat dilihat, disukai, dan dikomentari oleh pengguna yang boleh melihat profil Anda (teman, permintaan pertemanan, dan pengguna dalam radius sekitar 100 m sesuai aturan di atas). **Publik**: dapat dilihat oleh semua pengguna Kumpaw yang masuk akun, termasuk di tab Jelajah, bersama nama tampilan, foto profil, dan nama hewan Anda (tanpa lokasi), dan dapat ditemukan di pencarian lewat nama atau jenis hewan, isi keterangan, dan tagar (#). Anda dapat mengubah pilihan ini atau menghapus unggahan kapan saja. Unggahan tidak pernah terlihat oleh pengguna yang Anda blokir atau oleh publik di luar aplikasi. Foto yang Anda unggah diperiksa otomatis untuk memastikan ada hewan di dalamnya. Pemeriksaan berjalan di server Kumpaw sendiri (Supabase); foto tidak dikirim ke layanan lain, wajah tidak dikenali, dan yang disimpan hanya nilai hasil pemeriksaan (paling lama sekitar 30 hari). Unggahan yang dilaporkan beberapa pengguna disembunyikan otomatis dan ditinjau tim admin Kumpaw.
+- **Pencarian.** Nama dan foto profil Anda hanya muncul di pencarian orang bagi teman Anda, atau bagi semua pengguna yang masuk akun bila Anda menyalakan "Orang lain bisa menemukan saya lewat nama" di halaman Cari. Pengguna yang menemukan Anda dengan cara itu dapat mengirim permintaan pertemanan; profil dan unggahan "Teman" Anda tetap tertutup baginya sampai Anda menerimanya. Pengguna yang Anda blokir tidak dapat menemukan Anda. Kata yang Anda cari dikirim ke server untuk mencari hasil dan tidak Kami simpan sebagai riwayat pencarian.
 - **Pengumuman pet hilang** dapat dilihat oleh pengguna Kumpaw yang masuk akun dan mencari dalam radius sekitar 10 km dari area pengumuman, serta teman Anda di mana pun, bersama nama tampilan Anda, nama dan jenis hewan, foto, nama area, waktu, keterangan, dan nomor WhatsApp/telepon bila Anda menyalakannya. Pengguna yang Anda blokir tidak dapat melihatnya. Pengumuman yang ditandai "Sudah ditemukan" atau ditutup langsung tidak terlihat oleh pengguna lain. Isi pengumuman yang Anda **bagikan** sendiri (WhatsApp, email, salin) dapat dibaca siapa pun yang menerimanya. Laporan "Saya melihatnya" hanya dapat dilihat oleh pemilik pengumuman.
 - **Flash** dikirim ke semua teman Anda (pertemanan yang sudah diterima), tidak pernah ke orang yang bukan teman atau yang Anda blokir. Bagi setiap teman, Flash hilang setelah dibuka (aplikasi masih bisa memuat fotonya selama 10 menit) atau setelah 24 jam bila tidak dibuka. Anda dapat melihat siapa yang sudah membuka Flash Anda dan reaksinya, dan dapat menghapus (menarik kembali) Flash kapan saja. Teman dapat membisukan Flash Anda tanpa pemberitahuan. Kumpaw tidak dapat mencegah teman memotret layar.
 - **Tim admin Kumpaw** saja yang dapat melihat isi formulir pendaftaran merchant beserta KTP/akta. KTP/akta disimpan di penyimpanan privat yang tidak dapat dibuka pengguna lain, dan isi formulir tidak ditampilkan ke publik, kecuali data usaha yang Anda setujui untuk ditampilkan (lihat butir berikut).
 - **Usaha yang disetujui.** Hanya jika Anda menekan "Tampilkan di peta" dan menyetujuinya, pengguna yang masuk akun dapat melihat nama usaha, kategori, deskripsi, alamat usaha (atau kecamatan) dan kota, nomor telepon/WhatsApp, media sosial atau situs web, serta titik lokasi yang Anda tandai. Nama penanggung jawab, email, dan KTP/akta tidak ditampilkan.
 - **Merchant** yang Anda booking menerima nama tampilan, jadwal, layanan, dan catatan booking.
+- **Merchant yang memberi diskon Premium** hanya melihat bahwa kode Anda sah, diskon yang berlaku, dan jumlah pemakaian, bukan nama atau profil Anda.
 - **Prosesor Data** yang bekerja atas nama Kami:
     - Supabase (basis data, autentikasi, penyimpanan foto, realtime);
     - GitHub Pages (hosting versi web);
     - Google dan Meta (Facebook), hanya jika Anda memilih masuk dengan akun mereka;
-    - Resend (pengiriman email pemberitahuan pendaftaran merchant ke tim admin Kumpaw; berisi data usaha dan kontak dari formulir, tanpa KTP/akta);
+    - Resend (pengiriman email pemberitahuan pendaftaran merchant dan laporan transfer langganan ke tim admin Kumpaw; berisi data usaha dan kontak dari formulir atau nama usaha, jumlah, dan nama pengirim transfer, tanpa KTP/akta);
     - CARTO dan OpenStreetMap (gambar peta; server peta menerima alamat IP Anda saat peta dimuat, bukan lokasi Anda).
 - **Aparat penegak hukum** bila diwajibkan oleh peraturan perundang-undangan.
 
@@ -71,9 +79,12 @@ Server penyedia di atas dapat berada di luar wilayah Indonesia. Kami hanya mentr
 
 - Area yang dibagikan: otomatis kedaluwarsa setelah 24 jam.
 - Hasil pencocokan kontak: 24 jam.
+- Catatan unggahan yang Anda lihat dan lamanya: 60 hari, atau sampai Anda mematikannya.
 - Catatan pesan komunitas yang dihapus: 7 hari.
 - Formulir pendaftaran merchant: paling lama 12 bulan sejak pembaruan terakhir, atau sampai Anda menarik pendaftaran di "Pendaftaran usaha saya" (data dan KTP/akta langsung dihapus).
 - Usaha di peta: sampai Anda menghapusnya di "Usaha saya di peta", menarik pendaftaran, atau menghapus akun.
+- Catatan pembayaran langganan paket usaha (nama usaha, jumlah, nama pengirim, tanggal): 10 tahun sesuai kewajiban penyimpanan pembukuan perpajakan, juga setelah akun dihapus.
+- Catatan pemakaian diskon Premium: selama akun Anda aktif dan diskon itu tersimpan.
 - Foto & video anabul beserta suka dan komentarnya, serta daftar simpanan Anda: sampai Anda menghapus unggahan itu atau akun Anda. Berkas sisa unggahan yang gagal/dibatalkan dihapus otomatis.
 - Flash beserta daftar yang membukanya dan reaksinya: disimpan di arsip pribadi Anda selama 7 hari sejak dikirim, lalu dihapus otomatis (atau lebih cepat bila Anda menghapusnya atau menghapus akun). Flash yang dilaporkan dapat ditinjau admin selama masa itu.
 - Pengumuman pet hilang beserta foto dan laporan "Saya melihatnya": aktif 30 hari (dapat diperpanjang); dihapus otomatis 30 hari setelah ditandai ditemukan, ditutup, atau kedaluwarsa, atau langsung saat Anda menghapusnya atau menghapus akun.
@@ -88,7 +99,7 @@ Anda berhak untuk:
 - mengakses dan memperoleh salinan data Anda;
 - memperbaiki data yang tidak akurat (sebagian besar dapat dilakukan langsung di app);
 - menghapus data dan mengakhiri pemrosesan (tombol **Hapus akun** di Beranda);
-- menarik persetujuan (mis. mematikan "Teman bisa menemukan saya", "Sembunyikan" area, atau mematikan promo, atau menarik pendaftaran merchant);
+- menarik persetujuan (mis. mematikan "Teman bisa menemukan saya" atau "Orang lain bisa menemukan saya lewat nama", "Sembunyikan" area, atau mematikan promo, atau menarik pendaftaran merchant);
 - menunda atau membatasi pemrosesan;
 - mengajukan keberatan atas keputusan yang semata-mata otomatis;
 - memperoleh data dalam format yang umum dipakai; dan
@@ -102,7 +113,7 @@ Kami menerapkan Row Level Security pada basis data, enkripsi saat transit (HTTPS
 
 ## 8. Anak
 
-Kumpaw ditujukan untuk pengguna berusia 18 tahun ke atas. Pengguna di bawah 18 tahun hanya boleh memakai Kumpaw dengan persetujuan dan pendampingan orang tua atau wali (Pasal 25 UU PDP). Jika Kami mengetahui ada akun anak tanpa persetujuan tersebut, Kami akan menghapusnya.
+Kumpaw hanya untuk pengguna berusia 18 tahun ke atas, dan Kami tidak dengan sengaja memproses data pribadi anak. Jika Kami mengetahui ada akun milik orang di bawah 18 tahun, Kami akan menghapus akun dan datanya.
 
 ## 9. Perubahan kebijakan
 

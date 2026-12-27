@@ -7,11 +7,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kumpaw/screens/connected.dart';
 import 'package:kumpaw/services/flash.dart';
+import 'package:kumpaw/services/commerce.dart';
+import 'package:kumpaw/services/community.dart';
 import 'package:kumpaw/services/pet_posts.dart';
+import 'package:kumpaw/services/search.dart';
 import 'package:kumpaw/theme.dart';
 
 import '../test/connected_test.dart' show fakeGps;
 import '../test/flash_profile_test.dart' show FakeFlash;
+import '../test/search_test.dart' show FakeSearch;
 import 'appstore_test.dart' show MediaPosts, preloadMedia;
 import 'preview_posts_test.dart' show MeBackend, catPicker;
 import 'preview_test.dart' show loadFont, shoot;
@@ -50,6 +54,14 @@ PetPost sample(
   previewAuthor: by,
   previewBody: body,
 );
+
+/// Two posts from friends, the rest only as public suggestions.
+class SplitPosts extends MediaPosts {
+  SplitPosts(super.rows);
+  @override
+  Future<List<PetPost>> feed({List<PetPost> loaded = const []}) async =>
+      rows.take(2).toList();
+}
 
 final rows = [
   sample(
@@ -97,10 +109,13 @@ void main() {
     await loadFont('MaterialIcons', [
       '${Platform.environment['FLUTTER_ROOT'] ?? '/opt/flutter'}/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf',
     ]);
+    const emoji = '/usr/share/fonts/truetype/noto/NotoColorEmoji.ttf';
+    if (File(emoji).existsSync()) await loadFont('Emoji', [emoji]);
   });
 
-  Widget app() {
-    final posts = MediaPosts(rows)
+  Widget app(bool suggestions) {
+    final theme = kumpawTheme();
+    final posts = (suggestions ? SplitPosts(rows) : MediaPosts(rows))
       ..unseen = 3
       ..saved.add('p1')
       ..tags = const [('kucinglucu', 18), ('grooming', 9), ('anjinglucu', 7)]
@@ -135,10 +150,38 @@ void main() {
     ]);
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      theme: kumpawTheme(),
+      theme: theme.copyWith(
+        textTheme: theme.textTheme.apply(fontFamilyFallback: const ['Emoji']),
+      ),
       home: ConnectedHome(
         backend: MeBackend()
           ..posts = posts
+          ..search = (FakeSearch()
+            ..postRows = [rows[0], rows[7], rows[8]]
+            ..petRows = const [
+              FoundPet(
+                petId: 'xMochi',
+                petName: 'Mochi',
+                species: 'Cat',
+                ownerId: 'o2',
+                ownerName: 'Sari',
+                coverPath: 'o2/p/mochi',
+              ),
+            ]
+            ..personRows = const [
+              FoundPerson(userId: 'o9', displayName: 'Mochi Lovers Rina'),
+            ])
+          ..communityList = const [
+            Community(id: 'c1', name: 'Mochi & Friends', memberCount: 24),
+          ]
+          ..mapMerchantRows = const [
+            Merchant(
+              id: 'm1',
+              name: 'Mochi Pet Salon',
+              category: 'grooming',
+              city: 'Jakarta Selatan',
+            ),
+          ]
           ..flash = FakeFlash(
             trayRows: [
               for (final (i, n) in ['Sari', 'Budi', 'Rina'].indexed)
@@ -160,12 +203,74 @@ void main() {
   Future<void> scene(
     WidgetTester tester,
     String name,
-    Future<void> Function() then,
-  ) async {
+    Future<void> Function() then, {
+    bool suggestions = false,
+  }) async {
     await preloadMedia(tester);
-    await shoot(tester, app(), name, then: then);
+    await shoot(tester, app(suggestions), name, then: then);
   }
 
+  testWidgets(
+    'search start',
+    (t) => scene(
+      t,
+      '38_cari',
+      () => t.tap(find.byKey(const ValueKey('open-search'))),
+    ),
+  );
+  testWidgets(
+    'search results',
+    (t) => scene(t, '39_hasil_cari', () async {
+      await t.tap(find.byKey(const ValueKey('open-search')));
+      await t.pumpAndSettle();
+      await t.enterText(find.byKey(const ValueKey('search-field')), 'mochi');
+      await t.pump(const Duration(seconds: 1));
+    }),
+  );
+  testWidgets(
+    'favourite animals',
+    (t) => scene(t, '36_hewan_kesukaan', () async {
+      await t.tap(find.byKey(const ValueKey('feed-preferences')));
+      await t.pumpAndSettle();
+      for (final k in ['Cat-1', 'Hedgehog-1', 'Dog--1']) {
+        await t.tap(find.byKey(ValueKey('pref-$k')));
+      }
+    }),
+  );
+  testWidgets(
+    'learning switch',
+    (t) => scene(t, '38_feed_belajar', () async {
+      await t.tap(find.byKey(const ValueKey('feed-preferences')));
+      await t.pumpAndSettle();
+      await t.drag(find.byType(ListView).last, const Offset(0, -900));
+    }),
+  );
+  testWidgets(
+    'suggestions after the friends feed',
+    (t) => scene(t, '39_disarankan', () async {
+      await t.dragUntilVisible(
+        find.byKey(const ValueKey('suggested')),
+        find.byType(ListView).first,
+        const Offset(0, -300),
+        maxIteration: 60,
+      );
+      await t.pumpAndSettle();
+      await t.drag(find.byType(ListView).first, const Offset(0, 250));
+    }, suggestions: true),
+  );
+  testWidgets(
+    'feed with favourite animals',
+    (t) => scene(t, '37_feed_disesuaikan', () async {
+      await t.tap(find.byKey(const ValueKey('feed-preferences')));
+      await t.pumpAndSettle();
+      for (final k in ['Cat-1', 'Hedgehog-1', 'Dog--1']) {
+        await t.tap(find.byKey(ValueKey('pref-$k')));
+      }
+      await t.tap(find.byKey(const ValueKey('save-preferences')));
+      await t.pump(const Duration(seconds: 1));
+      await t.pump(const Duration(seconds: 6));
+    }),
+  );
   testWidgets('feed', (t) => scene(t, '30_feed_baru', () async {}));
   testWidgets(
     'explore',

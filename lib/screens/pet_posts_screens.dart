@@ -12,9 +12,12 @@ import '../services/social.dart';
 import '../services/video_meta.dart';
 import '../services/video_pick.dart';
 import '../theme.dart';
+import 'feed_preferences_screen.dart';
+import 'feed_scroll.dart';
 import 'flash_screens.dart';
 import 'paw.dart';
 import 'profile_screens.dart';
+import 'search_screen.dart';
 import 'social_feed_screens.dart';
 import 'social_screens.dart';
 import '../l10n/language.dart';
@@ -457,6 +460,13 @@ class PetPostsTab extends StatelessWidget {
             onPressed: () => create(context),
             icon: const Icon(Icons.add_box_outlined),
           ),
+          if (backend.search != null)
+            IconButton(
+              key: const ValueKey('open-search'),
+              tooltip: tr('Cari'),
+              onPressed: () => openSearch(context, backend, posts),
+              icon: const Icon(Icons.search_rounded),
+            ),
           ValueListenableBuilder<int>(
             valueListenable: _refresh,
             builder: (_, n, _) => ActivityButton(
@@ -484,11 +494,13 @@ class PetPostsTab extends StatelessWidget {
               backend: backend,
               posts: posts,
               flashCamera: flashCamera,
+              onPreferences: () => _refresh.value++,
             ),
             ExploreView(
               key: ValueKey('explore$n'),
               backend: backend,
               posts: posts,
+              onPreferences: () => _refresh.value++,
             ),
             MyProfileView(
               key: ValueKey('me$n'),
@@ -536,16 +548,20 @@ class _MyProfileViewState extends State<MyProfileView> {
   );
 }
 
-/// Friends' posts and mine, newest first.
+/// Friends' posts and mine, favourite animals first (migration 029).
 class FeedView extends StatefulWidget {
   final Backend backend;
   final PostsBackend posts;
   final FlashCamera flashCamera;
+
+  /// The favourite animals changed (null = only this list reloads).
+  final VoidCallback? onPreferences;
   const FeedView({
     super.key,
     required this.backend,
     required this.posts,
     this.flashCamera = takeFlashPhoto,
+    this.onPreferences,
   });
   @override
   State<FeedView> createState() => _FeedViewState();
@@ -553,24 +569,106 @@ class FeedView extends StatefulWidget {
 
 class _FeedViewState extends State<FeedView> {
   List<PetPost> items = [];
-  bool loading = true, more = false;
+
+  /// Public posts of others, shown after the last friends' post.
+  List<PetPost> suggested = [];
+
+  /// Suggestions that are not shown (my own posts, or already in the feed).
+  final skipped = <PetPost>[];
+  bool loading = true, more = false, moreSuggested = false;
   String status = '';
+
+  late final views = PostViewLog(widget.posts);
+  late final Timer watch;
+  final cards = <String, GlobalKey>{};
+  final area = GlobalKey();
 
   @override
   void initState() {
     super.initState();
+    watch = Timer.periodic(const Duration(seconds: 1), (_) => look());
     load();
+  }
+
+  @override
+  void dispose() {
+    watch.cancel();
+    views.flush();
+    super.dispose();
+  }
+
+  /// Once a second: which post is on screen? Counts only while this list is
+  /// really visible (not behind another tab or page, app in front).
+  void look() {
+    final state = WidgetsBinding.instance.lifecycleState;
+    if (!mounted ||
+        (state != null && state != AppLifecycleState.resumed) ||
+        !Visibility.of(context) ||
+        ModalRoute.of(context)?.isCurrent == false) {
+      return;
+    }
+    final list = area.currentContext?.findRenderObject() as RenderBox?;
+    if (list == null || !list.hasSize) return;
+    final height = list.size.height;
+    PetPost? best;
+    var most = 0.0;
+    for (final p in [...items, ...suggested]) {
+      final box = cards[p.id]?.currentContext?.findRenderObject() as RenderBox?;
+      if (box == null || !box.attached || !box.hasSize) continue;
+      final top = box.localToGlobal(Offset.zero, ancestor: list).dy;
+      final bottom = top + box.size.height;
+      final visible =
+          (bottom < height ? bottom : height) - (top > 0 ? top : 0.0);
+      // At least half of the card, or half of the screen, and more than any
+      // other post.
+      if (visible > most &&
+          (visible >= box.size.height / 2 || visible >= height / 2)) {
+        most = visible;
+        best = p;
+      }
+    }
+    if (best != null && best.ownerId != widget.posts.myId) {
+      views.add(best.id, 1);
+    }
   }
 
   Future<void> load({bool next = false}) async {
     setState(() => loading = true);
     try {
-      final before = next && items.isNotEmpty ? items.last.createdAt : null;
-      final rows = await widget.posts.feed(before: before);
+      if (!next) await views.flush();
+      var shown = next ? items : const <PetPost>[];
+      var extra = next ? suggested : const <PetPost>[];
+      var friendsLeft = !next || more, othersLeft = !next || moreSuggested;
+      if (!next) skipped.clear();
+      if (friendsLeft) {
+        final rows = await widget.posts.feed(loaded: shown);
+        final ids = {for (final p in shown) p.id};
+        shown = [...shown, ...rows.where((p) => ids.add(p.id))];
+        friendsLeft = rows.length >= 20;
+      }
+      if (!friendsLeft && othersLeft) {
+        try {
+          final known = [...shown, ...extra, ...skipped];
+          final rows = await widget.posts.explore(loaded: known);
+          final ids = {for (final p in known) p.id};
+          final fresh = rows.where((p) => ids.add(p.id)).toList();
+          final mine = fresh.where((p) => p.ownerId == widget.posts.myId);
+          skipped.addAll(mine);
+          extra = [
+            ...extra,
+            ...fresh.where((p) => p.ownerId != widget.posts.myId),
+          ];
+          othersLeft = rows.length >= 20 && fresh.isNotEmpty;
+        } catch (_) {
+          othersLeft = false; // the friends' feed itself is fine
+        }
+      }
       if (!mounted) return;
       setState(() {
-        items = next ? [...items, ...rows] : rows;
-        more = rows.length >= 20;
+        items = shown;
+        suggested = extra;
+        more = friendsLeft;
+        moreSuggested = othersLeft;
         status = '';
       });
     } catch (e) {
@@ -581,10 +679,42 @@ class _FeedViewState extends State<FeedView> {
   }
 
   void replace(PetPost p) {
-    setState(() => items = [for (final x in items) x.id == p.id ? p : x]);
+    List<PetPost> swap(List<PetPost> l) => [
+      for (final x in l) x.id == p.id ? p : x,
+    ];
+    setState(() {
+      items = swap(items);
+      suggested = swap(suggested);
+    });
+  }
+
+  /// Opens a post; the feed keeps its place and only that post is updated.
+  Future<void> open(PetPost p) async {
+    final time = Stopwatch()..start();
+    await openPost(context, widget.backend, widget.posts, p);
+    if (p.ownerId != widget.posts.myId) views.add(p.id, time.elapsed.inSeconds);
+    final now = await refreshPost(widget.posts, p);
+    if (!mounted) return;
+    if (now != null) return replace(now);
+    setState(() {
+      items = items.where((x) => x.id != p.id).toList();
+      suggested = suggested.where((x) => x.id != p.id).toList();
+    });
   }
 
   final flashRow = GlobalKey<FlashRowState>();
+
+  Widget card(PetPost p) => KeyedSubtree(
+    key: cards[p.id] ??= GlobalKey(),
+    child: PostCard(
+      key: ValueKey(p.id),
+      backend: widget.backend,
+      posts: widget.posts,
+      post: p,
+      onChanged: replace,
+      onOpen: () => open(p),
+    ),
+  );
 
   @override
   Widget build(BuildContext context) => RefreshIndicator(
@@ -594,48 +724,73 @@ class _FeedViewState extends State<FeedView> {
         if (flashRow.currentState != null) flashRow.currentState!.reload(),
       ]);
     },
-    child: ListView(
-      padding: const EdgeInsets.only(bottom: 24),
-      children: [
-        // Flash circles above the friends' feed (not in Jelajah).
-        if (widget.backend.flash != null)
-          FlashRow(
-            key: flashRow,
-            backend: widget.backend,
-            flash: widget.backend.flash!,
-            camera: widget.flashCamera,
-          ),
-        if (loading) const LinearProgressIndicator(),
-        if (status.isNotEmpty)
-          Padding(padding: const EdgeInsets.all(16), child: Text(status)),
-        if (!loading && items.isEmpty && status.isEmpty)
-          Padding(
-            padding: const EdgeInsets.all(24),
-            child: Text(
-              tr(
-                'Belum ada kabar. Unggah foto atau video anabul Anda, atau tambah teman di tab Teman untuk melihat anabul mereka di sini.',
-              ),
-              textAlign: TextAlign.center,
+    child: LoadMoreOnScroll(
+      // After an error only the button tries again.
+      enabled: (more || moreSuggested) && !loading && status.isEmpty,
+      onLoad: () => load(next: true),
+      child: ListView(
+        key: area,
+        padding: const EdgeInsets.only(bottom: 24),
+        children: [
+          // Flash circles above the friends' feed (not in Jelajah).
+          if (widget.backend.flash != null)
+            FlashRow(
+              key: flashRow,
+              backend: widget.backend,
+              flash: widget.backend.flash!,
+              camera: widget.flashCamera,
             ),
-          ),
-        for (final p in items)
-          PostCard(
-            key: ValueKey(p.id),
-            backend: widget.backend,
+          FeedPreferenceBar(
             posts: widget.posts,
-            post: p,
-            onChanged: replace,
-            onOpen: () async {
-              await openPost(context, widget.backend, widget.posts, p);
-              if (mounted) await load();
-            },
+            onChanged: widget.onPreferences ?? load,
           ),
-        if (more)
-          TextButton(
-            onPressed: loading ? null : () => load(next: true),
-            child: Text(tr('Muat lagi')),
-          ),
-      ],
+          if (loading && items.isEmpty) const LinearProgressIndicator(),
+          if (status.isNotEmpty)
+            Padding(padding: const EdgeInsets.all(16), child: Text(status)),
+          if (!loading && items.isEmpty && status.isEmpty)
+            Padding(
+              padding: const EdgeInsets.all(24),
+              child: Text(
+                tr(
+                  'Belum ada kabar. Unggah foto atau video anabul Anda, atau tambah teman di tab Teman untuk melihat anabul mereka di sini.',
+                ),
+                textAlign: TextAlign.center,
+              ),
+            ),
+          for (final p in items) card(p),
+          if (suggested.isNotEmpty)
+            Padding(
+              key: const ValueKey('suggested'),
+              padding: const EdgeInsets.fromLTRB(14, 8, 14, 10),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    tr('Disarankan untuk Anda'),
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                  Text(
+                    tr('Unggahan publik dari pengguna lain.'),
+                    style: const TextStyle(color: KumpawColors.inkSoft),
+                  ),
+                ],
+              ),
+            ),
+          for (final p in suggested) card(p),
+          if (more || moreSuggested)
+            loading
+                ? const Padding(
+                    padding: EdgeInsets.all(12),
+                    child: LinearProgressIndicator(),
+                  )
+                : TextButton(
+                    onPressed: () => load(next: true),
+                    child: Text(tr('Muat lagi')),
+                  )
+          else if (!loading && items.length + suggested.length > 3)
+            const FeedEnd(),
+        ],
+      ),
     ),
   );
 }
@@ -1596,7 +1751,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                     padding: EdgeInsets.symmetric(horizontal: 16, vertical: 4),
                     child: Text(
                       tr(
-                        'Unggahan ini disembunyikan karena dilaporkan beberapa pengguna dan sedang ditinjau. Hanya Anda yang melihatnya.',
+                        'Hanya Anda yang melihat unggahan ini. Fotonya masih diperiksa, tidak memperlihatkan hewan, atau unggahannya dilaporkan beberapa pengguna dan sedang ditinjau.',
                       ),
                       style: TextStyle(color: KumpawColors.labelText),
                     ),
@@ -1976,7 +2131,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
               padding: EdgeInsets.all(12),
               child: Text(
                 tr(
-                  'Khusus foto dan video hewan peliharaan. Unggahan yang bukan hewan peliharaan, berisi kekerasan terhadap hewan, atau konten tidak pantas akan disembunyikan dan dapat dihapus. Lokasi dan data kamera dihapus otomatis sebelum diunggah. Video maks. {0} detik dan 20 MB.',
+                  'Khusus foto dan video hewan peliharaan. Foto harus memperlihatkan hewan: foto orang saja atau tempat saja ditolak otomatis, foto Anda bersama hewan boleh. Unggahan yang bukan hewan peliharaan, berisi kekerasan terhadap hewan, atau konten tidak pantas akan disembunyikan dan dapat dihapus. Lokasi dan data kamera dihapus otomatis sebelum diunggah. Video maks. {0} detik dan 20 MB.',
                   [maxVideoSeconds],
                 ),
                 style: TextStyle(color: KumpawColors.labelText),

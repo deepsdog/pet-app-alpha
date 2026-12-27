@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'transitions.dart';
+
 /// Kumpaw look (brand 2026-12): warm cream background, sunny yellow and
 /// cocoa brown from the K logo, orange from the cat-and-dog mascot, rounded
 /// type (Fredoka for titles, Nunito for text) and soft rounded shapes.
@@ -42,6 +44,38 @@ class KumpawColors {
 const _body = 'Nunito';
 const _display = 'Fredoka';
 
+/// Filled button at 80% of the normal width and height (48 -> 38), for
+/// secondary actions. The tap area stays 48 high; the text stays readable.
+class SmallFilledButton extends StatelessWidget {
+  final VoidCallback? onPressed;
+  final Widget icon, label;
+  const SmallFilledButton({
+    super.key,
+    required this.onPressed,
+    required this.icon,
+    required this.label,
+  });
+  @override
+  Widget build(BuildContext context) => FractionallySizedBox(
+    widthFactor: .8,
+    child: FilledButton.icon(
+      style: FilledButton.styleFrom(
+        minimumSize: const Size.fromHeight(38),
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        iconSize: 16,
+        textStyle: const TextStyle(
+          fontFamily: _body,
+          fontWeight: FontWeight.w800,
+          fontSize: 13,
+        ),
+      ),
+      onPressed: onPressed,
+      icon: icon,
+      label: label,
+    ),
+  );
+}
+
 ThemeData kumpawTheme() {
   final scheme = ColorScheme.fromSeed(
     seedColor: KumpawColors.sun,
@@ -78,6 +112,7 @@ ThemeData kumpawTheme() {
   );
   return base.copyWith(
     scaffoldBackgroundColor: KumpawColors.cream,
+    pageTransitionsTheme: kumpawPageTransitions,
     textTheme: text.copyWith(
       displayLarge: d(text.displayLarge, 50),
       displayMedium: d(text.displayMedium, 40),

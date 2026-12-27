@@ -4,7 +4,10 @@
 // Skipped unless a LOCAL stack is given; never point it at production:
 //   supabase start
 //   E2E_URL=http://127.0.0.1:54321 E2E_ANON=... E2E_SERVICE=... \
+//     E2E_PHOTO=a_photo_of_an_animal.jpg \
 //     flutter test test/e2e_two_accounts_test.dart
+// Without E2E_PHOTO the test of a posted photo is skipped: photos without an
+// animal are refused (migration 028).
 import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
@@ -22,6 +25,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 final url = Platform.environment['E2E_URL'] ?? '';
 final anon = Platform.environment['E2E_ANON'] ?? '';
 final service = Platform.environment['E2E_SERVICE'] ?? '';
+final animalPhoto = Platform.environment['E2E_PHOTO'] ?? '';
 bool get local => RegExp(r'^http://(127\.0\.0\.1|localhost)[:/]').hasMatch(url);
 
 const password = 'Uji-Kumpaw-2026';
@@ -211,13 +215,30 @@ void main() {
     expect(await a.api.live.update(-6.2, 106.8, 8), isFalse);
   });
 
+  test('photo without an animal is refused and its file removed', () async {
+    final pet = '${(await a.api.myPets()).single['id']}';
+    await expectLater(
+      a.api.posts.publishPost(
+        petId: pet,
+        media: PreparedMedia(
+          kind: 'photo',
+          bytes: photo(),
+          contentType: 'image/jpeg',
+          extension: 'jpg',
+        ),
+      ),
+      throwsA(isA<PostMediaError>()),
+    );
+    expect(await a.db.storage.from(postsBucket).list(path: '${a.id}/p'), []);
+  });
+
   test('posts: friends-only photo, comment, reaction', () async {
     final pet = '${(await a.api.myPets()).single['id']}';
     final post = await a.api.posts.publishPost(
       petId: pet,
       media: PreparedMedia(
         kind: 'photo',
-        bytes: photo(),
+        bytes: preparePhoto(File(animalPhoto).readAsBytesSync())!,
         contentType: 'image/jpeg',
         extension: 'jpg',
       ),
@@ -230,7 +251,7 @@ void main() {
     expect(await a.api.posts.postComments(post), hasLength(1));
     expect((await c.api.posts.explore()).where((p) => p.id == post), isEmpty);
     expect(await fetch(await c.api.posts.postMediaUrl(seen.mediaPath)), 0);
-  });
+  }, skip: animalPhoto.isEmpty ? 'E2E_PHOTO not set' : false);
 
   test('report is stored', () async {
     await b.api.report(a.id, 'Uji laporan');

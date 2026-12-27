@@ -29,6 +29,8 @@ on:
       - 'supabase/migrations/**'
       - 'supabase/functions/cleanup-post-media/**'
       - 'supabase/functions/apple-revoke/**'
+      - 'supabase/functions/check-post-photo/**'
+      - 'supabase/functions/send-otp/**'
       - 'scripts/supabase_migrate.sh'
       - '.github/workflows/supabase-deploy.yml'
   workflow_dispatch:
@@ -94,6 +96,20 @@ jobs:
             echo "::error::$msg"; exit 1
           fi
           echo "ada=true" >> "$GITHUB_OUTPUT"
+
+      # Hanya membaca: juga berjalan di mode cek. Key yang salah tidak menahan
+      # migration, tetapi step ini ditandai merah di ringkasan.
+      - name: Cek key Sign in with Apple
+        continue-on-error: true
+        env:
+          TEAM: ${{ secrets.APPLE_TEAM_ID }}
+          KEY_ID: ${{ secrets.APPLE_SIGNIN_KEY_ID }}
+          P8: ${{ secrets.APPLE_SIGNIN_KEY_P8 }}
+        run: |
+          if [ -z "$TEAM" ] || [ -z "$KEY_ID" ] || [ -z "$P8" ]; then
+            echo "Secret Apple belum lengkap; key tidak diperiksa."; exit 0
+          fi
+          node --experimental-strip-types scripts/check_apple_signin_key.mjs
 
       - name: Cari alamat database (connection pooler)
         if: steps.secret.outputs.ada == 'true'
@@ -165,6 +181,44 @@ jobs:
               --data-binary @- "https://api.supabase.com/v1/projects/$SUPABASE_PROJECT_REF/secrets")
           case "$code" in 2*) ;; *) echo "::error::Gagal memasang secret Apple (HTTP $code)."; exit 1 ;; esac
           echo "- Secret Apple untuk \`apple-revoke\` dipasang." >> "$GITHUB_STEP_SUMMARY"
+
+      # Hook "Send SMS" Supabase Auth; secret dan aktivasi: docs/PHONE_VERIFICATION.md.
+      - name: Deploy send-otp
+        if: steps.migrasi.outputs.diterapkan == 'true' && steps.mode.outputs.fungsi == 'true'
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: |
+          supabase functions deploy send-otp --remote="$SUPABASE_PROJECT_REF" --no-verify-jwt --use-api --yes
+          echo "- Edge Function \`send-otp\` berhasil di-deploy." >> "$GITHUB_STEP_SUMMARY"
+
+      # Memuat model gambar (sekitar 5 MB), jadi dibundel di runner dengan Docker:
+      # batas --use-api hanya 5 MB, bundel lokal 20 MB.
+      - name: Deploy check-post-photo + jadwal
+        if: steps.migrasi.outputs.diterapkan == 'true' && steps.mode.outputs.fungsi == 'true'
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          PGPASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+        run: |
+          set -euo pipefail
+          supabase functions deploy check-post-photo --remote="$SUPABASE_PROJECT_REF" --no-verify-jwt --yes
+          url="https://$SUPABASE_PROJECT_REF.supabase.co/functions/v1/check-post-photo"
+          # Uji di server: GET menjalankan model sekali pada gambar uji.
+          for i in 1 2 3 4 5 6; do
+            code=$(curl -sS -o resp.json -w '%{http_code}' "$url" || true)
+            [ "$code" = 200 ] && break
+            sleep 10
+          done
+          echo "Jawaban fungsi (HTTP $code): $(head -c 300 resp.json 2>/dev/null)"
+          rm -f resp.json
+          [ "$code" = 200 ] || { echo "::error::Uji panggil check-post-photo gagal (HTTP $code)."; exit 1; }
+          # Setiap menit, hanya bila ada foto yang menunggu (aplikasi versi lama).
+          psql -X -q -v ON_ERROR_STOP=1 -v url="$url" <<'SQL'
+          create extension if not exists pg_cron with schema pg_catalog;
+          create extension if not exists pg_net with schema extensions;
+          select cron.schedule('kumpaw-check-post-photo', '* * * * *',
+            format($c$select net.http_post(url := %L, headers := '{"Content-Type": "application/json"}'::jsonb, body := '{}'::jsonb, timeout_milliseconds := 60000) where private.post_photos_waiting()$c$, :'url'));
+          SQL
+          echo "- Edge Function \`check-post-photo\` di-deploy, uji panggil berhasil, jadwal per menit aktif." >> "$GITHUB_STEP_SUMMARY"
 
       - name: Token + jadwal harian cleanup
         if: steps.migrasi.outputs.diterapkan == 'true' && steps.mode.outputs.fungsi == 'true'

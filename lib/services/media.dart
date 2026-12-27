@@ -18,6 +18,12 @@ Uint8List? preparePhoto(Uint8List bytes, {int maxEdge = maxPhotoEdge}) {
         ? img.copyResize(out, width: maxEdge)
         : img.copyResize(out, height: maxEdge);
   }
+  if (out.hasAlpha) {
+    // JPEG has no transparency: put logos and cut-outs on white, not black.
+    final white = img.Image(width: out.width, height: out.height)
+      ..clear(img.ColorRgb8(255, 255, 255));
+    out = img.compositeImage(white, out);
+  }
   out.exif = img.ExifData();
   out.iccProfile = null;
   out.textData = null;

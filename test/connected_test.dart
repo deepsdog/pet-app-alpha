@@ -10,14 +10,18 @@ import 'package:kumpaw/screens/services_screens.dart';
 import 'package:kumpaw/services/media.dart';
 import 'package:kumpaw/services/pet_details.dart';
 import 'package:kumpaw/services/lost_pets.dart';
+import 'package:kumpaw/services/search.dart';
 import 'package:kumpaw/services/pet_posts.dart';
 import 'package:kumpaw/services/live_location.dart';
 import 'package:kumpaw/services/merchant_inbox.dart';
+import 'package:kumpaw/services/phone.dart';
 import 'package:kumpaw/services/flash.dart';
 import 'package:kumpaw/services/backend.dart';
 import 'package:kumpaw/services/commerce.dart';
 import 'package:kumpaw/services/discovery_logic.dart';
 import 'package:kumpaw/services/social.dart';
+import 'package:kumpaw/services/member_discounts.dart';
+import 'package:kumpaw/services/subscription.dart';
 import 'package:kumpaw/services/community.dart';
 import 'package:image/image.dart' as img;
 
@@ -30,9 +34,17 @@ class FakeBackend implements Backend {
   @override
   LostPetsBackend? lostPets;
   @override
+  SearchBackend? search;
+  @override
   LiveLocationBackend? live;
   @override
   MerchantInboxBackend? merchantInbox;
+  @override
+  SubscriptionBackend? subscriptions;
+  @override
+  MemberDiscountBackend? memberDiscounts;
+  @override
+  PhoneBackend? phone;
   final calls = <String>[];
   String? name = 'Owner A';
   bool visible = false;
@@ -176,6 +188,9 @@ class FakeBackend implements Backend {
   Future<void> savePetDetails(String petId, PetDetails details) async =>
       savedDetails = details;
   @override
+  Future<void> savePetSpecies(String petId, String species) async =>
+      calls.add('species:$petId:$species');
+  @override
   Future<void> savePetMicrochip(String petId, String number) async =>
       calls.add('chip:$petId:$number');
   @override
@@ -299,6 +314,16 @@ class FakeBackend implements Backend {
       .where((c) => c.name.toLowerCase().contains(search.toLowerCase()))
       .toList();
   String? communityError;
+  bool communityPhotoFails = false;
+  @override
+  Future<void> setCommunityPhoto(String id, String? path) async {
+    calls.add('setCommunityPhoto:$id:$path');
+    if (communityPhotoFails) throw StateError('offline');
+  }
+
+  @override
+  Future<void> reportCommunityPhoto(String id, String reason) async =>
+      calls.add('reportCommunityPhoto:$id:$reason');
   @override
   Future<void> updateCommunity(
     String id,
@@ -475,6 +500,7 @@ class FakeBackend implements Backend {
         area: f.area,
         status: 'new',
         createdAt: DateTime(2026, 12, 10),
+        mapsUrl: f.mapsLink?.url.toString(),
       ),
     );
     return 'app${applicationList.length}';
@@ -1079,8 +1105,14 @@ void main() {
     }
     // Only Premium is still "coming soon".
     expect(find.text('Segera hadir'), findsOneWidget);
-    // No live directory: no search, promos or bookings.
-    expect(find.byKey(const Key('promo-consent')), findsNothing);
+    // No live directory: no radius search. Promos are open since the Pro plan
+    // (034) but stay off until the user agrees.
+    expect(
+      tester
+          .widget<SwitchListTile>(find.byKey(const Key('promo-consent')))
+          .value,
+      isFalse,
+    );
     expect(find.text('Cari layanan'), findsNothing);
     expect(api.calls.where((c) => c.startsWith('consent')), isEmpty);
 
@@ -1139,6 +1171,7 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  final pickerOpenedAt = <LatLng?>[];
   Future<FakeBackend> pumpServices(
     WidgetTester tester, {
     FakeBackend? backend,
@@ -1153,7 +1186,10 @@ void main() {
           backend: api,
           locator: fakeGps,
           merchantsLive: false,
-          pickPoint: (_, _, _) async => const LatLng(-6.23, 106.85),
+          pickPoint: (_, _, initial) async {
+            pickerOpenedAt.add(initial);
+            return const LatLng(-6.23, 106.85);
+          },
           pickDocument:
               picker ??
               () async => PickedDocument(
@@ -1203,6 +1239,17 @@ void main() {
     await send();
     expect(find.text('Alamat email tidak valid.'), findsOneWidget);
     await enterVisible(tester, 'apply-email', 'halo@groom.id');
+    await enterVisible(tester, 'apply-maps', 'https://contoh.id/maps');
+    await send();
+    expect(
+      find.textContaining('Link Google Maps tidak dikenali'),
+      findsOneWidget,
+    );
+    await enterVisible(
+      tester,
+      'apply-maps',
+      'https://www.google.com/maps/place/Groom/@-6.2,106.8,17z/data=!3d-6.29!4d106.79',
+    );
     await send();
     expect(find.textContaining('Pilih jenis pendaftar'), findsWidgets);
     await tapVisible(tester, find.byKey(const ValueKey('apply-type-company')));
@@ -1237,6 +1284,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('listing-submit')));
     await tester.pumpAndSettle();
+    // The map opens at the place in the pasted link.
+    expect(pickerOpenedAt, [const LatLng(-6.29, 106.79)]);
     expect(api.calls.where((c) => c.startsWith('listing')), isEmpty);
     await tester.tap(find.byKey(const Key('listing-consent')));
     await tester.pumpAndSettle();

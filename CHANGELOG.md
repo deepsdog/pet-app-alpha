@@ -1,5 +1,107 @@
 # Changelog
 
+## Unreleased — child safety page, 18+ only, Play bundle on version bump
+- **Minimum age 18+** (Pak D, 2026-12-27): Terms, Privacy and Child Safety no longer allow under-18s with a parent; sign-up and policy consent checkboxes now say "berusia 18 tahun ke atas". Policies v1.17 (existing users are asked to agree again). App Store rating guidance: override to 18+.
+- Workflow "Android AAB (Google Play)" also runs on main when pubspec.yaml changes (each version bump yields a signed .aab artifact).
+- New policy page "Standar Keselamatan Anak" / "Child Safety Standards" (legal/child-safety.md + legal/en), required by Google Play for social apps: CSAE/CSAM ban, 18+, in-app Laporkan + email reporting, removal, reporting to Polri/NCMEC, contact point. Listed in the app with the other policies.
+
+## Belum dirilis — halaman masuk dan daftar teman (2026-12-27)
+- Pak D (2026-12-27): tombol Google dan Facebook dengan warna khasnya, persetujuan privasi wajib untuk pengguna baru, tombol cari teman dan undang lebih kecil di bawah daftar teman.
+- **Masuk:** Facebook biru dengan logo putih; Google putih dengan logo empat warna (aturan merek Google).
+- **Persetujuan:** akun baru lewat Google, Facebook, atau Apple harus mencentang Syarat & Ketentuan dan Kebijakan Privasi sebelum aplikasi terbuka, atau menghapus akunnya. Pendaftaran email tetap mencentang di formulir. Versi dan waktunya dicatat di `private.consent_log`. Akun lama tidak ditanya.
+- **Teman:** kartu "Cari teman" dan "Ajak teman" pindah ke bawah daftar teman; tombolnya 80% dari ukuran semula.
+- Migration `035_signup_consent.sql` (also in `setup_all.sql`). Kebijakan Privasi v1.16.
+
+## Belum dirilis — gambar profil komunitas (2026-12-27)
+- Pak D (2026-12-27): "untuk communities, ada pilihan untuk upload gambar profile communities tersebut".
+- Pemilik komunitas bisa menambah, mengganti, dan menghapus gambar profil saat membuat komunitas atau lewat Info komunitas > "Ubah info & gambar". Gambar tampil di daftar komunitas, pencarian, judul obrolan, dan Info komunitas; tanpa gambar tetap huruf pertama nama.
+- Logo boleh: pemeriksaan "foto harus ada hewan" tidak berlaku untuk gambar komunitas. Anggota bisa melaporkan gambar; setelah 3 pelapor tepercaya gambar disembunyikan.
+- Gambar dengan latar transparan kini diberi latar putih (sebelumnya bisa menjadi hitam), berlaku untuk semua unggahan foto.
+- Kebijakan v1.15: Privasi dan Pedoman Komunitas menyebut gambar profil komunitas.
+- Migration `036_community_photo.sql` (also in `setup_all.sql`).
+
+## Belum dirilis — animasi transisi halaman (2026-12-27)
+- Pak D (2026-12-27): "setiap pergantian page, tambahkan animasi transisi agar tampilan lebih menarik".
+- Halaman baru meluncur dari kanan sebagai kartu membulat, halaman lama mundur sedikit; menutup halaman memutar kebalikannya. iPhone tetap memakai geseran bawaan agar usap-kembali berfungsi.
+- Tab bawah, pilih bahasa, dan masuk/keluar akun berganti dengan geser dan pudar.
+- "Kurangi gerakan" di pengaturan HP mematikan animasi ini.
+- Kode: `lib/transitions.dart`. Layar baru dengan `MaterialPageRoute` otomatis ikut.
+
+## Belum dirilis — diskon merchant untuk pengguna Premium (2026-12-27)
+- Pak D (2026-12-27): "untuk pengguna premium, tawarkan diskon dari merchant, berarti siapkan juga bentuk kerjasama tersebut".
+- **Merchant** (Layanan > Kerja sama diskon Premium; web dan Android): semua usaha terverifikasi, Dasar maupun Pro, dapat menawarkan maksimal 3 diskon (persen atau rupiah) tanpa biaya. Setiap diskon mencatat persetujuan ketentuan kerja sama.
+- **Pengguna Premium** (Layanan > Diskon Premium): daftar diskon dan kode 6 angka yang berlaku 15 menit. Merchant memeriksa kode di aplikasi dan tidak melihat identitas anggota.
+- **Admin** (Layanan > Diskon merchant untuk Premium): melihat dan menghentikan diskon dengan alasan.
+- Premium sendiri belum dijual. Pengguna lain hanya melihat jumlah diskon yang sudah disiapkan. Aplikasi iOS tidak menampilkan apa pun sebelum pengguna memiliki Premium.
+- Kebijakan v1.14: Ketentuan Merchant bagian 5 (baru), Promo, dan Privasi.
+- Migration `037_member_discounts.sql` (also in `setup_all.sql`).
+
+## Belum dirilis — langganan bulanan merchant (2026-12-26)
+- Pak D (2026-12-26): "gimana kalau langganan bulanan saja?" dan "ok setuju". Menggantikan komisi booking.
+- **Paket:** Dasar gratis; Pro Rp199.000 per bulan (tampil paling atas dengan label "Bersponsor", promo, booking); usaha baru mendapat Pro gratis 3 bulan, satu kali per usaha.
+- **Merchant (web saja):** Layanan > Paket usaha saya: buat tagihan 1/3/6/12 bulan, transfer dengan kode, tekan "Saya sudah transfer". Aplikasi Android dan iOS tidak menampilkan harga atau ajakan membayar (aturan App Store dan Google Play).
+- **Admin:** Layanan > Langganan merchant: isi rekening Kumpaw, konfirmasi "Uang sudah masuk", lihat masa berlaku setiap usaha.
+- **Booking dan promo dibuka** untuk usaha Pro: tombol "Minta booking" di detail usaha, daftar booking di Layanan, dan halaman "Kelola promo".
+- Kebijakan v1.12: Ketentuan Merchant (paket dan biaya, tanpa komisi), Pembayaran, dan Privasi.
+- Migration `034_merchant_subscription.sql` (also in `setup_all.sql`).
+
+## Belum dirilis — verifikasi nomor HP (2026-12-22)
+- Pak D (2026-12-22): "ok pasang semua fitur itu agar bisa bekerja real". Users can verify their own number with a WhatsApp code so friends can find them by number (matching existed since 007, but no number could ever be verified).
+- **Off until activated** (docs/PHONE_VERIFICATION.md): setting `phone_verification_enabled` = 0 (2 = test mode, admins only). While off, the app hides the feature, says that number search is not active, and no longer sends hashed phone numbers from the address book.
+- Migration `026_phone_verification.sql` (also in `setup_all.sql`): permit check before every paid message (Indonesian mobile numbers only, existing accounts only, 5 per account and per number and 200 in total per 24 h), masked own number, removal of the number.
+- Edge Function `send-otp`: Supabase Auth "Send SMS" hook that sends the code through the WhatsApp Cloud API. Refuses sign-up and sign-in by phone.
+
+## Belum dirilis — pencarian (2026-12-26)
+- Pak D (2026-12-26): "siapkan fitur search juga".
+- **Halaman Cari** (ikon kaca pembesar di tab Anabul, atau kotak cari di Jelajah): satu kata kunci mencari unggahan, hewan, orang, komunitas, usaha, dan tagar sekaligus, dengan saringan per jenis. Kata seperti "kucing" atau "dog" juga mencari menurut jenis hewan, dan "grooming" menurut kategori usaha.
+- Kotak cari tagar di Jelajah diganti halaman ini; tagar populer tetap ada di Jelajah.
+- **Privasi:** unggahan "Teman", unggahan tersembunyi, dan pengguna yang memblokir/diblokir tidak pernah muncul. Orang hanya bisa ditemukan lewat nama oleh temannya, atau bila ia menyalakan "Orang lain bisa menemukan saya lewat nama" (bawaan mati, tercatat di `private.consent_log`). Permintaan pertemanan dari pencarian tidak membuka profil sebelum diterima.
+- Migration `033_search.sql` (also in `setup_all.sql`): RPC `search_people`, `search_pets`, `search_posts`, `set_name_searchable`; `can_view` dan `request_connection` disesuaikan. Kebijakan Privasi v1.10 menyebut pencarian.
+
+- Migration `033_search.sql` (also in `setup_all.sql`): RPC `search_people`, `search_pets`, `search_posts`, `set_name_searchable`; `can_view` dan `request_connection` disesuaikan. Kebijakan Privasi v1.11 menyebut pencarian.
+
+## Belum dirilis — link Google Maps di formulir merchant (2026-12-26)
+- Pak D (2026-12-26): "di form daftar bisnis, merchant bisa masukan titik google maps lokasi usaha mereka".
+- Formulir "Daftarkan usaha" punya isian opsional "Link Google Maps lokasi usaha". Yang diterima: link Google Maps (termasuk teks yang dibagikan aplikasi Google Maps) atau koordinat. Link situs lain ditolak oleh aplikasi dan database.
+- Admin: Layanan > Pendaftar merchant > pilih pendaftar > tombol "Buka di Google Maps".
+- Jika link memuat koordinat, peta "Tandai lokasi usaha" langsung terbuka di titik itu. Link pendek dari aplikasi Google Maps tidak memuat koordinat, jadi titiknya tetap ditandai sendiri oleh pemilik usaha.
+- Link hanya dilihat tim Kumpaw dan tidak tampil di peta. Kebijakan Privasi v1.10.
+- Migration `030_merchant_maps_link.sql` (also in `setup_all.sql`). Aplikasi versi lama tetap bisa mengirim formulir.
+
+## Belum dirilis — feed yang membuat betah (2026-12-26)
+- Pak D (2026-12-26): "buatkan algoritma juga agar orang bisa tertarik terus melihat feed".
+- **Selalu ada yang baru:** unggahan yang sudah dilihat mundur 96 jam dalam urutan. Pemilik yang sering Anda beri reaksi atau komentari naik, dan unggahan yang lama dilihat ikut mengajari feed. Pilihan Suka / Tidak suka tetap berbobot terbesar.
+- **Variasi:** unggahan kedua dan seterusnya dari pemilik yang sama mundur 8 jam, sehingga satu orang tidak memenuhi feed.
+- **"Disarankan untuk Anda":** setelah kabar teman habis, unggahan publik pengguna lain tampil di bawahnya.
+- **Gulir tanpa henti:** halaman berikutnya dimuat otomatis. Di akhir muncul "Anda sudah melihat semuanya". Membuka unggahan tidak lagi mengembalikan feed ke awal.
+- **Privasi:** catatan lihat (unggahan dan lamanya) hanya untuk pengguna itu sendiri, disimpan 60 hari, dan dapat dimatikan di "Hewan kesukaan" > "Feed belajar dari aktivitas saya" (sekaligus dihapus). Kebijakan v1.9.
+- Migration `032_feed_engagement.sql` (also in `setup_all.sql`, setelah 029): tabel `pet_post_views`, `feed_learning`; RPC `record_post_views`, `my_feed_learning`, `set_feed_learning`; `ranked_feed` dengan tanda tangan yang sama. Angka diatur di `private.settings` (`feed_*`).
+
+## Belum dirilis — feed sesuai hewan kesukaan (2026-12-26)
+- Pak D (2026-12-26): "buatkan algoritma feed yang ditunjukan sesuai peliharaan kesukaan mereka ... siapkan page khusus agar pengguna bisa memilih feed apa yang mereka suka, dan tidak suka".
+- **Halaman "Hewan kesukaan"** (baris di atas Kabar teman dan Jelajah): setiap jenis hewan ditandai Suka, Biasa, atau Tidak suka. Pilihan bersifat pribadi.
+- **Urutan feed:** waktu unggahan ditambah keunggulan jam: hewan yang disukai +72 jam di Jelajah dan +24 jam di Kabar teman; jenis hewan sendiri serta unggahan yang diberi reaksi/disimpan 60 hari terakhir paling banyak sepertiganya; reaksi dan komentar di Jelajah maksimal +24 jam. Hewan yang tidak disukai tidak ditampilkan (unggahan sendiri tetap tampil). Profil, tagar, dan Tersimpan tidak disaring.
+- **Jenis hewan baru:** Hamster, Landak, Sugar glider, Kura-kura. Jenis hewan yang sudah terdaftar dapat diganti di halaman edit hewan.
+- Kebijakan Privasi v1.8 menyebut pilihan hewan kesukaan dan cara feed diurutkan.
+- Migration `029_feed_preferences.sql` (also in `setup_all.sql`; 028 dipakai PR lain): tabel `feed_preferences`, RPC `my_feed_preferences`, `set_feed_preferences`, `ranked_feed`; angka urutan diatur di `private.settings` (`feed_*`). `pet_feed` dan `explore_posts` tidak berubah, jadi versi aplikasi lama tetap berjalan; aplikasi baru memakai urutan lama bila migration belum ada.
+
+## Belum dirilis — foto harus ada hewannya (2026-12-26)
+- Pak D (2026-12-26): "foto yang diupload harus ada binatangnya, tidak boleh manusia saja atau lokasi saja".
+- Foto di tab Anabul diperiksa saat diterbitkan. Foto orang saja, tempat, makanan, atau barang ditolak dengan pesan yang jelas; foto orang bersama hewan boleh. Video belum diperiksa.
+- Pemeriksaan oleh Edge Function baru `check-post-photo` dengan model kecil di server sendiri: tanpa layanan berbayar, foto tidak dikirim ke pihak lain, ukuran aplikasi dan web tidak bertambah. Cara kerja, akurasi, dan panduan admin: docs/ANIMAL_CHECK.md.
+- Aplikasi versi lama tetap bisa mengunggah; fotonya baru terlihat orang lain setelah lolos pemeriksaan (biasanya 1-2 menit).
+- Berkas milik unggahan yang sudah terbit tidak bisa lagi diganti dengan berkas lain bernama sama.
+- Migration `028_photo_animal_check.sql` (also in `setup_all.sql`). Kebijakan v1.8 (Privasi, Pedoman Komunitas).
+
+## 1.0.0 — rilis App Store pertama (2026-12-26)
+- Versi aplikasi dinaikkan ke 1.0.0 agar sama dengan versi 1.0 di App Store Connect (nomor versi build iOS harus sama dengan versi di halaman App Store).
+- Berisi semua perubahan di bawah sejak 0.7.2: kebijakan v1.7 tanpa label alpha, teks isi minimal 14 px, jejak kaki untuk Flash dan reaksi.
+
+## Belum dirilis — kebijakan siap App Store (2026-12-25)
+- Pak D (2026-12-25): "perbaiki yang kamu bisa perbaiki sekarang".
+- Kebijakan Privasi, Syarat & Ketentuan, Merchant, dan Pembayaran v1.7: tidak lagi menyebut "alpha tertutup", "versi untuk pengujian", atau "data uji dapat direset" (App Store 2.2 menolak app berlabel beta/uji).
+- Kebijakan Privasi menyebut Masuk dengan Apple, termasuk email penerusan "Sembunyikan Email Saya".
+
 ## Belum dirilis — QA 25 Des: ukuran teks, avatar profil, label status (2026-12-25)
 - Pak D (2026-12-25): "perbaiki yang kamu bisa perbaiki sekarang" (temuan Low QA harian 25 Des).
 - Teks isi kembali minimal 14 px agar mudah dibaca: `bodyMedium` 13,5 → 14, `bodyLarge` 14,5 → 15, `bodySmall` 12 → 12,5, `labelLarge` 13,5 → 14, `labelMedium` 11,5 → 12. Judul tetap ringkas (ukuran judul tidak berubah).

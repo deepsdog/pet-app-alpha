@@ -227,9 +227,11 @@ class ProfileViewState extends State<ProfileView> {
               ),
               PagedPostGrid(
                 key: const ValueKey('saved-grid'),
+                keep: (p) => p.saved != false,
                 backend: api,
                 posts: ps,
-                load: (before) => ps.savedPosts(before: before),
+                load: (loaded) =>
+                    ps.savedPosts(before: loaded.lastOrNull?.createdAt),
                 emptyIcon: Icons.bookmark_border_rounded,
                 emptyText: tr(
                   'Belum ada yang disimpan. Ketuk ikon pita di bawah foto untuk menyimpannya.',

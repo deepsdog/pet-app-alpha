@@ -165,9 +165,7 @@ void main() {
     expect(posts.calls, contains('tag:taman'));
   });
 
-  testWidgets('Jelajah: popular tags, search by prefix, submit', (
-    tester,
-  ) async {
+  testWidgets('Jelajah: popular tags open a hashtag', (tester) async {
     final posts = FakePosts([
       for (var i = 0; i < 8; i++) post(id: 'x$i', visibility: 'public'),
     ])..tags = const [('kucinglucu', 5), ('grooming', 2)];
@@ -179,10 +177,6 @@ void main() {
     final small = tester.getSize(find.byKey(const ValueKey('explore-x1')));
     expect(big.width, greaterThan(small.width * 1.9));
     expect(find.text('#kucinglucu  5'), findsOneWidget);
-    await tester.enterText(find.byKey(const ValueKey('tag-search')), '#Groo');
-    await tester.pump(const Duration(milliseconds: 400));
-    await tester.pumpAndSettle();
-    expect(find.text('#kucinglucu  5'), findsNothing);
     await tester.tap(find.text('#grooming  2'));
     await tester.pumpAndSettle();
     expect(find.text('#grooming'), findsOneWidget);

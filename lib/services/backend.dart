@@ -11,17 +11,24 @@ import 'lost_pets.dart';
 import 'pet_details.dart';
 import 'flash.dart';
 import 'pet_posts.dart';
+import 'search.dart';
 import 'community.dart';
 import 'social.dart';
 import 'social_login.dart';
 import 'live_location.dart';
 import 'merchant_inbox.dart';
+import 'subscription.dart';
+import 'member_discounts.dart';
+import 'phone.dart';
 import '../l10n/language.dart';
 import '../l10n/server_messages.dart';
 
 /// Everything the connected screens need from the server. An interface so
 /// the screens can be tested without a live Supabase project.
 abstract class Backend {
+  /// Search page (migration 033); null where not available (tests, demo).
+  SearchBackend? get search;
+
   /// Pet photo/video posts (0.6.1); null where not available (tests, demo).
   PostsBackend? get posts;
 
@@ -37,6 +44,16 @@ abstract class Backend {
   /// Merchant application inbox for administrators (0.7.1); null where not
   /// available.
   MerchantInboxBackend? get merchantInbox;
+
+  /// Monthly plan and promos of businesses (034); null where not available.
+  SubscriptionBackend? get subscriptions;
+
+  /// Merchant discounts for Premium users (037); null where not available.
+  MemberDiscountBackend? get memberDiscounts;
+
+  /// The user's own phone number and its verification; null where not
+  /// available (tests, demo).
+  PhoneBackend? get phone;
   Future<String?> displayName();
   Future<void> saveProfile(String name);
   Future<List<Map<String, dynamic>>> myPets();
@@ -72,6 +89,7 @@ abstract class Backend {
   String get myId;
   Future<void> saveBio(String bio);
   Future<void> savePetBio(String petId, String bio);
+  Future<void> savePetSpecies(String petId, String species);
   Future<PetDetails> petDetails(String petId);
   Future<void> savePetDetails(String petId, PetDetails details);
 
@@ -99,6 +117,10 @@ abstract class Backend {
   Future<List<Community>> communities(String search);
   Future<String> createCommunity(String name, String description);
   Future<void> updateCommunity(String id, String name, String description);
+
+  /// [path] from [uploadPhoto] with kind 'community'; null removes the picture.
+  Future<void> setCommunityPhoto(String id, String? path);
+  Future<void> reportCommunityPhoto(String id, String reason);
   Future<void> joinCommunity(String id);
   Future<void> leaveCommunity(String id);
   Future<void> deleteCommunity(String id);
@@ -171,7 +193,9 @@ class SupabaseBackend implements Backend {
   SupabaseBackend(this.db, this.uid);
 
   @override
-  late final PostsBackend posts = SupabasePosts(db, uid);
+  late final SupabasePosts posts = SupabasePosts(db, uid);
+  @override
+  late final SearchBackend search = SupabaseSearch(db, uid, posts);
   @override
   late final LostPetsBackend lostPets = SupabaseLostPets(db, uid);
 
@@ -183,6 +207,15 @@ class SupabaseBackend implements Backend {
 
   @override
   late final MerchantInboxBackend merchantInbox = SupabaseMerchantInbox(db);
+  @override
+  late final SubscriptionBackend subscriptions = SupabaseSubscriptions(db);
+  @override
+  late final MemberDiscountBackend memberDiscounts = SupabaseMemberDiscounts(
+    db,
+  );
+
+  @override
+  late final PhoneBackend phone = SupabasePhone(db);
 
   @override
   Future<String?> displayName() async {
@@ -312,7 +345,7 @@ class SupabaseBackend implements Backend {
     // Photos first: storage files are removed through the Storage API.
     // list() returns at most `limit` files, so page until a folder is empty.
     final bucket = db.storage.from(mediaBucket);
-    for (final folder in ['$uid/pets', '$uid/avatar']) {
+    for (final folder in ['$uid/pets', '$uid/avatar', '$uid/community']) {
       for (var round = 0; round < 50; round++) {
         final files = await bucket.list(
           path: folder,
@@ -390,6 +423,10 @@ class SupabaseBackend implements Backend {
         .update({'bio': bio.trim().isEmpty ? null : bio.trim()})
         .eq('id', petId);
   }
+
+  @override
+  Future<void> savePetSpecies(String petId, String species) =>
+      db.from('pets').update({'species': species}).eq('id', petId);
 
   @override
   Future<PetDetails> petDetails(String petId) async => PetDetails.fromRow(
@@ -603,6 +640,27 @@ class SupabaseBackend implements Backend {
     );
   }
 
+  Future<void> _removeMedia(String path) async {
+    try {
+      await db.storage.from(mediaBucket).remove([path]);
+    } catch (_) {} // no longer shown; removed with the account at the latest
+  }
+
+  @override
+  Future<void> setCommunityPhoto(String id, String? path) async {
+    final old = await db.rpc(
+      'set_community_photo',
+      params: {'community': id, 'path': path},
+    );
+    if (old is String) await _removeMedia(old);
+  }
+
+  @override
+  Future<void> reportCommunityPhoto(String id, String reason) => db.rpc(
+    'report_community_photo',
+    params: {'community': id, 'reason': reason},
+  );
+
   @override
   Future<void> joinCommunity(String id) =>
       db.rpc('join_community', params: {'community': id});
@@ -612,8 +670,15 @@ class SupabaseBackend implements Backend {
       db.rpc('leave_community', params: {'community': id});
 
   @override
-  Future<void> deleteCommunity(String id) =>
-      db.rpc('delete_community', params: {'community': id});
+  Future<void> deleteCommunity(String id) async {
+    final row = await db
+        .from('communities')
+        .select('photo_path')
+        .eq('id', id)
+        .maybeSingle();
+    await db.rpc('delete_community', params: {'community': id});
+    if (row?['photo_path'] case final String path) await _removeMedia(path);
+  }
 
   @override
   Future<List<CommunityMember>> communityMembers(String id) async =>
@@ -795,14 +860,8 @@ class SupabaseBackend implements Backend {
 
   @override
   Future<List<Booking>> bookings() async =>
-      (await db
-              .from('bookings')
-              .select(
-                'id,user_id,merchant_id,service,status,payment_status,slot_at,price_idr',
-              )
-              .order('slot_at')
-              .limit(100))
-          .map((r) => Booking.fromRow(r, uid))
+      (await db.rpc('my_bookings') as List)
+          .map((r) => Booking.fromRow(Map<String, dynamic>.from(r as Map), uid))
           .toList();
 
   @override
@@ -816,7 +875,7 @@ class SupabaseBackend implements Backend {
     String documentPath,
   ) async {
     tolakKataKasar(nama: [f.businessName], teks: [f.description]);
-    return '${await db.rpc('submit_merchant_application', params: {'applicant_type': f.applicantType, 'document_path': documentPath, 'business_name': f.businessName.trim(), 'categories': f.categories, 'contact_name': f.contactName.trim(), 'phone': f.phone.trim(), 'city': f.city.trim(), 'area': f.area.trim(), 'email': _opt(f.email), 'address': _opt(f.address), 'social': _opt(f.social), 'description': _opt(f.description), 'consent_version': merchantFormConsentVersion})}';
+    return '${await db.rpc('submit_merchant_application', params: {'applicant_type': f.applicantType, 'document_path': documentPath, 'business_name': f.businessName.trim(), 'categories': f.categories, 'contact_name': f.contactName.trim(), 'phone': f.phone.trim(), 'city': f.city.trim(), 'area': f.area.trim(), 'email': _opt(f.email), 'address': _opt(f.address), 'social': _opt(f.social), 'description': _opt(f.description), 'consent_version': merchantFormConsentVersion, 'maps_url': f.mapsLink?.url.toString()})}';
   }
 
   @override
@@ -824,7 +883,7 @@ class SupabaseBackend implements Backend {
       (await db
               .from('merchant_applications')
               .select(
-                'id,business_name,categories,city,area,status,created_at,listing_consented_at',
+                'id,business_name,categories,city,area,status,created_at,listing_consented_at,maps_url',
               )
               .order('created_at', ascending: false)
               .limit(20))

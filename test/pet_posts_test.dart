@@ -96,16 +96,39 @@ class FakePosts implements PostsBackend {
     friends: 2,
   );
   @override
-  Future<List<PetPost>> feed({DateTime? before}) async {
+  Future<List<PetPost>> feed({List<PetPost> loaded = const []}) async {
     calls.add('feed');
     return rows;
   }
 
   @override
-  Future<List<PetPost>> explore({DateTime? before}) async {
+  Future<List<PetPost>> explore({List<PetPost> loaded = const []}) async {
     calls.add('explore');
     return rows.where((p) => p.isPublic).toList();
   }
+
+  Map<String, int> preferences = {};
+
+  /// Older server without migration 029.
+  bool noPreferences = false;
+  @override
+  Future<Map<String, int>> feedPreferences() async =>
+      noPreferences ? throw Exception('no function') : preferences;
+  @override
+  Future<void> setFeedPreferences(Map<String, int> p) async {
+    calls.add('preferences');
+    preferences = p;
+  }
+
+  bool learning = true;
+  final views = <String, int>{};
+  @override
+  Future<bool> feedLearning() async => learning;
+  @override
+  Future<void> setFeedLearning(bool enabled) async => learning = enabled;
+  @override
+  Future<void> recordViews(Map<String, int> seconds) async =>
+      views.addAll(seconds);
 
   PreparedMedia? published;
   bool? publishedPublic;
@@ -423,7 +446,7 @@ void main() {
           visibility: 'public',
         ),
       ]);
-    tester.view.physicalSize = const Size(1200, 4000);
+    tester.view.physicalSize = const Size(1200, 4400);
     addTearDown(tester.view.resetPhysicalSize);
     await tester.pumpWidget(
       MaterialApp(

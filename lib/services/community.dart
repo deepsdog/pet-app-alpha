@@ -25,12 +25,16 @@ class ContactMatch {
 class Community {
   final String id, name;
   final String? description;
+
+  /// Storage path of the profile picture (migration 036), null when none.
+  final String? photoPath;
   final int memberCount;
   final bool isMember, isOwner;
   const Community({
     required this.id,
     required this.name,
     this.description,
+    this.photoPath,
     this.memberCount = 0,
     this.isMember = false,
     this.isOwner = false,
@@ -39,6 +43,7 @@ class Community {
     id: '${r['id']}',
     name: '${r['name']}',
     description: r['description'] as String?,
+    photoPath: r['photo_path'] as String?,
     memberCount: (r['member_count'] as num?)?.toInt() ?? 0,
     isMember: r['is_member'] == true,
     isOwner: r['is_owner'] == true,

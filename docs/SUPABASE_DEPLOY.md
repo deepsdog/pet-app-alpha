@@ -38,6 +38,8 @@ Bila lupa:
 4. Simpan di GitHub: `APPLE_SIGNIN_KEY_ID` = Key ID, `APPLE_SIGNIN_KEY_P8` = seluruh
    isi file `.p8`. `APPLE_TEAM_ID` sudah ada dari workflow iOS.
 5. Jalankan workflow dengan mode **jalankan** agar secret terpasang di fungsi.
+   Step **Cek key Sign in with Apple** (juga di mode **cek**) menunjukkan apakah
+   Apple menerima key-nya.
 
 Tanpa secret ini akun tetap bisa dihapus; aplikasi memberi tahu pengguna cara
 mencabut akses sendiri di pengaturan Apple.
@@ -64,6 +66,9 @@ mengubah `supabase/migrations/` atau fungsi `cleanup-post-media` langsung ditera
   pg_net diaktifkan bila belum), lalu fungsi dipanggil sekali sebagai uji.
   Job cron lama untuk fungsi yang sama (buatan Dashboard) dihapus agar tidak
   memakai token lama.
+- Edge Function `check-post-photo` (foto harus ada hewan, docs/ANIMAL_CHECK.md): dibundel di
+  runner dengan Docker karena memuat model gambar, lalu diuji dengan GET (menjalankan model
+  sekali), dan dipasang jadwal `kumpaw-check-post-photo` per menit. Tidak perlu secret baru.
 
 ## Aturan untuk migration baru
 - Nama file `NNN_nama.sql` di `supabase/migrations/`, nomor lebih besar dari yang terakhir.

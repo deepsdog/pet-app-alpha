@@ -13,6 +13,7 @@ import 'package:image_picker/image_picker.dart';
 
 import '../services/backend.dart';
 import '../services/community.dart' show chatTime;
+import '../services/discovery_logic.dart';
 import '../services/media.dart';
 import '../services/pet_details.dart';
 import '../services/social.dart';
@@ -145,7 +146,7 @@ class PetEditorScreen extends StatefulWidget {
   final Backend backend;
   final PhotoPicker picker;
   final String petId, name;
-  final String? bio;
+  final String? bio, species;
   const PetEditorScreen({
     super.key,
     required this.backend,
@@ -153,6 +154,7 @@ class PetEditorScreen extends StatefulWidget {
     required this.petId,
     required this.name,
     this.bio,
+    this.species,
   });
   @override
   State<PetEditorScreen> createState() => _PetEditorScreenState();
@@ -160,6 +162,7 @@ class PetEditorScreen extends StatefulWidget {
 
 class _PetEditorScreenState extends State<PetEditorScreen> with BusyMixin {
   late final bio = TextEditingController(text: widget.bio ?? '');
+  late String? species = widget.species;
   String? photoPath;
 
   // Detailed profile (all optional).
@@ -226,6 +229,15 @@ class _PetEditorScreenState extends State<PetEditorScreen> with BusyMixin {
       titles: v('titles'),
     );
   }
+
+  Future<void> saveSpecies(String s) => run(() async {
+    await widget.backend.savePetSpecies(widget.petId, s);
+    if (!mounted) return;
+    setState(() {
+      species = s;
+      status = tr('Jenis hewan tersimpan');
+    });
+  });
 
   Future<void> saveDetails() async {
     final d = collect();
@@ -411,6 +423,18 @@ class _PetEditorScreenState extends State<PetEditorScreen> with BusyMixin {
         Text(status),
         if (photoPath != null)
           PhotoBox(backend: widget.backend, path: photoPath, size: 200),
+        if (species != null)
+          DropdownButtonFormField<String>(
+            key: ValueKey('pet-species-$species'),
+            isExpanded: true,
+            initialValue: species,
+            decoration: InputDecoration(labelText: tr('Jenis hewan')),
+            items: [
+              for (final s in {...backendSpecies, species!})
+                DropdownMenuItem(value: s, child: Text(speciesLabel(s))),
+            ],
+            onChanged: busy ? null : (s) => saveSpecies(s!),
+          ),
         OutlinedButton.icon(
           onPressed: busy
               ? null
@@ -647,10 +671,6 @@ class _FriendsTabState extends State<FriendsTab> with BusyMixin {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          InviteCard(open: widget.openUrl),
-          const SizedBox(height: 8),
-          FindFriendsCard(backend: api, onRequested: () => run(load)),
-          const SizedBox(height: 12),
           if (busy) const LinearProgressIndicator(),
           if (status.isNotEmpty) Text(status),
           if (incoming.isNotEmpty)
@@ -691,7 +711,7 @@ class _FriendsTabState extends State<FriendsTab> with BusyMixin {
           if (friends.isEmpty)
             Text(
               tr(
-                'Belum ada teman. Cari lewat kontak di atas atau temukan pemilik lain di Beranda. 🐾',
+                'Belum ada teman. Cari lewat kontak di bawah atau temukan pemilik lain di Beranda. 🐾',
               ),
             ),
           ...friends.map(
@@ -724,6 +744,10 @@ class _FriendsTabState extends State<FriendsTab> with BusyMixin {
               subtitle: Text(tr('Menunggu jawaban')),
             ),
           ),
+          // Below the friends list, with smaller buttons (Pak D 2026-12-27).
+          const SizedBox(height: 16),
+          FindFriendsCard(backend: api, onRequested: () => run(load)),
+          InviteCard(open: widget.openUrl),
         ],
       ),
     );

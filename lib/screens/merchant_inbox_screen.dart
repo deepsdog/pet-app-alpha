@@ -2,11 +2,13 @@
 // business that sent the pre-registration form, with WhatsApp, phone and
 // email buttons, the uploaded document, and a status the applicant sees.
 import 'package:flutter/material.dart';
+import 'package:latlong2/latlong.dart';
 
 import '../l10n/language.dart';
 import '../services/backend.dart' show friendlyError;
 import '../services/commerce.dart'
     show applicationStatusLabels, merchantCategoryTitle;
+import '../services/maps_link.dart';
 import '../services/merchant_inbox.dart';
 import 'invite.dart' show openExternal;
 
@@ -312,6 +314,7 @@ class _MerchantApplicationDetailState extends State<MerchantApplicationDetail> {
             'Halo {0}, saya dari tim Kumpaw. Terima kasih sudah mendaftarkan {1} di Kumpaw.',
             [a.contactName, a.businessName],
           );
+    final maps = MapsLink.tryParse(a.mapsUrl ?? '')?.url;
     return Scaffold(
       appBar: AppBar(title: Text(a.businessName)),
       body: ListView(
@@ -334,6 +337,7 @@ class _MerchantApplicationDetailState extends State<MerchantApplicationDetail> {
           ),
           row(tr('Wilayah'), '${a.area}, ${a.city}'),
           row(tr('Alamat'), a.address),
+          if (maps == null) row('Google Maps', tr('Link tidak diisi')),
           row(tr('Media sosial'), a.social),
           row(tr('Deskripsi'), a.description),
           row(tr('Jenis pendaftar'), a.applicantType),
@@ -383,14 +387,18 @@ class _MerchantApplicationDetailState extends State<MerchantApplicationDetail> {
                   icon: const Icon(Icons.email_outlined),
                   label: const Text('Email'),
                 ),
+              if (maps != null)
+                OutlinedButton.icon(
+                  key: const Key('inbox-maps'),
+                  onPressed: () => widget.open(maps),
+                  icon: const Icon(Icons.map_outlined),
+                  label: Text(tr('Buka di Google Maps')),
+                ),
               if (a.canList)
                 OutlinedButton.icon(
                   key: const Key('inbox-point'),
                   onPressed: () => widget.open(
-                    Uri.https('www.google.com', '/maps/search/', {
-                      'api': '1',
-                      'query': '${a.listingLat},${a.listingLng}',
-                    }),
+                    MapsLink.pointUrl(LatLng(a.listingLat!, a.listingLng!)),
                   ),
                   icon: const Icon(Icons.place_outlined),
                   label: Text(tr('Lihat titik lokasi')),

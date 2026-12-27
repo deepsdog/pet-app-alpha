@@ -439,10 +439,26 @@ abstract class PostsBackend {
     String? kind,
   });
   Future<PostStats> postStats(String ownerId);
-  Future<List<PetPost>> feed({DateTime? before});
 
-  /// Public posts of all users (tab "Jelajah").
-  Future<List<PetPost>> explore({DateTime? before});
+  /// Friends' posts and mine, ordered by my favourite animals (migration
+  /// 029). [loaded] = the posts already shown; the next page skips them.
+  Future<List<PetPost>> feed({List<PetPost> loaded = const []});
+
+  /// Public posts of all users (tab "Jelajah"), ordered the same way.
+  Future<List<PetPost>> explore({List<PetPost> loaded = const []});
+
+  /// Species → 1 liked, 0 normal, -1 disliked. Empty = not chosen yet.
+  Future<Map<String, int>> feedPreferences();
+  Future<void> setFeedPreferences(Map<String, int> preferences);
+
+  /// Whether the feed learns from what I view and react to (migration 032).
+  Future<bool> feedLearning();
+
+  /// Switching off also deletes my viewing data on the server.
+  Future<void> setFeedLearning(bool enabled);
+
+  /// Seconds I looked at each post (post id → seconds, at most 50 posts).
+  Future<void> recordViews(Map<String, int> seconds);
   Future<String> publishPost({
     required String petId,
     required PreparedMedia media,
@@ -551,19 +567,73 @@ class SupabasePosts implements PostsBackend {
   }
 
   @override
-  Future<List<PetPost>> feed({DateTime? before}) async => _posts(
-    await db.rpc(
-      'pet_feed',
-      params: {'before': before?.toUtc().toIso8601String(), 'lim': 20},
-    ),
-  );
+  Future<List<PetPost>> feed({List<PetPost> loaded = const []}) =>
+      _ranked('friends', 'pet_feed', loaded);
+
+  /// Before migration 029 the server has no ranked_feed: newest first.
+  Future<List<PetPost>> _ranked(
+    String scope,
+    String oldFunction,
+    List<PetPost> loaded,
+  ) async {
+    try {
+      return await _posts(
+        await db.rpc(
+          'ranked_feed',
+          params: {
+            'scope': scope,
+            'seen': [for (final p in loaded) p.id],
+            'lim': 20,
+          },
+        ),
+      );
+    } on PostgrestException catch (e) {
+      if (e.code != 'PGRST202') rethrow; // function not found
+    }
+    final before = loaded.isEmpty ? null : loaded.last.createdAt;
+    return _posts(
+      await db.rpc(
+        oldFunction,
+        params: {'before': before?.toUtc().toIso8601String(), 'lim': 20},
+      ),
+    );
+  }
 
   @override
-  Future<List<PetPost>> explore({DateTime? before}) async => _posts(
-    await db.rpc(
-      'explore_posts',
-      params: {'before': before?.toUtc().toIso8601String(), 'lim': 20},
-    ),
+  Future<List<PetPost>> explore({List<PetPost> loaded = const []}) =>
+      _ranked('explore', 'explore_posts', loaded);
+
+  @override
+  Future<Map<String, int>> feedPreferences() async => {
+    for (final r in List<Map<String, dynamic>>.from(
+      await db.rpc('my_feed_preferences') as List,
+    ))
+      '${r['species']}': (r['preference'] as num).toInt(),
+  };
+
+  @override
+  Future<void> setFeedPreferences(Map<String, int> preferences) {
+    List<String> having(int v) => [
+      for (final e in preferences.entries)
+        if (e.value == v) e.key,
+    ];
+    return db.rpc(
+      'set_feed_preferences',
+      params: {'likes': having(1), 'dislikes': having(-1)},
+    );
+  }
+
+  @override
+  Future<bool> feedLearning() async => await db.rpc('my_feed_learning') == true;
+
+  @override
+  Future<void> setFeedLearning(bool enabled) =>
+      db.rpc('set_feed_learning', params: {'enabled': enabled});
+
+  @override
+  Future<void> recordViews(Map<String, int> seconds) => db.rpc(
+    'record_post_views',
+    params: {'ids': seconds.keys.toList(), 'seconds': seconds.values.toList()},
   );
 
   @override
@@ -585,6 +655,7 @@ class SupabasePosts implements PostsBackend {
         fileOptions: FileOptions(contentType: media.contentType, upsert: false),
       );
       uploaded.add(mediaPath);
+      if (!media.isVideo) await _requireAnimal(mediaPath);
       String? thumbPath;
       if (media.thumb != null) {
         thumbPath = '$uid/t/$stamp.jpg';
@@ -606,6 +677,28 @@ class SupabasePosts implements PostsBackend {
         } catch (_) {} // left for my_orphan_post_media
       }
       rethrow;
+    }
+  }
+
+  /// Photos must show an animal (migration 028, Edge Function
+  /// check-post-photo). If the check itself fails, publishing goes on: the
+  /// server keeps the post hidden for others until it has been checked.
+  Future<void> _requireAnimal(String path) async {
+    final Object? answer;
+    try {
+      final res = await db.functions
+          .invoke('check-post-photo', body: {'path': path})
+          .timeout(const Duration(seconds: 25));
+      answer = res.data;
+    } catch (_) {
+      return;
+    }
+    if (answer is Map && answer['animal'] == false) {
+      throw PostMediaError(
+        tr(
+          'Tidak ada hewan yang terlihat di foto ini. Pilih foto yang memperlihatkan hewan Anda dengan jelas. Foto Anda bersama hewan tetap boleh.',
+        ),
+      );
     }
   }
 
@@ -696,6 +789,19 @@ class SupabasePosts implements PostsBackend {
           'posts_by_tag',
           params: {
             'tag': tag,
+            'before': before?.toUtc().toIso8601String(),
+            'lim': 30,
+          },
+        ),
+      );
+
+  /// Used by SupabaseSearch (migration 033).
+  Future<List<PetPost>> searchPosts(String query, {DateTime? before}) async =>
+      _posts(
+        await db.rpc(
+          'search_posts',
+          params: {
+            'q': query,
             'before': before?.toUtc().toIso8601String(),
             'lim': 30,
           },

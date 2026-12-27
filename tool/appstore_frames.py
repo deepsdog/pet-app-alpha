@@ -12,7 +12,6 @@ CAPTIONS = {
     "id": {
         "1_lost": "Anabul hilang?\nUmumkan ke sekitar",
         "2_live": "Bagikan lokasi live\nsaat mencari",
-        "3_services": "Layanan hewan\nterverifikasi",
         "4_communities": "Gabung komunitas\npecinta hewan",
         "5_feed": "Bagikan momen\nanabulmu",
         "6_profile": "Profil untuk\nsetiap anabul",
@@ -20,7 +19,6 @@ CAPTIONS = {
     "en": {
         "1_lost": "Lost pet? Alert\npet owners nearby",
         "2_live": "Share your live\nlocation while searching",
-        "3_services": "Verified pet\nservices nearby",
         "4_communities": "Join pet lover\ncommunities",
         "5_feed": "Share your pet's\nbest moments",
         "6_profile": "A profile for\nevery pet",

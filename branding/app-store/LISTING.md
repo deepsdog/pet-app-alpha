@@ -18,7 +18,7 @@ Store text leads with Kumpaw's own features (lost pets, live location, map, comm
 | Privacy Policy URL (ID) | https://kumpaw.pages.dev/legal/privacy.html |
 | Privacy Policy URL (EN) | https://kumpaw.pages.dev/legal/en/privacy.html |
 
-## 2. Version page (1.0 / 0.7.1)
+## 2. Version page (1.0.0)
 | Field | ID | EN |
 |---|---|---|
 | Support URL | https://kumpaw.pages.dev/support.html | https://kumpaw.pages.dev/support-en.html |
@@ -65,15 +65,15 @@ LAYANAN HEWAN
 Klinik, grooming, pet shop, dan penitipan dapat mendaftar gratis dari tab Layanan dan tampil di peta setelah diverifikasi tim Kumpaw.
 
 TEMAN & CHAT
-Temukan teman yang sudah memakai Kumpaw lewat email atau nomor HP, lalu ngobrol langsung.
+Temukan teman yang sudah memakai Kumpaw lewat email, lalu ngobrol langsung.
 
 ANABUL
-Unggah foto dan video anabul, beri reaksi (Suka, Gemas, Lucu, Kagum, Sedih, Tos kaki), balas komentar, pakai tagar, dan simpan unggahan favorit. Pilih siapa yang bisa melihat setiap unggahan: teman saja atau publik. Kirim Flash, foto instan dari kamera yang hilang setelah dibuka atau dalam 24 jam.
+Unggah foto dan video anabul, beri reaksi (Suka, Gemas, Lucu, Kagum, Sedih, Tos kaki), balas komentar, pakai tagar, dan simpan unggahan favorit. Pilih hewan kesukaanmu supaya feed mendahulukannya. Pilih siapa yang bisa melihat setiap unggahan: teman saja atau publik. Kirim Flash, foto instan dari kamera yang hilang setelah dibuka atau dalam 24 jam.
 
 PRIVASI DIUTAMAKAN
 Lokasi peta hanya berupa area perkiraan, buku kontak tidak disimpan, kamu bisa melapor dan memblokir pengguna, dan akun bisa dihapus kapan saja dari aplikasi.
 
-Tersedia dalam Bahasa Indonesia dan English.
+Untuk usia 18 tahun ke atas. Tersedia dalam Bahasa Indonesia dan English.
 ```
 
 ### Description (EN)
@@ -96,43 +96,44 @@ PET SERVICES
 Clinics, groomers, pet shops and pet hotels can register for free from the Services tab and appear on the map once verified by the Kumpaw team.
 
 FRIENDS & CHAT
-Find friends who already use Kumpaw by email or phone number, then chat with them.
+Find friends who already use Kumpaw by email, then chat with them.
 
 PETS
-Post photos and videos of your pets, react (Like, Adorable, Funny, Amazed, Sad, Paw five), reply to comments, use hashtags and save your favourite posts. Choose who sees each post: friends only or public. Send a Flash, an instant camera photo that disappears once opened or within 24 hours.
+Post photos and videos of your pets, react (Like, Adorable, Funny, Amazed, Sad, Paw five), reply to comments, use hashtags and save your favourite posts. Pick your favourite animals and the feed shows them first. Choose who sees each post: friends only or public. Send a Flash, an instant camera photo that disappears once opened or within 24 hours.
 
 PRIVACY FIRST
 The nearby map only uses an approximate area, your address book is never stored, you can report and block users, and you can delete your account at any time in the app.
 
-Available in Indonesian and English.
+For ages 18 and over. Available in Indonesian and English.
 ```
 
 ### Screenshots
 iPhone 6.9" display, 1290x2796 PNG, upload in this order: `screenshots/id/*.png` for Indonesian, `screenshots/en/*.png` for English.
-Current set (24 Dec, paw icons and paw-shaped Flash from PR 35), leading with Kumpaw's own features: 1 lost pets · 2 live location · 3 verified pet services (vets & clinics) · 4 communities · 5 pet feed · 6 pet profile. A map screenshot is left out because map tiles cannot be drawn in the offline screenshot test.
+Current set (27 Dec, 1.0.0): 1 lost pets · 2 live location · 4 communities · 5 pet feed · 6 pet profile. `3_services` (verified clinics) is left out while production has no verified merchants: it would show businesses that do not exist (guideline 2.3.3); it is still generated in tool/appstore/raw, so add its caption back in tool/appstore_frames.py once real merchants are listed. A map screenshot is left out because map tiles cannot be drawn in the offline screenshot test.
 Regenerate: `flutter test tool/appstore_test.dart --update-goldens && python3 tool/appstore_frames.py`.
 iPad screenshots are not needed (iPhone only, TARGETED_DEVICE_FAMILY = 1).
 
 ### App Review Information
-- Sign-in required: Yes. User name / password: a reviewer test account (email login) created by Pak D, with a sample pet and one friend.
+- Sign-in required: Yes. User name / password: demo account `appreview@kumpaw.example` (email login; not a real mailbox), with sample pets, one friend and a chat. The password is only in App Store Connect, never in this repository.
 - Contact: Pak D's name, phone, and goodsamaritanscompany@gmail.com.
 - Notes (EN):
 ```
-Kumpaw is a social app for pet owners in Indonesia. Sign in with the demo account above (email login) or with Sign in with Apple.
+Kumpaw is a social app for pet owners in Indonesia, for users aged 18 and over. Sign in with the demo account above (email login) or with Sign in with Apple. The demo account has sample pets, one friend ("Sari Demo") and a chat.
+- First sign-in: a new account must accept the Terms and the Privacy Policy before the app opens.
+- Language: the app starts in Indonesian; switch to English with the globe button at the top right.
 - Account deletion: Home tab > scroll down > "Delete account".
-- Report/block: post menu or profile menu > "Report" / "Block". Reports are reviewed by our team; abusive words are filtered.
+- Report/block: post menu, chat menu or profile menu > "Report" / "Block". Reports are reviewed by our team; abusive words are filtered.
 - Live location: Home tab > "Live location" card. Opt-in for 15/30/60 minutes, foreground only, visible only to accepted friends. No background location.
 - Services tab: businesses can submit a registration form; our team contacts them by phone/WhatsApp. No payments or purchases in the app.
-- The app is set to "Indonesian" by default; switch to English with the globe button at the top right.
 ```
 
 ## 3. Age Rating questionnaire (2025 format)
 - Parental controls: No. Age assurance: No.
 - Unrestricted web access: No. In-app purchases: No. Gambling / contests / loot boxes: No.
-- User-generated content: Yes. Messaging and chat: Yes. Advertising: No.
+- User-generated content: Yes. Messaging and chat: Yes. Social media: Yes. Shared location: Yes. Advertising: No.
 - Violence, sexual content, nudity, profanity, horror, drugs/alcohol/tobacco, simulated gambling, medical/treatment info: None.
 - Health or wellness topics: No.
-- Expected result: 13+ (because of UGC and chat). The Terms say 18+ or with a parent; if Apple offers "override to a higher age", choose 16+ only if Pak D prefers.
+- Minimum age decided 2026-12-27: 18+ (Terms, Privacy, sign-up checkbox). The questionnaire alone gives 13+ (UGC and chat); choose "override to a higher age" = 18+ so the store matches the Terms.
 
 ## 4. App Privacy (nutrition label)
 Tracking: **No** (no data used for tracking, no third-party ads or analytics SDKs).
@@ -140,20 +141,22 @@ Tracking: **No** (no data used for tracking, no third-party ads or analytics SDK
 | Data type | Collected | Linked to user | Purpose |
 |---|---|---|---|
 | Contact Info > Name | Yes | Yes | App Functionality |
-| Contact Info > Email Address | Yes | Yes | App Functionality (sign-in, friend matching) |
+| Contact Info > Email Address | Yes (incl. Apple relay address with Hide My Email) | Yes | App Functionality (sign-in, friend matching) |
 | Contact Info > Phone Number | Yes (optional) | Yes | App Functionality |
 | Contacts | Yes (optional, hashed, deleted within 24 h) | Yes | App Functionality |
 | User Content > Photos or Videos | Yes | Yes | App Functionality |
 | User Content > Emails or Text Messages | Yes (in-app chat) | Yes | App Functionality |
-| User Content > Other User Content | Yes (posts, comments, communities, lost pet reports) | Yes | App Functionality |
+| User Content > Other User Content | Yes (pet profiles incl. microchip number, posts, comments, Flash reactions, communities, lost pet reports) | Yes | App Functionality |
 | Location > Precise Location | Yes (live location, opt-in; business pin for merchants who choose "Show on map") | Yes | App Functionality |
 | Location > Coarse Location | Yes (nearby map, opt-in) | Yes | App Functionality |
 | Identifiers > User ID | Yes | Yes | App Functionality |
 | Other Data | Yes (merchant applicants only: business details, KTP/deed document) | Yes | App Functionality |
-| Usage Data > Product Interaction | Yes (saved posts, when Activity was last opened) | Yes | App Functionality |
+| Usage Data > Product Interaction | Yes (saved posts, posts viewed in the feed and for how long, when Activity was last opened) | Yes | App Functionality, Product Personalization |
 | Health, Financial, Purchases, Browsing/Search history, Advertising data, Diagnostics, Sensitive info | No | | |
+
+Checked against Privacy Policy v1.17 (27 Dec 2026). Search words are sent to the server but not stored, so Search History stays No. Server access logs (IP, device type) kept by the hosting provider for security only are not linked to an account profile and are not used for analytics, so Diagnostics stays No; switch to Diagnostics > Other Diagnostic Data, Not linked, if Apple asks.
 
 ## 5. Pricing, availability, export
 - Price: Free. Availability: Indonesia (add more countries later).
 - Encryption: already declared in the build (`ITSAppUsesNonExemptEncryption = false`), so no question in App Store Connect.
-- Build: pick the latest TestFlight build (0.7.1, 10xx).
+- Build: pick the latest TestFlight build of 1.0.0.
