@@ -38,6 +38,8 @@ Bila lupa:
 4. Simpan di GitHub: `APPLE_SIGNIN_KEY_ID` = Key ID, `APPLE_SIGNIN_KEY_P8` = seluruh
    isi file `.p8`. `APPLE_TEAM_ID` sudah ada dari workflow iOS.
 5. Jalankan workflow dengan mode **jalankan** agar secret terpasang di fungsi.
+   Step **Cek key Sign in with Apple** (juga di mode **cek**) menunjukkan apakah
+   Apple menerima key-nya.
 
 Tanpa secret ini akun tetap bisa dihapus; aplikasi memberi tahu pengguna cara
 mencabut akses sendiri di pengaturan Apple.
