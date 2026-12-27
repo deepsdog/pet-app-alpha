@@ -32,5 +32,5 @@ print("login ok:", bool(s.get("access_token")))
 H = {"apikey": key, "Authorization": "Bearer " + s["access_token"]}
 print("consent screen first:", req(url + "/rest/v1/rpc/policy_consent_needed", H, {}))
 print("own pets:", [p["name"] for p in req(url + f"/rest/v1/pets?select=name&owner_id=eq.{s['user']['id']}", H)])
-print("friends:", [c["status"] for c in req(url + "/rest/v1/connections?select=status", H)])
+print("friends:", [(c.get("status"), c.get("display_name") or c.get("name")) for c in req(url + "/rest/v1/rpc/my_connections", H, {})])
 print("chat messages:", len(req(url + "/rest/v1/messages?select=id", H)))
