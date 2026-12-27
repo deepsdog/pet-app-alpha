@@ -23,8 +23,10 @@ def call(method, path, payload=None):
 
 aid = call("GET", "/v1/apps?filter[bundleId]=com.qodetech.kumpaw")["data"][0]["id"]
 ver = [v for v in call("GET", f"/v1/apps/{aid}/appStoreVersions")["data"] if v["attributes"]["platform"] == "IOS"][0]
+MIN = 2003  # 2002 lacks the location text (ITMS-90683)
 for _ in range(40):
     bs = call("GET", f"/v1/builds?filter[app]={aid}&filter[preReleaseVersion.version]=1.0.0&sort=-uploadedDate&limit=1")["data"]
+    bs = [b for b in bs if int(b["attributes"]["version"]) >= MIN]
     st = bs[0]["attributes"]["processingState"] if bs else "not uploaded yet"
     print("build:", bs[0]["attributes"]["version"] if bs else "-", st, flush=True)
     if st != "PROCESSING" and bs: break
