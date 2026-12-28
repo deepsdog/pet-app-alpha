@@ -291,4 +291,86 @@ void main() {
     }
     await c.api.live.stop();
   });
+
+  test('community: media, meet-up, poll, pins, admin and rules', () async {
+    // Own accounts: a test above deletes one of the shared ones.
+    final a = await signUp('Dewi'), b = await signUp('Eko');
+    final id = await a.api.createCommunity('Fitur $run', '');
+    await b.api.joinCommunity(id);
+    await a.api.setCommunityRules(id, 'Saling sopan.');
+    final seen = (await b.api.communities('Fitur $run')).single;
+    expect(seen.rules, 'Saling sopan.');
+
+    // Photo: members open it, outsiders do not.
+    await b.api.sendCommunityMessage(
+      id,
+      'Mochi',
+      media: preparePhotoPost(photo()),
+    );
+    final pic = (await a.api.communityMessages(id, kind: 'media')).single;
+    expect(pic.body, 'Mochi');
+    expect(await fetch(await a.api.communityMediaUrl(pic.mediaPath)), 200);
+    await expectLater(
+      c.db.storage.from('community-media').createSignedUrl(pic.mediaPath!, 60),
+      throwsA(isA<StorageException>()),
+    );
+
+    // Announcements: managers only.
+    await expectLater(
+      b.api.sendCommunityMessage(id, 'Halo', announcement: true),
+      refused,
+    );
+    await a.api.setCommunityAdmin(id, b.id, true);
+    await b.api.sendCommunityMessage(id, 'Halo', announcement: true, pin: true);
+    expect(
+      (await a.api.communityMessages(id, kind: 'pinned')).single.announcement,
+      isTrue,
+    );
+
+    // Meet-up with an answer.
+    final starts = DateTime.now().add(const Duration(days: 2));
+    await a.api.saveCommunityEvent(
+      id,
+      EventDraft(title: 'Kopdar', place: 'Taman Tebet', startsAt: starts),
+    );
+    var e = (await b.api.communityEventList(id)).single;
+    expect(e.startsAt.difference(starts).inSeconds.abs(), lessThan(2));
+    await b.api.answerCommunityEvent(e.id, 'going');
+    e = (await b.api.communityEventList(id)).single;
+    // An admin cannot cancel the owner's meet-up.
+    expect((e.myAnswer, e.canCancel), ('going', false));
+    expect(
+      (await a.api.communityEventGuests(e.id)).map((g) => g.userId),
+      contains(b.id),
+    );
+    await a.api.saveCommunityEvent(
+      id,
+      EventDraft(title: 'Kopdar', place: 'Taman Langsat', startsAt: starts),
+      eventId: e.id,
+    );
+    await a.api.cancelCommunityEvent(e.id);
+    expect((await b.api.communityEventList(id)).single.cancelled, isTrue);
+
+    // Poll: vote and close.
+    await b.api.createCommunityPoll(id, 'Hari apa?', ['Sabtu', 'Minggu']);
+    final pollId = (await a.api.communityMessages(id))
+        .map((m) => m.pollId)
+        .nonNulls
+        .single;
+    var p = (await a.api.communityPolls([pollId])).single;
+    await a.api.voteCommunityPoll(p.id, [p.options.first.id]);
+    p = (await b.api.communityPolls([pollId])).single;
+    expect((p.voters, p.options.first.votes), (1, 1));
+    await b.api.closeCommunityPoll(p.id);
+    expect((await a.api.communityPolls([pollId])).single.closed, isTrue);
+
+    // Deleting the message removes the file too.
+    final mine = (await b.api.communityMessages(id, kind: 'media')).single;
+    await b.api.deleteCommunityMessage(mine);
+    expect(await a.api.communityMessages(id, kind: 'media'), isEmpty);
+    expect(
+      await admin.storage.from('community-media').list(path: '${b.id}/c'),
+      isEmpty,
+    );
+  });
 }

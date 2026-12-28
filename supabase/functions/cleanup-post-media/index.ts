@@ -3,7 +3,7 @@
 // failed, user who never came back). Added in 0.6.2 (QA 2026-12-12).
 // Since 0.6.5 it also cleans the private "flash" bucket: Flash photos past the
 // owner's archive period (rows are deleted by admin_flash_cleanup) and files
-// that belong to no Flash.
+// that belong to no Flash. Since 040 also the "community-media" bucket.
 //
 // Supabase does not allow deleting storage files from SQL, so this runs with
 // the service role through the Storage API. It only deletes paths returned by
@@ -55,5 +55,22 @@ Deno.serve(async (req) => {
       flashDeleted += Math.min(100, paths.length - i);
     }
   }
-  return new Response(JSON.stringify({ deleted, flashDeleted }), { headers: { "content-type": "application/json" } });
+  // Photos and videos in communities (migration 040): files of no message.
+  let communityDeleted = 0;
+  for (let round = 0; round < 10; round++) {
+    const { data, error } = await db.rpc("admin_orphan_community_media", { lim: 500 });
+    if (error) {
+      // Migration 040 not run yet: keep the results above.
+      if (/admin_orphan_community_media/.test(error.message)) break;
+      return new Response(JSON.stringify({ error: error.message, deleted, flashDeleted, communityDeleted }), { status: 500 });
+    }
+    const paths = (data as string[] | null) ?? [];
+    if (paths.length === 0) break;
+    for (let i = 0; i < paths.length; i += 100) {
+      const { error: e } = await db.storage.from("community-media").remove(paths.slice(i, i + 100));
+      if (e) return new Response(JSON.stringify({ error: e.message, deleted, flashDeleted, communityDeleted }), { status: 500 });
+      communityDeleted += Math.min(100, paths.length - i);
+    }
+  }
+  return new Response(JSON.stringify({ deleted, flashDeleted, communityDeleted }), { headers: { "content-type": "application/json" } });
 });
