@@ -34,7 +34,7 @@ Laporan juga tercatat di tabel `reports` dengan awalan `[lost pet <id>]`.
 ## Pengaturan (`private.settings`)
 | key | bawaan | arti |
 |---|---|---|
-| `lost_radius_km` | 10 | radius pengguna yang melihat pengumuman |
+| `lost_radius_km` | 10 | pengumuman dalam radius ini tampil lebih dulu dan memicu notifikasi; semua pengguna melihat semua pengumuman aktif (043) |
 | `lost_max_active` | 3 | pengumuman aktif per akun |
 | `lost_max_per_day` | 5 | pengumuman baru per akun per 24 jam |
 | `lost_active_days` | 30 | masa aktif (bisa diperpanjang pemilik) |

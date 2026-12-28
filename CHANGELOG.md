@@ -1,5 +1,12 @@
 # Changelog
 
+## Belum dirilis — tab Pengumuman, pet hilang terlihat semua pengguna, 1.0.0+44 (2026-12-28)
+- Pak D (2026-12-28): pengumuman anjing hilang tidak terlihat oleh pengguna lain; "sebaiknya ditambahkan tab di halaman utama"; "ketika masuk ada 2 pilihan lost pet announcement sama communities announcement".
+- Penyebab: hanya teman dan orang yang lokasinya diketahui dalam 10 km yang melihat pengumuman. Kini semua pengguna yang masuk akun melihat semua pengumuman aktif; milik teman dan yang dalam 10 km tampil lebih dulu. Notifikasi tetap hanya untuk teman dan orang sekitar.
+- Tab baru **Info** (halaman "Pengumuman") di samping Komunitas: **Pet hilang**, dan **Komunitas** untuk pengumuman dari komunitas yang diikuti.
+- Migration `043_announcements_tab.sql` (juga di `setup_all.sql`): `lost_pets_near` diubah (aplikasi lama ikut menampilkan), `my_community_announcements` baru.
+- Kebijakan Privasi v1.20.
+
 ## Belum dirilis — notifikasi di aplikasi, ponsel, dan email (2026-12-28)
 - Pak D (2026-12-28): "kalau ada postingan baru dari teman kamu, komunitas atau announcement peliharaan hilang, kamu akan dapat notifikasi, kamu bisa pilih notif di app saja, hp atau email".
 - **Kabar baru:** unggahan teman, pesan dan pengumuman komunitas, pet hilang (teman di mana pun, atau di sekitar area yang dibagikan di peta), laporan "Saya melihatnya", dan permintaan pertemanan. Lonceng di tab Anabul membuka daftarnya; tab kedua berisi Aktivitas yang sudah ada.

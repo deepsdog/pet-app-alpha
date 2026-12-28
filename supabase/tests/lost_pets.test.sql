@@ -1,5 +1,5 @@
 -- 0.6.3 lost-pet announcements (migration 016): creation checks, location
--- privacy, who sees (10 km / friends / blocks), sightings, reports/auto-hide,
+-- privacy, who sees (everyone since 043, never blocked), sightings, reports/auto-hide,
 -- found/closed, expiry, storage policy, purge, account deletion.
 begin;
 create extension if not exists pgtap with schema extensions;
@@ -136,14 +136,14 @@ select is((select distance_km from public.lost_pets_near(-6.1767, 106.8445) wher
   'distance rounded up to 0.5 km from the ~1 km search cell');
 select ok(not (select is_mine from public.lost_pets_near(-6.1767, 106.8445) where pet_name = 'Mochi'), 'not own');
 select is((select sighting_count from public.lost_pets_near(-6.1767, 106.8445) where pet_name = 'Mochi'), 0::bigint, 'sighting count only for the owner');
-select is((select count(*) from public.lost_pets_near()), 0::bigint, 'no search point and no shared area: nothing nearby');
+select is((select count(*) from public.lost_pets_near()), 3::bigint, 'no search point and no shared area: still listed (043)');
 select ok(public.can_read_lost_media('a0000000-0000-0000-0000-00000000000a/l/1.jpg'), 'nearby user may load the photo');
 select ok(not public.can_read_lost_media('a0000000-0000-0000-0000-00000000000a/l/big.jpg'), 'unused upload not readable');
 select is((select pet_name from public.lost_pet_alert(pg_temp.alert('Mochi'))), 'Mochi', 'detail opens');
 select throws_like($$select * from public.lost_pets_near(-6.2, null)$$, 'Invalid coordinates%', 'half a coordinate refused');
 reset role;
 select pg_temp.act('e0000000-0000-0000-0000-00000000000e');   -- Bogor, ~45 km
-select is((select count(*) from public.lost_pets_near(-6.5950, 106.8166)), 0::bigint, 'stranger 45 km away sees none');
+select is((select count(*) from public.lost_pets_near(-6.5950, 106.8166)), 3::bigint, 'stranger 45 km away sees them too (043)');
 reset role;
 select pg_temp.act('b0000000-0000-0000-0000-00000000000b');   -- friend in Surabaya
 select is((select count(*) from public.lost_pets_near(-7.2575, 112.7521)), 3::bigint, 'friend sees them at any distance');

@@ -260,7 +260,7 @@ void main() {
     expect(find.byKey(const Key('lost-empty')), findsOneWidget);
     await tester.tap(find.byKey(const Key('lost-use-location')));
     await tester.pumpAndSettle();
-    expect(find.text('Cari di sekitar lokasi saya?'), findsOneWidget);
+    expect(find.text('Tampilkan yang terdekat dulu?'), findsOneWidget);
     await tester.tap(find.text('Izinkan'));
     await tester.pumpAndSettle();
     expect(lost.calls.last, 'near:-6.20881:106.84561');

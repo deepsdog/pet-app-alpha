@@ -416,6 +416,13 @@ class FakeBackend implements Backend {
       })
         if (before == null || m.createdAt.isBefore(before)) m,
   ];
+  List<CommunityAnnouncement> announcements = [];
+  @override
+  Future<List<CommunityAnnouncement>> communityAnnouncements() async {
+    calls.add('announcements');
+    return announcements;
+  }
+
   PreparedMedia? sentMedia;
   @override
   Future<void> sendCommunityMessage(

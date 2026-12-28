@@ -2,9 +2,9 @@
 //
 // * Home banner: how many announcements are near / from friends, and the
 //   user's own active ones.
-// * List: own announcements, friends' (any distance) and those within
-//   ±10 km of the device location (sent once, rounded to ~1 km, not stored)
-//   or of the shared map area.
+// * List: every live announcement (043). Own first, then friends' and those
+//   within ±10 km of the device location (sent once, rounded to ~1 km, not
+//   stored) or of the shared map area, then the rest.
 // * Form: pet, photo (EXIF/GPS removed), last-seen area picked on the map or
 //   from the device (stored as a ~220 m area, never a point), time,
 //   description, optional WhatsApp/phone number.
@@ -185,10 +185,13 @@ class _LostPetsBannerState extends State<LostPetsBanner> {
   @override
   Widget build(BuildContext context) {
     final others = rows.where((a) => !a.isMine && a.live()).length;
+    final near = rows.where((a) => !a.isMine && a.live() && a.isNear).length;
     final mine = rows.where((a) => a.isMine && a.live()).toList();
     final urgent = others > 0;
     final title = urgent
-        ? tr('{0} pet hilang di sekitar Anda / dari teman', [others])
+        ? near > 0
+              ? tr('{0} pet hilang di sekitar Anda / dari teman', [near])
+              : tr('{0} pengumuman pet hilang', [others])
         : mine.isNotEmpty
         ? tr('Pengumuman Anda aktif: {0}', [
             mine.map((a) => a.petName).join(', '),
@@ -200,10 +203,7 @@ class _LostPetsBannerState extends State<LostPetsBanner> {
         ? tr('{0} laporan "saya melihatnya"', [
             mine.fold<int>(0, (n, a) => n + a.sightingCount),
           ])
-        : tr(
-            'Umumkan ke pengguna Kumpaw dalam ±{0} km, atau lihat pengumuman di sekitar.',
-            [lostRadiusKm],
-          );
+        : tr('Umumkan ke semua pengguna Kumpaw, atau bantu cari.');
     return Card(
       key: const Key('lost-banner'),
       color: urgent ? KumpawColors.peach : KumpawColors.labelBg,
@@ -234,7 +234,8 @@ class _LostPetsBannerState extends State<LostPetsBanner> {
 
 // ---------------------------------------------------------------- list
 
-class LostPetsScreen extends StatefulWidget {
+/// The list on its own page (from the card on Beranda).
+class LostPetsScreen extends StatelessWidget {
   final Backend backend;
   final LostPetsBackend lost;
   final Locator locator;
@@ -248,17 +249,68 @@ class LostPetsScreen extends StatefulWidget {
     required this.picker,
     this.mapsEnabled = true,
   });
+
   @override
-  State<LostPetsScreen> createState() => _LostPetsScreenState();
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: Text(tr('Pet hilang'))),
+    body: SafeArea(
+      top: false,
+      child: LostPetsView(
+        backend: backend,
+        lost: lost,
+        locator: locator,
+        picker: picker,
+        mapsEnabled: mapsEnabled,
+      ),
+    ),
+  );
 }
 
-class _LostPetsScreenState extends State<LostPetsScreen> {
+/// Every live announcement, nearest and friends' first; also in the
+/// Pengumuman tab.
+class LostPetsView extends StatefulWidget {
+  final Backend backend;
+  final LostPetsBackend lost;
+  final Locator locator;
+  final PhotoPicker picker;
+  final bool mapsEnabled;
+
+  /// Loads again when this changes (the tab was opened again).
+  final int visit;
+  const LostPetsView({
+    super.key,
+    required this.backend,
+    required this.lost,
+    required this.locator,
+    required this.picker,
+    this.mapsEnabled = true,
+    this.visit = 0,
+  });
+  @override
+  State<LostPetsView> createState() => _LostPetsViewState();
+}
+
+class _LostPetsViewState extends State<LostPetsView>
+    with AutomaticKeepAliveClientMixin {
   List<LostPetAlert> rows = const [];
   bool busy = false, usedLocation = false, loaded = false;
   String status = '';
   ({double lat, double lng})? point;
 
   LostPetsBackend get lost => widget.lost;
+
+  @override
+  bool get wantKeepAlive => true; // keeps the search point
+
+  @override
+  void didUpdateWidget(LostPetsView old) {
+    super.didUpdateWidget(old);
+    if (old.visit != widget.visit) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) run(load);
+      });
+    }
+  }
 
   @override
   void initState() {
@@ -294,10 +346,10 @@ class _LostPetsScreenState extends State<LostPetsScreen> {
     final yes = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
-        title: Text(tr('Cari di sekitar lokasi saya?')),
+        title: Text(tr('Tampilkan yang terdekat dulu?')),
         content: Text(
           tr(
-            'Lokasi perangkat dipakai sekali untuk mencari pengumuman dalam ±{0} km. Server membulatkannya ke ±1 km dan tidak menyimpannya; orang lain tidak melihat lokasi Anda.',
+            'Lokasi perangkat dipakai sekali agar pengumuman dalam ±{0} km tampil lebih dulu. Server membulatkannya ke ±1 km dan tidak menyimpannya; orang lain tidak melihat lokasi Anda.',
             [lostRadiusKm],
           ),
         ),
@@ -406,77 +458,72 @@ class _LostPetsScreenState extends State<LostPetsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     final mine = rows.where((a) => a.isMine).toList();
-    final others = rows.where((a) => !a.isMine).toList();
-    return Scaffold(
-      appBar: AppBar(title: Text(tr('Pet hilang'))),
-      body: SafeArea(
-        top: false,
-        child: RefreshIndicator(
-          onRefresh: load,
-          child: ListView(
-            padding: const EdgeInsets.all(16),
-            children: [
-              if (busy) const LinearProgressIndicator(),
-              if (status.isNotEmpty)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: Text(status, key: const Key('lost-status')),
-                ),
-              FilledButton.icon(
-                key: const Key('lost-create'),
-                onPressed: busy ? null : create,
-                icon: const Icon(Icons.campaign_rounded),
-                label: Text(tr('Umumkan pet hilang')),
-              ),
-              const SizedBox(height: 8),
-              OutlinedButton.icon(
-                key: const Key('lost-use-location'),
-                onPressed: busy ? null : useMyLocation,
-                icon: const Icon(Icons.my_location_rounded),
-                label: Text(
-                  usedLocation
-                      ? tr('Perbarui dari lokasi saya (±{0} km)', [
-                          lostRadiusKm,
-                        ])
-                      : tr('Cari di sekitar lokasi saya (±{0} km)', [
-                          lostRadiusKm,
-                        ]),
-                ),
-              ),
-              if (mine.isNotEmpty) ...[
-                const SizedBox(height: 16),
-                Text(
-                  tr('Pengumuman saya'),
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
-                ...mine.map(_tile),
-              ],
-              const SizedBox(height: 16),
-              Text(
-                tr('Di sekitar & dari teman'),
-                style: Theme.of(context).textTheme.titleMedium,
-              ),
-              if (others.isEmpty && loaded)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                  child: Text(
-                    usedLocation
-                        ? tr(
-                            'Tidak ada pengumuman pet hilang dalam ±{0} km. Semoga tetap begitu!',
-                            [lostRadiusKm],
-                          )
-                        : tr(
-                            'Belum ada pengumuman dari teman. Tekan "Cari di sekitar lokasi saya" untuk melihat pengumuman dalam ±{0} km.',
-                            [lostRadiusKm],
-                          ),
-                    key: const Key('lost-empty'),
-                  ),
-                ),
-              ...others.map(_tile),
-            ],
+    final near = rows.where((a) => !a.isMine && a.isNear).toList();
+    final far = rows.where((a) => !a.isMine && !a.isNear).toList();
+    return RefreshIndicator(
+      onRefresh: () => run(load),
+      child: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          if (busy) const LinearProgressIndicator(),
+          if (status.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Text(status, key: const Key('lost-status')),
+            ),
+          FilledButton.icon(
+            key: const Key('lost-create'),
+            onPressed: busy ? null : create,
+            icon: const Icon(Icons.campaign_rounded),
+            label: Text(tr('Umumkan pet hilang')),
           ),
-        ),
+          const SizedBox(height: 8),
+          OutlinedButton.icon(
+            key: const Key('lost-use-location'),
+            onPressed: busy ? null : useMyLocation,
+            icon: const Icon(Icons.my_location_rounded),
+            label: Text(
+              usedLocation
+                  ? tr('Perbarui dari lokasi saya')
+                  : tr('Tampilkan yang terdekat dulu'),
+            ),
+          ),
+          if (mine.isNotEmpty) ...[
+            const SizedBox(height: 16),
+            Text(
+              tr('Pengumuman saya'),
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            ...mine.map(_tile),
+          ],
+          const SizedBox(height: 16),
+          if (near.isNotEmpty) ...[
+            Text(
+              tr('Di sekitar & dari teman'),
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            ...near.map(_tile),
+            const SizedBox(height: 16),
+          ],
+          if (near.isEmpty || far.isNotEmpty)
+            Text(
+              near.isEmpty ? tr('Semua pet hilang') : tr('Daerah lain'),
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+          if (near.isEmpty && far.isEmpty && loaded)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 12),
+              child: Text(
+                tr(
+                  'Tidak ada pengumuman pet hilang saat ini. Semoga tetap begitu!',
+                ),
+                key: const Key('lost-empty'),
+              ),
+            ),
+          ...far.map(_tile),
+        ],
       ),
     );
   }
@@ -1681,8 +1728,8 @@ class _LostPetFormScreenState extends State<LostPetFormScreen> {
               const SizedBox(height: 12),
               Text(
                 tr(
-                  'Pengumuman terlihat oleh pengguna dalam ±{0} km dan teman Anda selama {1} hari (bisa diperpanjang). Tandai "Sudah ditemukan" bila hewan sudah pulang.',
-                  [lostRadiusKm, lostActiveDays],
+                  'Pengumuman terlihat oleh semua pengguna Kumpaw yang masuk akun selama {0} hari (bisa diperpanjang). Tandai "Sudah ditemukan" bila hewan sudah pulang.',
+                  [lostActiveDays],
                 ),
                 style: const TextStyle(color: KumpawColors.inkSoft),
               ),

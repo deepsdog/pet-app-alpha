@@ -60,7 +60,6 @@ const stringsEn = <String, String>{
   'Belum ada kontak Anda yang memakai Kumpaw. Ajak mereka bergabung!':
       'None of your contacts use Kumpaw yet. Invite them to join!',
   'Belum ada laporan. Bagikan pengumuman ke grup WhatsApp warga, komunitas, dan teman agar lebih banyak yang membantu.': 'No reports yet. Share the announcement in neighbourhood WhatsApp groups, communities and with friends so more people can help.',
-  'Belum ada pengumuman dari teman. Tekan "Cari di sekitar lokasi saya" untuk melihat pengumuman dalam ±{0} km.': 'No announcements from friends yet. Tap "Search around my location" to see announcements within ±{0} km.',
   'Belum ada pesan. Sapa anggota lain! 👋':
       'No messages yet. Say hi to the other members! 👋',
   'Belum ada teman. Cari lewat kontak di bawah atau temukan pemilik lain di Beranda. 🐾': 'No friends yet. Search via contacts below or find other owners on Home. 🐾',
@@ -92,9 +91,6 @@ const stringsEn = <String, String>{
   'Burung': 'Bird',
   'Cari': 'Search',
   'Cari di peta, mis. dokter hewan': 'Search the map, e.g. vet',
-  'Cari di sekitar lokasi saya (±{0} km)':
-      'Search around my location (±{0} km)',
-  'Cari di sekitar lokasi saya?': 'Search around my location?',
   'Cari komunitas': 'Search communities',
   'Cari layanan': 'Find services',
   'Cari teman': 'Find friends',
@@ -313,7 +309,7 @@ const stringsEn = <String, String>{
   'Lokasi bisnis diambil dari GPS perangkat saat ini dan ditampilkan publik di peta. Daftarkan dari lokasi usaha, bukan dari rumah.': 'The business location is taken from this device\'s current GPS and shown publicly on the map. Register from the business location, not from home.',
   'Lokasi disembunyikan': 'Location hidden',
   'Lokasi ditampilkan sebagai area ±250 m, bukan titik tepat. Bila hilang dari rumah, tandai jalan atau tempat umum terdekat, bukan rumah Anda.': 'The location is shown as a ±250 m area, not an exact point. If the pet went missing from home, mark the nearest street or public place, not your house.',
-  'Lokasi perangkat dipakai sekali untuk mencari pengumuman dalam ±{0} km. Server membulatkannya ke ±1 km dan tidak menyimpannya; orang lain tidak melihat lokasi Anda.': 'Your device location is used once to search for announcements within ±{0} km. The server rounds it to ±1 km and does not store it; other people cannot see your location.',
+  'Lokasi perangkat dipakai sekali agar pengumuman dalam ±{0} km tampil lebih dulu. Server membulatkannya ke ±1 km dan tidak menyimpannya; orang lain tidak melihat lokasi Anda.': 'Your device location is used once to list announcements within ±{0} km first. The server rounds it to ±1 km and does not store it; other people cannot see your location.',
   'Lokasi tidak tersedia': 'Location unavailable',
   'Lupa kata sandi': 'Forgot password',
   'Lupa kata sandi?': 'Forgot password?',
@@ -422,12 +418,12 @@ const stringsEn = <String, String>{
   'Pengumuman saya': 'My announcements',
   'Pengumuman terbit. Bagikan agar lebih banyak yang membantu.':
       'Announcement published. Share it so more people can help.',
-  'Pengumuman terlihat oleh pengguna dalam ±{0} km dan teman Anda selama {1} hari (bisa diperpanjang). Tandai "Sudah ditemukan" bila hewan sudah pulang.': 'The announcement is visible to users within ±{0} km and to your friends for {1} days (can be extended). Mark it "Found" once the pet is home.',
+  'Pengumuman terlihat oleh semua pengguna Kumpaw yang masuk akun selama {0} hari (bisa diperpanjang). Tandai "Sudah ditemukan" bila hewan sudah pulang.': 'The announcement is visible to all signed-in Kumpaw users for {0} days (can be extended). Mark it "Found" once the pet is home.',
   'Pengumuman tidak lagi terlihat oleh pengguna lain.':
       'The announcement will no longer be visible to other users.',
   'Pengumuman, foto, dan semua laporan "saya melihatnya" dihapus permanen.': 'The announcement, photo and all "I saw it" reports are permanently deleted.',
   'PENGUMUMAN: {0} HILANG': 'ANNOUNCEMENT: LOST {0}',
-  'Perbarui dari lokasi saya (±{0} km)': 'Refresh from my location (±{0} km)',
+  'Perbarui dari lokasi saya': 'Refresh from my location',
   'Periksa, vaksin, dan perawatan medis':
       'Check-ups, vaccinations and medical care',
   'Permintaan masuk': 'Requests',
@@ -575,8 +571,18 @@ const stringsEn = <String, String>{
   'Tersimpan': 'Saved',
   'Terverifikasi': 'Verified',
   'Tidak': 'No',
-  'Tidak ada pengumuman pet hilang dalam ±{0} km. Semoga tetap begitu!':
-      'No lost-pet announcements within ±{0} km. Hopefully it stays that way!',
+  'Tidak ada pengumuman pet hilang saat ini. Semoga tetap begitu!':
+      'No lost-pet announcements right now. Hopefully it stays that way!',
+  'Tampilkan yang terdekat dulu': 'Show the nearest first',
+  'Tampilkan yang terdekat dulu?': 'Show the nearest first?',
+  'Semua pet hilang': 'All lost pets',
+  'Daerah lain': 'Other areas',
+  '{0} pengumuman pet hilang': '{0} lost-pet announcements',
+  'Info': 'News',
+  'Belum ada pengumuman dari komunitas yang Anda ikuti.':
+      'No announcements from the communities you joined yet.',
+  'Bergabunglah di tab Komunitas untuk melihat pengumumannya di sini.':
+      'Join one in the Communities tab to see its announcements here.',
   'Tidak dapat membuka aplikasi untuk tautan ini.':
       'Could not open an app for this link.',
   'Tidak diketahui': 'Unknown',
@@ -604,7 +610,8 @@ const stringsEn = <String, String>{
   'Ukuran dokumen maksimal 5 MB.': 'The document may be at most 5 MB.',
   'Ulangi kata sandi': 'Repeat password',
   'Umumkan': 'Announce',
-  'Umumkan ke pengguna Kumpaw dalam ±{0} km, atau lihat pengumuman di sekitar.': 'Announce it to Kumpaw users within ±{0} km, or see announcements nearby.',
+  'Umumkan ke semua pengguna Kumpaw, atau bantu cari.':
+      'Announce it to all Kumpaw users, or help search.',
   'Umumkan pet hilang': 'Announce a lost pet',
   'Undang teman': 'Invite friends',
   'Undang teman ke Kumpaw': 'Invite friends to Kumpaw',
