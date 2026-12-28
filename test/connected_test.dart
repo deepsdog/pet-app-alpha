@@ -343,6 +343,17 @@ class FakeBackend implements Backend {
     );
   }
 
+  CommunityCreation creation = const CommunityCreation(
+    allowed: true,
+    slotsLeft: 10,
+  );
+  bool creationFails = false;
+  @override
+  Future<CommunityCreation> communityCreation() async {
+    if (creationFails) throw StateError('offline');
+    return creation;
+  }
+
   @override
   Future<String> createCommunity(String name, String description) async {
     if (communityError != null) throw Exception(communityError);

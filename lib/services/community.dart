@@ -50,6 +50,30 @@ class Community {
   );
 }
 
+/// Who may create a community (migration 039). The numbers live on the server
+/// and can change without an app update.
+class CommunityCreation {
+  final bool allowed, premium, slotUsed;
+  final int friends, minFriends, slotsLeft;
+  const CommunityCreation({
+    required this.allowed,
+    this.premium = false,
+    this.slotUsed = false,
+    this.friends = 0,
+    this.minFriends = 50,
+    this.slotsLeft = 0,
+  });
+  factory CommunityCreation.fromJson(Map<String, dynamic> j) =>
+      CommunityCreation(
+        allowed: j['allowed'] == true,
+        premium: j['premium'] == true,
+        slotUsed: j['slot_used'] == true,
+        friends: (j['friends'] as num?)?.toInt() ?? 0,
+        minFriends: (j['min_friends'] as num?)?.toInt() ?? 0,
+        slotsLeft: (j['slots_left'] as num?)?.toInt() ?? 0,
+      );
+}
+
 class CommunityMessage {
   final String id, authorId, authorName, body;
   final DateTime createdAt;
