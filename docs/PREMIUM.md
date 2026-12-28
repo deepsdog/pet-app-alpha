@@ -12,7 +12,7 @@ One store subscription serves one Kumpaw account. Test purchases (TestFlight, Ap
 
 ## Before opening sales
 - [ ] Pull requests #60 (community rule, 039) merged: the page promises "Buat komunitas kapan saja" to members.
-- [ ] Seller name settled. The policies name PT Qode Tech Indonesia as operator; Pak D wants to receive the income personally.
+- [ ] Store accounts in the name of PT Qode Tech Indonesia, the seller chosen by Pak D on 2026-12-28 and the operator named in the policies. The Google Play account is personal today.
 - [ ] Policies updated and new version published: legal/payments.md ("Pengguna tidak membayar apa pun kepada Kumpaw"), terms (subscription, renewal, refunds through the store, buyers aged 13-17), privacy (store, product, purchase reference, dates). Store privacy declarations: purchase history.
 - [ ] App Store Connect: Paid Apps agreement, bank and tax; Small Business Program; subscription group "Kumpaw Premium" with the products below; a link to the terms in the app description. The first subscription is submitted together with an app version.
 - [ ] Google Play Console: payments profile; the two subscriptions below, each with one auto-renewing base plan and no other offers.
