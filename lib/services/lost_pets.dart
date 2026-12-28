@@ -51,6 +51,10 @@ class LostPetAlert {
     this.sightingCount = 0,
   });
 
+  /// A friend's, or within [lostRadiusKm] of the search point.
+  bool get isNear =>
+      isFriend || (distanceKm ?? double.infinity) <= lostRadiusKm;
+
   bool get isActive => status == 'active';
   bool expired([DateTime? now]) => expiresAt.isBefore(now ?? DateTime.now());
 
@@ -214,10 +218,7 @@ String distanceLabel(double? km) {
 
 /// Text for sharing an announcement (WhatsApp, email, copy). Contains only
 /// what the owner put in the announcement.
-String lostShareMessage(
-  LostPetAlert a, {
-  String appUrl = 'https://kumpaw.id',
-}) {
+String lostShareMessage(LostPetAlert a, {String appUrl = 'https://kumpaw.id'}) {
   final b = StringBuffer()
     ..writeln(
       tr('PENGUMUMAN: {0} HILANG', [speciesLabel(a.species).toUpperCase()]),

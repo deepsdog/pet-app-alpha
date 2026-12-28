@@ -537,7 +537,14 @@ void main() {
     final labels = bar.destinations
         .map((d) => (d as NavigationDestination).label)
         .toList();
-    expect(labels, ['Anabul', 'Teman', 'Komunitas', 'Layanan', 'Beranda']);
+    expect(labels, [
+      'Anabul',
+      'Teman',
+      'Komunitas',
+      'Info',
+      'Layanan',
+      'Beranda',
+    ]);
     expect(bar.selectedIndex, 0, reason: 'app opens on Anabul');
     expect(find.text('Kabar teman'), findsOneWidget);
   });
@@ -555,8 +562,8 @@ void main() {
       ),
     );
     final bar = tester.widget<NavigationBar>(find.byType(NavigationBar));
-    expect(bar.destinations.length, 4);
-    expect(bar.selectedIndex, 3);
+    expect(bar.destinations.length, 5);
+    expect(bar.selectedIndex, 4);
   });
 
   testWidgets('upload a photo: pet required, caption sent', (tester) async {

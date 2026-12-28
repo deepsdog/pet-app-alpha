@@ -24,6 +24,7 @@ import 'invite.dart';
 import 'community_screens.dart';
 import 'legal_screens.dart';
 import 'live_location_screens.dart';
+import 'announcements_tab.dart';
 import 'lost_pets_screens.dart';
 import 'merchant_listing_screens.dart';
 import 'pet_posts_screens.dart';
@@ -554,7 +555,7 @@ class _ConnectedHomeState extends State<ConnectedHome> {
   Widget build(BuildContext context) {
     final posts = widget.backend.posts;
     // Order (Pak D 2026-12-13): Anabul far left and the start tab,
-    // Beranda far right.
+    // Beranda far right. Pengumuman (2026-12-28) next to Komunitas.
     final pages = <Widget>[
       if (posts != null)
         PetPostsTab(
@@ -568,6 +569,13 @@ class _ConnectedHomeState extends State<ConnectedHome> {
         active: tab == (posts != null ? 1 : 0),
       ),
       CommunitiesTab(backend: widget.backend),
+      AnnouncementsTab(
+        backend: widget.backend,
+        locator: widget.locator,
+        picker: widget.picker,
+        mapsEnabled: widget.mapsEnabled,
+        active: tab == (posts != null ? 3 : 2),
+      ),
       ServicesTab(
         backend: widget.backend,
         locator: widget.locator,
@@ -615,6 +623,12 @@ class _ConnectedHomeState extends State<ConnectedHome> {
               icon: Icon(Icons.groups_outlined),
               selectedIcon: Icon(Icons.groups_rounded),
               label: tr('Komunitas'),
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.campaign_outlined),
+              selectedIcon: Icon(Icons.campaign_rounded),
+              label: tr('Info'),
+              tooltip: tr('Pengumuman'),
             ),
             NavigationDestination(
               icon: Icon(Icons.storefront_outlined),

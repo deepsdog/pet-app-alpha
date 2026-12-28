@@ -163,6 +163,23 @@ class CommunityMessage {
   );
 }
 
+/// An announcement with the community it was posted in (043).
+class CommunityAnnouncement {
+  final String communityId, communityName;
+  final CommunityMessage message;
+  const CommunityAnnouncement({
+    required this.communityId,
+    required this.communityName,
+    required this.message,
+  });
+  factory CommunityAnnouncement.fromRow(Map<String, dynamic> r) =>
+      CommunityAnnouncement(
+        communityId: '${r['community_id']}',
+        communityName: '${r['community_name']}',
+        message: CommunityMessage.fromRow(r),
+      );
+}
+
 /// A meet-up in the community calendar.
 class CommunityEvent {
   final String id, creatorId, creatorName, title, place;

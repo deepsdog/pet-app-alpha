@@ -149,6 +149,9 @@ abstract class Backend {
     DateTime? before,
   });
 
+  /// Announcements of the communities I joined, newest first (043).
+  Future<List<CommunityAnnouncement>> communityAnnouncements();
+
   /// [announcement] and [pin] are for the owner and admins.
   Future<void> sendCommunityMessage(
     String id,
@@ -807,6 +810,12 @@ class SupabaseBackend implements Backend {
       },
     ),
     CommunityMessage.fromRow,
+  );
+
+  @override
+  Future<List<CommunityAnnouncement>> communityAnnouncements() async => _list(
+    await db.rpc('my_community_announcements', params: {'max_rows': 50}),
+    CommunityAnnouncement.fromRow,
   );
 
   @override
