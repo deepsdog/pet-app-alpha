@@ -16,7 +16,7 @@ end $$;
 create function pg_temp.cid() returns uuid language sql security definer as $$
   select id from public.communities where name = 'Kumpul Bareng' $$;
 create function pg_temp.ev(t text) returns uuid language sql security definer as $$
-  select id from public.community_events where title = t $$;
+  select id from public.community_events where title = t and community_id = pg_temp.cid() $$;
 create function pg_temp.post(b text) returns uuid language sql security definer as $$
   select id from public.community_posts where body = b order by created_at desc limit 1 $$;
 create function pg_temp.poll(q text) returns uuid language sql security definer as $$
