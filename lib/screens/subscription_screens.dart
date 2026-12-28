@@ -342,47 +342,50 @@ class _ProPlanScreenState extends State<ProPlanScreen> with BusyMixin {
         .firstOrNull;
     return Scaffold(
       appBar: AppBar(title: Text(tr('Paket usaha'))),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          if (busy) const LinearProgressIndicator(),
-          if (status.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: Text(status, key: const Key('plan-status')),
-            ),
-          if (d != null && b != null) ...[
-            Text(b.name, style: Theme.of(context).textTheme.titleLarge),
-            Text(planLabel(b), key: const Key('plan-current')),
-            const SizedBox(height: 12),
-            if (b.bill == null) ...order(d, b) else ...bill(d, b.bill!),
-            const SizedBox(height: 16),
-            planCard('Pro', tr('{0} per bulan', [rupiah(d.priceIdr)]), [
-              tr('Tampil paling atas di daftar, dengan label "Bersponsor"'),
-              tr('Promo untuk pengguna di sekitar usaha Anda'),
-              tr('Menerima booking dari pengguna Kumpaw'),
-              tr('Semua isi paket Dasar'),
-            ], KumpawColors.butter),
-            planCard(tr('Dasar'), tr('Gratis'), [
-              tr('Tampil di peta dan di daftar kategori'),
-              tr('Tombol telepon dan rute'),
-            ], KumpawColors.cream),
-            const SizedBox(height: 8),
-            Text(
-              tr(
-                'Usaha baru mendapat Pro gratis {0} bulan. Setelah Pro berakhir, usaha Anda kembali ke Dasar dan tetap tampil di peta. Pelanggan membayar langsung kepada Anda; Kumpaw tidak mengambil komisi.',
-                [d.trialMonths],
+      body: SafeArea(
+        top: false,
+        child: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            if (busy) const LinearProgressIndicator(),
+            if (status.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Text(status, key: const Key('plan-status')),
               ),
-            ),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: TextButton(
-                onPressed: () => openPolicy(context, 'merchant'),
-                child: Text(tr('Baca Ketentuan Merchant')),
+            if (d != null && b != null) ...[
+              Text(b.name, style: Theme.of(context).textTheme.titleLarge),
+              Text(planLabel(b), key: const Key('plan-current')),
+              const SizedBox(height: 12),
+              if (b.bill == null) ...order(d, b) else ...bill(d, b.bill!),
+              const SizedBox(height: 16),
+              planCard('Pro', tr('{0} per bulan', [rupiah(d.priceIdr)]), [
+                tr('Tampil paling atas di daftar, dengan label "Bersponsor"'),
+                tr('Promo untuk pengguna di sekitar usaha Anda'),
+                tr('Menerima booking dari pengguna Kumpaw'),
+                tr('Semua isi paket Dasar'),
+              ], KumpawColors.butter),
+              planCard(tr('Dasar'), tr('Gratis'), [
+                tr('Tampil di peta dan di daftar kategori'),
+                tr('Tombol telepon dan rute'),
+              ], KumpawColors.cream),
+              const SizedBox(height: 8),
+              Text(
+                tr(
+                  'Usaha baru mendapat Pro gratis {0} bulan. Setelah Pro berakhir, usaha Anda kembali ke Dasar dan tetap tampil di peta. Pelanggan membayar langsung kepada Anda; Kumpaw tidak mengambil komisi.',
+                  [d.trialMonths],
+                ),
               ),
-            ),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton(
+                  onPressed: () => openPolicy(context, 'merchant'),
+                  child: Text(tr('Baca Ketentuan Merchant')),
+                ),
+              ),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }
@@ -448,77 +451,83 @@ class _PromoScreenState extends State<PromoScreen> with BusyMixin {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: Text(tr('Promo {0}', [widget.businessName]))),
-    body: ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
-        if (busy) const LinearProgressIndicator(),
-        if (status.isNotEmpty) Text(status, key: const Key('promo-status')),
-        for (final p in rows ?? const <OwnPromo>[])
-          Card(
-            child: ListTile(
-              title: Text(p.title),
-              subtitle: Text(
-                tr('Radius {0} km, sampai {1}', [
-                  p.radiusKm.round(),
-                  shortDate(p.endsAt),
-                ]),
-              ),
-              trailing: IconButton(
-                key: ValueKey('end-promo-${p.id}'),
-                tooltip: tr('Hentikan promo'),
-                onPressed: busy
-                    ? null
-                    : () => run(() async {
-                        await widget.subscriptions.endPromo(p.id);
-                        await load();
-                      }),
-                icon: const Icon(Icons.stop_circle_outlined),
+    body: SafeArea(
+      top: false,
+      child: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          if (busy) const LinearProgressIndicator(),
+          if (status.isNotEmpty) Text(status, key: const Key('promo-status')),
+          for (final p in rows ?? const <OwnPromo>[])
+            Card(
+              child: ListTile(
+                title: Text(p.title),
+                subtitle: Text(
+                  tr('Radius {0} km, sampai {1}', [
+                    p.radiusKm.round(),
+                    shortDate(p.endsAt),
+                  ]),
+                ),
+                trailing: IconButton(
+                  key: ValueKey('end-promo-${p.id}'),
+                  tooltip: tr('Hentikan promo'),
+                  onPressed: busy
+                      ? null
+                      : () => run(() async {
+                          await widget.subscriptions.endPromo(p.id);
+                          await load();
+                        }),
+                  icon: const Icon(Icons.stop_circle_outlined),
+                ),
               ),
             ),
+          const SizedBox(height: 8),
+          Text(
+            tr('Promo baru'),
+            style: Theme.of(context).textTheme.titleMedium,
           ),
-        const SizedBox(height: 8),
-        Text(tr('Promo baru'), style: Theme.of(context).textTheme.titleMedium),
-        TextField(
-          key: const Key('promo-title'),
-          controller: title,
-          maxLength: 80,
-          decoration: InputDecoration(labelText: tr('Judul promo')),
-        ),
-        TextField(
-          key: const Key('promo-body'),
-          controller: body,
-          maxLength: 500,
-          maxLines: 3,
-          decoration: InputDecoration(labelText: tr('Isi dan syarat promo')),
-        ),
-        Text(tr('Radius {0} km dari usaha', [radius.round()])),
-        Slider(
-          min: 1,
-          max: 10,
-          divisions: 9,
-          value: radius,
-          onChanged: (v) => setState(() => radius = v),
-        ),
-        Text(tr('Tayang {0} hari', [days])),
-        Slider(
-          min: 1,
-          max: 31,
-          divisions: 30,
-          value: days.toDouble(),
-          onChanged: (v) => setState(() => days = v.round()),
-        ),
-        Text(
-          tr(
-            'Promo hanya dilihat pengguna yang menyetujui promo dan sedang membagikan area. Anda tidak melihat siapa mereka. Maksimal 3 promo sekaligus.',
+          TextField(
+            key: const Key('promo-title'),
+            controller: title,
+            maxLength: 80,
+            decoration: InputDecoration(labelText: tr('Judul promo')),
           ),
-        ),
-        const SizedBox(height: 8),
-        FilledButton(
-          key: const Key('promo-send'),
-          onPressed: busy ? null : send,
-          child: Text(tr('Tayangkan promo')),
-        ),
-      ],
+          TextField(
+            key: const Key('promo-body'),
+            controller: body,
+            maxLength: 500,
+            maxLines: 3,
+            decoration: InputDecoration(labelText: tr('Isi dan syarat promo')),
+          ),
+          Text(tr('Radius {0} km dari usaha', [radius.round()])),
+          Slider(
+            min: 1,
+            max: 10,
+            divisions: 9,
+            value: radius,
+            onChanged: (v) => setState(() => radius = v),
+          ),
+          Text(tr('Tayang {0} hari', [days])),
+          Slider(
+            min: 1,
+            max: 31,
+            divisions: 30,
+            value: days.toDouble(),
+            onChanged: (v) => setState(() => days = v.round()),
+          ),
+          Text(
+            tr(
+              'Promo hanya dilihat pengguna yang menyetujui promo dan sedang membagikan area. Anda tidak melihat siapa mereka. Maksimal 3 promo sekaligus.',
+            ),
+          ),
+          const SizedBox(height: 8),
+          FilledButton(
+            key: const Key('promo-send'),
+            onPressed: busy ? null : send,
+            child: Text(tr('Tayangkan promo')),
+          ),
+        ],
+      ),
     ),
   );
 }
@@ -717,63 +726,66 @@ class _AdminProScreenState extends State<AdminProScreen> with BusyMixin {
     final a = data.account;
     return Scaffold(
       appBar: AppBar(title: Text(tr('Langganan merchant'))),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          if (busy) const LinearProgressIndicator(),
-          if (status.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: Text(status, key: const Key('admin-pro-status')),
-            ),
-          Card(
-            color: KumpawColors.butter,
-            child: ListTile(
-              title: Text(tr('Rekening Kumpaw untuk menerima langganan')),
-              subtitle: Text(
-                a == null
-                    ? tr('Belum diisi. Merchant belum bisa membayar.')
-                    : '${a.bankName} ${a.accountNumber}\n${a.holderName}',
+      body: SafeArea(
+        top: false,
+        child: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            if (busy) const LinearProgressIndicator(),
+            if (status.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Text(status, key: const Key('admin-pro-status')),
               ),
-              trailing: IconButton(
-                key: const Key('edit-account'),
-                tooltip: tr('Ubah rekening'),
-                onPressed: busy ? null : editAccount,
-                icon: const Icon(Icons.edit_outlined),
-              ),
-            ),
-          ),
-          const SizedBox(height: 12),
-          Text(tr('Tagihan'), style: text.titleMedium),
-          if (data.payments.isEmpty) Text(tr('Belum ada tagihan.')),
-          ...data.payments.map(payment),
-          const SizedBox(height: 12),
-          Text(tr('Paket setiap usaha'), style: text.titleMedium),
-          if (data.businesses.isEmpty)
-            Text(tr('Belum ada usaha terverifikasi.')),
-          for (final b in data.businesses)
             Card(
+              color: KumpawColors.butter,
               child: ListTile(
-                title: Text(b.name),
-                subtitle: Text(planLabel(b)),
-                trailing: b.phone == null
-                    ? null
-                    : IconButton(
-                        tooltip: 'WhatsApp',
-                        onPressed: () => widget.open(
-                          whatsAppUri(
-                            b.phone!,
-                            tr(
-                              'Halo, saya dari tim Kumpaw. Status paket {0} di Kumpaw: {1}. Paket dapat dilihat dan diperpanjang di kumpaw.id, tab Layanan.',
-                              [b.name, planLabel(b)],
+                title: Text(tr('Rekening Kumpaw untuk menerima langganan')),
+                subtitle: Text(
+                  a == null
+                      ? tr('Belum diisi. Merchant belum bisa membayar.')
+                      : '${a.bankName} ${a.accountNumber}\n${a.holderName}',
+                ),
+                trailing: IconButton(
+                  key: const Key('edit-account'),
+                  tooltip: tr('Ubah rekening'),
+                  onPressed: busy ? null : editAccount,
+                  icon: const Icon(Icons.edit_outlined),
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+            Text(tr('Tagihan'), style: text.titleMedium),
+            if (data.payments.isEmpty) Text(tr('Belum ada tagihan.')),
+            ...data.payments.map(payment),
+            const SizedBox(height: 12),
+            Text(tr('Paket setiap usaha'), style: text.titleMedium),
+            if (data.businesses.isEmpty)
+              Text(tr('Belum ada usaha terverifikasi.')),
+            for (final b in data.businesses)
+              Card(
+                child: ListTile(
+                  title: Text(b.name),
+                  subtitle: Text(planLabel(b)),
+                  trailing: b.phone == null
+                      ? null
+                      : IconButton(
+                          tooltip: 'WhatsApp',
+                          onPressed: () => widget.open(
+                            whatsAppUri(
+                              b.phone!,
+                              tr(
+                                'Halo, saya dari tim Kumpaw. Status paket {0} di Kumpaw: {1}. Paket dapat dilihat dan diperpanjang di kumpaw.id, tab Layanan.',
+                                [b.name, planLabel(b)],
+                              ),
                             ),
                           ),
+                          icon: const Icon(Icons.chat_rounded),
                         ),
-                        icon: const Icon(Icons.chat_rounded),
-                      ),
+                ),
               ),
-            ),
-        ],
+          ],
+        ),
       ),
     );
   }

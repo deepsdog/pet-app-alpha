@@ -719,68 +719,71 @@ class _EditProfileSheetState extends State<EditProfileSheet> {
   }
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: EdgeInsets.fromLTRB(
-      16,
-      0,
-      16,
-      16 + MediaQuery.of(context).viewInsets.bottom,
-    ),
-    child: SingleChildScrollView(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            tr('Edit profil'),
-            style: Theme.of(context).textTheme.titleLarge,
-          ),
-          const SizedBox(height: 12),
-          Center(
-            child: ClipOval(
-              child: PhotoBox(
-                key: ValueKey(avatar),
-                backend: widget.backend,
-                path: avatar,
-                size: 88,
+  Widget build(BuildContext context) => SafeArea(
+    top: false,
+    child: Padding(
+      padding: EdgeInsets.fromLTRB(
+        16,
+        0,
+        16,
+        16 + MediaQuery.of(context).viewInsets.bottom,
+      ),
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              tr('Edit profil'),
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
+            const SizedBox(height: 12),
+            Center(
+              child: ClipOval(
+                child: PhotoBox(
+                  key: ValueKey(avatar),
+                  backend: widget.backend,
+                  path: avatar,
+                  size: 88,
+                ),
               ),
             ),
-          ),
-          TextButton.icon(
-            key: const ValueKey('edit-avatar'),
-            onPressed: busy ? null : photo,
-            icon: const Icon(Icons.photo_camera_outlined),
-            label: Text(tr('Ganti foto profil')),
-          ),
-          TextField(
-            key: const ValueKey('edit-name'),
-            controller: name,
-            maxLength: 50,
-            decoration: InputDecoration(labelText: tr('Nama')),
-          ),
-          TextField(
-            key: const ValueKey('edit-bio'),
-            controller: bio,
-            maxLength: 300,
-            maxLines: 3,
-            decoration: InputDecoration(labelText: tr('Bio')),
-          ),
-          if (status.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: Text(
-                status,
-                style: const TextStyle(color: KumpawColors.coralDeep),
-              ),
+            TextButton.icon(
+              key: const ValueKey('edit-avatar'),
+              onPressed: busy ? null : photo,
+              icon: const Icon(Icons.photo_camera_outlined),
+              label: Text(tr('Ganti foto profil')),
             ),
-          if (busy) const LinearProgressIndicator(),
-          const SizedBox(height: 8),
-          FilledButton(
-            key: const ValueKey('edit-save'),
-            onPressed: busy ? null : save,
-            child: Text(tr('Simpan')),
-          ),
-        ],
+            TextField(
+              key: const ValueKey('edit-name'),
+              controller: name,
+              maxLength: 50,
+              decoration: InputDecoration(labelText: tr('Nama')),
+            ),
+            TextField(
+              key: const ValueKey('edit-bio'),
+              controller: bio,
+              maxLength: 300,
+              maxLines: 3,
+              decoration: InputDecoration(labelText: tr('Bio')),
+            ),
+            if (status.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Text(
+                  status,
+                  style: const TextStyle(color: KumpawColors.coralDeep),
+                ),
+              ),
+            if (busy) const LinearProgressIndicator(),
+            const SizedBox(height: 8),
+            FilledButton(
+              key: const ValueKey('edit-save'),
+              onPressed: busy ? null : save,
+              child: Text(tr('Simpan')),
+            ),
+          ],
+        ),
       ),
     ),
   );

@@ -460,18 +460,21 @@ class TagScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: Text('#$tag')),
-    body: ListView(
-      padding: const EdgeInsets.only(bottom: 24),
-      children: [
-        PagedPostGrid(
-          backend: backend,
-          posts: posts,
-          load: (loaded) =>
-              posts.postsByTag(tag, before: loaded.lastOrNull?.createdAt),
-          emptyIcon: Icons.tag_rounded,
-          emptyText: tr('Belum ada unggahan dengan tagar ini.'),
-        ),
-      ],
+    body: SafeArea(
+      top: false,
+      child: ListView(
+        padding: const EdgeInsets.only(bottom: 24),
+        children: [
+          PagedPostGrid(
+            backend: backend,
+            posts: posts,
+            load: (loaded) =>
+                posts.postsByTag(tag, before: loaded.lastOrNull?.createdAt),
+            emptyIcon: Icons.tag_rounded,
+            emptyText: tr('Belum ada unggahan dengan tagar ini.'),
+          ),
+        ],
+      ),
     ),
   );
 }
@@ -631,34 +634,37 @@ class _ActivityScreenState extends State<ActivityScreen> {
     final old = items.where((a) => !a.isNew).toList();
     return Scaffold(
       appBar: AppBar(title: Text(tr('Aktivitas'))),
-      body: RefreshIndicator(
-        onRefresh: load,
-        child: ListView(
-          padding: const EdgeInsets.only(bottom: 24),
-          children: [
-            if (loading) const LinearProgressIndicator(),
-            if (status.isNotEmpty)
-              Padding(padding: const EdgeInsets.all(16), child: Text(status)),
-            if (!loading && items.isEmpty && status.isEmpty)
-              Padding(
-                padding: const EdgeInsets.all(32),
-                child: Text(
-                  tr(
-                    'Belum ada aktivitas. Reaksi, komentar, dan balasan dari pengguna lain muncul di sini.',
+      body: SafeArea(
+        top: false,
+        child: RefreshIndicator(
+          onRefresh: load,
+          child: ListView(
+            padding: const EdgeInsets.only(bottom: 24),
+            children: [
+              if (loading) const LinearProgressIndicator(),
+              if (status.isNotEmpty)
+                Padding(padding: const EdgeInsets.all(16), child: Text(status)),
+              if (!loading && items.isEmpty && status.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.all(32),
+                  child: Text(
+                    tr(
+                      'Belum ada aktivitas. Reaksi, komentar, dan balasan dari pengguna lain muncul di sini.',
+                    ),
+                    textAlign: TextAlign.center,
                   ),
-                  textAlign: TextAlign.center,
                 ),
-              ),
-            if (fresh.isNotEmpty) heading(tr('Baru')),
-            for (final a in fresh) row(a),
-            if (old.isNotEmpty && fresh.isNotEmpty) heading(tr('Sebelumnya')),
-            for (final a in old) row(a),
-            if (more)
-              TextButton(
-                onPressed: loading ? null : () => load(next: true),
-                child: Text(tr('Muat lagi')),
-              ),
-          ],
+              if (fresh.isNotEmpty) heading(tr('Baru')),
+              for (final a in fresh) row(a),
+              if (old.isNotEmpty && fresh.isNotEmpty) heading(tr('Sebelumnya')),
+              for (final a in old) row(a),
+              if (more)
+                TextButton(
+                  onPressed: loading ? null : () => load(next: true),
+                  child: Text(tr('Muat lagi')),
+                ),
+            ],
+          ),
         ),
       ),
     );

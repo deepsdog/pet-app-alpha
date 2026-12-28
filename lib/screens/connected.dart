@@ -216,107 +216,110 @@ class _LoginState extends State<Login> {
       title: const Text('Kumpaw'),
       actions: const [LanguageButton()],
     ),
-    body: ListView(
-      padding: const EdgeInsets.all(24),
-      children: [
-        const Image(
-          image: AssetImage('assets/branding/kumpaw_mascot.png'),
-          height: 150,
-          excludeFromSemantics: true,
-        ),
-        const SizedBox(height: 12),
-        const Image(
-          image: AssetImage('assets/branding/kumpaw_wordmark.png'),
-          height: 48,
-          semanticLabel: 'Kumpaw',
-        ),
-        const SizedBox(height: 24),
-        TextField(
-          controller: email,
-          keyboardType: TextInputType.emailAddress,
-          autofillHints: const [AutofillHints.email],
-          decoration: const InputDecoration(labelText: 'Email'),
-        ),
-        const SizedBox(height: 8),
-        TextField(
-          key: const ValueKey('password'),
-          controller: password,
-          obscureText: !showPassword,
-          autofillHints: const [AutofillHints.password],
-          decoration: InputDecoration(
-            labelText: tr('Kata sandi (min. 10 karakter)'),
-            suffixIcon: IconButton(
-              key: const ValueKey('toggle-password'),
-              tooltip: showPassword
-                  ? tr('Sembunyikan kata sandi')
-                  : tr('Tampilkan kata sandi'),
-              onPressed: () => setState(() => showPassword = !showPassword),
-              icon: Icon(
-                showPassword
-                    ? Icons.visibility_off_outlined
-                    : Icons.visibility_outlined,
-              ),
-            ),
+    body: SafeArea(
+      top: false,
+      child: ListView(
+        padding: const EdgeInsets.all(24),
+        children: [
+          const Image(
+            image: AssetImage('assets/branding/kumpaw_mascot.png'),
+            height: 150,
+            excludeFromSemantics: true,
           ),
-        ),
-        Align(
-          alignment: Alignment.centerRight,
-          child: TextButton(
-            key: const ValueKey('forgot-password'),
-            onPressed: busy ? null : forgotPassword,
-            child: Text(tr('Lupa kata sandi?')),
+          const SizedBox(height: 12),
+          const Image(
+            image: AssetImage('assets/branding/kumpaw_wordmark.png'),
+            height: 48,
+            semanticLabel: 'Kumpaw',
           ),
-        ),
-        CheckboxListTile(
-          key: const ValueKey('agree-terms'),
-          contentPadding: EdgeInsets.zero,
-          controlAffinity: ListTileControlAffinity.leading,
-          value: agreed,
-          onChanged: (v) => setState(() => agreed = v ?? false),
-          title: Text(
-            tr(
-              'Untuk mendaftar, saya menyatakan berusia 13 tahun ke atas (jika di bawah 18 tahun, dengan izin orang tua/wali) dan menyetujui Syarat & Ketentuan dan Kebijakan Privasi Kumpaw.',
-            ),
-            style: Theme.of(context).textTheme.bodySmall,
+          const SizedBox(height: 24),
+          TextField(
+            controller: email,
+            keyboardType: TextInputType.emailAddress,
+            autofillHints: const [AutofillHints.email],
+            decoration: const InputDecoration(labelText: 'Email'),
           ),
-        ),
-        const SizedBox(height: 4),
-        FilledButton(
-          onPressed: busy ? null : () => submit(false),
-          child: Text(tr('Masuk')),
-        ),
-        OutlinedButton(
-          onPressed: busy ? null : () => submit(true),
-          child: Text(tr('Daftar')),
-        ),
-        if (enabledSocialProviders().isNotEmpty) ...[
-          const SizedBox(height: 16),
-          Text(tr('atau'), textAlign: TextAlign.center),
           const SizedBox(height: 8),
-          for (final p in enabledSocialProviders())
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: SocialButton(
-                key: ValueKey('oauth-${p.name}'),
-                provider: p,
-                onPressed: busy ? null : () => social(p),
+          TextField(
+            key: const ValueKey('password'),
+            controller: password,
+            obscureText: !showPassword,
+            autofillHints: const [AutofillHints.password],
+            decoration: InputDecoration(
+              labelText: tr('Kata sandi (min. 10 karakter)'),
+              suffixIcon: IconButton(
+                key: const ValueKey('toggle-password'),
+                tooltip: showPassword
+                    ? tr('Sembunyikan kata sandi')
+                    : tr('Tampilkan kata sandi'),
+                onPressed: () => setState(() => showPassword = !showPassword),
+                icon: Icon(
+                  showPassword
+                      ? Icons.visibility_off_outlined
+                      : Icons.visibility_outlined,
+                ),
               ),
             ),
-        ],
-        if (status.isNotEmpty)
-          Padding(
-            padding: const EdgeInsets.only(top: 12),
-            child: Text(status, textAlign: TextAlign.center),
           ),
-        const SizedBox(height: 16),
-        Text(
-          tr('Baca sebelum mendaftar:'),
-          textAlign: TextAlign.center,
-          style: Theme.of(context).textTheme.bodySmall
-              ?.copyWith(color: KumpawColors.inkSoft),
-        ),
-        const PolicyFooter(slugs: ['terms', 'privacy']),
-      ],
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton(
+              key: const ValueKey('forgot-password'),
+              onPressed: busy ? null : forgotPassword,
+              child: Text(tr('Lupa kata sandi?')),
+            ),
+          ),
+          CheckboxListTile(
+            key: const ValueKey('agree-terms'),
+            contentPadding: EdgeInsets.zero,
+            controlAffinity: ListTileControlAffinity.leading,
+            value: agreed,
+            onChanged: (v) => setState(() => agreed = v ?? false),
+            title: Text(
+              tr(
+                'Untuk mendaftar, saya menyatakan berusia 13 tahun ke atas (jika di bawah 18 tahun, dengan izin orang tua/wali) dan menyetujui Syarat & Ketentuan dan Kebijakan Privasi Kumpaw.',
+              ),
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          ),
+          const SizedBox(height: 4),
+          FilledButton(
+            onPressed: busy ? null : () => submit(false),
+            child: Text(tr('Masuk')),
+          ),
+          OutlinedButton(
+            onPressed: busy ? null : () => submit(true),
+            child: Text(tr('Daftar')),
+          ),
+          if (enabledSocialProviders().isNotEmpty) ...[
+            const SizedBox(height: 16),
+            Text(tr('atau'), textAlign: TextAlign.center),
+            const SizedBox(height: 8),
+            for (final p in enabledSocialProviders())
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: SocialButton(
+                  key: ValueKey('oauth-${p.name}'),
+                  provider: p,
+                  onPressed: busy ? null : () => social(p),
+                ),
+              ),
+          ],
+          if (status.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 12),
+              child: Text(status, textAlign: TextAlign.center),
+            ),
+          const SizedBox(height: 16),
+          Text(
+            tr('Baca sebelum mendaftar:'),
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.bodySmall
+                ?.copyWith(color: KumpawColors.inkSoft),
+          ),
+          const PolicyFooter(slugs: ['terms', 'privacy']),
+        ],
+      ),
     ),
   );
 }
@@ -430,60 +433,63 @@ class _NewPasswordScreenState extends State<NewPasswordScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: Text(tr('Kata sandi baru'))),
-    body: ListView(
-      padding: const EdgeInsets.all(24),
-      children: [
-        TextField(
-          key: const ValueKey('new-password'),
-          controller: first,
-          obscureText: !show,
-          autofillHints: const [AutofillHints.newPassword],
-          decoration: InputDecoration(
-            labelText: tr('Kata sandi baru (min. 10 karakter)'),
-            suffixIcon: IconButton(
-              tooltip: show
-                  ? tr('Sembunyikan kata sandi')
-                  : tr('Tampilkan kata sandi'),
-              onPressed: () => setState(() => show = !show),
-              icon: Icon(
-                show
-                    ? Icons.visibility_off_outlined
-                    : Icons.visibility_outlined,
+    body: SafeArea(
+      top: false,
+      child: ListView(
+        padding: const EdgeInsets.all(24),
+        children: [
+          TextField(
+            key: const ValueKey('new-password'),
+            controller: first,
+            obscureText: !show,
+            autofillHints: const [AutofillHints.newPassword],
+            decoration: InputDecoration(
+              labelText: tr('Kata sandi baru (min. 10 karakter)'),
+              suffixIcon: IconButton(
+                tooltip: show
+                    ? tr('Sembunyikan kata sandi')
+                    : tr('Tampilkan kata sandi'),
+                onPressed: () => setState(() => show = !show),
+                icon: Icon(
+                  show
+                      ? Icons.visibility_off_outlined
+                      : Icons.visibility_outlined,
+                ),
               ),
             ),
           ),
-        ),
-        const SizedBox(height: 8),
-        TextField(
-          key: const ValueKey('repeat-password'),
-          controller: second,
-          obscureText: !show,
-          decoration: InputDecoration(labelText: tr('Ulangi kata sandi')),
-        ),
-        const SizedBox(height: 16),
-        if (done)
-          FilledButton(
-            key: const ValueKey('password-done'),
-            onPressed:
-                widget.onDone ??
-                () => Navigator.of(context).pushAndRemoveUntil(
-                  MaterialPageRoute(builder: (_) => const ConnectedGate()),
-                  (_) => false,
-                ),
-            child: Text(tr('Lanjut')),
-          )
-        else
-          FilledButton(
-            key: const ValueKey('save-password'),
-            onPressed: busy ? null : submit,
-            child: Text(tr('Simpan kata sandi')),
+          const SizedBox(height: 8),
+          TextField(
+            key: const ValueKey('repeat-password'),
+            controller: second,
+            obscureText: !show,
+            decoration: InputDecoration(labelText: tr('Ulangi kata sandi')),
           ),
-        if (status.isNotEmpty)
-          Padding(
-            padding: const EdgeInsets.only(top: 12),
-            child: Text(status, textAlign: TextAlign.center),
-          ),
-      ],
+          const SizedBox(height: 16),
+          if (done)
+            FilledButton(
+              key: const ValueKey('password-done'),
+              onPressed:
+                  widget.onDone ??
+                  () => Navigator.of(context).pushAndRemoveUntil(
+                    MaterialPageRoute(builder: (_) => const ConnectedGate()),
+                    (_) => false,
+                  ),
+              child: Text(tr('Lanjut')),
+            )
+          else
+            FilledButton(
+              key: const ValueKey('save-password'),
+              onPressed: busy ? null : submit,
+              child: Text(tr('Simpan kata sandi')),
+            ),
+          if (status.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 12),
+              child: Text(status, textAlign: TextAlign.center),
+            ),
+        ],
+      ),
     ),
   );
 }
@@ -1156,386 +1162,398 @@ class _HomeTabState extends State<HomeTab> {
           ),
         ],
       ),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          Text(tr('Pembayaran online belum tersedia.')),
-          if (busy) const LinearProgressIndicator(),
-          Text(status),
-          if (api.lostPets != null)
-            LostPetsBanner(
-              backend: api,
-              lost: api.lostPets!,
-              locator: widget.locator,
-              picker: widget.picker,
-              mapsEnabled: widget.mapsEnabled,
+      body: SafeArea(
+        top: false,
+        child: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            Text(tr('Pembayaran online belum tersedia.')),
+            if (busy) const LinearProgressIndicator(),
+            Text(status),
+            if (api.lostPets != null)
+              LostPetsBanner(
+                backend: api,
+                lost: api.lostPets!,
+                locator: widget.locator,
+                picker: widget.picker,
+                mapsEnabled: widget.mapsEnabled,
+              ),
+            TextField(
+              controller: name,
+              maxLength: 50,
+              decoration: InputDecoration(labelText: tr('Nama pemilik')),
             ),
-          TextField(
-            controller: name,
-            maxLength: 50,
-            decoration: InputDecoration(labelText: tr('Nama pemilik')),
-          ),
-          FilledButton(
-            onPressed: busy
-                ? null
-                : () => run(() async {
-                    final err = validateName(name.text);
-                    if (err != null) {
-                      setState(() => status = err);
-                      return;
-                    }
-                    await api.saveProfile(name.text);
-                    await load();
-                    if (mounted) {
-                      setState(() => status = tr('Profil tersimpan'));
-                    }
-                  }),
-            child: Text(tr('Simpan profil')),
-          ),
-          // Space above and below so the avatar never touches the button
-          // above or the floating "Tentang saya" label below.
-          Padding(
-            padding: const EdgeInsets.only(top: 16, bottom: 20),
-            child: Row(
-              children: [
-                CircleAvatar(
-                  radius: 28,
-                  backgroundImage: avatarUrl == null
-                      ? null
-                      : NetworkImage(avatarUrl!),
-                  child: avatarUrl == null ? const Icon(Icons.person) : null,
-                ),
-                const SizedBox(width: 12),
-                Flexible(
-                  child: OutlinedButton.icon(
-                    onPressed: busy
-                        ? null
-                        : () => run(() async {
-                            final path = await uploadPickedPhoto(
-                              api,
-                              widget.picker,
-                              'avatar',
-                            );
-                            if (path == null) return;
-                            await api.setAvatar(path);
-                            await load();
-                          }),
-                    icon: const Icon(Icons.photo_camera_outlined),
-                    label: Text(tr('Foto profil')),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          TextField(
-            controller: bio,
-            maxLength: 300,
-            maxLines: 3,
-            decoration: InputDecoration(labelText: tr('Tentang saya')),
-          ),
-          OutlinedButton(
-            onPressed: busy
-                ? null
-                : () => run(() async {
-                    final err = validateText(bio.text, 300);
-                    if (err != null) {
-                      setState(() => status = err);
-                      return;
-                    }
-                    await api.saveBio(bio.text);
-                    if (mounted) {
-                      setState(() => status = tr('Bio tersimpan'));
-                    }
-                  }),
-            child: Text(tr('Simpan bio')),
-          ),
-          const Divider(),
-          Text(
-            tr('Peliharaan saya (maks. 10)'),
-            style: Theme.of(context).textTheme.titleMedium,
-          ),
-          TextField(
-            controller: pet,
-            maxLength: 50,
-            decoration: InputDecoration(labelText: tr('Nama pet')),
-          ),
-          TextField(
-            controller: breed,
-            maxLength: 50,
-            decoration: InputDecoration(labelText: tr('Ras')),
-          ),
-          DropdownButton<String>(
-            isExpanded: true,
-            value: species,
-            items: backendSpecies
-                .map(
-                  (s) =>
-                      DropdownMenuItem(value: s, child: Text(speciesLabel(s))),
-                )
-                .toList(),
-            onChanged: busy ? null : (s) => setState(() => species = s!),
-          ),
-          OutlinedButton(
-            onPressed: busy
-                ? null
-                : () => run(() async {
-                    final err = validateName(pet.text);
-                    if (err != null) {
-                      setState(() => status = err);
-                      return;
-                    }
-                    await api.addPet(pet.text, species, breed.text);
-                    pet.clear();
-                    breed.clear();
-                    await load();
-                  }),
-            child: Text(tr('Tambah pet')),
-          ),
-          ...own.map(
-            (p) => ListTile(
-              onTap: busy
+            FilledButton(
+              onPressed: busy
                   ? null
-                  : () async {
-                      await Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => PetEditorScreen(
-                            backend: api,
-                            picker: widget.picker,
-                            petId: '${p['id']}',
-                            name: '${p['name']}',
-                            bio: p['bio'] as String?,
-                            species: p['species'] as String?,
-                          ),
-                        ),
-                      );
-                      await run(load);
-                    },
-              leading: const Icon(Icons.pets),
-              title: Text('${p['name']}'),
-              subtitle: Text(
-                '${speciesLabel('${p['species']}')}${p['breed'] == null ? '' : ' • ${p['breed']}'}',
-              ),
-              trailing: IconButton(
-                tooltip: tr('Hapus'),
-                onPressed: busy
-                    ? null
-                    : () => run(() async {
-                        await api.deletePet('${p['id']}');
-                        await load();
-                      }),
-                icon: const Icon(Icons.delete_outline),
-              ),
+                  : () => run(() async {
+                      final err = validateName(name.text);
+                      if (err != null) {
+                        setState(() => status = err);
+                        return;
+                      }
+                      await api.saveProfile(name.text);
+                      await load();
+                      if (mounted) {
+                        setState(() => status = tr('Profil tersimpan'));
+                      }
+                    }),
+              child: Text(tr('Simpan profil')),
             ),
-          ),
-          const Divider(),
-          if (api.live != null)
-            LiveLocationCard(
-              live: api.live!,
-              locator: widget.preciseLocator ?? preciseDeviceLocator,
-            ),
-          Text(tr('Peta'), style: Theme.of(context).textTheme.titleMedium),
-          Text(statusLabel(discovery), key: const Key('visibility-status')),
-          // 0.5.9: one switch instead of the share/update/hide/refresh
-          // buttons. Sharing is a separate consent from showing your own
-          // location (that one never leaves the device).
-          SwitchListTile(
-            key: const Key('share-switch'),
-            contentPadding: EdgeInsets.zero,
-            secondary: const Icon(Icons.people_alt_rounded),
-            title: Text(tr('Terlihat oleh orang sekitar & teman')),
-            subtitle: Text(
-              tr(
-                'Orang dalam ±100 m melihat Anda sebagai kelompok; teman melihat perkiraan lokasi Anda (±50 m). Otomatis mati setelah 24 jam.',
-              ),
-            ),
-            value: visible,
-            onChanged: busy ? null : (on) => on ? shareAndSearch() : run(hide),
-          ),
-          if (visible)
-            DropdownButton<String?>(
-              isExpanded: true,
-              value: speciesFilter,
-              items: [
-                DropdownMenuItem<String?>(
-                  value: null,
-                  child: Text(tr('Semua hewan di sekitar')),
-                ),
-                ...backendSpecies.map(
-                  (s) => DropdownMenuItem<String?>(
-                    value: s,
-                    child: Text(speciesLabel(s)),
-                  ),
-                ),
-              ],
-              onChanged: busy
-                  ? null
-                  : (s) {
-                      setState(() => speciesFilter = s);
-                      run(search);
-                    },
-            ),
-          TextField(
-            key: const Key('map-search'),
-            controller: mapSearch,
-            textInputAction: TextInputAction.search,
-            decoration: InputDecoration(
-              prefixIcon: const Icon(Icons.search_rounded),
-              hintText: tr('Cari di peta, mis. dokter hewan'),
-              suffixIcon: IconButton(
-                tooltip: tr('Cari'),
-                icon: const Icon(Icons.arrow_forward_rounded),
-                onPressed: busy ? null : () => submitMapSearch(mapSearch.text),
-              ),
-            ),
-            onSubmitted: busy ? null : submitMapSearch,
-          ),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              children: [
-                for (final f in [
-                  ('all', tr('Semua')),
-                  ('friends', tr('Teman saya')),
-                  for (final c in mapMerchantCategories)
-                    (c, mapCategoryLabels[c] ?? c),
-                ])
-                  Padding(
-                    padding: const EdgeInsets.only(right: 6),
-                    child: ChoiceChip(
-                      key: Key('map-filter-${f.$1}'),
-                      label: Text(f.$2),
-                      selected: mapFilter == f.$1,
-                      onSelected: busy
-                          ? null
-                          : (_) => run(() => applyMapFilter(f.$1)),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-          if (mapNote.isNotEmpty)
+            // Space above and below so the avatar never touches the button
+            // above or the floating "Tentang saya" label below.
             Padding(
-              padding: const EdgeInsets.symmetric(vertical: 6),
-              child: Text(
-                mapNote,
-                key: const Key('map-note'),
-                style: Theme.of(context).textTheme.bodyMedium
-                    ?.copyWith(fontWeight: FontWeight.w700),
-              ),
-            ),
-          if (widget.mapsEnabled) ...[
-            SwitchListTile(
-              key: const Key('show-my-location'),
-              contentPadding: EdgeInsets.zero,
-              secondary: const Icon(Icons.my_location_rounded),
-              title: Text(tr('Tampilkan lokasi saya (area 10 m)')),
-              subtitle: Text(
-                tr(
-                  'Hanya di peta Anda, berupa area radius 10 m, bukan titik tepat. Tidak dikirim.',
-                ),
-              ),
-              value: me != null,
-              onChanged: busy ? null : toggleMyLocation,
-            ),
-            SizedBox(
-              height: 320,
-              child: AreaMap(
-                nearby: mapFilter == 'all' ? nearby : const [],
-                friends: mapFilter == 'all' || mapFilter == 'friends'
-                    ? friends
-                    : const [],
-                merchants: mapFilter == 'friends' ? const [] : merchants,
-                controller: map,
-                onArea: showArea,
-                onFriend: (f) => openOwner(f.ownerId),
-                onMerchant: showMerchant,
-                onLocate: busy ? null : goToMyLocation,
-                me: me,
-              ),
-            ),
-          ] else
-            Text(tr('Peta nonaktif; daftar tetap tersedia.')),
-          if (friends.isNotEmpty &&
-              mapFilter != 'search' &&
-              !mapMerchantCategories.contains(mapFilter))
-            ...friends.map(
-              (f) => ListTile(
-                key: Key('friend-row-${f.ownerId}'),
-                onTap: () => openOwner(f.ownerId),
-                leading: const Icon(Icons.people_alt_rounded),
-                title: Text(f.name),
-                subtitle: Text(tr('Teman • lokasi perkiraan (±50 m)')),
-              ),
-            ),
-          if (mapFilter != 'all' && mapFilter != 'friends')
-            ...merchants.map(
-              (m) => ListTile(
-                key: Key('merchant-row-${m.id}'),
-                onTap: () => showMerchant(m),
-                leading: Icon(
-                  mapMerchantIcons[m.category] ?? Icons.storefront_rounded,
-                ),
-                title: Text(m.name),
-                subtitle: Text(
-                  [
-                    mapCategoryLabels[m.category] ?? m.category,
-                    if (m.city != null) m.city!,
-                    if (m.distanceKm > 0) '±${m.distanceKm} km',
-                  ].join(' • '),
-                ),
-              ),
-            ),
-          if (mapFilter == 'all')
-            ...nearby.map(
-              (p) => ListTile(
-                onTap: () async {
-                  await Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => OwnerProfileScreen(
-                        backend: api,
-                        ownerId: p.ownerId,
-                        picker: widget.picker,
-                      ),
-                    ),
-                  );
-                },
-                leading: const Icon(Icons.pets),
-                title: Text('${p.petName} • ${speciesLabel(p.species)}'),
-                subtitle: Text(
-                  tr('{0}{1} • di sekitar Anda (±100 m)', [
-                    p.ownerName,
-                    p.breed == null ? '' : ' • ${p.breed}',
-                  ]),
-                ),
-                trailing: Wrap(
-                  children: [
-                    IconButton(
-                      tooltip: tr('Laporkan'),
-                      onPressed: busy ? null : () => report(p),
-                      icon: const Icon(Icons.flag_outlined),
-                    ),
-                    IconButton(
-                      tooltip: tr('Blokir'),
+              padding: const EdgeInsets.only(top: 16, bottom: 20),
+              child: Row(
+                children: [
+                  CircleAvatar(
+                    radius: 28,
+                    backgroundImage: avatarUrl == null
+                        ? null
+                        : NetworkImage(avatarUrl!),
+                    child: avatarUrl == null ? const Icon(Icons.person) : null,
+                  ),
+                  const SizedBox(width: 12),
+                  Flexible(
+                    child: OutlinedButton.icon(
                       onPressed: busy
                           ? null
                           : () => run(() async {
-                              await api.block(p.ownerId);
-                              await search();
+                              final path = await uploadPickedPhoto(
+                                api,
+                                widget.picker,
+                                'avatar',
+                              );
+                              if (path == null) return;
+                              await api.setAvatar(path);
+                              await load();
                             }),
-                      icon: const Icon(Icons.block),
+                      icon: const Icon(Icons.photo_camera_outlined),
+                      label: Text(tr('Foto profil')),
                     ),
-                  ],
+                  ),
+                ],
+              ),
+            ),
+            TextField(
+              controller: bio,
+              maxLength: 300,
+              maxLines: 3,
+              decoration: InputDecoration(labelText: tr('Tentang saya')),
+            ),
+            OutlinedButton(
+              onPressed: busy
+                  ? null
+                  : () => run(() async {
+                      final err = validateText(bio.text, 300);
+                      if (err != null) {
+                        setState(() => status = err);
+                        return;
+                      }
+                      await api.saveBio(bio.text);
+                      if (mounted) {
+                        setState(() => status = tr('Bio tersimpan'));
+                      }
+                    }),
+              child: Text(tr('Simpan bio')),
+            ),
+            const Divider(),
+            Text(
+              tr('Peliharaan saya (maks. 10)'),
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            TextField(
+              controller: pet,
+              maxLength: 50,
+              decoration: InputDecoration(labelText: tr('Nama pet')),
+            ),
+            TextField(
+              controller: breed,
+              maxLength: 50,
+              decoration: InputDecoration(labelText: tr('Ras')),
+            ),
+            DropdownButton<String>(
+              isExpanded: true,
+              value: species,
+              items: backendSpecies
+                  .map(
+                    (s) => DropdownMenuItem(
+                      value: s,
+                      child: Text(speciesLabel(s)),
+                    ),
+                  )
+                  .toList(),
+              onChanged: busy ? null : (s) => setState(() => species = s!),
+            ),
+            OutlinedButton(
+              onPressed: busy
+                  ? null
+                  : () => run(() async {
+                      final err = validateName(pet.text);
+                      if (err != null) {
+                        setState(() => status = err);
+                        return;
+                      }
+                      await api.addPet(pet.text, species, breed.text);
+                      pet.clear();
+                      breed.clear();
+                      await load();
+                    }),
+              child: Text(tr('Tambah pet')),
+            ),
+            ...own.map(
+              (p) => ListTile(
+                onTap: busy
+                    ? null
+                    : () async {
+                        await Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => PetEditorScreen(
+                              backend: api,
+                              picker: widget.picker,
+                              petId: '${p['id']}',
+                              name: '${p['name']}',
+                              bio: p['bio'] as String?,
+                              species: p['species'] as String?,
+                            ),
+                          ),
+                        );
+                        await run(load);
+                      },
+                leading: const Icon(Icons.pets),
+                title: Text('${p['name']}'),
+                subtitle: Text(
+                  '${speciesLabel('${p['species']}')}${p['breed'] == null ? '' : ' • ${p['breed']}'}',
+                ),
+                trailing: IconButton(
+                  tooltip: tr('Hapus'),
+                  onPressed: busy
+                      ? null
+                      : () => run(() async {
+                          await api.deletePet('${p['id']}');
+                          await load();
+                        }),
+                  icon: const Icon(Icons.delete_outline),
                 ),
               ),
             ),
-          const Divider(),
-          TextButton(
-            onPressed: busy ? null : deleteAccount,
-            child: Text(tr('Hapus akun'), style: TextStyle(color: Colors.red)),
-          ),
-          const SizedBox(height: 8),
-          const PolicyFooter(),
-        ],
+            const Divider(),
+            if (api.live != null)
+              LiveLocationCard(
+                live: api.live!,
+                locator: widget.preciseLocator ?? preciseDeviceLocator,
+              ),
+            Text(tr('Peta'), style: Theme.of(context).textTheme.titleMedium),
+            Text(statusLabel(discovery), key: const Key('visibility-status')),
+            // 0.5.9: one switch instead of the share/update/hide/refresh
+            // buttons. Sharing is a separate consent from showing your own
+            // location (that one never leaves the device).
+            SwitchListTile(
+              key: const Key('share-switch'),
+              contentPadding: EdgeInsets.zero,
+              secondary: const Icon(Icons.people_alt_rounded),
+              title: Text(tr('Terlihat oleh orang sekitar & teman')),
+              subtitle: Text(
+                tr(
+                  'Orang dalam ±100 m melihat Anda sebagai kelompok; teman melihat perkiraan lokasi Anda (±50 m). Otomatis mati setelah 24 jam.',
+                ),
+              ),
+              value: visible,
+              onChanged: busy
+                  ? null
+                  : (on) => on ? shareAndSearch() : run(hide),
+            ),
+            if (visible)
+              DropdownButton<String?>(
+                isExpanded: true,
+                value: speciesFilter,
+                items: [
+                  DropdownMenuItem<String?>(
+                    value: null,
+                    child: Text(tr('Semua hewan di sekitar')),
+                  ),
+                  ...backendSpecies.map(
+                    (s) => DropdownMenuItem<String?>(
+                      value: s,
+                      child: Text(speciesLabel(s)),
+                    ),
+                  ),
+                ],
+                onChanged: busy
+                    ? null
+                    : (s) {
+                        setState(() => speciesFilter = s);
+                        run(search);
+                      },
+              ),
+            TextField(
+              key: const Key('map-search'),
+              controller: mapSearch,
+              textInputAction: TextInputAction.search,
+              decoration: InputDecoration(
+                prefixIcon: const Icon(Icons.search_rounded),
+                hintText: tr('Cari di peta, mis. dokter hewan'),
+                suffixIcon: IconButton(
+                  tooltip: tr('Cari'),
+                  icon: const Icon(Icons.arrow_forward_rounded),
+                  onPressed: busy
+                      ? null
+                      : () => submitMapSearch(mapSearch.text),
+                ),
+              ),
+              onSubmitted: busy ? null : submitMapSearch,
+            ),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  for (final f in [
+                    ('all', tr('Semua')),
+                    ('friends', tr('Teman saya')),
+                    for (final c in mapMerchantCategories)
+                      (c, mapCategoryLabels[c] ?? c),
+                  ])
+                    Padding(
+                      padding: const EdgeInsets.only(right: 6),
+                      child: ChoiceChip(
+                        key: Key('map-filter-${f.$1}'),
+                        label: Text(f.$2),
+                        selected: mapFilter == f.$1,
+                        onSelected: busy
+                            ? null
+                            : (_) => run(() => applyMapFilter(f.$1)),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            if (mapNote.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 6),
+                child: Text(
+                  mapNote,
+                  key: const Key('map-note'),
+                  style: Theme.of(context).textTheme.bodyMedium
+                      ?.copyWith(fontWeight: FontWeight.w700),
+                ),
+              ),
+            if (widget.mapsEnabled) ...[
+              SwitchListTile(
+                key: const Key('show-my-location'),
+                contentPadding: EdgeInsets.zero,
+                secondary: const Icon(Icons.my_location_rounded),
+                title: Text(tr('Tampilkan lokasi saya (area 10 m)')),
+                subtitle: Text(
+                  tr(
+                    'Hanya di peta Anda, berupa area radius 10 m, bukan titik tepat. Tidak dikirim.',
+                  ),
+                ),
+                value: me != null,
+                onChanged: busy ? null : toggleMyLocation,
+              ),
+              SizedBox(
+                height: 320,
+                child: AreaMap(
+                  nearby: mapFilter == 'all' ? nearby : const [],
+                  friends: mapFilter == 'all' || mapFilter == 'friends'
+                      ? friends
+                      : const [],
+                  merchants: mapFilter == 'friends' ? const [] : merchants,
+                  controller: map,
+                  onArea: showArea,
+                  onFriend: (f) => openOwner(f.ownerId),
+                  onMerchant: showMerchant,
+                  onLocate: busy ? null : goToMyLocation,
+                  me: me,
+                ),
+              ),
+            ] else
+              Text(tr('Peta nonaktif; daftar tetap tersedia.')),
+            if (friends.isNotEmpty &&
+                mapFilter != 'search' &&
+                !mapMerchantCategories.contains(mapFilter))
+              ...friends.map(
+                (f) => ListTile(
+                  key: Key('friend-row-${f.ownerId}'),
+                  onTap: () => openOwner(f.ownerId),
+                  leading: const Icon(Icons.people_alt_rounded),
+                  title: Text(f.name),
+                  subtitle: Text(tr('Teman • lokasi perkiraan (±50 m)')),
+                ),
+              ),
+            if (mapFilter != 'all' && mapFilter != 'friends')
+              ...merchants.map(
+                (m) => ListTile(
+                  key: Key('merchant-row-${m.id}'),
+                  onTap: () => showMerchant(m),
+                  leading: Icon(
+                    mapMerchantIcons[m.category] ?? Icons.storefront_rounded,
+                  ),
+                  title: Text(m.name),
+                  subtitle: Text(
+                    [
+                      mapCategoryLabels[m.category] ?? m.category,
+                      if (m.city != null) m.city!,
+                      if (m.distanceKm > 0) '±${m.distanceKm} km',
+                    ].join(' • '),
+                  ),
+                ),
+              ),
+            if (mapFilter == 'all')
+              ...nearby.map(
+                (p) => ListTile(
+                  onTap: () async {
+                    await Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => OwnerProfileScreen(
+                          backend: api,
+                          ownerId: p.ownerId,
+                          picker: widget.picker,
+                        ),
+                      ),
+                    );
+                  },
+                  leading: const Icon(Icons.pets),
+                  title: Text('${p.petName} • ${speciesLabel(p.species)}'),
+                  subtitle: Text(
+                    tr('{0}{1} • di sekitar Anda (±100 m)', [
+                      p.ownerName,
+                      p.breed == null ? '' : ' • ${p.breed}',
+                    ]),
+                  ),
+                  trailing: Wrap(
+                    children: [
+                      IconButton(
+                        tooltip: tr('Laporkan'),
+                        onPressed: busy ? null : () => report(p),
+                        icon: const Icon(Icons.flag_outlined),
+                      ),
+                      IconButton(
+                        tooltip: tr('Blokir'),
+                        onPressed: busy
+                            ? null
+                            : () => run(() async {
+                                await api.block(p.ownerId);
+                                await search();
+                              }),
+                        icon: const Icon(Icons.block),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            const Divider(),
+            TextButton(
+              onPressed: busy ? null : deleteAccount,
+              child: Text(
+                tr('Hapus akun'),
+                style: TextStyle(color: Colors.red),
+              ),
+            ),
+            const SizedBox(height: 8),
+            const PolicyFooter(),
+          ],
+        ),
       ),
     );
   }

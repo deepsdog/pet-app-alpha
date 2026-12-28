@@ -20,26 +20,29 @@ class PoliciesScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: Text(tr('Kebijakan & privasi'))),
-    body: ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
-        for (final d in legalDocuments)
-          Card(
-            child: ListTile(
-              key: ValueKey('policy-${d.$1}'),
-              leading: const Icon(Icons.description_outlined),
-              title: Text(d.$2),
-              trailing: const Icon(Icons.chevron_right_rounded),
-              onTap: () => openPolicy(context, d.$1),
+    body: SafeArea(
+      top: false,
+      child: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          for (final d in legalDocuments)
+            Card(
+              child: ListTile(
+                key: ValueKey('policy-${d.$1}'),
+                leading: const Icon(Icons.description_outlined),
+                title: Text(d.$2),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: () => openPolicy(context, d.$1),
+              ),
             ),
+          const SizedBox(height: 12),
+          Text(
+            tr('Versi web: {0}', [legalBaseUrl]),
+            style: Theme.of(context).textTheme.bodySmall
+                ?.copyWith(color: KumpawColors.inkSoft),
           ),
-        const SizedBox(height: 12),
-        Text(
-          tr('Versi web: {0}', [legalBaseUrl]),
-          style: Theme.of(context).textTheme.bodySmall
-              ?.copyWith(color: KumpawColors.inkSoft),
-        ),
-      ],
+        ],
+      ),
     ),
   );
 }
@@ -51,30 +54,33 @@ class PolicyScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: Text(legalTitle(slug))),
-    body: FutureBuilder<String>(
-      future: (bundle ?? rootBundle).loadString(legalAsset(slug)),
-      builder: (context, snap) {
-        if (snap.hasError) {
-          return Center(child: Text(tr('Kebijakan tidak dapat dimuat.')));
-        }
-        if (!snap.hasData) {
-          return const Center(child: CircularProgressIndicator());
-        }
-        return SelectionArea(
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 40),
-            children: MarkdownLite.render(
-              context,
-              snap.data!,
-              onLink: (target) {
-                if (legalDocuments.any((d) => d.$1 == target)) {
-                  openPolicy(context, target);
-                }
-              },
+    body: SafeArea(
+      top: false,
+      child: FutureBuilder<String>(
+        future: (bundle ?? rootBundle).loadString(legalAsset(slug)),
+        builder: (context, snap) {
+          if (snap.hasError) {
+            return Center(child: Text(tr('Kebijakan tidak dapat dimuat.')));
+          }
+          if (!snap.hasData) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          return SelectionArea(
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 40),
+              children: MarkdownLite.render(
+                context,
+                snap.data!,
+                onLink: (target) {
+                  if (legalDocuments.any((d) => d.$1 == target)) {
+                    openPolicy(context, target);
+                  }
+                },
+              ),
             ),
-          ),
-        );
-      },
+          );
+        },
+      ),
     ),
   );
 }

@@ -211,75 +211,80 @@ class _MerchantListingScreenState extends State<MerchantListingScreen>
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: Text(tr('Tampilkan di peta'))),
-    body: ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
-        if (busy) const LinearProgressIndicator(),
-        Text(
-          widget.businessName,
-          style: Theme.of(context).textTheme.titleLarge,
-        ),
-        const SizedBox(height: 8),
-        Card(
-          color: KumpawColors.cream,
-          child: Padding(
-            padding: const EdgeInsets.all(14),
-            child: Text(
-              tr(
-                'Setelah disetujui tim Kumpaw, pengguna Kumpaw dapat melihat:\n• nama usaha, kategori, dan deskripsi\n• alamat usaha (atau kecamatan bila alamat kosong) dan kota\n• nomor telepon/WhatsApp serta media sosial atau website\n• titik lokasi yang Anda tandai\n\nYang tidak ditampilkan: nama penanggung jawab, email, dan KTP/akta.\n\nJika Anda melayani dari rumah, tandai titik di sekitar area layanan, bukan tepat di rumah. Anda dapat menghapus usaha dari peta kapan saja.',
+    body: SafeArea(
+      top: false,
+      child: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          if (busy) const LinearProgressIndicator(),
+          Text(
+            widget.businessName,
+            style: Theme.of(context).textTheme.titleLarge,
+          ),
+          const SizedBox(height: 8),
+          Card(
+            color: KumpawColors.cream,
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Text(
+                tr(
+                  'Setelah disetujui tim Kumpaw, pengguna Kumpaw dapat melihat:\n• nama usaha, kategori, dan deskripsi\n• alamat usaha (atau kecamatan bila alamat kosong) dan kota\n• nomor telepon/WhatsApp serta media sosial atau website\n• titik lokasi yang Anda tandai\n\nYang tidak ditampilkan: nama penanggung jawab, email, dan KTP/akta.\n\nJika Anda melayani dari rumah, tandai titik di sekitar area layanan, bukan tepat di rumah. Anda dapat menghapus usaha dari peta kapan saja.',
+                ),
               ),
             ),
           ),
-        ),
-        const SizedBox(height: 12),
-        OutlinedButton.icon(
-          key: const Key('listing-point'),
-          onPressed: busy ? null : choose,
-          icon: Icon(
-            point == null
-                ? Icons.add_location_alt_outlined
-                : Icons.check_circle,
-          ),
-          label: Text(
-            point == null
-                ? tr('Tandai lokasi usaha')
-                : tr('Lokasi sudah ditandai - ubah'),
-          ),
-        ),
-        CheckboxListTile(
-          key: const Key('listing-consent'),
-          contentPadding: EdgeInsets.zero,
-          controlAffinity: ListTileControlAffinity.leading,
-          value: consent,
-          onChanged: busy ? null : (v) => setState(() => consent = v ?? false),
-          title: Text(
-            tr(
-              'Saya berwenang mewakili usaha ini, setuju data di atas ditampilkan kepada pengguna Kumpaw, dan menyetujui Ketentuan Merchant.',
+          const SizedBox(height: 12),
+          OutlinedButton.icon(
+            key: const Key('listing-point'),
+            onPressed: busy ? null : choose,
+            icon: Icon(
+              point == null
+                  ? Icons.add_location_alt_outlined
+                  : Icons.check_circle,
+            ),
+            label: Text(
+              point == null
+                  ? tr('Tandai lokasi usaha')
+                  : tr('Lokasi sudah ditandai - ubah'),
             ),
           ),
-        ),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: TextButton(
-            onPressed: () => openPolicy(context, 'merchant'),
-            child: Text(tr('Baca Ketentuan Merchant')),
-          ),
-        ),
-        if (status.isNotEmpty)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 8),
-            child: Text(
-              status,
-              key: const Key('listing-status'),
-              style: const TextStyle(color: KumpawColors.coralDeep),
+          CheckboxListTile(
+            key: const Key('listing-consent'),
+            contentPadding: EdgeInsets.zero,
+            controlAffinity: ListTileControlAffinity.leading,
+            value: consent,
+            onChanged: busy
+                ? null
+                : (v) => setState(() => consent = v ?? false),
+            title: Text(
+              tr(
+                'Saya berwenang mewakili usaha ini, setuju data di atas ditampilkan kepada pengguna Kumpaw, dan menyetujui Ketentuan Merchant.',
+              ),
             ),
           ),
-        FilledButton(
-          key: const Key('listing-submit'),
-          onPressed: busy ? null : submit,
-          child: Text(tr('Setuju dan simpan')),
-        ),
-      ],
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton(
+              onPressed: () => openPolicy(context, 'merchant'),
+              child: Text(tr('Baca Ketentuan Merchant')),
+            ),
+          ),
+          if (status.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Text(
+                status,
+                key: const Key('listing-status'),
+                style: const TextStyle(color: KumpawColors.coralDeep),
+              ),
+            ),
+          FilledButton(
+            key: const Key('listing-submit'),
+            onPressed: busy ? null : submit,
+            child: Text(tr('Setuju dan simpan')),
+          ),
+        ],
+      ),
     ),
   );
 }
@@ -316,45 +321,48 @@ class _MerchantCategoryScreenState extends State<MerchantCategoryScreen>
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: Text(merchantCategoryTitle(widget.category))),
-    body: RefreshIndicator(
-      onRefresh: () => run(load),
-      child: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          if (busy) const LinearProgressIndicator(),
-          if (status.isNotEmpty) Text(status),
-          if (rows != null && rows!.isEmpty)
-            Padding(
-              padding: const EdgeInsets.all(24),
-              child: Text(
-                tr(
-                  'Belum ada usaha terverifikasi di kategori ini. Punya usaha seperti ini? Daftarkan gratis di tab Layanan.',
+    body: SafeArea(
+      top: false,
+      child: RefreshIndicator(
+        onRefresh: () => run(load),
+        child: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            if (busy) const LinearProgressIndicator(),
+            if (status.isNotEmpty) Text(status),
+            if (rows != null && rows!.isEmpty)
+              Padding(
+                padding: const EdgeInsets.all(24),
+                child: Text(
+                  tr(
+                    'Belum ada usaha terverifikasi di kategori ini. Punya usaha seperti ini? Daftarkan gratis di tab Layanan.',
+                  ),
+                  key: const Key('category-empty'),
+                  textAlign: TextAlign.center,
                 ),
-                key: const Key('category-empty'),
-                textAlign: TextAlign.center,
               ),
-            ),
-          for (final m in rows ?? const <Merchant>[])
-            Card(
-              child: ListTile(
-                key: Key('category-merchant-${m.id}'),
-                leading: Icon(
-                  mapMerchantIcons[m.category] ?? Icons.storefront_rounded,
+            for (final m in rows ?? const <Merchant>[])
+              Card(
+                child: ListTile(
+                  key: Key('category-merchant-${m.id}'),
+                  leading: Icon(
+                    mapMerchantIcons[m.category] ?? Icons.storefront_rounded,
+                  ),
+                  title: Text(m.name),
+                  subtitle: Text(
+                    [
+                      if (m.isFeatured) tr('Bersponsor'),
+                      if (m.city != null) m.city!,
+                      if (m.distanceKm > 0) '±${m.distanceKm} km',
+                    ].join(' • '),
+                  ),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () =>
+                      showMerchantSheet(context, m, backend: widget.backend),
                 ),
-                title: Text(m.name),
-                subtitle: Text(
-                  [
-                    if (m.isFeatured) tr('Bersponsor'),
-                    if (m.city != null) m.city!,
-                    if (m.distanceKm > 0) '±${m.distanceKm} km',
-                  ].join(' • '),
-                ),
-                trailing: const Icon(Icons.chevron_right_rounded),
-                onTap: () =>
-                    showMerchantSheet(context, m, backend: widget.backend),
               ),
-            ),
-        ],
+          ],
+        ),
       ),
     ),
   );

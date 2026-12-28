@@ -85,76 +85,81 @@ class _PhoneVerifyScreenState extends State<PhoneVerifyScreen> {
     final to = sentTo;
     return Scaffold(
       appBar: AppBar(title: Text(tr('Verifikasi nomor HP'))),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: to == null
-            ? [
-                Text(
-                  tr(
-                    'Kami mengirim kode 6 angka lewat WhatsApp untuk memastikan nomor ini milik Anda. Nomor Anda tidak ditampilkan kepada pengguna lain. Teman yang menyimpan nomor Anda baru bisa menemukan Anda setelah "Teman bisa menemukan saya" dinyalakan.',
+      body: SafeArea(
+        top: false,
+        child: ListView(
+          padding: const EdgeInsets.all(16),
+          children: to == null
+              ? [
+                  Text(
+                    tr(
+                      'Kami mengirim kode 6 angka lewat WhatsApp untuk memastikan nomor ini milik Anda. Nomor Anda tidak ditampilkan kepada pengguna lain. Teman yang menyimpan nomor Anda baru bisa menemukan Anda setelah "Teman bisa menemukan saya" dinyalakan.',
+                    ),
                   ),
-                ),
-                const SizedBox(height: 16),
-                TextField(
-                  key: const ValueKey('phone-number'),
-                  controller: number,
-                  keyboardType: TextInputType.phone,
-                  autofillHints: const [AutofillHints.telephoneNumber],
-                  decoration: InputDecoration(
-                    labelText: tr('Nomor WhatsApp Anda'),
-                    hintText: '0812 3456 7890',
+                  const SizedBox(height: 16),
+                  TextField(
+                    key: const ValueKey('phone-number'),
+                    controller: number,
+                    keyboardType: TextInputType.phone,
+                    autofillHints: const [AutofillHints.telephoneNumber],
+                    decoration: InputDecoration(
+                      labelText: tr('Nomor WhatsApp Anda'),
+                      hintText: '0812 3456 7890',
+                    ),
+                    onSubmitted: (_) => send(indonesianMobile(number.text)),
                   ),
-                  onSubmitted: (_) => send(indonesianMobile(number.text)),
-                ),
-                const SizedBox(height: 16),
-                FilledButton(
-                  key: const ValueKey('phone-send'),
-                  onPressed: busy
-                      ? null
-                      : () => send(indonesianMobile(number.text)),
-                  child: Text(tr('Kirim kode')),
-                ),
-                ..._feedback(),
-              ]
-            : [
-                Text(tr('Masukkan kode yang dikirim ke WhatsApp +{0}.', [to])),
-                const SizedBox(height: 16),
-                TextField(
-                  key: const ValueKey('phone-code'),
-                  controller: code,
-                  autofocus: true,
-                  keyboardType: TextInputType.number,
-                  maxLength: 6,
-                  autofillHints: const [AutofillHints.oneTimeCode],
-                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                  decoration: InputDecoration(labelText: tr('Kode 6 angka')),
-                  onSubmitted: (_) => verify(),
-                ),
-                FilledButton(
-                  key: const ValueKey('phone-verify'),
-                  onPressed: busy ? null : verify,
-                  child: Text(tr('Verifikasi')),
-                ),
-                TextButton(
-                  key: const ValueKey('phone-resend'),
-                  onPressed: busy || wait > 0 ? null : () => send(to),
-                  child: Text(
-                    wait > 0
-                        ? tr('Kirim ulang dalam {0} detik', [wait])
-                        : tr('Kirim ulang kode'),
+                  const SizedBox(height: 16),
+                  FilledButton(
+                    key: const ValueKey('phone-send'),
+                    onPressed: busy
+                        ? null
+                        : () => send(indonesianMobile(number.text)),
+                    child: Text(tr('Kirim kode')),
                   ),
-                ),
-                TextButton(
-                  onPressed: busy
-                      ? null
-                      : () => setState(() {
-                          sentTo = null;
-                          error = null;
-                        }),
-                  child: Text(tr('Ganti nomor')),
-                ),
-                ..._feedback(),
-              ],
+                  ..._feedback(),
+                ]
+              : [
+                  Text(
+                    tr('Masukkan kode yang dikirim ke WhatsApp +{0}.', [to]),
+                  ),
+                  const SizedBox(height: 16),
+                  TextField(
+                    key: const ValueKey('phone-code'),
+                    controller: code,
+                    autofocus: true,
+                    keyboardType: TextInputType.number,
+                    maxLength: 6,
+                    autofillHints: const [AutofillHints.oneTimeCode],
+                    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                    decoration: InputDecoration(labelText: tr('Kode 6 angka')),
+                    onSubmitted: (_) => verify(),
+                  ),
+                  FilledButton(
+                    key: const ValueKey('phone-verify'),
+                    onPressed: busy ? null : verify,
+                    child: Text(tr('Verifikasi')),
+                  ),
+                  TextButton(
+                    key: const ValueKey('phone-resend'),
+                    onPressed: busy || wait > 0 ? null : () => send(to),
+                    child: Text(
+                      wait > 0
+                          ? tr('Kirim ulang dalam {0} detik', [wait])
+                          : tr('Kirim ulang kode'),
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: busy
+                        ? null
+                        : () => setState(() {
+                            sentTo = null;
+                            error = null;
+                          }),
+                    child: Text(tr('Ganti nomor')),
+                  ),
+                  ..._feedback(),
+                ],
+        ),
       ),
     );
   }

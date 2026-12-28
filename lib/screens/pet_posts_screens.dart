@@ -7,6 +7,7 @@ import 'package:video_player/video_player.dart';
 
 import '../services/backend.dart';
 import '../services/flash.dart';
+import '../services/local_video.dart';
 import '../services/pet_posts.dart';
 import '../services/social.dart';
 import '../services/video_meta.dart';
@@ -15,6 +16,7 @@ import '../theme.dart';
 import 'feed_preferences_screen.dart';
 import 'feed_scroll.dart';
 import 'flash_screens.dart';
+import 'media_preview_screen.dart';
 import 'paw.dart';
 import 'profile_screens.dart';
 import 'search_screen.dart';
@@ -1367,36 +1369,7 @@ class _PostVideoState extends State<PostVideo> {
         ),
       );
     }
-    return AspectRatio(
-      aspectRatio: ctrl.value.aspectRatio == 0 ? 1 : ctrl.value.aspectRatio,
-      child: GestureDetector(
-        onTap: () =>
-            setState(() => ctrl.value.isPlaying ? ctrl.pause() : ctrl.play()),
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            VideoPlayer(ctrl),
-            ValueListenableBuilder<VideoPlayerValue>(
-              valueListenable: ctrl,
-              builder: (_, v, _) => v.isPlaying
-                  ? const SizedBox.shrink()
-                  : Center(
-                      child: Icon(
-                        Icons.play_circle_fill_rounded,
-                        size: 72,
-                        color: Colors.white,
-                        semanticLabel: tr('Putar video'),
-                      ),
-                    ),
-            ),
-            Align(
-              alignment: Alignment.bottomCenter,
-              child: VideoProgressIndicator(ctrl, allowScrubbing: true),
-            ),
-          ],
-        ),
-      ),
-    );
+    return VideoSurface(ctrl);
   }
 }
 
@@ -1971,12 +1944,14 @@ class CreatePostScreen extends StatefulWidget {
   final PostsBackend posts;
   final PhotoPicker photoPicker;
   final VideoPicker videoPicker;
+  final LocalVideoOpener openVideo;
   const CreatePostScreen({
     super.key,
     required this.backend,
     required this.posts,
     required this.photoPicker,
     this.videoPicker = pickVideo,
+    this.openVideo = openLocalVideo,
   });
   @override
   State<CreatePostScreen> createState() => _CreatePostScreenState();
@@ -2092,28 +2067,59 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
     if (mounted) Navigator.of(context).pop(true);
   });
 
+  void openPreview(PreparedMedia m) {
+    FocusScope.of(context).unfocus();
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => MediaPreviewScreen(
+          media: m,
+          caption: caption.text,
+          openVideo: widget.openVideo,
+        ),
+      ),
+    );
+  }
+
   Widget preview(PreparedMedia m) => ClipRRect(
     borderRadius: BorderRadius.circular(16),
     child: AspectRatio(
       aspectRatio: 1,
-      child: m.isVideo
-          ? Stack(
-              fit: StackFit.expand,
-              children: [
-                if (m.thumb != null)
-                  Image.memory(m.thumb!, fit: BoxFit.cover)
-                else
-                  const ColoredBox(color: KumpawColors.peach),
-                Center(
-                  child: _Badge(
-                    icon: Icons.videocam_rounded,
-                    text:
-                        ' ${durationLabel(m.durationS)}  ${sizeLabel(m.bytes.length)}',
-                  ),
-                ),
-              ],
-            )
-          : Image.memory(m.bytes, fit: BoxFit.cover),
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          if (!m.isVideo)
+            Image.memory(m.bytes, fit: BoxFit.cover)
+          else if (m.thumb != null)
+            Image.memory(m.thumb!, fit: BoxFit.cover)
+          else
+            const ColoredBox(color: KumpawColors.peach),
+          if (m.isVideo)
+            Positioned(
+              top: 12,
+              left: 12,
+              child: _Badge(
+                icon: Icons.videocam_rounded,
+                text:
+                    ' ${durationLabel(m.durationS)}  ${sizeLabel(m.bytes.length)}',
+              ),
+            ),
+          // On the picture, so that Terbitkan does not move further down.
+          Align(
+            alignment: const Alignment(0, .9),
+            child: FilledButton.icon(
+              key: const ValueKey('preview-post'),
+              style: FilledButton.styleFrom(minimumSize: const Size(0, 48)),
+              onPressed: busy ? null : () => openPreview(m),
+              icon: Icon(
+                m.isVideo
+                    ? Icons.play_arrow_rounded
+                    : Icons.visibility_outlined,
+              ),
+              label: Text(tr('Pratinjau')),
+            ),
+          ),
+        ],
+      ),
     ),
   );
 
@@ -2122,138 +2128,146 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
     final list = pets;
     return Scaffold(
       appBar: AppBar(title: Text(tr('Unggah foto/video anabul'))),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          Card(
-            color: KumpawColors.labelBg,
-            child: Padding(
-              padding: EdgeInsets.all(12),
-              child: Text(
-                tr(
-                  'Khusus foto dan video hewan peliharaan. Foto harus memperlihatkan hewan: foto orang saja atau tempat saja ditolak otomatis, foto Anda bersama hewan boleh. Unggahan yang bukan hewan peliharaan, berisi kekerasan terhadap hewan, atau konten tidak pantas akan disembunyikan dan dapat dihapus. Lokasi dan data kamera dihapus otomatis sebelum diunggah. Video maks. {0} detik dan 20 MB.',
-                  [maxVideoSeconds],
+      body: SafeArea(
+        top: false,
+        child: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            Card(
+              color: KumpawColors.labelBg,
+              child: Padding(
+                padding: EdgeInsets.all(12),
+                child: Text(
+                  tr(
+                    'Khusus foto dan video hewan peliharaan. Foto harus memperlihatkan hewan: foto orang saja atau tempat saja ditolak otomatis, foto Anda bersama hewan boleh. Unggahan yang bukan hewan peliharaan, berisi kekerasan terhadap hewan, atau konten tidak pantas akan disembunyikan dan dapat dihapus. Lokasi dan data kamera dihapus otomatis sebelum diunggah. Video maks. {0} detik dan 20 MB.',
+                    [maxVideoSeconds],
+                  ),
+                  style: TextStyle(color: KumpawColors.labelText),
                 ),
-                style: TextStyle(color: KumpawColors.labelText),
               ),
             ),
-          ),
-          const SizedBox(height: 12),
-          if (media != null)
-            preview(media!)
-          else
-            Container(
-              key: const ValueKey('post-media-placeholder'),
-              height: 160,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: KumpawColors.labelBg,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: const Color(0xfff2d6c6), width: 1.5),
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    Icons.add_a_photo_outlined,
-                    color: KumpawColors.labelText,
-                    size: 36,
+            const SizedBox(height: 12),
+            if (media != null)
+              preview(media!)
+            else
+              Container(
+                key: const ValueKey('post-media-placeholder'),
+                height: 160,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: KumpawColors.labelBg,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(
+                    color: const Color(0xfff2d6c6),
+                    width: 1.5,
                   ),
-                  SizedBox(height: 8),
-                  Text(
-                    tr('Pilih foto atau video anabul Anda di bawah'),
-                    style: TextStyle(color: KumpawColors.labelText),
-                  ),
-                ],
-              ),
-            ),
-          const SizedBox(height: 12),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              OutlinedButton.icon(
-                key: const ValueKey('pick-photo'),
-                onPressed: busy ? null : choosePhoto,
-                icon: const Icon(Icons.photo_outlined),
-                label: Text(tr('Pilih foto')),
-              ),
-              OutlinedButton.icon(
-                key: const ValueKey('pick-video'),
-                onPressed: busy ? null : chooseVideo,
-                icon: const Icon(Icons.videocam_outlined),
-                label: Text(tr('Pilih video')),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          if (list == null)
-            const LinearProgressIndicator()
-          else if (list.isEmpty)
-            Text(
-              tr(
-                'Tambahkan hewan peliharaan dulu di tab Beranda (bagian "Peliharaan saya"), lalu kembali ke sini.',
-              ),
-            )
-          else
-            DropdownButton<String>(
-              key: const ValueKey('post-pet'),
-              isExpanded: true,
-              hint: Text(tr('Hewan di foto/video ini')),
-              value: petId,
-              items: [
-                for (final p in list)
-                  DropdownMenuItem(
-                    value: '${p['id']}',
-                    child: Text(
-                      '${p['name']} (${speciesLabel('${p['species']}')})',
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.add_a_photo_outlined,
+                      color: KumpawColors.labelText,
+                      size: 36,
                     ),
-                  ),
-              ],
-              onChanged: busy ? null : (v) => setState(() => petId = v),
-            ),
-          TextField(
-            key: const ValueKey('post-caption'),
-            controller: caption,
-            maxLength: maxCaption,
-            maxLines: 4,
-            minLines: 1,
-            decoration: InputDecoration(
-              labelText: tr('Keterangan (opsional)'),
-              helperText: tr(
-                'Tambahkan tagar agar mudah ditemukan, misalnya #kucinglucu',
+                    SizedBox(height: 8),
+                    Text(
+                      tr('Pilih foto atau video anabul Anda di bawah'),
+                      style: TextStyle(color: KumpawColors.labelText),
+                    ),
+                  ],
+                ),
               ),
-              helperMaxLines: 2,
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                OutlinedButton.icon(
+                  key: const ValueKey('pick-photo'),
+                  onPressed: busy ? null : choosePhoto,
+                  icon: const Icon(Icons.photo_outlined),
+                  label: Text(tr('Pilih foto')),
+                ),
+                OutlinedButton.icon(
+                  key: const ValueKey('pick-video'),
+                  onPressed: busy ? null : chooseVideo,
+                  icon: const Icon(Icons.videocam_outlined),
+                  label: Text(tr('Pilih video')),
+                ),
+              ],
             ),
-          ),
-          SwitchListTile(
-            key: const ValueKey('post-public'),
-            contentPadding: EdgeInsets.zero,
-            value: public,
-            onChanged: busy ? null : (v) => setState(() => public = v),
-            secondary: Icon(
-              public ? Icons.public_rounded : Icons.people_alt_outlined,
+            const SizedBox(height: 12),
+            if (list == null)
+              const LinearProgressIndicator()
+            else if (list.isEmpty)
+              Text(
+                tr(
+                  'Tambahkan hewan peliharaan dulu di tab Beranda (bagian "Peliharaan saya"), lalu kembali ke sini.',
+                ),
+              )
+            else
+              DropdownButton<String>(
+                key: const ValueKey('post-pet'),
+                isExpanded: true,
+                hint: Text(tr('Hewan di foto/video ini')),
+                value: petId,
+                items: [
+                  for (final p in list)
+                    DropdownMenuItem(
+                      value: '${p['id']}',
+                      child: Text(
+                        '${p['name']} (${speciesLabel('${p['species']}')})',
+                      ),
+                    ),
+                ],
+                onChanged: busy ? null : (v) => setState(() => petId = v),
+              ),
+            TextField(
+              key: const ValueKey('post-caption'),
+              controller: caption,
+              maxLength: maxCaption,
+              maxLines: 4,
+              minLines: 1,
+              decoration: InputDecoration(
+                labelText: tr('Keterangan (opsional)'),
+                helperText: tr(
+                  'Tambahkan tagar agar mudah ditemukan, misalnya #kucinglucu',
+                ),
+                helperMaxLines: 2,
+              ),
             ),
-            title: Text(tr('Publik')),
-            subtitle: Text(
-              public
-                  ? tr('Terlihat oleh semua pengguna Kumpaw di tab Jelajah.')
-                  : tr('Mati: hanya teman Anda (dan orang di sekitar ±100 m).'),
+            SwitchListTile(
+              key: const ValueKey('post-public'),
+              contentPadding: EdgeInsets.zero,
+              value: public,
+              onChanged: busy ? null : (v) => setState(() => public = v),
+              secondary: Icon(
+                public ? Icons.public_rounded : Icons.people_alt_outlined,
+              ),
+              title: Text(tr('Publik')),
+              subtitle: Text(
+                public
+                    ? tr('Terlihat oleh semua pengguna Kumpaw di tab Jelajah.')
+                    : tr(
+                        'Mati: hanya teman Anda (dan orang di sekitar ±100 m).',
+                      ),
+              ),
             ),
-          ),
-          if (busy) const LinearProgressIndicator(),
-          if (status.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 8),
-              child: Text(status),
+            if (busy) const LinearProgressIndicator(),
+            if (status.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                child: Text(status),
+              ),
+            FilledButton.icon(
+              key: const ValueKey('publish-post'),
+              onPressed: busy || list == null || list.isEmpty ? null : publish,
+              icon: const Icon(Icons.send_rounded),
+              label: Text(tr('Terbitkan')),
             ),
-          FilledButton.icon(
-            key: const ValueKey('publish-post'),
-            onPressed: busy || list == null || list.isEmpty ? null : publish,
-            icon: const Icon(Icons.send_rounded),
-            label: Text(tr('Terbitkan')),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

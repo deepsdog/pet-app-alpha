@@ -92,69 +92,72 @@ class _PolicyConsentGateState extends State<PolicyConsentGate> {
         title: const Text('Kumpaw'),
         actions: const [LanguageButton()],
       ),
-      body: needed == null && busy
-          ? const Center(child: CircularProgressIndicator())
-          : ListView(
-              padding: const EdgeInsets.all(24),
-              children: [
-                if (needed == true) ...[
-                  Text(
-                    tr('Satu langkah lagi'),
-                    style: t.headlineSmall,
-                    textAlign: TextAlign.center,
-                  ),
-                  const SizedBox(height: 12),
-                  Text(
-                    tr(
-                      'Sebelum memakai Kumpaw, baca dan setujui Syarat & Ketentuan dan Kebijakan Privasi kami.',
+      body: SafeArea(
+        top: false,
+        child: needed == null && busy
+            ? const Center(child: CircularProgressIndicator())
+            : ListView(
+                padding: const EdgeInsets.all(24),
+                children: [
+                  if (needed == true) ...[
+                    Text(
+                      tr('Satu langkah lagi'),
+                      style: t.headlineSmall,
+                      textAlign: TextAlign.center,
                     ),
-                    textAlign: TextAlign.center,
-                  ),
-                  const PolicyFooter(slugs: ['privacy', 'terms']),
-                  const SizedBox(height: 8),
-                  CheckboxListTile(
-                    key: const ValueKey('consent-box'),
-                    contentPadding: EdgeInsets.zero,
-                    controlAffinity: ListTileControlAffinity.leading,
-                    value: agreed,
-                    onChanged: busy
-                        ? null
-                        : (v) => setState(() => agreed = v ?? false),
-                    title: Text(
+                    const SizedBox(height: 12),
+                    Text(
                       tr(
-                        'Saya berusia 13 tahun ke atas (jika di bawah 18 tahun, dengan izin orang tua/wali) dan menyetujui Syarat & Ketentuan dan Kebijakan Privasi Kumpaw.',
+                        'Sebelum memakai Kumpaw, baca dan setujui Syarat & Ketentuan dan Kebijakan Privasi kami.',
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                    const PolicyFooter(slugs: ['privacy', 'terms']),
+                    const SizedBox(height: 8),
+                    CheckboxListTile(
+                      key: const ValueKey('consent-box'),
+                      contentPadding: EdgeInsets.zero,
+                      controlAffinity: ListTileControlAffinity.leading,
+                      value: agreed,
+                      onChanged: busy
+                          ? null
+                          : (v) => setState(() => agreed = v ?? false),
+                      title: Text(
+                        tr(
+                          'Saya berusia 13 tahun ke atas (jika di bawah 18 tahun, dengan izin orang tua/wali) dan menyetujui Syarat & Ketentuan dan Kebijakan Privasi Kumpaw.',
+                        ),
                       ),
                     ),
-                  ),
-                  const SizedBox(height: 8),
-                  FilledButton(
-                    key: const ValueKey('consent-continue'),
-                    onPressed: busy || !agreed ? null : accept,
-                    child: Text(tr('Lanjut')),
-                  ),
+                    const SizedBox(height: 8),
+                    FilledButton(
+                      key: const ValueKey('consent-continue'),
+                      onPressed: busy || !agreed ? null : accept,
+                      child: Text(tr('Lanjut')),
+                    ),
+                    TextButton(
+                      key: const ValueKey('consent-refuse'),
+                      onPressed: busy ? null : refuse,
+                      child: Text(tr('Tidak setuju dan hapus akun')),
+                    ),
+                  ] else
+                    FilledButton(
+                      key: const ValueKey('consent-retry'),
+                      onPressed: busy ? null : check,
+                      child: Text(tr('Coba lagi')),
+                    ),
                   TextButton(
-                    key: const ValueKey('consent-refuse'),
-                    onPressed: busy ? null : refuse,
-                    child: Text(tr('Tidak setuju dan hapus akun')),
+                    key: const ValueKey('consent-signout'),
+                    onPressed: busy ? null : () => run(widget.consent.signOut),
+                    child: Text(tr('Keluar')),
                   ),
-                ] else
-                  FilledButton(
-                    key: const ValueKey('consent-retry'),
-                    onPressed: busy ? null : check,
-                    child: Text(tr('Coba lagi')),
-                  ),
-                TextButton(
-                  key: const ValueKey('consent-signout'),
-                  onPressed: busy ? null : () => run(widget.consent.signOut),
-                  child: Text(tr('Keluar')),
-                ),
-                if (status.isNotEmpty)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 12),
-                    child: Text(status, textAlign: TextAlign.center),
-                  ),
-              ],
-            ),
+                  if (status.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 12),
+                      child: Text(status, textAlign: TextAlign.center),
+                    ),
+                ],
+              ),
+      ),
     );
   }
 }

@@ -525,37 +525,40 @@ class _SearchScreenState extends State<SearchScreen> {
         ),
       ),
     ),
-    body: Column(
-      children: [
-        if (shown.isNotEmpty)
-          SizedBox(
-            height: 52,
-            child: ListView(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              children: [
-                for (final k in SearchKind.values)
-                  Padding(
-                    padding: const EdgeInsets.only(right: 6),
-                    child: ChoiceChip(
-                      key: ValueKey('search-kind-${k.name}'),
-                      label: Text(_label(k)),
-                      selected: kind == k,
-                      onSelected: (_) => setState(() => kind = k),
+    body: SafeArea(
+      top: false,
+      child: Column(
+        children: [
+          if (shown.isNotEmpty)
+            SizedBox(
+              height: 52,
+              child: ListView(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                children: [
+                  for (final k in SearchKind.values)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 6),
+                      child: ChoiceChip(
+                        key: ValueKey('search-kind-${k.name}'),
+                        label: Text(_label(k)),
+                        selected: kind == k,
+                        onSelected: (_) => setState(() => kind = k),
+                      ),
                     ),
-                  ),
-              ],
+                ],
+              ),
+            ),
+          if (loading) const LinearProgressIndicator(),
+          Expanded(
+            child: ListView(
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+              padding: const EdgeInsets.only(bottom: 24),
+              children: shown.isEmpty ? start() : results(),
             ),
           ),
-        if (loading) const LinearProgressIndicator(),
-        Expanded(
-          child: ListView(
-            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-            padding: const EdgeInsets.only(bottom: 24),
-            children: shown.isEmpty ? start() : results(),
-          ),
-        ),
-      ],
+        ],
+      ),
     ),
   );
 }

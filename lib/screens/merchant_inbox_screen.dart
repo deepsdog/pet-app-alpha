@@ -130,77 +130,80 @@ class _MerchantInboxScreenState extends State<MerchantInboxScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: Text(tr('Pendaftar merchant'))),
-    body: RefreshIndicator(
-      onRefresh: load,
-      child: ListView(
-        padding: const EdgeInsets.all(12),
-        children: [
-          Wrap(
-            spacing: 6,
-            runSpacing: 6,
-            children: [
-              ChoiceChip(
-                key: const Key('inbox-filter-all'),
-                label: Text(tr('Semua')),
-                selected: filter == null,
-                onSelected: (_) {
-                  setState(() => filter = null);
-                  load();
-                },
-              ),
-              for (final f in inboxFilters)
+    body: SafeArea(
+      top: false,
+      child: RefreshIndicator(
+        onRefresh: load,
+        child: ListView(
+          padding: const EdgeInsets.all(12),
+          children: [
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
                 ChoiceChip(
-                  key: Key('inbox-filter-$f'),
-                  label: Text(inboxFilterLabel(f)),
-                  selected: filter == f,
+                  key: const Key('inbox-filter-all'),
+                  label: Text(tr('Semua')),
+                  selected: filter == null,
                   onSelected: (_) {
-                    setState(() => filter = f);
+                    setState(() => filter = null);
                     load();
                   },
                 ),
-            ],
-          ),
-          if (busy) const LinearProgressIndicator(),
-          if (status.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 8),
-              child: Text(status),
+                for (final f in inboxFilters)
+                  ChoiceChip(
+                    key: Key('inbox-filter-$f'),
+                    label: Text(inboxFilterLabel(f)),
+                    selected: filter == f,
+                    onSelected: (_) {
+                      setState(() => filter = f);
+                      load();
+                    },
+                  ),
+              ],
             ),
-          if (!busy && rows.isEmpty)
-            Padding(
-              padding: const EdgeInsets.all(24),
-              child: Text(
-                tr('Belum ada pendaftar di daftar ini.'),
-                textAlign: TextAlign.center,
+            if (busy) const LinearProgressIndicator(),
+            if (status.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                child: Text(status),
               ),
-            ),
-          for (final a in rows)
-            Card(
-              key: Key('inbox-${a.id}'),
-              child: ListTile(
-                leading: const Icon(Icons.storefront_outlined),
-                title: Text(a.businessName),
-                subtitle: Text(
-                  '${a.contactName} • ${a.phone}\n'
-                  '${a.categories.map(merchantCategoryTitle).join(', ')} • ${a.area}, ${a.city}\n'
-                  '${inboxFilterLabel(a.status)} • ${_date(a.createdAt)}',
+            if (!busy && rows.isEmpty)
+              Padding(
+                padding: const EdgeInsets.all(24),
+                child: Text(
+                  tr('Belum ada pendaftar di daftar ini.'),
+                  textAlign: TextAlign.center,
                 ),
-                isThreeLine: true,
-                onTap: () async {
-                  await Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => MerchantApplicationDetail(
-                        inbox: widget.inbox,
-                        application: a,
-                        open: widget.open,
-                      ),
-                    ),
-                  );
-                  await load();
-                },
               ),
-            ),
-        ],
+            for (final a in rows)
+              Card(
+                key: Key('inbox-${a.id}'),
+                child: ListTile(
+                  leading: const Icon(Icons.storefront_outlined),
+                  title: Text(a.businessName),
+                  subtitle: Text(
+                    '${a.contactName} • ${a.phone}\n'
+                    '${a.categories.map(merchantCategoryTitle).join(', ')} • ${a.area}, ${a.city}\n'
+                    '${inboxFilterLabel(a.status)} • ${_date(a.createdAt)}',
+                  ),
+                  isThreeLine: true,
+                  onTap: () async {
+                    await Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => MerchantApplicationDetail(
+                          inbox: widget.inbox,
+                          application: a,
+                          open: widget.open,
+                        ),
+                      ),
+                    );
+                    await load();
+                  },
+                ),
+              ),
+          ],
+        ),
       ),
     ),
   );
@@ -317,133 +320,136 @@ class _MerchantApplicationDetailState extends State<MerchantApplicationDetail> {
     final maps = MapsLink.tryParse(a.mapsUrl ?? '')?.url;
     return Scaffold(
       appBar: AppBar(title: Text(a.businessName)),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          if (busy) const LinearProgressIndicator(),
-          Text(
-            tr('Status: {0}', [inboxFilterLabel(current)]),
-            key: const Key('inbox-detail-status'),
-            style: Theme.of(context).textTheme.titleMedium,
-          ),
-          Text(applicationStatusLabels[current] ?? ''),
-          const SizedBox(height: 12),
-          row(tr('Kontak'), a.contactName),
-          row(tr('Telepon'), a.phone),
-          row('Email', a.email),
-          row(
-            tr('Kategori'),
-            a.categories.map(merchantCategoryTitle).join(', '),
-          ),
-          row(tr('Wilayah'), '${a.area}, ${a.city}'),
-          row(tr('Alamat'), a.address),
-          if (maps == null) row('Google Maps', tr('Link tidak diisi')),
-          row(tr('Media sosial'), a.social),
-          row(tr('Deskripsi'), a.description),
-          row(tr('Jenis pendaftar'), a.applicantType),
-          row(tr('Dokumen'), a.documentType),
-          row(tr('Dikirim'), _date(a.createdAt)),
-          row(
-            tr('Peta'),
-            !a.canList
-                ? tr('Pemilik belum menandai lokasi dan menyetujui tampil')
-                : current == 'approved'
-                ? tr('Tampil di peta')
-                : tr('Siap; tampil begitu Anda menyetujui'),
-          ),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              FilledButton.icon(
-                key: const Key('inbox-whatsapp'),
-                onPressed: () => widget.open(whatsAppUri(a.phone, greeting)),
-                icon: const Icon(Icons.chat_rounded),
-                label: const Text('WhatsApp'),
-              ),
-              OutlinedButton.icon(
-                key: const Key('inbox-call'),
-                onPressed: () => widget.open(
-                  Uri(
-                    scheme: 'tel',
-                    path: a.phone.replaceAll(RegExp(r'[^0-9+]'), ''),
-                  ),
+      body: SafeArea(
+        top: false,
+        child: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            if (busy) const LinearProgressIndicator(),
+            Text(
+              tr('Status: {0}', [inboxFilterLabel(current)]),
+              key: const Key('inbox-detail-status'),
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            Text(applicationStatusLabels[current] ?? ''),
+            const SizedBox(height: 12),
+            row(tr('Kontak'), a.contactName),
+            row(tr('Telepon'), a.phone),
+            row('Email', a.email),
+            row(
+              tr('Kategori'),
+              a.categories.map(merchantCategoryTitle).join(', '),
+            ),
+            row(tr('Wilayah'), '${a.area}, ${a.city}'),
+            row(tr('Alamat'), a.address),
+            if (maps == null) row('Google Maps', tr('Link tidak diisi')),
+            row(tr('Media sosial'), a.social),
+            row(tr('Deskripsi'), a.description),
+            row(tr('Jenis pendaftar'), a.applicantType),
+            row(tr('Dokumen'), a.documentType),
+            row(tr('Dikirim'), _date(a.createdAt)),
+            row(
+              tr('Peta'),
+              !a.canList
+                  ? tr('Pemilik belum menandai lokasi dan menyetujui tampil')
+                  : current == 'approved'
+                  ? tr('Tampil di peta')
+                  : tr('Siap; tampil begitu Anda menyetujui'),
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                FilledButton.icon(
+                  key: const Key('inbox-whatsapp'),
+                  onPressed: () => widget.open(whatsAppUri(a.phone, greeting)),
+                  icon: const Icon(Icons.chat_rounded),
+                  label: const Text('WhatsApp'),
                 ),
-                icon: const Icon(Icons.call_rounded),
-                label: Text(tr('Telepon')),
-              ),
-              if (a.email != null && a.email!.isNotEmpty)
                 OutlinedButton.icon(
-                  key: const Key('inbox-email'),
+                  key: const Key('inbox-call'),
                   onPressed: () => widget.open(
                     Uri(
-                      scheme: 'mailto',
-                      path: a.email,
-                      query:
-                          'subject=${Uri.encodeComponent(tr('Pendaftaran merchant Kumpaw'))}',
+                      scheme: 'tel',
+                      path: a.phone.replaceAll(RegExp(r'[^0-9+]'), ''),
                     ),
                   ),
-                  icon: const Icon(Icons.email_outlined),
-                  label: const Text('Email'),
+                  icon: const Icon(Icons.call_rounded),
+                  label: Text(tr('Telepon')),
                 ),
-              if (maps != null)
-                OutlinedButton.icon(
-                  key: const Key('inbox-maps'),
-                  onPressed: () => widget.open(maps),
-                  icon: const Icon(Icons.map_outlined),
-                  label: Text(tr('Buka di Google Maps')),
-                ),
-              if (a.canList)
-                OutlinedButton.icon(
-                  key: const Key('inbox-point'),
-                  onPressed: () => widget.open(
-                    MapsLink.pointUrl(LatLng(a.listingLat!, a.listingLng!)),
+                if (a.email != null && a.email!.isNotEmpty)
+                  OutlinedButton.icon(
+                    key: const Key('inbox-email'),
+                    onPressed: () => widget.open(
+                      Uri(
+                        scheme: 'mailto',
+                        path: a.email,
+                        query:
+                            'subject=${Uri.encodeComponent(tr('Pendaftaran merchant Kumpaw'))}',
+                      ),
+                    ),
+                    icon: const Icon(Icons.email_outlined),
+                    label: const Text('Email'),
                   ),
-                  icon: const Icon(Icons.place_outlined),
-                  label: Text(tr('Lihat titik lokasi')),
+                if (maps != null)
+                  OutlinedButton.icon(
+                    key: const Key('inbox-maps'),
+                    onPressed: () => widget.open(maps),
+                    icon: const Icon(Icons.map_outlined),
+                    label: Text(tr('Buka di Google Maps')),
+                  ),
+                if (a.canList)
+                  OutlinedButton.icon(
+                    key: const Key('inbox-point'),
+                    onPressed: () => widget.open(
+                      MapsLink.pointUrl(LatLng(a.listingLat!, a.listingLng!)),
+                    ),
+                    icon: const Icon(Icons.place_outlined),
+                    label: Text(tr('Lihat titik lokasi')),
+                  ),
+                if (a.documentPath != null)
+                  OutlinedButton.icon(
+                    key: const Key('inbox-document'),
+                    onPressed: busy ? null : openDocument,
+                    icon: const Icon(Icons.description_outlined),
+                    label: Text(tr('Lihat dokumen')),
+                  ),
+              ],
+            ),
+            const Divider(height: 32),
+            TextField(
+              key: const Key('inbox-note'),
+              controller: note,
+              maxLength: 500,
+              maxLines: 3,
+              decoration: InputDecoration(
+                labelText: tr('Catatan internal (opsional)'),
+                helperText: tr(
+                  'Pendaftar melihat statusnya di aplikasi, tetapi tidak melihat catatan ini.',
                 ),
-              if (a.documentPath != null)
-                OutlinedButton.icon(
-                  key: const Key('inbox-document'),
-                  onPressed: busy ? null : openDocument,
-                  icon: const Icon(Icons.description_outlined),
-                  label: Text(tr('Lihat dokumen')),
-                ),
-            ],
-          ),
-          const Divider(height: 32),
-          TextField(
-            key: const Key('inbox-note'),
-            controller: note,
-            maxLength: 500,
-            maxLines: 3,
-            decoration: InputDecoration(
-              labelText: tr('Catatan internal (opsional)'),
-              helperText: tr(
-                'Pendaftar melihat statusnya di aplikasi, tetapi tidak melihat catatan ini.',
               ),
             ),
-          ),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (final s in const ['contacted', 'approved', 'rejected'])
-                OutlinedButton(
-                  key: Key('inbox-set-$s'),
-                  onPressed: busy || current == s ? null : () => setStatus(s),
-                  child: Text(inboxFilterLabel(s)),
-                ),
-            ],
-          ),
-          if (status.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.only(top: 8),
-              child: Text(status, key: const Key('inbox-detail-message')),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final s in const ['contacted', 'approved', 'rejected'])
+                  OutlinedButton(
+                    key: Key('inbox-set-$s'),
+                    onPressed: busy || current == s ? null : () => setStatus(s),
+                    child: Text(inboxFilterLabel(s)),
+                  ),
+              ],
             ),
-        ],
+            if (status.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text(status, key: const Key('inbox-detail-message')),
+              ),
+          ],
+        ),
       ),
     );
   }

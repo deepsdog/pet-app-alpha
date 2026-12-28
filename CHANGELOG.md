@@ -1,5 +1,11 @@
 # Changelog
 
+## Belum dirilis — tombol tidak lagi tertutup navigasi HP, 1.0.0+43 (2026-12-28)
+- Pak D (2026-12-28): "tombol publish terlalu ke bawah, terhalang tombol navigasi hp".
+- Isi semua halaman kini berhenti di atas bilah navigasi sistem (tiga tombol atau garis gestur), termasuk unggah foto, formulir merchant, chat, dan lembar Edit profil.
+- Halaman baru: bungkus `body` Scaffold dengan `SafeArea(top: false)`; `test/bottom_inset_test.dart` memeriksanya.
+- Pak D (2026-12-28): "sebelum upload orang juga mau preview dulu". Tombol Pratinjau di halaman unggah memutar video (dengan suara) atau menampilkan foto utuh sebelum diterbitkan; tidak ada yang diunggah.
+
 ## Belum dirilis — foto hewan berpakaian tidak lagi salah ditolak (2026-12-28)
 - Pak D (2026-12-28): "this is clearly a dog picture, can not uploaded, why?" dan "kalau gak hilangkan dulu restriction tersebut". Pemeriksaan foto dimatikan di server hari itu juga.
 - Penyebab: lapisan akhir model terlalu sedikit melihat hewan berpakaian dan hewan bersama orang. Dilatih ulang dengan foto tambahan; foto poodle tadi kini lolos dengan nilai 0,98-0,99.
