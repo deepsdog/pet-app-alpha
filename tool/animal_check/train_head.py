@@ -1,6 +1,7 @@
 """Trains the last layer (animal / no animal) on the network's features and
 prints how it does on the test photos (40%, never used for training)."""
 import json
+import sys
 
 import numpy as np
 import pandas as pd
@@ -30,7 +31,8 @@ part_ids, P = features("crop", 3)
 info = D.set_index("id").loc[part_ids]
 parts = P[((info.fold == "tr") & (info.y == 0)).values].reshape(-1, 960)
 X = np.concatenate([F[train], parts])
-own = np.where((D.y == 1) & D.person, 3.0, 1.0) * np.where((D.y == 1) & D.cls.isin(SMALL_PETS), 3.0, 1.0)
+own = (np.where((D.y == 1) & D.person, 3.0, 1.0) * np.where((D.y == 1) & D.cls.isin(SMALL_PETS), 3.0, 1.0)
+       * np.where(D.cls == "dressed", 4.0, 1.0))
 y = np.r_[D.y[train], np.zeros(len(parts))]
 weight = np.r_[own[train], np.full(len(parts), 0.5)]
 m = LogisticRegression(C=0.01, max_iter=500).fit((X - mean) / sd, y, sample_weight=weight)
@@ -49,12 +51,13 @@ best = pd.Series(score(F), index=ids)
 closer = pd.Series(score(P.reshape(-1, 960)).reshape(-1, 3).max(1), index=part_ids)
 best[part_ids] = np.maximum(best[part_ids], closer)
 D["p"] = best.values
+D[["id", "fold", "y", "cls", "person", "area", "p"]].to_csv("scores.csv", index=False)
 E = D[~train]
-T = 0.6
+T = float(sys.argv[1]) if len(sys.argv) > 1 else 0.6
 animal, none = E[E.y == 1], E[E.y == 0]
 print(f"accepted: animals {(animal.p >= T).mean():.1%} of {len(animal)},",
       f"with a person {(animal[animal.person].p >= T).mean():.1%} of {animal.person.sum()}")
-for c in ("Dog", "Cat", "Hedgehog", "Tortoise", "Rabbit", "Hamster", "Parrot", "Snake", "Goldfish"):
+for c in ("dressed", "Dog", "Cat", "Hedgehog", "Tortoise", "Rabbit", "Hamster", "Parrot", "Snake", "Goldfish"):
     g = animal[animal.cls == c]
     print(f"  {c} {(g.p >= T).mean():.1%} of {len(g)}")
 print(f"refused: no animal {(none.p < T).mean():.1%} of {len(none)},",
