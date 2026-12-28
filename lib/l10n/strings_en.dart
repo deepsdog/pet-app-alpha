@@ -1147,6 +1147,20 @@ const stringsEn = <String, String>{
   'Diskon merchant untuk Premium': 'Merchant discounts for Premium',
   'Alasan, dibaca oleh pemilik usaha': 'Reason, read by the business owner',
   'Isi alasannya.': 'Enter the reason.',
+  'Siapa yang bisa membuat komunitas?': 'Who can create a community?',
+  'Terbuka untuk {0} pengguna lagi tanpa syarat jumlah teman, satu komunitas per pengguna.': 'Open to {0} more user(s) without a minimum number of friends, one community per user.',
+  'Setelah itu, perlu minimal {0} teman di Kumpaw.':
+      'After that, you need at least {0} friends on Kumpaw.',
+  'Perlu minimal {0} teman di Kumpaw.':
+      'You need at least {0} friends on Kumpaw.',
+  'Anggota Premium selalu bisa, tanpa minimal teman.':
+      'Premium members always can, without a minimum number of friends.',
+  'Anda anggota Premium dan bisa membuat komunitas.':
+      'You are a Premium member and can create a community.',
+  'Anda bisa membuat komunitas sekarang.': 'You can create a community now.',
+  'Teman Anda sekarang {0} dari {1}.': 'You now have {0} of {1} friends.',
+  'Anda sudah memakai satu kesempatan terbuka.':
+      'You have already used one open place.',
   // Community chat: media, announcements, calendar, polls, admins (040).
   'Batas unggahan komunitas tercapai. Hapus foto atau video lama Anda, atau coba lagi nanti.': 'Community upload limit reached. Delete some of your old photos or videos, or try again later.',
   '🎬 Video': '🎬 Video',

@@ -10,6 +10,7 @@ import '../services/community.dart';
 import '../services/device_contacts.dart';
 import '../services/media.dart';
 import '../services/phone.dart';
+import '../services/social_login.dart' show isIosApp;
 import '../services/video_pick.dart';
 import '../theme.dart';
 import 'community_events.dart';
@@ -439,6 +440,7 @@ class CommunitiesTab extends StatefulWidget {
 class _CommunitiesTabState extends State<CommunitiesTab> with BusyMixin {
   final search = TextEditingController();
   List<Community> items = [];
+  CommunityCreation? creation;
   Backend get api => widget.backend;
 
   @override
@@ -456,6 +458,8 @@ class _CommunitiesTabState extends State<CommunitiesTab> with BusyMixin {
   Future<void> load() async {
     final rows = await api.communities(search.text);
     if (mounted) setState(() => items = rows);
+    final rule = await loadCommunityCreation(api);
+    if (mounted && rule != null) setState(() => creation = rule);
   }
 
   Future<void> create() async {
@@ -465,9 +469,8 @@ class _CommunitiesTabState extends State<CommunitiesTab> with BusyMixin {
     final id = await Navigator.of(context).push<String>(
       MaterialPageRoute(builder: (_) => CommunityFormScreen(backend: api)),
     );
-    if (id == null) return;
     await run(load);
-    if (!mounted) return;
+    if (id == null || !mounted) return;
     final c = items.where((x) => x.id == id).firstOrNull;
     if (c == null) return;
     final share = await showDialog<bool>(
@@ -541,6 +544,10 @@ class _CommunitiesTabState extends State<CommunitiesTab> with BusyMixin {
               if (busy) const LinearProgressIndicator(),
               if (status.isNotEmpty) Text(status),
               const SizedBox(height: 12),
+              if (creation != null) ...[
+                CommunityRuleCard(rule: creation!),
+                const SizedBox(height: 12),
+              ],
               if (mine.isNotEmpty) ...[
                 Text(tr('Komunitas saya'), style: t.titleMedium),
                 for (final c in mine) _tile(c),
@@ -606,6 +613,94 @@ class _CommunitiesTabState extends State<CommunitiesTab> with BusyMixin {
   );
 }
 
+/// The rule for creating communities, or null while it cannot be loaded
+/// (offline or an older server). The server checks it again on create.
+Future<CommunityCreation?> loadCommunityCreation(Backend api) async {
+  try {
+    return await api.communityCreation();
+  } catch (_) {
+    return null;
+  }
+}
+
+/// Explains who may create a community, with the current numbers.
+class CommunityRuleCard extends StatelessWidget {
+  final CommunityCreation rule;
+
+  /// iOS: Premium is named only to its members, as in the Layanan tab.
+  final bool hidePremium;
+  CommunityRuleCard({super.key, required this.rule, bool? hidePremium})
+    : hidePremium = hidePremium ?? isIosApp;
+
+  String get _status {
+    if (rule.premium) {
+      return tr('Anda anggota Premium dan bisa membuat komunitas.');
+    }
+    if (rule.allowed) return tr('Anda bisa membuat komunitas sekarang.');
+    final friends = tr('Teman Anda sekarang {0} dari {1}.', [
+      rule.friends,
+      rule.minFriends,
+    ]);
+    return rule.slotUsed
+        ? '${tr('Anda sudah memakai satu kesempatan terbuka.')} $friends'
+        : friends;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final lines = [
+      if (rule.slotsLeft > 0) ...[
+        tr(
+          'Terbuka untuk {0} pengguna lagi tanpa syarat jumlah teman, satu komunitas per pengguna.',
+          [rule.slotsLeft],
+        ),
+        tr('Setelah itu, perlu minimal {0} teman di Kumpaw.', [
+          rule.minFriends,
+        ]),
+      ] else
+        tr('Perlu minimal {0} teman di Kumpaw.', [rule.minFriends]),
+      if (rule.premium || !hidePremium)
+        tr('Anggota Premium selalu bisa, tanpa minimal teman.'),
+    ];
+    return Card(
+      key: const ValueKey('community-rule'),
+      color: KumpawColors.butter,
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              tr('Siapa yang bisa membuat komunitas?'),
+              style: t.titleMedium,
+            ),
+            const SizedBox(height: 6),
+            for (final l in lines)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 4),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text('•  '),
+                    Expanded(child: Text(l)),
+                  ],
+                ),
+              ),
+            const SizedBox(height: 2),
+            Text(
+              _status,
+              key: const ValueKey('community-rule-status'),
+              style: const TextStyle(fontWeight: FontWeight.w700),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 /// Create a community, or edit the picture, name and description of one you own.
 /// Create returns the new id; edit returns the updated [Community].
 class CommunityFormScreen extends StatefulWidget {
@@ -635,6 +730,21 @@ class _CommunityFormScreenState extends State<CommunityFormScreen> {
   Uint8List? picked;
   bool get hasPhoto => picked != null || photoPath != null;
   bool get editing => widget.existing != null;
+
+  /// Null while editing, loading, or when the rule cannot be loaded.
+  CommunityCreation? creation;
+  bool get blocked => creation?.allowed == false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (!editing) loadRule();
+  }
+
+  Future<void> loadRule() async {
+    final rule = await loadCommunityCreation(widget.backend);
+    if (mounted && rule != null) setState(() => creation = rule);
+  }
 
   @override
   void dispose() {
@@ -729,6 +839,8 @@ class _CommunityFormScreenState extends State<CommunityFormScreen> {
       }
     } catch (err) {
       if (mounted) setState(() => serverError = friendlyError(err));
+      // Somebody else may have taken the last open place.
+      if (!editing) await loadRule();
     } finally {
       if (mounted) setState(() => busy = false);
     }
@@ -776,6 +888,10 @@ class _CommunityFormScreenState extends State<CommunityFormScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  if (creation != null) ...[
+                    CommunityRuleCard(rule: creation!),
+                    const SizedBox(height: 16),
+                  ],
                   Row(
                     children: [
                       photoPreview(),
@@ -785,7 +901,7 @@ class _CommunityFormScreenState extends State<CommunityFormScreen> {
                           children: [
                             TextButton.icon(
                               key: const ValueKey('community-photo'),
-                              onPressed: busy ? null : choosePhoto,
+                              onPressed: busy || blocked ? null : choosePhoto,
                               icon: const Icon(Icons.photo_camera_outlined),
                               label: Text(
                                 hasPhoto
@@ -808,6 +924,7 @@ class _CommunityFormScreenState extends State<CommunityFormScreen> {
                   const SizedBox(height: 8),
                   TextField(
                     key: const ValueKey('community-name'),
+                    enabled: !blocked,
                     controller: name,
                     maxLength: 60,
                     textInputAction: TextInputAction.next,
@@ -819,6 +936,7 @@ class _CommunityFormScreenState extends State<CommunityFormScreen> {
                   ),
                   TextField(
                     key: const ValueKey('community-description'),
+                    enabled: !blocked,
                     controller: description,
                     maxLength: 500,
                     maxLines: 4,
@@ -845,7 +963,7 @@ class _CommunityFormScreenState extends State<CommunityFormScreen> {
                   const SizedBox(height: 12),
                   FilledButton(
                     key: const ValueKey('community-save'),
-                    onPressed: busy ? null : save,
+                    onPressed: busy || blocked ? null : save,
                     child: Text(label),
                   ),
                 ],

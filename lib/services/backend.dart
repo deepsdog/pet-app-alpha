@@ -115,6 +115,9 @@ abstract class Backend {
   Future<List<ContactMatch>> matchContacts(List<String> hashes);
   Future<List<ContactMatch>> findContact(List<String> hashes);
   Future<List<Community>> communities(String search);
+
+  /// The rule for creating communities, for the signed-in user (039).
+  Future<CommunityCreation> communityCreation();
   Future<String> createCommunity(String name, String description);
   Future<void> updateCommunity(String id, String name, String description);
 
@@ -667,6 +670,14 @@ class SupabaseBackend implements Backend {
       (await db.rpc('list_communities', params: {'search': search}) as List)
           .map((r) => Community.fromRow(Map<String, dynamic>.from(r as Map)))
           .toList();
+
+  @override
+  Future<CommunityCreation> communityCreation() async =>
+      CommunityCreation.fromJson(
+        Map<String, dynamic>.from(
+          await db.rpc('community_creation_status') as Map,
+        ),
+      );
 
   @override
   Future<String> createCommunity(String name, String description) async {

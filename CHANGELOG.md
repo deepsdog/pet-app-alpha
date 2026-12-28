@@ -9,6 +9,12 @@
 - Aplikasi lama tetap berjalan: foto, acara, dan polling tampil sebagai teks.
 - Migration `040_community_media_events.sql` (also in `setup_all.sql`). Kebijakan v1.18.
 
+## Belum dirilis — siapa yang bisa membuat komunitas (2026-12-28)
+- Pak D (2026-12-28): komunitas yang ada tetap; terbuka untuk 10 pengguna lagi, setelah itu minimal 50 teman; "tidak ada minimal friend kalau premium".
+- Satu komunitas per pengguna untuk 10 kesempatan terbuka. Anggota Premium dan pengguna dengan cukup teman tidak mengurangi kesempatan itu.
+- Aturan dan angka terkini dijelaskan di tab Komunitas dan di halaman Buat komunitas; di iOS baris Premium hanya terlihat oleh anggota Premium.
+- Migration `039_community_creation_rule.sql` (also in `setup_all.sql`). Kedua angka bisa diubah di server tanpa pembaruan aplikasi (lihat awal berkas migration).
+
 ## Belum dirilis — tombol tidak lagi tertutup navigasi HP, 1.0.0+43 (2026-12-28)
 - Pak D (2026-12-28): "tombol publish terlalu ke bawah, terhalang tombol navigasi hp".
 - Isi semua halaman kini berhenti di atas bilah navigasi sistem (tiga tombol atau garis gestur), termasuk unggah foto, formulir merchant, chat, dan lembar Edit profil.
