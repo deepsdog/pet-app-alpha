@@ -1095,7 +1095,6 @@ const stringsEn = <String, String>{
   'Belum ada diskon dari usaha mitra.':
       'No discounts from partner businesses yet.',
   '{0} diskon di usaha mitra': '{0} discount(s) at partner businesses',
-  'Diskon di usaha mitra, diari tanpa batas, rekam kesehatan lengkap, lencana stamboom terverifikasi, statistik. Fitur keamanan, chat, dan peta tetap gratis.': 'Discounts at partner businesses, unlimited diary, full health records, verified pedigree badge, statistics. Safety, chat and map features stay free.',
   '{0} diskon dari usaha mitra sudah disiapkan.':
       '{0} discount(s) from partner businesses are ready.',
   'Pakai diskon sekarang?': 'Use the discount now?',
@@ -1147,6 +1146,66 @@ const stringsEn = <String, String>{
   'Diskon merchant untuk Premium': 'Merchant discounts for Premium',
   'Alasan, dibaca oleh pemilik usaha': 'Reason, read by the business owner',
   'Isi alasannya.': 'Enter the reason.',
+
+  // Premium (041)
+  'Dapatkan diskon di usaha mitra, buat komunitas kapan saja, dan dukung perkembangan Kumpaw. Chat, peta, dan fitur keamanan tetap gratis.': 'Get discounts at partner businesses, create a community any time, and support the growth of Kumpaw. Chat, map and safety features stay free.',
+  'Langganan Premium saya': 'My Premium subscription',
+  'Tidak ada langganan Premium di akun toko ini.':
+      'There is no Premium subscription in this store account.',
+  'Pembayaran sedang diproses. Premium aktif setelah lunas.':
+      'Your payment is being processed. Premium starts once it is paid.',
+  'Pembayaran tidak berhasil. Anda tidak mendapat Premium.':
+      'The payment did not go through. Premium was not started.',
+  'Premium aktif. Terima kasih sudah mendukung Kumpaw!':
+      'Premium is active. Thank you for supporting Kumpaw!',
+  'Langganan ini sudah berakhir.': 'This subscription has ended.',
+  'Langganan ini terhubung ke akun Kumpaw lain.':
+      'This subscription is linked to another Kumpaw account.',
+  'Pembelian belum dapat diperiksa. Buka lagi halaman ini nanti; Anda tidak perlu membayar dua kali.': 'The purchase could not be checked yet. Open this page again later; you do not need to pay twice.',
+  'Toko aplikasi tidak menjawab. Coba lagi.':
+      'The app store did not respond. Try again.',
+  'Dukung Kumpaw, dukung komunitas pet Indonesia':
+      'Support Kumpaw, support Indonesia\'s pet community',
+  'Langganan Anda membantu Kumpaw terus dikembangkan dan komunitas hewan peliharaan di Indonesia terus tumbuh.': 'Your subscription helps us keep developing Kumpaw and helps Indonesia\'s pet community keep growing.',
+  'Yang Anda dapatkan': 'What you get',
+  'Diskon di usaha mitra': 'Discounts at partner businesses',
+  '{0} diskon tersedia saat ini.': '{0} discounts available now.',
+  'Diskon tampil di sini begitu usaha mitra menawarkannya.':
+      'Discounts appear here as soon as partner businesses offer them.',
+  'Buat komunitas kapan saja': 'Create a community any time',
+  'Tanpa syarat jumlah teman.': 'No minimum number of friends.',
+  'Chat, peta, dan fitur keamanan tetap gratis untuk semua orang.':
+      'Chat, map and safety features stay free for everyone.',
+  'Tahunan': 'Yearly',
+  'Bulanan': 'Monthly',
+  '{0} per tahun': '{0} per year',
+  'Bayar 10 bulan harga normal untuk 12 bulan':
+      '12 months for the normal price of 10',
+  '{0} bulan pertama. Setelah itu harga normal {1} per bulan. Bisa berhenti kapan saja.': 'First {0} months. After that, the normal price of {1} per month. Cancel any time.',
+  '{0} per bulan selama {1} bulan pertama, lalu {2} per bulan sampai Anda berhenti.': '{0} per month for the first {1} months, then {2} per month until you cancel.',
+  'Harga perkenalan': 'Introductory price',
+  'Harga perkenalan tahun pertama. Setelah itu harga normal {0} per tahun.': 'Introductory price for the first year. After that, the normal price of {0} per year.',
+  '{0} untuk tahun pertama, lalu {1} per tahun sampai Anda berhenti.':
+      '{0} for the first year, then {1} per year until you cancel.',
+  'Mulai Premium, {0} tahun pertama': 'Start Premium, {0} for the first year',
+  'Harga normal {0}': 'Normal price {0}',
+  'Gratis 2 bulan': '2 months free',
+  'Bisa berhenti kapan saja': 'Cancel any time',
+  'Mulai Premium, {0} per tahun': 'Start Premium, {0} per year',
+  'Mulai Premium, {0} per bulan': 'Start Premium, {0} per month',
+  'Dukungan Anda membantu Kumpaw terus berkembang dan memajukan komunitas pet di Indonesia': 'Your support helps Kumpaw keep growing and moves the pet community in Indonesia forward',
+  'Harga dari toko aplikasi belum dapat dimuat. Coba lagi nanti.':
+      'Prices from the app store could not be loaded. Try again later.',
+  'Dibayar lewat akun App Store Anda. Diperpanjang otomatis dengan harga normal sampai Anda membatalkannya, paling lambat 24 jam sebelum masa berlaku habis, di pengaturan langganan App Store.': 'Charged to your App Store account. Renews automatically at the normal price until you cancel, at least 24 hours before the period ends, in your App Store subscription settings.',
+  'Dibayar lewat akun Google Play Anda. Diperpanjang otomatis dengan harga normal sampai Anda membatalkannya di menu Langganan Google Play.': 'Charged to your Google Play account. Renews automatically at the normal price until you cancel under Subscriptions in Google Play.',
+  'Pulihkan pembelian': 'Restore purchases',
+  'Premium dapat dibeli di aplikasi Kumpaw di HP Anda.':
+      'Premium can be bought in the Kumpaw app on your phone.',
+  'Premium Anda aktif': 'Your Premium is active',
+  'Diperpanjang otomatis pada {0}': 'Renews automatically on {0}',
+  'Berlaku sampai {0}': 'Valid until {0}',
+  'Lihat diskon saya': 'See my discounts',
+  'Kelola atau batalkan langganan': 'Manage or cancel subscription',
   'Siapa yang bisa membuat komunitas?': 'Who can create a community?',
   'Terbuka untuk {0} pengguna lagi tanpa syarat jumlah teman, satu komunitas per pengguna.': 'Open to {0} more user(s) without a minimum number of friends, one community per user.',
   'Setelah itu, perlu minimal {0} teman di Kumpaw.':
