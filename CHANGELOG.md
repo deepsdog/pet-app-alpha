@@ -1,5 +1,9 @@
 # Changelog
 
+## Belum dirilis — pesan galat kode WhatsApp (2026-12-28)
+- Uji kode pertama ditolak Meta (kode 10, izin) dan aplikasi menampilkan "Akun tidak dapat diproses". Penyebab teks itu: Supabase Auth mengabaikan isi jawaban hook yang status HTTP-nya bukan 200. `send-otp` kini menjawab 200 dengan isi galat, sehingga "Kode tidak dapat dikirim" dan "Batas kode tercapai" sampai ke pengguna.
+- Log `send-otp` mencatat subcode dan trace Meta; `WHATSAPP_ACCOUNT_ID` (opsional) menentukan akun pengirim.
+
 ## Belum dirilis — tab Pengumuman, pet hilang terlihat semua pengguna, 1.0.0+44 (2026-12-28)
 - Pak D (2026-12-28): pengumuman anjing hilang tidak terlihat oleh pengguna lain; "sebaiknya ditambahkan tab di halaman utama"; "ketika masuk ada 2 pilihan lost pet announcement sama communities announcement".
 - Penyebab: hanya teman dan orang yang lokasinya diketahui dalam 10 km yang melihat pengumuman. Kini semua pengguna yang masuk akun melihat semua pengumuman aktif; milik teman dan yang dalam 10 km tampil lebih dulu. Notifikasi tetap hanya untuk teman dan orang sekitar.
