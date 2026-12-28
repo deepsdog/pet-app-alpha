@@ -1,6 +1,6 @@
 # Kumpaw Privacy Policy
 
-Version 1.17, effective from 27 December 2026.
+Version 1.18, effective from 28 December 2026.
 
 *This English text is a translation provided for convenience. If it differs from the Indonesian version, the Indonesian version prevails.*
 
@@ -15,7 +15,7 @@ Kumpaw's features may change, and this policy will be updated to follow those ch
 - Account: email address and password (stored as a hash), or your Google, Facebook or Apple identity if you sign in with that account (name, email, profile photo, as permitted by you). If you sign in with Apple and choose "Hide My Email", We only receive Apple's relay email address, not your real email.
 - Profile: display name, bio, profile photo, language.
 - Pet data: name, species, breed, sex, date of birth, weight, colour, temperament, photos, and pedigree data and microchip number. Microchip and registration numbers are private unless you choose to show them.
-- Communications: private messages, community messages, friend requests, reports and block list.
+- Communications: private messages, community messages and announcements, friend requests, reports and block list.
 - Services and merchants: booking requests, booking notes, and business data if you register as a merchant (business name, category, business location, phone number, website, address).
 - Merchant sign-up form: business name, service categories, city and district, business address, Google Maps link (optional, seen only by the Kumpaw team), name of the person in charge, WhatsApp/phone number, email, social media account or website, short description, and a copy of the KTP (individual applicants) or deed of establishment (business entities). You may cover KTP data that is not needed, such as religion and marital status.
 - Business plan subscription: the plan and its period, bills, transfer code, and the name of the sending account holder that you enter.
@@ -32,6 +32,7 @@ Kumpaw's features may change, and this policy will be updated to follow those ch
 - **Lost pet announcements.** If you create an announcement: the missing pet, photo (location/GPS data in the photo is removed before upload), the last-seen area you mark, the area name you write, the time, description and, **only if you turn it on**, your WhatsApp/phone number. The area is stored as the centre of a grid square of about 220 m (shown as a ±250 m area, not an exact point); your shared map location is never used for announcements. When you press "Search around my location", the device location is sent once, rounded to about 1 km by the server to search for announcements within a 10 km radius, and **is not stored**. A "I saw it" report contains your note and, if you choose, your location at that time (rounded to about 100 m) and your WhatsApp number.
 - **Live location for friends.** Only if you tap "Share live location" and choose 15, 30 or 60 minutes: your device's exact location (with its estimated accuracy) is sent about every 15 seconds while the app is open and can only be seen by your friends (accepted friend requests, not blocked). Only the latest position is stored; no travel history is kept. It is deleted when you tap Stop and no longer shown once the time is up.
 - **Flash.** Photos you take directly with the camera through the Flash feature and their caption (max. 100 characters), who has opened them and their reactions, and the friends whose Flash you have muted. Before sending, the app removes location data (GPS) and camera metadata from the photo and downsizes it (max. 1080 px).
+- **Community features.** Photos and videos you send to a community with their captions; meet-ups you create (title, time, place, notes); your answers to invitations (going, maybe, no); polls you create and your choices; your role (owner, admin, member); and community rules you write. Before upload, photos and videos are processed in the same way as the pet photos & videos above, including removal of location data (GPS). The place of a meet-up is text written by its creator; We do not take your location.
 - **Technical data.** IP address, device and browser type, and access logs recorded by Our infrastructure providers for security and troubleshooting.
 
 We do not collect location in the background (live location is only sent while the app is open), do not read address book contents other than emails and phone numbers, and do not sell personal data.
@@ -56,7 +57,7 @@ We do not collect location in the background (live location is only sent while t
 
 ## 3. Who can see your data
 
-- **Other signed-in users** can see your display name, bio, photo and pets if you share your area or are friends with them. Community members can see your name and messages in that community. The community profile picture you upload as its owner is visible to all signed-in users. Users you block cannot see you.
+- **Other signed-in users** can see your display name, bio, photo and pets if you share your area or are friends with them. Community members can see your name, role, messages, photos, videos, announcements and meet-ups in that community, and your name if you answer "Going" or "Maybe" to a meet-up. In polls, members see only the number of votes, not who chose what. Community rules are visible to all signed-in users. The community profile picture you upload as its owner is visible to all signed-in users. Users you block cannot see you.
 - **Pet photos & videos**: you choose the audience per post. **Friends** (default): can be seen, liked and commented on by users who may view your profile (friends, friend requests, and users within about 100 m under the rules above). **Public**: can be seen by all signed-in Kumpaw users, including in the Explore tab, together with your display name, profile photo and pet name (without location), and can be found in search by pet name or kind of animal, caption text, and hashtags (#). You can change this choice or delete a post at any time. Posts are never visible to users you block or to the public outside the app. Photos you upload are checked automatically to make sure they show an animal. The check runs on Kumpaw's own server (Supabase); photos are not sent to another service, faces are not recognised, and only the resulting score is stored (for about 30 days at most). Posts reported by several users are hidden automatically and reviewed by the Kumpaw admin team.
 - **Search.** Your name and profile photo appear in people search only for your friends, or for all signed-in users if you turn on "Others can find me by name" on the Search page. Users who find you that way can send you a friend request; your profile and your "Friends" posts stay closed to them until you accept. Users you block cannot find you. The words you search for are sent to the server to find results and We do not keep them as a search history.
 - **Lost pet announcements** can be seen by signed-in Kumpaw users searching within about 10 km of the announcement area, and by your friends anywhere, together with your display name, the pet's name and species, photo, area name, time, description, and WhatsApp/phone number if you turn it on. Users you block cannot see them. Announcements marked "Found" or closed are immediately hidden from other users. Announcement content that you **share** yourself (WhatsApp, email, copy) can be read by anyone who receives it. "I saw it" reports can only be seen by the announcement owner.
@@ -83,6 +84,7 @@ The servers of the providers above may be located outside Indonesia. We only tra
 - Contact matching results: 24 hours.
 - Record of the posts you viewed and for how long: 60 days, or until you switch it off.
 - Records of deleted community messages: 7 days.
+- Community photos, videos, announcements, meet-ups, attendance answers and polls: until you delete them, the community is deleted, or your account is deleted. A cancelled meet-up stays visible, marked "Cancelled".
 - Merchant sign-up form: no longer than 12 months from the last update, or until you withdraw the application in "My business registrations" (the data and KTP/deed are deleted immediately).
 - Business on the map: until you remove it in "My businesses on the map", withdraw the application, or delete your account.
 - Payment records of business plan subscriptions (business name, amount, sender name, date): 10 years under tax bookkeeping rules, also after the account is deleted.
@@ -91,7 +93,7 @@ The servers of the providers above may be located outside Indonesia. We only tra
 - Flash with the list of who opened it and their reactions: kept in your private archive for 7 days from sending, then deleted automatically (or sooner if you delete it or delete your account). A reported Flash may be reviewed by admins during that period.
 - Lost pet announcements with their photos and "I saw it" reports: active for 30 days (can be extended); deleted automatically 30 days after being marked found, closed or expired, or immediately when you delete them or your account.
 - Account, profile, pet, message and photo data: while the account is active. When you press **Delete account**, this data is deleted, except what We are required by law to keep (for example transaction records) or violation reports that are being handled.
-- Communities you own are transferred to the longest-standing member when your account is deleted, so that other members' conversations are not lost. Your messages in the community are deleted.
+- Communities you own are transferred to the longest-standing admin, or the longest-standing member if there is no admin, when your account is deleted, so that other members' conversations are not lost. Your messages, photos, videos, meet-ups and polls in the community are deleted.
 
 ## 6. Your rights (Articles 5 to 13 PDP Law)
 

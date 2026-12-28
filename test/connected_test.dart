@@ -393,11 +393,31 @@ class FakeBackend implements Backend {
   Future<void> deleteCommunity(String id) async =>
       calls.add('deleteCommunity:$id');
   @override
-  Future<List<CommunityMessage>> communityMessages(String id) async =>
-      communityPosts;
+  Future<List<CommunityMessage>> communityMessages(
+    String id, {
+    String? kind,
+    DateTime? before,
+  }) async => [
+    for (final m in communityPosts)
+      if (switch (kind) {
+        'announcement' => m.announcement,
+        'pinned' => m.pinned,
+        'media' => m.hasMedia,
+        _ => true,
+      })
+        if (before == null || m.createdAt.isBefore(before)) m,
+  ];
+  PreparedMedia? sentMedia;
   @override
-  Future<void> sendCommunityMessage(String id, String body) async {
+  Future<void> sendCommunityMessage(
+    String id,
+    String body, {
+    PreparedMedia? media,
+    bool announcement = false,
+    bool pin = false,
+  }) async {
     calls.add('post:$body');
+    sentMedia = media;
     communityPosts = [
       ...communityPosts,
       CommunityMessage(
@@ -407,13 +427,83 @@ class FakeBackend implements Backend {
         body: body,
         createdAt: DateTime.now(),
         mine: true,
+        announcement: announcement,
+        pinned: pin,
+        mediaKind: media?.kind,
+        mediaPath: media == null ? null : 'me/c/1.${media.extension}',
       ),
     ];
   }
 
   @override
-  Future<void> deleteCommunityMessage(String messageId) async =>
-      calls.add('deletePost:$messageId');
+  Future<void> deleteCommunityMessage(CommunityMessage message) async =>
+      calls.add('deletePost:${message.id}');
+  @override
+  Future<void> pinCommunityMessage(String messageId, bool pinned) async =>
+      calls.add('pin:$messageId:$pinned');
+  @override
+  Future<String?> communityMediaUrl(String? path) async => null;
+  @override
+  Future<void> setCommunityAdmin(String id, String userId, bool admin) async {
+    calls.add('admin:$userId:$admin');
+    members = [
+      for (final m in members)
+        m.userId == userId
+            ? CommunityMember(
+                userId: m.userId,
+                displayName: m.displayName,
+                role: admin ? 'admin' : 'member',
+              )
+            : m,
+    ];
+  }
+
+  @override
+  Future<void> setCommunityRules(String id, String rules) async =>
+      calls.add('rules:$rules');
+  List<CommunityEvent> eventList = [];
+  EventDraft? savedEvent;
+  @override
+  Future<List<CommunityEvent>> communityEventList(String id) async => eventList;
+  @override
+  Future<void> saveCommunityEvent(
+    String id,
+    EventDraft e, {
+    String? eventId,
+  }) async {
+    calls.add('saveEvent:$eventId');
+    savedEvent = e;
+  }
+
+  @override
+  Future<void> cancelCommunityEvent(String eventId) async =>
+      calls.add('cancelEvent:$eventId');
+  @override
+  Future<void> answerCommunityEvent(String eventId, String answer) async =>
+      calls.add('answer:$eventId:$answer');
+  List<EventGuest> guests = [];
+  @override
+  Future<List<EventGuest>> communityEventGuests(String eventId) async => guests;
+  @override
+  Future<void> reportCommunityEvent(String eventId, String reason) async =>
+      calls.add('reportEvent:$eventId:$reason');
+  List<CommunityPoll> pollList = [];
+  @override
+  Future<List<CommunityPoll>> communityPolls(List<String> ids) async =>
+      pollList.where((p) => ids.contains(p.id)).toList();
+  @override
+  Future<void> createCommunityPoll(
+    String id,
+    String question,
+    List<String> options, {
+    bool multiple = false,
+  }) async => calls.add('poll:$question:${options.join('|')}:$multiple');
+  @override
+  Future<void> voteCommunityPoll(String pollId, List<String> optionIds) async =>
+      calls.add('vote:$pollId:${optionIds.join('|')}');
+  @override
+  Future<void> closeCommunityPoll(String pollId) async =>
+      calls.add('closePoll:$pollId');
   @override
   Future<void> reportCommunityMessage(String messageId, String reason) async =>
       calls.add('reportPost:$messageId:$reason');

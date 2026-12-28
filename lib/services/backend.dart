@@ -129,9 +129,46 @@ abstract class Backend {
   Future<void> deleteCommunity(String id);
   Future<List<CommunityMember>> communityMembers(String id);
   Future<void> removeCommunityMember(String id, String userId, {bool ban});
-  Future<List<CommunityMessage>> communityMessages(String id);
-  Future<void> sendCommunityMessage(String id, String body);
-  Future<void> deleteCommunityMessage(String messageId);
+
+  /// Newest last. [kind]: null = all, 'announcement', 'pinned' or 'media'.
+  Future<List<CommunityMessage>> communityMessages(
+    String id, {
+    String? kind,
+    DateTime? before,
+  });
+
+  /// [announcement] and [pin] are for the owner and admins.
+  Future<void> sendCommunityMessage(
+    String id,
+    String body, {
+    PreparedMedia? media,
+    bool announcement,
+    bool pin,
+  });
+  Future<void> deleteCommunityMessage(CommunityMessage message);
+  Future<void> pinCommunityMessage(String messageId, bool pinned);
+  Future<String?> communityMediaUrl(String? path);
+  Future<void> setCommunityAdmin(String id, String userId, bool admin);
+  Future<void> setCommunityRules(String id, String rules);
+
+  // 040: calendar, meet-ups and polls
+  Future<List<CommunityEvent>> communityEventList(String id);
+
+  /// Creates a meet-up, or changes [eventId].
+  Future<void> saveCommunityEvent(String id, EventDraft e, {String? eventId});
+  Future<void> cancelCommunityEvent(String eventId);
+  Future<void> answerCommunityEvent(String eventId, String answer);
+  Future<List<EventGuest>> communityEventGuests(String eventId);
+  Future<void> reportCommunityEvent(String eventId, String reason);
+  Future<List<CommunityPoll>> communityPolls(List<String> ids);
+  Future<void> createCommunityPoll(
+    String id,
+    String question,
+    List<String> options, {
+    bool multiple,
+  });
+  Future<void> voteCommunityPoll(String pollId, List<String> optionIds);
+  Future<void> closeCommunityPoll(String pollId);
   Future<void> reportCommunityMessage(String messageId, String reason);
   Stream<void> communityEvents(String id);
 
@@ -368,6 +405,20 @@ class SupabaseBackend implements Backend {
         );
         if (files.isEmpty) break;
         await postFiles.remove(files.map((f) => '$folder/${f.name}').toList());
+      }
+    }
+    // Photos and videos in communities (messages go with the account).
+    final communityFiles = db.storage.from(communityMediaBucket);
+    for (final folder in ['$uid/c', '$uid/t']) {
+      for (var round = 0; round < 20; round++) {
+        final files = await communityFiles.list(
+          path: folder,
+          searchOptions: const SearchOptions(limit: 100),
+        );
+        if (files.isEmpty) break;
+        await communityFiles.remove(
+          files.map((f) => '$folder/${f.name}').toList(),
+        );
       }
     }
     // Flash photos (rows are deleted with the account).
@@ -709,30 +760,225 @@ class SupabaseBackend implements Backend {
     params: {'community': id, 'member': userId, 'ban': ban},
   );
 
-  @override
-  Future<List<CommunityMessage>> communityMessages(String id) async =>
-      (await db.rpc(
-            'community_messages',
-            params: {'community': id, 'max_rows': 200},
-          ) as List)
-          .map(
-            (r) =>
-                CommunityMessage.fromRow(Map<String, dynamic>.from(r as Map)),
-          )
-          .toList();
+  List<T> _list<T>(Object? rows, T Function(Map<String, dynamic>) read) => [
+    for (final r in rows as List) read(Map<String, dynamic>.from(r as Map)),
+  ];
 
   @override
-  Future<void> sendCommunityMessage(String id, String body) async {
-    tolakKataKasar(teks: [body]);
+  Future<List<CommunityMessage>> communityMessages(
+    String id, {
+    String? kind,
+    DateTime? before,
+  }) async => _list(
     await db.rpc(
-      'send_community_message',
-      params: {'community': id, 'body': body.trim()},
+      'community_feed',
+      params: {
+        'community': id,
+        'max_rows': kind == 'media' ? 60 : 200,
+        'only_kind': kind,
+        'before': before?.toUtc().toIso8601String(),
+      },
+    ),
+    CommunityMessage.fromRow,
+  );
+
+  @override
+  Future<void> sendCommunityMessage(
+    String id,
+    String body, {
+    PreparedMedia? media,
+    bool announcement = false,
+    bool pin = false,
+  }) async {
+    tolakKataKasar(teks: [body]); // before uploading
+    final bucket = db.storage.from(communityMediaBucket);
+    final stamp = DateTime.now().microsecondsSinceEpoch;
+    final uploaded = <String>[];
+    Future<String> upload(String path, Uint8List bytes, String type) async {
+      await bucket.uploadBinary(
+        path,
+        bytes,
+        fileOptions: FileOptions(contentType: type, upsert: false),
+      );
+      uploaded.add(path);
+      return path;
+    }
+
+    final Object? post;
+    try {
+      String? file, cover;
+      if (media != null) {
+        file = await upload(
+          '$uid/c/$stamp.${media.extension}',
+          media.bytes,
+          media.contentType,
+        );
+        if (media.thumb case final thumb?) {
+          cover = await upload('$uid/t/$stamp.jpg', thumb, 'image/jpeg');
+        }
+      }
+      post = await db.rpc(
+        'send_community_post',
+        params: {
+          'community': id,
+          'body': body.trim(),
+          'announcement': announcement,
+          'media_kind': media?.kind,
+          'media_path': file,
+          'thumb_path': cover,
+          'duration_s': media?.durationS,
+        },
+      );
+    } catch (e) {
+      await _removeCommunityFiles(uploaded);
+      if (e is StorageException && e.statusCode == '403') {
+        throw PostMediaError(
+          tr(
+            'Batas unggahan komunitas tercapai. Hapus foto atau video lama Anda, atau coba lagi nanti.',
+          ),
+        );
+      }
+      rethrow;
+    }
+    if (pin) await pinCommunityMessage('$post', true);
+  }
+
+  Future<void> _removeCommunityFiles(List<String> paths) async {
+    if (paths.isEmpty) return;
+    try {
+      await db.storage.from(communityMediaBucket).remove(paths);
+    } catch (_) {} // left for the daily cleanup
+  }
+
+  /// A manager cannot remove somebody else's files; the daily cleanup does.
+  @override
+  Future<void> deleteCommunityMessage(CommunityMessage message) async {
+    await db.rpc('delete_community_message', params: {'post': message.id});
+    if (message.mine) {
+      await _removeCommunityFiles([?message.mediaPath, ?message.thumbPath]);
+    }
+  }
+
+  @override
+  Future<void> pinCommunityMessage(String messageId, bool pinned) => db.rpc(
+    'pin_community_message',
+    params: {'post': messageId, 'pinned': pinned},
+  );
+
+  @override
+  Future<String?> communityMediaUrl(String? path) async {
+    if (path == null) return null;
+    try {
+      return await db.storage
+          .from(communityMediaBucket)
+          .createSignedUrl(path, 3600);
+    } catch (_) {
+      return null; // not allowed or missing: show placeholder
+    }
+  }
+
+  @override
+  Future<void> setCommunityAdmin(String id, String userId, bool admin) =>
+      db.rpc(
+        'set_community_admin',
+        params: {'community': id, 'member': userId, 'admin': admin},
+      );
+
+  @override
+  Future<void> setCommunityRules(String id, String rules) async {
+    tolakKataKasar(teks: [rules]);
+    await db.rpc(
+      'set_community_rules',
+      params: {'community': id, 'rules': rules.trim()},
     );
   }
 
   @override
-  Future<void> deleteCommunityMessage(String messageId) =>
-      db.rpc('delete_community_message', params: {'post': messageId});
+  Future<List<CommunityEvent>> communityEventList(String id) async => _list(
+    await db.rpc('community_event_list', params: {'community': id}),
+    CommunityEvent.fromRow,
+  );
+
+  @override
+  Future<void> saveCommunityEvent(
+    String id,
+    EventDraft e, {
+    String? eventId,
+  }) async {
+    tolakKataKasar(nama: [e.title], teks: [e.place, e.description]);
+    await db.rpc(
+      eventId == null ? 'create_community_event' : 'update_community_event',
+      params: {
+        if (eventId == null) 'community': id else 'event': eventId,
+        'title': e.title.trim(),
+        'place': e.place.trim(),
+        'starts_at': e.startsAt.toUtc().toIso8601String(),
+        'ends_at': e.endsAt?.toUtc().toIso8601String(),
+        'description': e.description.trim(),
+      },
+    );
+  }
+
+  @override
+  Future<void> cancelCommunityEvent(String eventId) =>
+      db.rpc('cancel_community_event', params: {'event': eventId});
+
+  @override
+  Future<void> answerCommunityEvent(String eventId, String answer) => db.rpc(
+    'answer_community_event',
+    params: {'event': eventId, 'answer': answer},
+  );
+
+  @override
+  Future<List<EventGuest>> communityEventGuests(String eventId) async => _list(
+    await db.rpc('community_event_guests', params: {'event': eventId}),
+    EventGuest.fromRow,
+  );
+
+  @override
+  Future<void> reportCommunityEvent(String eventId, String reason) => db.rpc(
+    'report_community_event',
+    params: {'event': eventId, 'reason': reason},
+  );
+
+  @override
+  Future<List<CommunityPoll>> communityPolls(List<String> ids) async =>
+      ids.isEmpty
+      ? const []
+      : _list(
+          await db.rpc('community_poll_list', params: {'ids': ids}),
+          CommunityPoll.fromRow,
+        );
+
+  @override
+  Future<void> createCommunityPoll(
+    String id,
+    String question,
+    List<String> options, {
+    bool multiple = false,
+  }) async {
+    tolakKataKasar(teks: [question, ...options]);
+    await db.rpc(
+      'create_community_poll',
+      params: {
+        'community': id,
+        'question': question.trim(),
+        'options': options,
+        'multiple': multiple,
+      },
+    );
+  }
+
+  @override
+  Future<void> voteCommunityPoll(String pollId, List<String> optionIds) =>
+      db.rpc(
+        'vote_community_poll',
+        params: {'poll': pollId, 'choices': optionIds},
+      );
+
+  @override
+  Future<void> closeCommunityPoll(String pollId) =>
+      db.rpc('close_community_poll', params: {'poll': pollId});
 
   @override
   Future<void> reportCommunityMessage(String messageId, String reason) =>
@@ -972,6 +1218,7 @@ class SupabaseBackend implements Backend {
 String friendlyError(Object e) {
   if (e is KataKasarException) return e.message;
   if (e is FlashError) return e.message;
+  if (e is PostMediaError) return e.message;
   if (e is PostgrestException && e.code == 'P0001') {
     return serverMessage(e.message);
   }

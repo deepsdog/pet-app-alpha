@@ -1,6 +1,6 @@
 # Kumpaw Community Guidelines
 
-Version 1.17, effective from 27 December 2026.
+Version 1.18, effective from 28 December 2026.
 
 *This English text is a translation provided for convenience. If it differs from the Indonesian version, the Indonesian version prevails.*
 
@@ -43,17 +43,27 @@ Kumpaw is a place where animal lovers get to know each other, share and meet. Th
 - Sexual content, graphic violence or content that involves children inappropriately.
 - Impersonating other people or Kumpaw staff, or using misleading names.
 
-## The role of community owners
+## The role of community owners and admins
 
 - Community owners set their community's topic and can delete messages, and remove and block members who break the rules.
 - Owners can set a community profile picture, including a logo. Use a picture that is your own or that you may use; pictures that break the rules can be reported and hidden.
-- Owners are still bound by these guidelines and must not use a community for prohibited purposes.
-- When an owner deletes their account, the community is transferred to the longest-standing member.
+- Owners can appoint admins. Admins help by posting announcements, pinning and deleting messages, cancelling meet-ups, changing the rules and removing ordinary members.
+- Owners and admins can write community rules, which people read before joining. They add to these guidelines and do not replace them.
+- Owners and admins are still bound by these guidelines and must not use a community for prohibited purposes.
+- When an owner deletes their account, the community is transferred to the longest-standing admin, or the longest-standing member if there is no admin.
+
+## Photos, meet-ups and polls in communities
+
+- Send photos and videos that are your own or that you may use, and ask the people shown in them for permission.
+- For meet-ups, choose a public place and do not enter a home address. Users under 18 attend together with, or with the permission of, a parent/guardian.
+- Meet-ups are organised by members, not by Kumpaw. Keep yourself and your animals safe; bring animals that are healthy and under control.
+- Announcements are for community information, not repeated promotion.
 
 ## Reporting and blocking
 
 - Tap a message and choose **Report message**, or report a user from their profile, and choose a reason.
 - For photos/videos, open the post, choose **Report** and a reason (e.g. **Not a pet**). A post is hidden automatically until reviewed when reported by 3 different users (2 for animal cruelty or pornography). Only reporters whose account is at least 7 days old and who have at least 1 registered pet are counted; reports from newer accounts are still reviewed by the admin team.
+- Community photos/videos, polls and meet-ups are hidden automatically until reviewed when reported by 3 different users who meet the reporter conditions above.
 - Blocking hides you and that user from each other, including in communities.
 - Reports are reviewed by Our team. If there is a real danger to people or animals, also contact the authorities.
 
