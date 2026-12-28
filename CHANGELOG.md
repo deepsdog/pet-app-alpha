@@ -1,5 +1,11 @@
 # Changelog
 
+## Belum dirilis — musik video pembuka (2026-12-28)
+- Pak D (2026-12-28): "music/suara mengiringi video intro".
+- Musik dan efek suara orisinal, dibuat dengan kode (tanpa rekaman atau pustaka pihak lain), selaras dengan gambar.
+- Di aplikasi HP musik langsung berbunyi; tombol pengeras suara mematikannya dan pilihan itu diingat. Musik pengguna yang sedang diputar tidak dihentikan.
+- Di web video mulai tanpa suara karena aturan browser; tombol pengeras suara menyalakannya.
+
 ## Belum dirilis — alamat web kumpaw.id (2026-12-27)
 - Pak D (2026-12-27): "pasang di kumpaw.id saja, sekalian migrasi versi web ke domain situ".
 - Undangan, pengumuman hewan hilang, dan pesan paket merchant kini memakai https://kumpaw.id.
