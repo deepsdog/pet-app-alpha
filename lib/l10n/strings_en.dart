@@ -1179,7 +1179,12 @@ const stringsEn = <String, String>{
   'Tahunan': 'Yearly',
   'Bulanan': 'Monthly',
   '{0} per tahun': '{0} per year',
-  'Bayar 10 bulan untuk 12 bulan': 'Pay for 10 months, get 12',
+  'Bayar 10 bulan harga normal untuk 12 bulan':
+      '12 months for the normal price of 10',
+  '{0} bulan pertama. Setelah itu harga normal {1} per bulan. Bisa berhenti kapan saja.': 'First {0} months. After that, the normal price of {1} per month. Cancel any time.',
+  '{0} per bulan selama {1} bulan pertama, lalu {2} per bulan sampai Anda berhenti.': '{0} per month for the first {1} months, then {2} per month until you cancel.',
+  'Harga perkenalan': 'Introductory price',
+  'Harga normal {0}': 'Normal price {0}',
   'Gratis 2 bulan': '2 months free',
   'Bisa berhenti kapan saja': 'Cancel any time',
   'Mulai Premium, {0} per tahun': 'Start Premium, {0} per year',
@@ -1187,8 +1192,8 @@ const stringsEn = <String, String>{
   'Dukungan Anda membantu Kumpaw terus berkembang dan memajukan komunitas pet di Indonesia': 'Your support helps Kumpaw keep growing and moves the pet community in Indonesia forward',
   'Harga dari toko aplikasi belum dapat dimuat. Coba lagi nanti.':
       'Prices from the app store could not be loaded. Try again later.',
-  'Dibayar lewat akun App Store Anda. Diperpanjang otomatis dengan harga yang sama sampai Anda membatalkannya, paling lambat 24 jam sebelum masa berlaku habis, di pengaturan langganan App Store.': 'Charged to your App Store account. Renews automatically at the same price until you cancel, at least 24 hours before the period ends, in your App Store subscription settings.',
-  'Dibayar lewat akun Google Play Anda. Diperpanjang otomatis dengan harga yang sama sampai Anda membatalkannya di menu Langganan Google Play.': 'Charged to your Google Play account. Renews automatically at the same price until you cancel under Subscriptions in Google Play.',
+  'Dibayar lewat akun App Store Anda. Diperpanjang otomatis dengan harga normal sampai Anda membatalkannya, paling lambat 24 jam sebelum masa berlaku habis, di pengaturan langganan App Store.': 'Charged to your App Store account. Renews automatically at the normal price until you cancel, at least 24 hours before the period ends, in your App Store subscription settings.',
+  'Dibayar lewat akun Google Play Anda. Diperpanjang otomatis dengan harga normal sampai Anda membatalkannya di menu Langganan Google Play.': 'Charged to your Google Play account. Renews automatically at the normal price until you cancel under Subscriptions in Google Play.',
   'Pulihkan pembelian': 'Restore purchases',
   'Premium dapat dibeli di aplikasi Kumpaw di HP Anda.':
       'Premium can be bought in the Kumpaw app on your phone.',

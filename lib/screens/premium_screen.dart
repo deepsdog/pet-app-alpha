@@ -1,4 +1,6 @@
-// Kumpaw Premium: Rp29.000 a month or Rp290.000 a year (Pak D 2026-12-28).
+// Kumpaw Premium: Rp29.000 a month or Rp290.000 a year; new subscribers
+// pay Rp9.000 for each of the first 3 months (Pak D 2026-12-28). Rp29.000 was
+// never charged before, so it is called the normal price, not an old one.
 //
 // Buying happens only in the Android and iPhone apps, through their stores,
 // and only while the sales switch of that store is on. The iPhone app shows
@@ -8,7 +10,6 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../l10n/language.dart';
-import '../services/commerce.dart' show rupiah;
 import '../services/member_discounts.dart';
 import '../services/premium.dart';
 import '../theme.dart';
@@ -26,7 +27,15 @@ class PremiumScreen extends StatefulWidget {
 }
 
 class _PremiumScreenState extends State<PremiumScreen> {
-  PremiumPlan plan = PremiumPlan.yearly;
+  PremiumPlan? chosen;
+
+  /// Until the user chooses: the plan with the introductory price, or the
+  /// yearly one when there is none.
+  PremiumPlan get plan =>
+      chosen ??
+      (price(PremiumPlan.monthly).intro != null
+          ? PremiumPlan.monthly
+          : PremiumPlan.yearly);
   int offers = 0;
   PremiumService get p => widget.premium;
 
@@ -48,9 +57,10 @@ class _PremiumScreenState extends State<PremiumScreen> {
     }
   }
 
-  String price(PremiumPlan x) =>
-      p.storePrices[x] ??
-      rupiah(x == PremiumPlan.yearly ? p.info.yearIdr : p.info.monthIdr);
+  PlanPrice price(PremiumPlan x) => p.storePrices[x] ?? p.info.price(x);
+
+  /// What is paid now.
+  String now(PremiumPlan x) => price(x).intro ?? price(x).normal;
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -145,19 +155,14 @@ class _PremiumScreenState extends State<PremiumScreen> {
   ];
 
   List<Widget> offer(BuildContext context) => [
+    monthlyTile(),
+    const SizedBox(height: 10),
     planTile(
       PremiumPlan.yearly,
       tr('Tahunan'),
-      tr('{0} per tahun', [price(PremiumPlan.yearly)]),
-      tr('Bayar 10 bulan untuk 12 bulan'),
+      tr('{0} per tahun', [now(PremiumPlan.yearly)]),
+      tr('Bayar 10 bulan harga normal untuk 12 bulan'),
       badge: tr('Gratis 2 bulan'),
-    ),
-    const SizedBox(height: 10),
-    planTile(
-      PremiumPlan.monthly,
-      tr('Bulanan'),
-      tr('{0} per bulan', [price(PremiumPlan.monthly)]),
-      tr('Bisa berhenti kapan saja'),
     ),
     const SizedBox(height: 16),
     FilledButton(
@@ -173,8 +178,8 @@ class _PremiumScreenState extends State<PremiumScreen> {
         children: [
           Text(
             plan == PremiumPlan.yearly
-                ? tr('Mulai Premium, {0} per tahun', [price(plan)])
-                : tr('Mulai Premium, {0} per bulan', [price(plan)]),
+                ? tr('Mulai Premium, {0} per tahun', [now(plan)])
+                : tr('Mulai Premium, {0} per bulan', [now(plan)]),
             textAlign: TextAlign.center,
             style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
           ),
@@ -191,6 +196,19 @@ class _PremiumScreenState extends State<PremiumScreen> {
       ),
     ),
     const SizedBox(height: 10),
+    if (price(plan).intro != null)
+      Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: Text(
+          tr(
+            '{0} per bulan selama {1} bulan pertama, lalu {2} per bulan sampai Anda berhenti.',
+            [price(plan).intro!, price(plan).introMonths, price(plan).normal],
+          ),
+          key: const Key('premium-intro'),
+          textAlign: TextAlign.center,
+          style: const TextStyle(fontWeight: FontWeight.w700),
+        ),
+      ),
     if (p.busy) const LinearProgressIndicator(),
     if (p.salesOpen) ...[
       if (p.storePrices.isEmpty)
@@ -201,10 +219,10 @@ class _PremiumScreenState extends State<PremiumScreen> {
       Text(
         p.store!.provider == 'app_store'
             ? tr(
-                'Dibayar lewat akun App Store Anda. Diperpanjang otomatis dengan harga yang sama sampai Anda membatalkannya, paling lambat 24 jam sebelum masa berlaku habis, di pengaturan langganan App Store.',
+                'Dibayar lewat akun App Store Anda. Diperpanjang otomatis dengan harga normal sampai Anda membatalkannya, paling lambat 24 jam sebelum masa berlaku habis, di pengaturan langganan App Store.',
               )
             : tr(
-                'Dibayar lewat akun Google Play Anda. Diperpanjang otomatis dengan harga yang sama sampai Anda membatalkannya di menu Langganan Google Play.',
+                'Dibayar lewat akun Google Play Anda. Diperpanjang otomatis dengan harga normal sampai Anda membatalkannya di menu Langganan Google Play.',
               ),
         key: const Key('premium-renewal'),
         textAlign: TextAlign.center,
@@ -238,12 +256,30 @@ class _PremiumScreenState extends State<PremiumScreen> {
       const Center(child: ComingSoonChip()),
   ];
 
+  Widget monthlyTile() {
+    final m = price(PremiumPlan.monthly), intro = m.intro != null;
+    return planTile(
+      PremiumPlan.monthly,
+      tr('Bulanan'),
+      tr('{0} per bulan', [now(PremiumPlan.monthly)]),
+      intro
+          ? tr(
+              '{0} bulan pertama. Setelah itu harga normal {1} per bulan. Bisa berhenti kapan saja.',
+              [m.introMonths, m.normal],
+            )
+          : tr('Bisa berhenti kapan saja'),
+      crossed: intro ? m.normal : null,
+      badge: intro ? tr('Harga perkenalan') : null,
+    );
+  }
+
   Widget planTile(
     PremiumPlan x,
     String title,
     String cost,
     String note, {
     String? badge,
+    String? crossed,
   }) {
     final on = plan == x;
     return Semantics(
@@ -252,7 +288,7 @@ class _PremiumScreenState extends State<PremiumScreen> {
       child: InkWell(
         key: ValueKey('plan-${x.name}'),
         borderRadius: BorderRadius.circular(16),
-        onTap: () => setState(() => plan = x),
+        onTap: () => setState(() => chosen = x),
         child: Container(
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
@@ -304,9 +340,25 @@ class _PremiumScreenState extends State<PremiumScreen> {
                           ),
                       ],
                     ),
-                    Text(
-                      cost,
-                      style: const TextStyle(fontWeight: FontWeight.w800),
+                    Wrap(
+                      spacing: 8,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        if (crossed != null)
+                          Text(
+                            crossed,
+                            key: const Key('crossed-price'),
+                            semanticsLabel: tr('Harga normal {0}', [crossed]),
+                            style: const TextStyle(
+                              color: KumpawColors.inkSoft,
+                              decoration: TextDecoration.lineThrough,
+                            ),
+                          ),
+                        Text(
+                          cost,
+                          style: const TextStyle(fontWeight: FontWeight.w800),
+                        ),
+                      ],
                     ),
                     Text(
                       note,

@@ -1,10 +1,16 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
+import 'package:in_app_purchase_android/billing_client_wrappers.dart';
+import 'package:in_app_purchase_android/in_app_purchase_android.dart';
+import 'package:in_app_purchase_storekit/in_app_purchase_storekit.dart';
+import 'package:in_app_purchase_storekit/store_kit_2_wrappers.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../l10n/language.dart';
+import 'commerce.dart' show rupiah;
 
 /// Kumpaw Premium, sold by Google Play and the App Store (migration 041,
 /// docs/PREMIUM.md). The store takes the payment; the Edge Function
@@ -19,6 +25,17 @@ enum PremiumPlan {
   const PremiumPlan(this.productId);
 }
 
+/// What a plan costs. The introductory price exists on the monthly plan only.
+class PlanPrice {
+  /// Price of every period after the introductory ones.
+  final String normal;
+
+  /// Price of each of the first [introMonths] months.
+  final String? intro;
+  final int introMonths;
+  const PlanPrice(this.normal, {this.intro, this.introMonths = 0});
+}
+
 class PremiumInfo {
   final bool premium;
   final DateTime? until;
@@ -27,6 +44,9 @@ class PremiumInfo {
   final String? provider, productId;
   final bool autoRenew, salesAndroid, salesIos;
   final int monthIdr, yearIdr;
+
+  /// Introductory monthly price; 0 when there is none.
+  final int introIdr, introMonths;
 
   /// The server wants the store asked again.
   final bool refresh;
@@ -40,6 +60,8 @@ class PremiumInfo {
     this.salesIos = false,
     this.monthIdr = 29000,
     this.yearIdr = 290000,
+    this.introIdr = 9000,
+    this.introMonths = 3,
     this.refresh = false,
   });
   factory PremiumInfo.fromJson(Map<String, dynamic> j) => PremiumInfo(
@@ -52,8 +74,21 @@ class PremiumInfo {
     salesIos: j['sales_ios'] == true,
     monthIdr: (j['price_month_idr'] as num).toInt(),
     yearIdr: (j['price_year_idr'] as num).toInt(),
+    introIdr: (j['intro_month_idr'] as num).toInt(),
+    introMonths: (j['intro_months'] as num).toInt(),
     refresh: j['refresh'] == true,
   );
+
+  /// Shown while the store has not answered.
+  PlanPrice price(PremiumPlan plan) => plan == PremiumPlan.yearly
+      ? PlanPrice(rupiah(yearIdr))
+      : introIdr > 0 && introMonths > 0
+      ? PlanPrice(
+          rupiah(monthIdr),
+          intro: rupiah(introIdr),
+          introMonths: introMonths,
+        )
+      : PlanPrice(rupiah(monthIdr));
 }
 
 /// Error codes of premium-verify that the user can do something about.
@@ -115,9 +150,68 @@ abstract class PremiumStore {
   Stream<List<StorePurchase>> get purchases;
 
   /// Prices as the store shows them; empty when it cannot sell now.
-  Future<Map<PremiumPlan, String>> prices();
+  Future<Map<PremiumPlan, PlanPrice>> prices();
   Future<void> buy(PremiumPlan plan, String userId);
   Future<void> restore();
+}
+
+/// Google Play lists the plan and each offer this user may still get. Picks
+/// the introductory offer of the monthly plan, otherwise the plain plan.
+/// Any other offer (such as a free trial) is left out: the page has no words
+/// for it.
+(GooglePlayProductDetails, PlanPrice)? playPrice(
+  PremiumPlan plan,
+  Iterable<GooglePlayProductDetails> listed,
+) {
+  (GooglePlayProductDetails, PlanPrice)? plain;
+  for (final d in listed) {
+    if (d.id != plan.productId || d.subscriptionIndex == null) continue;
+    final phases = d
+        .productDetails
+        .subscriptionOfferDetails![d.subscriptionIndex!]
+        .pricingPhases;
+    if (phases.length == 1) {
+      plain ??= (d, PlanPrice(phases.single.formattedPrice));
+    } else if (plan == PremiumPlan.monthly &&
+        phases.length == 2 &&
+        phases.first.billingPeriod == 'P1M' &&
+        phases.first.priceAmountMicros > 0 &&
+        phases.first.recurrenceMode == RecurrenceMode.finiteRecurring) {
+      return (
+        d,
+        PlanPrice(
+          phases.last.formattedPrice,
+          intro: phases.first.formattedPrice,
+          introMonths: phases.first.billingCycleCount,
+        ),
+      );
+    }
+  }
+  return plain;
+}
+
+/// The App Store applies the introductory offer by itself to users who are
+/// still [eligible]. Null when it has an offer the page cannot describe.
+PlanPrice? appStorePrice(PremiumPlan plan, ProductDetails d, bool eligible) {
+  final intro = d is AppStoreProduct2Details && eligible
+      ? d.sk2Product.subscription?.promotionalOffers
+            .where((o) => o.type == SK2SubscriptionOfferType.introductory)
+            .firstOrNull
+      : null;
+  if (intro == null) return PlanPrice(d.price);
+  if (plan != PremiumPlan.monthly ||
+      intro.paymentMode != SK2SubscriptionOfferPaymentMode.payAsYouGo ||
+      intro.period.unit != SK2SubscriptionPeriodUnit.month ||
+      intro.period.value != 1) {
+    return null;
+  }
+  return PlanPrice(
+    d.price,
+    intro: d.currencyCode == 'IDR'
+        ? rupiah(intro.price.round())
+        : '${d.currencySymbol}${intro.price.toStringAsFixed(2)}',
+    introMonths: intro.periodCount,
+  );
 }
 
 class DevicePremiumStore implements PremiumStore {
@@ -159,20 +253,42 @@ class DevicePremiumStore implements PremiumStore {
   );
 
   @override
-  Future<Map<PremiumPlan, String>> prices() async {
+  Future<Map<PremiumPlan, PlanPrice>> prices() async {
     if (!await _iap.isAvailable()) return {};
     final r = await _iap.queryProductDetails({
       for (final p in PremiumPlan.values) p.productId,
     });
+    final out = <PremiumPlan, PlanPrice>{};
     for (final plan in PremiumPlan.values) {
-      for (final d in r.productDetails) {
-        if (d.id == plan.productId) {
-          _products[plan] = d;
-          break;
-        }
+      if (provider == 'play_store') {
+        final found = playPrice(
+          plan,
+          r.productDetails.whereType<GooglePlayProductDetails>(),
+        );
+        if (found == null) continue;
+        _products[plan] = found.$1;
+        out[plan] = found.$2;
+      } else {
+        final d = r.productDetails
+            .where((d) => d.id == plan.productId)
+            .firstOrNull;
+        if (d == null) continue;
+        final price = appStorePrice(plan, d, await _introEligible(plan));
+        if (price == null) continue;
+        _products[plan] = d;
+        out[plan] = price;
       }
     }
-    return {for (final e in _products.entries) e.key: e.value.price};
+    return out;
+  }
+
+  Future<bool> _introEligible(PremiumPlan plan) async {
+    try {
+      return await SK2Product.isIntroductoryOfferEligible(plan.productId);
+    } on PlatformException {
+      // Then the page shows the normal price; the store sheet has the last word.
+      return false;
+    }
   }
 
   @override
@@ -196,7 +312,7 @@ class PremiumService extends ChangeNotifier {
   PremiumService(this.backend, this.store, this.userId);
 
   PremiumInfo info = const PremiumInfo();
-  Map<PremiumPlan, String> storePrices = {};
+  Map<PremiumPlan, PlanPrice> storePrices = {};
   bool loaded = false, busy = false;
 
   /// Result of the last thing the user did.

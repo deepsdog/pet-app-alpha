@@ -13,7 +13,12 @@ insert into private.settings(key, value, note) values
   ('premium_sales_android',   0,      'Premium: 1 = can be bought in the Android app (Google Play).'),
   ('premium_sales_ios',       0,      'Premium: 1 = can be bought in the iPhone app (App Store).'),
   ('premium_price_month_idr', 29000,  'Premium: price shown before the store answers. The store price is what is charged.'),
-  ('premium_price_year_idr',  290000, 'Premium: 12 months for the price of 10.')
+  ('premium_price_year_idr',  290000, 'Premium: 12 months for the price of 10.'),
+  -- "kasih harga coret, jadi 9rb per bulan selama masa perkenalan" (Pak D
+  -- 2026-12-28). Shown until the store answers; the offer itself is set up in
+  -- the stores and must have the same price and length.
+  ('premium_intro_month_idr', 9000,   'Premium: monthly price in the introductory period; 0 = no introductory price.'),
+  ('premium_intro_months',    3,      'Premium: first months of a new subscriber at the introductory price.')
 on conflict (key) do nothing;
 
 alter table public.subscriptions
@@ -40,6 +45,8 @@ begin
     'sales_ios', private.setting('premium_sales_ios') = 1,
     'price_month_idr', private.setting('premium_price_month_idr'),
     'price_year_idr', private.setting('premium_price_year_idr'),
+    'intro_month_idr', private.setting('premium_intro_month_idr'),
+    'intro_months', private.setting('premium_intro_months'),
     -- Ask the store again: daily while running (cancelled, refunded), hourly
     -- after the end (renewed, or a failed payment that went through later).
     'refresh', coalesce(s.provider in ('app_store','play_store') and s.provider_ref is not null

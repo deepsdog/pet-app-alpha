@@ -3,6 +3,7 @@
 ## Belum dirilis — Kumpaw Premium, penjualan masih dimatikan (2026-12-28)
 - Pak D (2026-12-28): "buat 29rb saja per bulan, kalau setahun gratis 2 bulan" dan "ok boleh melalui toko resmi dulu".
 - Halaman Premium: Rp29.000 per bulan atau Rp290.000 per tahun, dengan pesan dukungan untuk Kumpaw dan komunitas pet Indonesia di tombolnya.
+- Pak D (2026-12-28): "kasih harga coret, jadi 9rb per bulan selama masa perkenalan", 3 bulan. Paket bulanan menampilkan Rp29.000 dicoret dan Rp9.000 per bulan untuk 3 bulan pertama pelanggan baru, beserta harga sesudahnya.
 - Pembelian lewat Google Play dan App Store, diperiksa di server (Edge Function `premium-verify`). Aplikasi tidak pernah memberi Premium sendiri.
 - Migration `041_premium_store.sql` (juga di `setup_all.sql`). Penjualan mati sampai dinyalakan; langkahnya di `docs/PREMIUM.md`. Di iPhone, Premium tidak tampil selama penjualan mati.
 
