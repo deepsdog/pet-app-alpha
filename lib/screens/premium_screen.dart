@@ -1,6 +1,7 @@
 // Kumpaw Premium: Rp29.000 a month or Rp290.000 a year; new subscribers
-// pay Rp9.000 for each of the first 3 months (Pak D 2026-12-28). Rp29.000 was
-// never charged before, so it is called the normal price, not an old one.
+// pay Rp9.000 for each of the first 3 months or Rp230.000 for the first year
+// (Pak D 2026-12-28). The crossed-out prices were never charged before, so they
+// are called normal prices, not old ones.
 //
 // Buying happens only in the Android and iPhone apps, through their stores,
 // and only while the sales switch of that store is on. The iPhone app shows
@@ -157,13 +158,7 @@ class _PremiumScreenState extends State<PremiumScreen> {
   List<Widget> offer(BuildContext context) => [
     monthlyTile(),
     const SizedBox(height: 10),
-    planTile(
-      PremiumPlan.yearly,
-      tr('Tahunan'),
-      tr('{0} per tahun', [now(PremiumPlan.yearly)]),
-      tr('Bayar 10 bulan harga normal untuk 12 bulan'),
-      badge: tr('Gratis 2 bulan'),
-    ),
+    yearlyTile(),
     const SizedBox(height: 16),
     FilledButton(
       key: const Key('buy-premium'),
@@ -178,7 +173,9 @@ class _PremiumScreenState extends State<PremiumScreen> {
         children: [
           Text(
             plan == PremiumPlan.yearly
-                ? tr('Mulai Premium, {0} per tahun', [now(plan)])
+                ? price(plan).intro != null
+                      ? tr('Mulai Premium, {0} tahun pertama', [now(plan)])
+                      : tr('Mulai Premium, {0} per tahun', [now(plan)])
                 : tr('Mulai Premium, {0} per bulan', [now(plan)]),
             textAlign: TextAlign.center,
             style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
@@ -200,10 +197,19 @@ class _PremiumScreenState extends State<PremiumScreen> {
       Padding(
         padding: const EdgeInsets.only(bottom: 8),
         child: Text(
-          tr(
-            '{0} per bulan selama {1} bulan pertama, lalu {2} per bulan sampai Anda berhenti.',
-            [price(plan).intro!, price(plan).introMonths, price(plan).normal],
-          ),
+          plan == PremiumPlan.yearly
+              ? tr(
+                  '{0} untuk tahun pertama, lalu {1} per tahun sampai Anda berhenti.',
+                  [price(plan).intro!, price(plan).normal],
+                )
+              : tr(
+                  '{0} per bulan selama {1} bulan pertama, lalu {2} per bulan sampai Anda berhenti.',
+                  [
+                    price(plan).intro!,
+                    price(plan).introPeriods,
+                    price(plan).normal,
+                  ],
+                ),
           key: const Key('premium-intro'),
           textAlign: TextAlign.center,
           style: const TextStyle(fontWeight: FontWeight.w700),
@@ -265,11 +271,28 @@ class _PremiumScreenState extends State<PremiumScreen> {
       intro
           ? tr(
               '{0} bulan pertama. Setelah itu harga normal {1} per bulan. Bisa berhenti kapan saja.',
-              [m.introMonths, m.normal],
+              [m.introPeriods, m.normal],
             )
           : tr('Bisa berhenti kapan saja'),
       crossed: intro ? m.normal : null,
       badge: intro ? tr('Harga perkenalan') : null,
+    );
+  }
+
+  Widget yearlyTile() {
+    final y = price(PremiumPlan.yearly), intro = y.intro != null;
+    return planTile(
+      PremiumPlan.yearly,
+      tr('Tahunan'),
+      tr('{0} per tahun', [now(PremiumPlan.yearly)]),
+      intro
+          ? tr(
+              'Harga perkenalan tahun pertama. Setelah itu harga normal {0} per tahun.',
+              [y.normal],
+            )
+          : tr('Bayar 10 bulan harga normal untuk 12 bulan'),
+      crossed: intro ? y.normal : null,
+      badge: tr('Gratis 2 bulan'),
     );
   }
 
@@ -347,7 +370,7 @@ class _PremiumScreenState extends State<PremiumScreen> {
                         if (crossed != null)
                           Text(
                             crossed,
-                            key: const Key('crossed-price'),
+                            key: ValueKey('crossed-${x.name}'),
                             semanticsLabel: tr('Harga normal {0}', [crossed]),
                             style: const TextStyle(
                               color: KumpawColors.inkSoft,

@@ -25,15 +25,15 @@ enum PremiumPlan {
   const PremiumPlan(this.productId);
 }
 
-/// What a plan costs. The introductory price exists on the monthly plan only.
+/// What a plan costs. A period is a month or a year, depending on the plan.
 class PlanPrice {
   /// Price of every period after the introductory ones.
   final String normal;
 
-  /// Price of each of the first [introMonths] months.
+  /// Price of each of the first [introPeriods] periods.
   final String? intro;
-  final int introMonths;
-  const PlanPrice(this.normal, {this.intro, this.introMonths = 0});
+  final int introPeriods;
+  const PlanPrice(this.normal, {this.intro, this.introPeriods = 0});
 }
 
 class PremiumInfo {
@@ -45,8 +45,9 @@ class PremiumInfo {
   final bool autoRenew, salesAndroid, salesIos;
   final int monthIdr, yearIdr;
 
-  /// Introductory monthly price; 0 when there is none.
-  final int introIdr, introMonths;
+  /// Introductory prices of a month and of the first year; 0 when there is
+  /// none.
+  final int introIdr, introMonths, introYearIdr;
 
   /// The server wants the store asked again.
   final bool refresh;
@@ -62,6 +63,7 @@ class PremiumInfo {
     this.yearIdr = 290000,
     this.introIdr = 9000,
     this.introMonths = 3,
+    this.introYearIdr = 230000,
     this.refresh = false,
   });
   factory PremiumInfo.fromJson(Map<String, dynamic> j) => PremiumInfo(
@@ -76,19 +78,19 @@ class PremiumInfo {
     yearIdr: (j['price_year_idr'] as num).toInt(),
     introIdr: (j['intro_month_idr'] as num).toInt(),
     introMonths: (j['intro_months'] as num).toInt(),
+    introYearIdr: (j['intro_year_idr'] as num).toInt(),
     refresh: j['refresh'] == true,
   );
 
   /// Shown while the store has not answered.
-  PlanPrice price(PremiumPlan plan) => plan == PremiumPlan.yearly
-      ? PlanPrice(rupiah(yearIdr))
-      : introIdr > 0 && introMonths > 0
-      ? PlanPrice(
-          rupiah(monthIdr),
-          intro: rupiah(introIdr),
-          introMonths: introMonths,
-        )
-      : PlanPrice(rupiah(monthIdr));
+  PlanPrice price(PremiumPlan plan) {
+    final (normal, intro, periods) = plan == PremiumPlan.yearly
+        ? (yearIdr, introYearIdr, 1)
+        : (monthIdr, introIdr, introMonths);
+    return intro > 0 && periods > 0
+        ? PlanPrice(rupiah(normal), intro: rupiah(intro), introPeriods: periods)
+        : PlanPrice(rupiah(normal));
+  }
 }
 
 /// Error codes of premium-verify that the user can do something about.
@@ -156,7 +158,7 @@ abstract class PremiumStore {
 }
 
 /// Google Play lists the plan and each offer this user may still get. Picks
-/// the introductory offer of the monthly plan, otherwise the plain plan.
+/// the introductory offer that the page can describe, otherwise the plain plan.
 /// Any other offer (such as a free trial) is left out: the page has no words
 /// for it.
 (GooglePlayProductDetails, PlanPrice)? playPrice(
@@ -172,17 +174,19 @@ abstract class PremiumStore {
         .pricingPhases;
     if (phases.length == 1) {
       plain ??= (d, PlanPrice(phases.single.formattedPrice));
-    } else if (plan == PremiumPlan.monthly &&
-        phases.length == 2 &&
-        phases.first.billingPeriod == 'P1M' &&
+    } else if (phases.length == 2 &&
         phases.first.priceAmountMicros > 0 &&
-        phases.first.recurrenceMode == RecurrenceMode.finiteRecurring) {
+        phases.first.recurrenceMode == RecurrenceMode.finiteRecurring &&
+        (plan == PremiumPlan.yearly
+            ? phases.first.billingPeriod == 'P1Y' &&
+                  phases.first.billingCycleCount == 1
+            : phases.first.billingPeriod == 'P1M')) {
       return (
         d,
         PlanPrice(
           phases.last.formattedPrice,
           intro: phases.first.formattedPrice,
-          introMonths: phases.first.billingCycleCount,
+          introPeriods: phases.first.billingCycleCount,
         ),
       );
     }
@@ -199,18 +203,22 @@ PlanPrice? appStorePrice(PremiumPlan plan, ProductDetails d, bool eligible) {
             .firstOrNull
       : null;
   if (intro == null) return PlanPrice(d.price);
-  if (plan != PremiumPlan.monthly ||
-      intro.paymentMode != SK2SubscriptionOfferPaymentMode.payAsYouGo ||
-      intro.period.unit != SK2SubscriptionPeriodUnit.month ||
-      intro.period.value != 1) {
-    return null;
-  }
+  // One year is the same whether it is "pay as you go" or "pay up front".
+  final fits =
+      intro.period.value == 1 &&
+      (plan == PremiumPlan.yearly
+          ? intro.paymentMode != SK2SubscriptionOfferPaymentMode.freeTrial &&
+                intro.period.unit == SK2SubscriptionPeriodUnit.year &&
+                intro.periodCount == 1
+          : intro.paymentMode == SK2SubscriptionOfferPaymentMode.payAsYouGo &&
+                intro.period.unit == SK2SubscriptionPeriodUnit.month);
+  if (!fits) return null;
   return PlanPrice(
     d.price,
     intro: d.currencyCode == 'IDR'
         ? rupiah(intro.price.round())
         : '${d.currencySymbol}${intro.price.toStringAsFixed(2)}',
-    introMonths: intro.periodCount,
+    introPeriods: intro.periodCount,
   );
 }
 

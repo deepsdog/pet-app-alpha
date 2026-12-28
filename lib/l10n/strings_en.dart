@@ -1184,6 +1184,10 @@ const stringsEn = <String, String>{
   '{0} bulan pertama. Setelah itu harga normal {1} per bulan. Bisa berhenti kapan saja.': 'First {0} months. After that, the normal price of {1} per month. Cancel any time.',
   '{0} per bulan selama {1} bulan pertama, lalu {2} per bulan sampai Anda berhenti.': '{0} per month for the first {1} months, then {2} per month until you cancel.',
   'Harga perkenalan': 'Introductory price',
+  'Harga perkenalan tahun pertama. Setelah itu harga normal {0} per tahun.': 'Introductory price for the first year. After that, the normal price of {0} per year.',
+  '{0} untuk tahun pertama, lalu {1} per tahun sampai Anda berhenti.':
+      '{0} for the first year, then {1} per year until you cancel.',
+  'Mulai Premium, {0} tahun pertama': 'Start Premium, {0} for the first year',
   'Harga normal {0}': 'Normal price {0}',
   'Gratis 2 bulan': '2 months free',
   'Bisa berhenti kapan saja': 'Cancel any time',

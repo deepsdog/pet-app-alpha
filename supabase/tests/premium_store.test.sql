@@ -20,7 +20,7 @@ insert into public.profiles(id, display_name) values
 
 select pg_temp.act('a1000000-0000-0000-0000-000000000041');
 select is(public.my_premium() - 'until',
-  '{"premium":false,"provider":null,"product_id":null,"auto_renew":false,"sales_android":false,"sales_ios":false,"price_month_idr":29000,"price_year_idr":290000,"intro_month_idr":9000,"intro_months":3,"refresh":false}'::jsonb,
+  '{"premium":false,"provider":null,"product_id":null,"auto_renew":false,"sales_android":false,"sales_ios":false,"price_month_idr":29000,"price_year_idr":290000,"intro_month_idr":9000,"intro_months":3,"intro_year_idr":230000,"refresh":false}'::jsonb,
   'sales are off and prices are set');
 select throws_ok($$select pg_temp.apply('a', 'tok-1', '30 days')$$, '42501', null, 'users cannot grant Premium');
 select throws_ok($$select public.admin_subscription_ref('a1000000-0000-0000-0000-000000000041')$$, '42501', null, 'nor read references');

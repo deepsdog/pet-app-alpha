@@ -48,11 +48,15 @@ class FakeStore implements PremiumStore {
   final events = StreamController<List<StorePurchase>>.broadcast();
   final calls = <String>[];
   Map<PremiumPlan, PlanPrice> answer = const {
-    PremiumPlan.yearly: PlanPrice('Rp 290.000'),
+    PremiumPlan.yearly: PlanPrice(
+      'Rp 290.000',
+      intro: 'Rp 230.000',
+      introPeriods: 1,
+    ),
     PremiumPlan.monthly: PlanPrice(
       'Rp 29.000',
       intro: 'Rp 9.000',
-      introMonths: 3,
+      introPeriods: 3,
     ),
   };
   void send(StoreEvent e, [String ref = 'tok']) =>
@@ -91,11 +95,18 @@ void main() {
       tester,
       PremiumScreen(premium: PremiumService(FakePremiumBackend(), store, 'u1')),
     );
-    expect(find.text('Rp290.000 per tahun'), findsOneWidget);
+    expect(find.text('Rp230.000 per tahun'), findsOneWidget);
     expect(find.text('Rp9.000 per bulan'), findsOneWidget);
-    final crossed = tester.widget<Text>(find.byKey(const Key('crossed-price')));
-    expect(crossed.data, 'Rp29.000');
-    expect(crossed.style!.decoration, TextDecoration.lineThrough);
+    for (final (plan, normal) in [
+      ('monthly', 'Rp29.000'),
+      ('yearly', 'Rp290.000'),
+    ]) {
+      final crossed = tester.widget<Text>(
+        find.byKey(ValueKey('crossed-$plan')),
+      );
+      expect(crossed.data, normal);
+      expect(crossed.style!.decoration, TextDecoration.lineThrough);
+    }
     expect(
       find.text(
         'Rp9.000 per bulan selama 3 bulan pertama, lalu Rp29.000 per bulan sampai Anda berhenti.',
@@ -107,6 +118,15 @@ void main() {
       find.descendant(
         of: buyButton,
         matching: find.byKey(const Key('premium-support')),
+      ),
+      findsOneWidget,
+    );
+    await tester.tap(find.byKey(const ValueKey('plan-yearly')));
+    await tester.pump();
+    expect(find.text('Mulai Premium, Rp230.000 tahun pertama'), findsOneWidget);
+    expect(
+      find.text(
+        'Rp230.000 untuk tahun pertama, lalu Rp290.000 per tahun sampai Anda berhenti.',
       ),
       findsOneWidget,
     );
@@ -151,16 +171,21 @@ void main() {
         premium: PremiumService(FakePremiumBackend(open), store, 'u1'),
       ),
     );
-    expect(find.byKey(const Key('crossed-price')), findsNothing);
+    expect(find.byKey(const ValueKey('crossed-monthly')), findsNothing);
+    expect(find.byKey(const ValueKey('crossed-yearly')), findsNothing);
     expect(find.byKey(const Key('premium-intro')), findsNothing);
     expect(find.text('Rp 29.000 per bulan'), findsOneWidget);
     expect(find.text('Mulai Premium, Rp 290.000 per tahun'), findsOneWidget);
   });
 
   group('offers of the stores', () {
-    PricingPhaseWrapper phase(int idr, {int cycles = 0}) => PricingPhaseWrapper(
+    PricingPhaseWrapper phase(
+      int idr, {
+      int cycles = 0,
+      String period = 'P1M',
+    }) => PricingPhaseWrapper(
       billingCycleCount: cycles,
-      billingPeriod: 'P1M',
+      billingPeriod: period,
       formattedPrice: 'Rp $idr',
       priceAmountMicros: idr * 1000000,
       priceCurrencyCode: 'IDR',
@@ -169,12 +194,13 @@ void main() {
           : RecurrenceMode.infiniteRecurring,
     );
     List<GooglePlayProductDetails> play(
-      List<List<PricingPhaseWrapper>> offers,
-    ) => GooglePlayProductDetails.fromProductDetails(
+      List<List<PricingPhaseWrapper>> offers, [
+      PremiumPlan plan = PremiumPlan.monthly,
+    ]) => GooglePlayProductDetails.fromProductDetails(
       ProductDetailsWrapper(
         description: '',
         name: '',
-        productId: PremiumPlan.monthly.productId,
+        productId: plan.productId,
         productType: ProductType.subs,
         title: '',
         subscriptionOfferDetails: [
@@ -201,7 +227,7 @@ void main() {
       )!;
       expect(d.offerToken, 'offer-2');
       expect(
-        [price.normal, price.intro, price.introMonths],
+        [price.normal, price.intro, price.introPeriods],
         ['Rp 29000', 'Rp 9000', 3],
       );
       final (plain, normal) = playPrice(
@@ -223,43 +249,67 @@ void main() {
       );
     });
 
+    test('Google: the first year at an introductory price', () {
+      List<GooglePlayProductDetails> year(int cycles) => play([
+        [phase(290000, period: 'P1Y')],
+        [
+          phase(230000, cycles: cycles, period: 'P1Y'),
+          phase(290000, period: 'P1Y'),
+        ],
+      ], PremiumPlan.yearly);
+      final (d, price) = playPrice(PremiumPlan.yearly, year(1))!;
+      expect(
+        [d.offerToken, price.normal, price.intro],
+        ['offer-1', 'Rp 290000', 'Rp 230000'],
+      );
+      // Two years at the lower price: the page could not say so.
+      expect(playPrice(PremiumPlan.yearly, year(2))!.$2.intro, isNull);
+    });
+
     test('Apple: only while the user is eligible', () {
       const month = SK2SubscriptionPeriod(
         value: 1,
         unit: SK2SubscriptionPeriodUnit.month,
       );
-      ProductDetails product(SK2SubscriptionOfferPaymentMode mode) =>
-          AppStoreProduct2Details.fromSK2Product(
-            SK2Product(
-              id: PremiumPlan.monthly.productId,
-              displayName: '',
-              displayPrice: 'Rp 29.000',
-              description: '',
-              price: 29000,
-              type: SK2ProductType.autoRenewable,
-              priceLocale: SK2PriceLocale(
-                currencyCode: 'IDR',
-                currencySymbol: 'Rp',
+      const year = SK2SubscriptionPeriod(
+        value: 1,
+        unit: SK2SubscriptionPeriodUnit.year,
+      );
+      ProductDetails product(
+        SK2SubscriptionOfferPaymentMode mode, {
+        SK2SubscriptionPeriod period = month,
+        int count = 3,
+      }) => AppStoreProduct2Details.fromSK2Product(
+        SK2Product(
+          id: PremiumPlan.monthly.productId,
+          displayName: '',
+          displayPrice: 'Rp 29.000',
+          description: '',
+          price: 29000,
+          type: SK2ProductType.autoRenewable,
+          priceLocale: SK2PriceLocale(
+            currencyCode: 'IDR',
+            currencySymbol: 'Rp',
+          ),
+          subscription: SK2SubscriptionInfo(
+            subscriptionGroupID: 'g',
+            subscriptionPeriod: period,
+            promotionalOffers: [
+              SK2SubscriptionOffer(
+                price: 9000,
+                type: SK2SubscriptionOfferType.introductory,
+                period: period,
+                periodCount: count,
+                paymentMode: mode,
               ),
-              subscription: SK2SubscriptionInfo(
-                subscriptionGroupID: 'g',
-                subscriptionPeriod: month,
-                promotionalOffers: [
-                  SK2SubscriptionOffer(
-                    price: 9000,
-                    type: SK2SubscriptionOfferType.introductory,
-                    period: month,
-                    periodCount: 3,
-                    paymentMode: mode,
-                  ),
-                ],
-              ),
-            ),
-          );
+            ],
+          ),
+        ),
+      );
       final d = product(SK2SubscriptionOfferPaymentMode.payAsYouGo);
       final intro = appStorePrice(PremiumPlan.monthly, d, true)!;
       expect(
-        [intro.normal, intro.intro, intro.introMonths],
+        [intro.normal, intro.intro, intro.introPeriods],
         ['Rp 29.000', 'Rp9.000', 3],
       );
       expect(appStorePrice(PremiumPlan.monthly, d, false)!.intro, isNull);
@@ -271,6 +321,18 @@ void main() {
         ),
         isNull,
       );
+      for (final mode in [
+        SK2SubscriptionOfferPaymentMode.payAsYouGo,
+        SK2SubscriptionOfferPaymentMode.payUpFront,
+      ]) {
+        final first = appStorePrice(
+          PremiumPlan.yearly,
+          product(mode, period: year, count: 1),
+          true,
+        )!;
+        expect([first.intro, first.introPeriods], ['Rp9.000', 1]);
+      }
+      expect(appStorePrice(PremiumPlan.yearly, d, true), isNull);
     });
   });
 

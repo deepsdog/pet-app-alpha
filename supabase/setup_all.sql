@@ -7981,7 +7981,9 @@ insert into private.settings(key, value, note) values
   -- 2026-12-28). Shown until the store answers; the offer itself is set up in
   -- the stores and must have the same price and length.
   ('premium_intro_month_idr', 9000,   'Premium: monthly price in the introductory period; 0 = no introductory price.'),
-  ('premium_intro_months',    3,      'Premium: first months of a new subscriber at the introductory price.')
+  ('premium_intro_months',    3,      'Premium: first months of a new subscriber at the introductory price.'),
+  -- 3 x 9,000 + 7 x 29,000, so that two months stay free (Pak D 2026-12-28).
+  ('premium_intro_year_idr',  230000, 'Premium: price of the first year of a new subscriber; 0 = no introductory price.')
 on conflict (key) do nothing;
 
 alter table public.subscriptions
@@ -8010,6 +8012,7 @@ begin
     'price_year_idr', private.setting('premium_price_year_idr'),
     'intro_month_idr', private.setting('premium_intro_month_idr'),
     'intro_months', private.setting('premium_intro_months'),
+    'intro_year_idr', private.setting('premium_intro_year_idr'),
     -- Ask the store again: daily while running (cancelled, refunded), hourly
     -- after the end (renewed, or a failed payment that went through later).
     'refresh', coalesce(s.provider in ('app_store','play_store') and s.provider_ref is not null
