@@ -116,6 +116,13 @@ select pg_temp.act('a0000000-0000-0000-0000-00000000000a');
 select pg_temp.up('off.jpg');
 select lives_ok($$select pg_temp.post('off.jpg')$$, 'check turned off');
 select is(pg_temp.reason('off.jpg'), 'visible', 'then photos are visible at once');
+select pg_temp.up('off2.jpg');
+select ok(pg_temp.check_photo('off2.jpg', 0.01), 'and the function refuses no photo');
+reset role;
+update private.settings set value = 1 where key = 'post_photo_check';
+select pg_temp.act('a0000000-0000-0000-0000-00000000000a');
+select pg_temp.up('on.jpg');
+select ok(not pg_temp.check_photo('on.jpg', 0.01), 'turned on again it does');
 
 select * from finish();
 rollback;

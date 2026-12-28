@@ -1,5 +1,10 @@
 # Changelog
 
+## Belum dirilis — foto hewan berpakaian tidak lagi salah ditolak (2026-12-28)
+- Pak D (2026-12-28): "this is clearly a dog picture, can not uploaded, why?" dan "kalau gak hilangkan dulu restriction tersebut". Pemeriksaan foto dimatikan di server hari itu juga.
+- Penyebab: lapisan akhir model terlalu sedikit melihat hewan berpakaian dan hewan bersama orang. Dilatih ulang dengan foto tambahan; foto poodle tadi kini lolos dengan nilai 0,98-0,99.
+- Migration `038_photo_check_switch.sql` (also in `setup_all.sql`): pemeriksaan bisa dimatikan dan dinyalakan dengan satu pengaturan. Memasangnya tidak menyalakan pemeriksaan. Hanya server; aplikasi tidak perlu diperbarui.
+
 ## Belum dirilis — musik video pembuka (2026-12-28)
 - Pak D (2026-12-28): "music/suara mengiringi video intro".
 - Musik dan efek suara orisinal, dibuat dengan kode (tanpa rekaman atau pustaka pihak lain), selaras dengan gambar.
