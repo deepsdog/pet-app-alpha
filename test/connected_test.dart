@@ -15,6 +15,8 @@ import 'package:kumpaw/services/pet_posts.dart';
 import 'package:kumpaw/services/live_location.dart';
 import 'package:kumpaw/services/merchant_inbox.dart';
 import 'package:kumpaw/services/phone.dart';
+import 'package:kumpaw/services/notifications.dart';
+import 'package:kumpaw/services/push.dart';
 import 'package:kumpaw/services/flash.dart';
 import 'package:kumpaw/services/backend.dart';
 import 'package:kumpaw/services/commerce.dart';
@@ -48,6 +50,10 @@ class FakeBackend implements Backend {
   PremiumService? premium;
   @override
   PhoneBackend? phone;
+  @override
+  PushBackend? push;
+  @override
+  NoticesBackend? notices;
   final calls = <String>[];
   String? name = 'Owner A';
   bool visible = false;

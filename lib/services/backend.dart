@@ -11,6 +11,8 @@ import 'lost_pets.dart';
 import 'pet_details.dart';
 import 'flash.dart';
 import 'pet_posts.dart';
+import 'notifications.dart';
+import 'push.dart';
 import 'search.dart';
 import 'community.dart';
 import 'social.dart';
@@ -58,6 +60,12 @@ abstract class Backend {
   /// The user's own phone number and its verification; null where not
   /// available (tests, demo).
   PhoneBackend? get phone;
+
+  /// Push notifications; null where not available (tests, demo).
+  PushBackend? get push;
+
+  /// Notification list and choices (042); null where not available.
+  NoticesBackend? get notices;
   Future<String?> displayName();
   Future<void> saveProfile(String name);
   Future<List<Map<String, dynamic>>> myPets();
@@ -268,6 +276,12 @@ class SupabaseBackend implements Backend {
   late final PhoneBackend phone = SupabasePhone(db);
 
   @override
+  late final PushBackend push = SupabasePush(db);
+
+  @override
+  late final NoticesBackend notices = SupabaseNotices(db);
+
+  @override
   Future<String?> displayName() async {
     final p = await db
         .from('profiles')
@@ -465,7 +479,10 @@ class SupabaseBackend implements Backend {
   }
 
   @override
-  Future<void> signOut() => db.auth.signOut();
+  Future<void> signOut() async {
+    await PushSession.current?.signOut();
+    await db.auth.signOut();
+  }
 
   @override
   String get myId => uid;

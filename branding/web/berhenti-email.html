@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>Email Kumpaw</title>
+<link rel="icon" href="favicon.png">
+<style>
+body { margin:0; background:#fff7e4; color:#4e2d17; font:17px/1.6 Nunito, "Segoe UI", Roboto, system-ui, sans-serif; }
+main { max-width:480px; margin:12vh auto; padding:28px; background:#fff; border-radius:20px; text-align:center; }
+img { width:64px; border-radius:16px; }
+h1 { font-size:24px; }
+button { font:inherit; font-weight:700; color:#4e2d17; background:#fcc526; border:0; border-radius:28px; padding:14px 26px; cursor:pointer; }
+button:disabled { opacity:.6; cursor:default; }
+</style>
+</head>
+<body>
+<main>
+<img src="favicon.png" alt="Kumpaw">
+<h1 id="title"></h1>
+<p id="text" role="status"></p>
+<button id="stop" type="button"></button>
+</main>
+<script>
+// Opened from "Berhenti menerima email ini" in a notification email. The
+// button is needed because mail scanners open links on their own.
+const q = new URLSearchParams(location.search), en = q.get('l') === 'en', code = q.get('c') || '';
+const T = en ? {
+  title: 'Stop notification emails?', text: 'News still appears in the Kumpaw app.', stop: 'Stop emails',
+  done: 'Done. You will not receive notification emails any more. You can turn them on again in Kumpaw > Notifications.',
+  bad: 'This link is not valid. You can turn emails off in Kumpaw > Notifications.', fail: 'That did not work. Please try again.',
+} : {
+  title: 'Berhenti menerima email notifikasi?', text: 'Kabar tetap muncul di aplikasi Kumpaw.', stop: 'Berhenti menerima email',
+  done: 'Selesai. Anda tidak lagi menerima email notifikasi. Email dapat dinyalakan lagi di Kumpaw > Notifikasi.',
+  bad: 'Tautan ini tidak berlaku. Email dapat dimatikan di Kumpaw > Notifikasi.', fail: 'Belum berhasil. Silakan coba lagi.',
+};
+const $ = (id) => document.getElementById(id);
+document.documentElement.lang = en ? 'en' : 'id';
+$('title').textContent = T.title; $('text').textContent = T.text; $('stop').textContent = T.stop;
+const end = (message) => { $('text').textContent = message; $('stop').hidden = true; };
+if (!/^[0-9a-f-]{36}$/i.test(code)) end(T.bad);
+$('stop').onclick = async () => {
+  $('stop').disabled = true;
+  try {
+    const r = await fetch('https://betqztaxtkyzuxjurljy.supabase.co/functions/v1/send-email?unsubscribe=' + code, { method: 'POST' });
+    if (r.ok) end(T.done); else if (r.status === 404) end(T.bad); else throw 0;
+  } catch (_) { $('text').textContent = T.fail; $('stop').disabled = false; }
+};
+</script>
+</body>
+</html>

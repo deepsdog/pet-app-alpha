@@ -12,6 +12,7 @@ import '../services/pet_posts.dart';
 import '../theme.dart';
 import 'feed_preferences_screen.dart';
 import 'feed_scroll.dart';
+import 'notification_screens.dart';
 import 'pet_posts_screens.dart';
 import 'search_screen.dart';
 import 'social_screens.dart';
@@ -507,7 +508,11 @@ class _ActivityButtonState extends State<ActivityButton> {
 
   Future<void> reload() async {
     try {
-      final n = await widget.posts.activityUnseen();
+      final (a, b) = await (
+        widget.posts.activityUnseen(),
+        widget.backend.notices?.unread() ?? Future.value(0),
+      ).wait;
+      final n = a + b;
       if (mounted) setState(() => unseen = n);
     } catch (_) {} // no badge while offline
   }
@@ -516,13 +521,22 @@ class _ActivityButtonState extends State<ActivityButton> {
   Widget build(BuildContext context) => IconButton(
     key: const ValueKey('activity'),
     tooltip: unseen == 0
-        ? tr('Aktivitas')
-        : tr('Aktivitas, {0} baru', [unseen]),
+        ? tr('Notifikasi')
+        : tr('Notifikasi, {0} baru', [unseen]),
     onPressed: () async {
       await Navigator.of(context).push(
         MaterialPageRoute<void>(
-          builder: (_) =>
-              ActivityScreen(backend: widget.backend, posts: widget.posts),
+          builder: (_) => switch (widget.backend.notices) {
+            final notices? => NotificationsScreen(
+              backend: widget.backend,
+              notices: notices,
+              posts: widget.posts,
+            ),
+            null => ActivityScreen(
+              backend: widget.backend,
+              posts: widget.posts,
+            ),
+          },
         ),
       );
       await reload();
@@ -540,7 +554,15 @@ class _ActivityButtonState extends State<ActivityButton> {
 class ActivityScreen extends StatefulWidget {
   final Backend backend;
   final PostsBackend posts;
-  const ActivityScreen({super.key, required this.backend, required this.posts});
+
+  /// Shown as a tab of [NotificationsScreen], without its own app bar.
+  final bool embedded;
+  const ActivityScreen({
+    super.key,
+    required this.backend,
+    required this.posts,
+    this.embedded = false,
+  });
   @override
   State<ActivityScreen> createState() => _ActivityScreenState();
 }
@@ -633,7 +655,7 @@ class _ActivityScreenState extends State<ActivityScreen> {
     final fresh = items.where((a) => a.isNew).toList();
     final old = items.where((a) => !a.isNew).toList();
     return Scaffold(
-      appBar: AppBar(title: Text(tr('Aktivitas'))),
+      appBar: widget.embedded ? null : AppBar(title: Text(tr('Aktivitas'))),
       body: SafeArea(
         top: false,
         child: RefreshIndicator(

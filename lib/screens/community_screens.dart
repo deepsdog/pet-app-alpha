@@ -1132,6 +1132,9 @@ class CommunityChatScreen extends StatefulWidget {
   final Community community;
   final PhotoPicker photoPicker;
   final VideoPicker videoPicker;
+
+  /// The community on screen; no banner for its new messages.
+  static String? openId;
   const CommunityChatScreen({
     super.key,
     required this.backend,
@@ -1160,12 +1163,15 @@ class _CommunityChatScreenState extends State<CommunityChatScreen>
   @override
   void initState() {
     super.initState();
+    CommunityChatScreen.openId = c.id;
     WidgetsBinding.instance.addPostFrameCallback((_) => run(load));
     sub = api.communityEvents(c.id).listen((_) => refresh());
   }
 
   @override
   void dispose() {
+    if (CommunityChatScreen.openId == c.id) CommunityChatScreen.openId = null;
+    unawaited(markRead());
     sub?.cancel();
     input.dispose();
     super.dispose();
@@ -1212,6 +1218,14 @@ class _CommunityChatScreenState extends State<CommunityChatScreen>
       polls = {for (final p in votes) p.id: p};
       version++;
     });
+    unawaited(markRead());
+  }
+
+  /// What is on screen needs no notification any more.
+  Future<void> markRead() async {
+    try {
+      await api.notices?.markRead(communityId: c.id);
+    } catch (_) {} // offline: stays in the list
   }
 
   Future<void> send() async {

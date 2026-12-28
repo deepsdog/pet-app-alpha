@@ -1,6 +1,6 @@
 # Kumpaw Privacy Policy
 
-Version 1.18, effective from 28 December 2026.
+Version 1.19, effective from 28 December 2026.
 
 *This English text is a translation provided for convenience. If it differs from the Indonesian version, the Indonesian version prevails.*
 
@@ -33,6 +33,7 @@ Kumpaw's features may change, and this policy will be updated to follow those ch
 - **Live location for friends.** Only if you tap "Share live location" and choose 15, 30 or 60 minutes: your device's exact location (with its estimated accuracy) is sent about every 15 seconds while the app is open and can only be seen by your friends (accepted friend requests, not blocked). Only the latest position is stored; no travel history is kept. It is deleted when you tap Stop and no longer shown once the time is up.
 - **Flash.** Photos you take directly with the camera through the Flash feature and their caption (max. 100 characters), who has opened them and their reactions, and the friends whose Flash you have muted. Before sending, the app removes location data (GPS) and camera metadata from the photo and downsizes it (max. 1080 px).
 - **Community features.** Photos and videos you send to a community with their captions; meet-ups you create (title, time, place, notes); your answers to invitations (going, maybe, no); polls you create and your choices; your role (owner, admin, member); and community rules you write. Before upload, photos and videos are processed in the same way as the pet photos & videos above, including removal of location data (GPS). The place of a meet-up is text written by its creator; We do not take your location.
+- **Notifications.** Your choice for each kind of news (in the app, phone, email) and the list of news in the app: who, what kind, when, and whether you opened it. Only if you allow phone notifications: the app installation code on your phone (Firebase installation ID), phone type (Android/iOS) and app language. Only if you choose email: your account's email address, language, and a code to stop the emails. To tell people nearby about a lost pet, We use the approximate area you are sharing at that moment; the pet's owner is not told who receives it. Phone and email notifications contain the name of the sender or community and the kind of news (an email about a lost pet also contains the pet's name and the name of the area), never the text of messages, comments or captions, or photos.
 - **Technical data.** IP address, device and browser type, and access logs recorded by Our infrastructure providers for security and troubleshooting.
 
 We do not collect location in the background (live location is only sent while the app is open), do not read address book contents other than emails and phone numbers, and do not sell personal data.
@@ -47,6 +48,8 @@ We do not collect location in the background (live location is only sent while t
 | Showing your name and profile photo in people search | Your consent (default: off) |
 | Ordering the feed by the favourite animals you choose, the kinds of pets you have, and the posts you viewed, reacted to, commented on or saved in the last 60 days | Performance of a contract; for the viewing record: Our legitimate interest, you can switch it off at any time |
 | Messages, communities, friendships, bookings | Performance of a contract |
+| Notifications in the app about friends' posts, communities and lost pets | Performance of a contract; you can switch off each kind |
+| Notifications on the phone and by email | Your consent (permission on the phone; email is off by default), which you can withdraw at any time under Notifications or with the link in every email |
 | Promos from merchants | Your consent (default: off) |
 | Verifying the identity of and contacting businesses that fill in the merchant sign-up form | Your consent on the form, which you may withdraw at any time |
 | Managing business plan subscriptions and matching transfers | Performance of a contract (Merchant Terms) and bookkeeping obligations |
@@ -71,6 +74,8 @@ We do not collect location in the background (live location is only sent while t
     - GitHub Pages (hosting of the web version);
     - Google and Meta (Facebook), only if you choose to sign in with their account;
     - Resend (sending merchant application and subscription transfer notification emails to the Kumpaw admin team; contains the business and contact details from the form, or the business name, amount and sender name of the transfer, without ID cards/deeds);
+    - Resend (sending notification emails, only if you choose email; receives your email address, display name and the summary described in section 1);
+    - Google (Firebase Cloud Messaging) and, for iPhone, Apple (Apple Push Notification service), to deliver phone notifications; they receive the app installation code, the sender's display name, the community name and the kind of news, without message text;
     - CARTO and OpenStreetMap (map images; the map servers receive your IP address when the map loads, not your location).
 - **Law enforcement authorities** where required by laws and regulations.
 
@@ -82,6 +87,7 @@ The servers of the providers above may be located outside Indonesia. We only tra
 
 - Shared area: expires automatically after 24 hours.
 - Contact matching results: 24 hours.
+- List of news in the app: 60 days. Installation code for phone notifications: until you sign out, delete the app or your account, or after 270 days without use. Phone notification queue: deleted once sent, after about 6 hours at the latest. Notification choices: while your account is active.
 - Record of the posts you viewed and for how long: 60 days, or until you switch it off.
 - Records of deleted community messages: 7 days.
 - Community photos, videos, announcements, meet-ups, attendance answers and polls: until you delete them, the community is deleted, or your account is deleted. A cancelled meet-up stays visible, marked "Cancelled".

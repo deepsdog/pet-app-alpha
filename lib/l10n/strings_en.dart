@@ -870,7 +870,6 @@ const stringsEn = <String, String>{
   'Hapus pencarian': 'Clear search',
   'Belum ada unggahan dengan tagar ini.': 'No posts with this hashtag yet.',
   'Aktivitas': 'Activity',
-  'Aktivitas, {0} baru': 'Activity, {0} new',
   'memberi reaksi {0} pada unggahan Anda.': 'reacted {0} to your post.',
   'mengomentari: {0}': 'commented: {0}',
   'membalas komentar Anda: {0}': 'replied to your comment: {0}',
@@ -1338,4 +1337,54 @@ const stringsEn = <String, String>{
   'Anggota hanya melihat jumlah suara, bukan siapa memilih apa.':
       'Members see only the number of votes, not who chose what.',
   'Kirim polling': 'Send poll',
+  'Aktifkan notifikasi?': 'Turn on notifications?',
+  'Dapatkan pemberitahuan saat ada pesan, permintaan pertemanan, Flash, atau kabar tentang anabul Anda. Isi pesan tidak ditampilkan di notifikasi. Dapat diatur kapan saja di Beranda > Menu > Notifikasi.': 'Get notified about messages, friend requests, Flash and news about your pets. Message text is not shown in notifications. You can change this any time in Home > Menu > Notifications.',
+  'Aktifkan': 'Turn on',
+  'Buka': 'Open',
+  'Sudah tidak tersedia': 'No longer available',
+  'Notifikasi': 'Notifications',
+  'Notifikasi belum aktif di ponsel ini.':
+      'Notifications are off on this phone.',
+  'Notifikasi Kumpaw dimatikan di pengaturan ponsel.':
+      'Kumpaw notifications are turned off in the phone settings.',
+  'Pengaturan': 'Settings',
+  'Pesan baru': 'New messages',
+  'Permintaan pertemanan': 'Friend requests',
+  'Flash dari teman': 'Flash from friends',
+
+  // 042: notifications in the app, on the phone and by email.
+  'Notifikasi, {0} baru': 'Notifications, {0} new',
+  'Atur notifikasi': 'Notification settings',
+  'Kabar baru': 'News',
+  '{0} mengunggah kabar baru tentang {1}.': '{0} shared a new post about {1}.',
+  '{0} pesan baru di komunitas {1}.': '{0} new messages in {1}.',
+  '{0} menulis di komunitas {1}.': '{0} wrote in {1}.',
+  'Pengumuman baru di komunitas {0}.': 'New announcement in {0}.',
+  'Kabar acara di komunitas {0}.': 'Meet-up news in {0}.',
+  'Pet hilang: {0}. Diumumkan oleh {1}.': 'Lost pet: {0}. Posted by {1}.',
+  '{0} melaporkan melihat {1}.': '{0} reported seeing {1}.',
+  '{0} ingin berteman dengan Anda.': '{0} wants to be your friend.',
+  '{0} menerima permintaan pertemanan Anda.':
+      '{0} accepted your friend request.',
+  'Belum ada kabar. Unggahan teman, kabar komunitas, dan pengumuman pet hilang muncul di sini.': 'No news yet. Friends\' posts, community news and lost-pet announcements appear here.',
+  'Di aplikasi': 'In the app',
+  'Ponsel': 'Phone',
+  'Email': 'Email',
+  'Notifikasi ponsel belum tersedia di perangkat ini.':
+      'Phone notifications are not available on this device yet.',
+  'Pilih ke mana setiap kabar dikirim.':
+      'Choose where each kind of news is sent.',
+  'Unggahan baru teman': 'Friends\' new posts',
+  'Foto dan video anabul yang baru diunggah teman Anda.':
+      'New pet photos and videos from your friends.',
+  'Pesan dan pengumuman baru di komunitas yang Anda ikuti.':
+      'New messages and announcements in the communities you joined.',
+  'Pengumuman dari teman dan dari sekitar area yang Anda bagikan di peta, serta laporan tentang pet Anda yang hilang.': 'Announcements from friends and from around the area you share on the map, and reports about your own lost pet.',
+  'Pengiriman lewat email belum dibuka.': 'Sending by email is not open yet.',
+  'Akun Anda belum punya alamat email terkonfirmasi.':
+      'Your account has no confirmed email address yet.',
+  'Email dikirim ke {0}: pet hilang langsung, kabar lainnya dalam satu ringkasan sekitar pukul 18.00 WIB. Kabar yang sudah Anda buka di aplikasi tidak dikirim lagi.': 'Emails go to {0}: lost pets right away, other news in one summary around 18:00 WIB (UTC+7). News you already opened in the app is not sent again.',
+  'Hanya di ponsel': 'On the phone only',
+  'Komentar di unggahan saya': 'Comments on my posts',
+  'Notifikasi ponsel dan email hanya memuat nama dan jenis kabarnya, bukan isi pesan atau keterangan unggahan.': 'Phone and email notifications only contain names and the kind of news, never message text or captions.',
 };

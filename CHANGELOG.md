@@ -1,5 +1,16 @@
 # Changelog
 
+## Belum dirilis — notifikasi di aplikasi, ponsel, dan email (2026-12-28)
+- Pak D (2026-12-28): "kalau ada postingan baru dari teman kamu, komunitas atau announcement peliharaan hilang, kamu akan dapat notifikasi, kamu bisa pilih notif di app saja, hp atau email".
+- **Kabar baru:** unggahan teman, pesan dan pengumuman komunitas, pet hilang (teman di mana pun, atau di sekitar area yang dibagikan di peta), laporan "Saya melihatnya", dan permintaan pertemanan. Lonceng di tab Anabul membuka daftarnya; tab kedua berisi Aktivitas yang sudah ada.
+- **Pilihan per jenis** (Menu > Notifikasi): Di aplikasi, Ponsel, Email. Bawaan: aplikasi dan ponsel menyala, email mati. Pesan, Flash, permintaan pertemanan, dan komentar punya sakelar ponsel sendiri.
+- **Email:** pet hilang langsung, kabar lain dalam satu ringkasan pukul 18.00 WIB dan hanya yang belum dibuka. Setiap email punya tautan berhenti.
+- Pesan satu komunitas dihitung sebagai satu kabar sampai dibuka, paling banyak satu bunyi per 30 menit.
+- Isi pesan, komentar, dan keterangan unggahan tidak pernah dikirim ke Google, Apple, atau Resend.
+- Migration `042_notifications.sql` (also in `setup_all.sql`), Edge Functions `send-push` and `send-email`. Phone needs the Firebase and Apple setup, email needs the domain kumpaw.id verified at Resend: docs/NOTIFICATIONS.md. Until then the app says that they are not available yet.
+- bootstrap.sh: Firebase manifest/plist settings, notification channel and icon, `aps-environment` entitlement (only once `FIREBASE_IOS_APP_ID` is filled; the App ID then needs Push Notifications enabled).
+- Kebijakan Privasi v1.19.
+
 ## Belum dirilis — Kumpaw Premium, penjualan masih dimatikan (2026-12-28)
 - Pak D (2026-12-28): "buat 29rb saja per bulan, kalau setahun gratis 2 bulan" dan "ok boleh melalui toko resmi dulu".
 - Halaman Premium: Rp29.000 per bulan atau Rp290.000 per tahun, dengan pesan dukungan untuk Kumpaw dan komunitas pet Indonesia di tombolnya.

@@ -152,9 +152,10 @@ Tracking: **No** (no data used for tracking, no third-party ads or analytics SDK
 | Identifiers > User ID | Yes | Yes | App Functionality |
 | Other Data | Yes (merchant applicants only: business details, KTP/deed document) | Yes | App Functionality |
 | Usage Data > Product Interaction | Yes (saved posts, posts viewed in the feed and for how long, when Activity was last opened) | Yes | App Functionality, Product Personalization |
+| Identifiers > Device ID (notification installation ID, only with phone notifications) | Yes | Yes | App Functionality |
 | Health, Financial, Purchases, Browsing/Search history, Advertising data, Diagnostics, Sensitive info | No | | |
 
-Checked against Privacy Policy v1.17 (27 Dec 2026). Search words are sent to the server but not stored, so Search History stays No. Server access logs (IP, device type) kept by the hosting provider for security only are not linked to an account profile and are not used for analytics, so Diagnostics stays No; switch to Diagnostics > Other Diagnostic Data, Not linked, if Apple asks.
+Checked against Privacy Policy v1.19 (28 Dec 2026). Search words are sent to the server but not stored, so Search History stays No. Server access logs (IP, device type) kept by the hosting provider for security only are not linked to an account profile and are not used for analytics, so Diagnostics stays No; switch to Diagnostics > Other Diagnostic Data, Not linked, if Apple asks.
 
 ## 5. Pricing, availability, export
 - Price: Free. Availability: Indonesia (add more countries later).

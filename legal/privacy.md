@@ -31,6 +31,7 @@ Fitur Kumpaw dapat berubah, dan kebijakan ini akan diperbarui mengikuti perubaha
 - **Lokasi live untuk teman.** Hanya jika Anda menekan "Bagikan lokasi live" dan memilih 15, 30, atau 60 menit: lokasi tepat perangkat Anda (beserta perkiraan akurasinya) dikirim sekitar setiap 15 detik selama aplikasi terbuka dan hanya dapat dilihat oleh teman Anda (permintaan pertemanan yang diterima, tidak diblokir). Hanya posisi terakhir yang disimpan; tidak ada riwayat perjalanan. Data dihapus saat Anda menekan Hentikan dan tidak lagi ditampilkan setelah waktunya habis.
 - **Flash.** Foto yang Anda ambil langsung dengan kamera lewat fitur Flash dan keterangannya (maks. 100 karakter), siapa saja yang sudah membukanya dan reaksinya, serta teman yang Flash-nya Anda bisukan. Sebelum dikirim, aplikasi menghapus data lokasi (GPS) dan metadata kamera dari foto dan memperkecilnya (maks. 1080 px).
 - **Fitur komunitas.** Foto dan video yang Anda kirim ke komunitas beserta keterangannya; acara yang Anda buat (judul, waktu, tempat, catatan); jawaban Anda atas ajakan (ikut, mungkin, tidak); polling yang Anda buat dan pilihan Anda; peran Anda (pemilik, admin, anggota); serta aturan komunitas yang Anda tulis. Sebelum diunggah, foto dan video diproses dengan cara yang sama seperti foto & video anabul di atas, termasuk penghapusan data lokasi (GPS). Tempat acara adalah teks yang ditulis pembuatnya; Kami tidak mengambil lokasi Anda.
+- **Notifikasi.** Pilihan Anda untuk setiap jenis kabar (di aplikasi, ponsel, email) dan daftar kabar di aplikasi: siapa, jenis kabarnya, waktunya, dan apakah sudah dibuka. Hanya jika Anda mengizinkan notifikasi ponsel: kode pemasangan aplikasi di ponsel Anda (Firebase installation ID), jenis ponsel (Android/iOS), dan bahasa aplikasi. Hanya jika Anda memilih email: alamat email akun Anda, bahasa, dan kode untuk berhenti menerima email. Untuk memberi tahu orang di sekitar tentang pet hilang, Kami memakai area perkiraan yang sedang Anda bagikan; pemilik pet tidak diberi tahu siapa yang menerimanya. Notifikasi ponsel dan email memuat nama pengirim atau komunitas dan jenis kabarnya (email tentang pet hilang juga memuat nama pet dan nama areanya), tidak pernah isi pesan, komentar, keterangan unggahan, atau foto.
 - **Data teknis.** Alamat IP, jenis perangkat dan browser, serta log akses yang dicatat oleh penyedia infrastruktur Kami untuk keamanan dan pemecahan masalah.
 
 Kami tidak mengumpulkan lokasi di latar belakang (lokasi live hanya dikirim saat aplikasi terbuka), tidak membaca isi buku alamat selain email dan nomor telepon, dan tidak menjual data pribadi.
@@ -45,6 +46,8 @@ Kami tidak mengumpulkan lokasi di latar belakang (lokasi live hanya dikirim saat
 | Menampilkan nama dan foto profil Anda di pencarian orang | Persetujuan Anda (bawaan: mati) |
 | Mengurutkan feed menurut hewan kesukaan yang Anda pilih, jenis hewan Anda, serta unggahan yang Anda lihat, beri reaksi, komentari, atau simpan dalam 60 hari terakhir | Pelaksanaan perjanjian; untuk catatan lihat: kepentingan sah Kami, dapat Anda matikan kapan saja |
 | Pesan, komunitas, pertemanan, booking | Pelaksanaan perjanjian |
+| Notifikasi di aplikasi tentang unggahan teman, komunitas, dan pet hilang | Pelaksanaan perjanjian; dapat Anda matikan per jenis |
+| Notifikasi di ponsel dan lewat email | Persetujuan Anda (izin di ponsel; email bawaannya mati), dapat ditarik kapan saja di Notifikasi atau lewat tautan di setiap email |
 | Promo dari merchant | Persetujuan Anda (bawaan: mati) |
 | Memverifikasi identitas dan menghubungi usaha yang mengisi formulir pendaftaran merchant | Persetujuan Anda pada formulir, dapat ditarik kapan saja |
 | Mengelola langganan paket usaha dan mencocokkan transfer | Pelaksanaan perjanjian (Ketentuan Merchant) dan kewajiban pembukuan |
@@ -69,6 +72,8 @@ Kami tidak mengumpulkan lokasi di latar belakang (lokasi live hanya dikirim saat
     - GitHub Pages (hosting versi web);
     - Google dan Meta (Facebook), hanya jika Anda memilih masuk dengan akun mereka;
     - Resend (pengiriman email pemberitahuan pendaftaran merchant dan laporan transfer langganan ke tim admin Kumpaw; berisi data usaha dan kontak dari formulir atau nama usaha, jumlah, dan nama pengirim transfer, tanpa KTP/akta);
+    - Resend (pengiriman email notifikasi, hanya bila Anda memilih email; menerima alamat email, nama tampilan, dan isi ringkasan seperti dijelaskan di bagian 1);
+    - Google (Firebase Cloud Messaging) dan, untuk iPhone, Apple (Apple Push Notification service), untuk mengantarkan notifikasi ponsel; menerima kode pemasangan aplikasi, nama tampilan pengirim, nama komunitas, dan jenis kabarnya, tanpa isi pesan;
     - CARTO dan OpenStreetMap (gambar peta; server peta menerima alamat IP Anda saat peta dimuat, bukan lokasi Anda).
 - **Aparat penegak hukum** bila diwajibkan oleh peraturan perundang-undangan.
 
@@ -80,6 +85,7 @@ Server penyedia di atas dapat berada di luar wilayah Indonesia. Kami hanya mentr
 
 - Area yang dibagikan: otomatis kedaluwarsa setelah 24 jam.
 - Hasil pencocokan kontak: 24 jam.
+- Daftar kabar di aplikasi: 60 hari. Kode pemasangan untuk notifikasi ponsel: sampai Anda keluar dari akun, menghapus aplikasi atau akun, atau 270 hari tanpa dipakai. Antrean notifikasi ponsel: dihapus setelah terkirim, paling lama sekitar 6 jam. Pilihan notifikasi: selama akun Anda aktif.
 - Catatan unggahan yang Anda lihat dan lamanya: 60 hari, atau sampai Anda mematikannya.
 - Catatan pesan komunitas yang dihapus: 7 hari.
 - Foto, video, pengumuman, acara, jawaban kehadiran, dan polling komunitas: sampai Anda menghapusnya, komunitasnya dihapus, atau akun Anda dihapus. Acara yang dibatalkan tetap terlihat dengan tanda "Dibatalkan".

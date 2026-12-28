@@ -259,7 +259,7 @@ void main() {
         act('comment', 'Cici', false),
       ];
     await pumpPage(tester, tab(posts));
-    expect(find.byTooltip('Aktivitas, 2 baru'), findsOneWidget);
+    expect(find.byTooltip('Notifikasi, 2 baru'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('activity')));
     await tester.pumpAndSettle();
     expect(find.text('Baru'), findsOneWidget);
@@ -276,7 +276,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.pageBack();
     await tester.pumpAndSettle();
-    expect(find.byTooltip('Aktivitas'), findsOneWidget, reason: 'badge gone');
+    expect(find.byTooltip('Notifikasi'), findsOneWidget, reason: 'badge gone');
   });
 
   testWidgets('feed fits a small phone with large system text', (tester) async {
