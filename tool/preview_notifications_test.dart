@@ -8,7 +8,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:kumpaw/screens/notification_screens.dart';
 import 'package:kumpaw/services/notifications.dart';
 import 'package:kumpaw/theme.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import '../test/connected_test.dart' show FakeBackend;
 import '../test/notifications_test.dart' show FakeNotices;
@@ -24,7 +23,6 @@ Widget app(Widget home) => MaterialApp(
 
 void main() {
   setUpAll(() async {
-    SharedPreferences.setMockInitialValues({});
     await loadFont('Nunito', [
       for (final w in [400, 600, 700, 800]) 'assets/fonts/Nunito-$w.ttf',
     ]);
