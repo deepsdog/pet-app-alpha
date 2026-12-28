@@ -540,6 +540,14 @@ class _ConnectedHomeState extends State<ConnectedHome> {
   /// on Anabul (leftmost), or on Beranda when the posts feature is not
   /// available (migration 014 not run).
   int? tab;
+
+  @override
+  void initState() {
+    super.initState();
+    // From the start: a purchase interrupted last time is delivered now.
+    widget.backend.premium?.start();
+  }
+
   @override
   Widget build(BuildContext context) {
     final posts = widget.backend.posts;

@@ -1,5 +1,11 @@
 # Changelog
 
+## Belum dirilis — Kumpaw Premium, penjualan masih dimatikan (2026-12-28)
+- Pak D (2026-12-28): "buat 29rb saja per bulan, kalau setahun gratis 2 bulan" dan "ok boleh melalui toko resmi dulu".
+- Halaman Premium: Rp29.000 per bulan atau Rp290.000 per tahun, dengan pesan dukungan untuk Kumpaw dan komunitas pet Indonesia di tombolnya.
+- Pembelian lewat Google Play dan App Store, diperiksa di server (Edge Function `premium-verify`). Aplikasi tidak pernah memberi Premium sendiri.
+- Migration `041_premium_store.sql` (juga di `setup_all.sql`). Penjualan mati sampai dinyalakan; langkahnya di `docs/PREMIUM.md`. Di iPhone, Premium tidak tampil selama penjualan mati.
+
 ## Belum dirilis — tombol tidak lagi tertutup navigasi HP, 1.0.0+43 (2026-12-28)
 - Pak D (2026-12-28): "tombol publish terlalu ke bawah, terhalang tombol navigasi hp".
 - Isi semua halaman kini berhenti di atas bilah navigasi sistem (tiga tombol atau garis gestur), termasuk unggah foto, formulir merchant, chat, dan lembar Edit profil.

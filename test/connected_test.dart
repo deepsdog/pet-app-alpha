@@ -21,6 +21,7 @@ import 'package:kumpaw/services/commerce.dart';
 import 'package:kumpaw/services/discovery_logic.dart';
 import 'package:kumpaw/services/social.dart';
 import 'package:kumpaw/services/member_discounts.dart';
+import 'package:kumpaw/services/premium.dart';
 import 'package:kumpaw/services/subscription.dart';
 import 'package:kumpaw/services/community.dart';
 import 'package:image/image.dart' as img;
@@ -43,6 +44,8 @@ class FakeBackend implements Backend {
   SubscriptionBackend? subscriptions;
   @override
   MemberDiscountBackend? memberDiscounts;
+  @override
+  PremiumService? premium;
   @override
   PhoneBackend? phone;
   final calls = <String>[];

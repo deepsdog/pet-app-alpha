@@ -560,6 +560,7 @@ class _ServicesTabState extends State<ServicesTab> with BusyMixin {
             const SizedBox(height: 12),
             PremiumCard(
               discounts: api.memberDiscounts,
+              premium: api.premium,
               hideWithoutPremium: ios,
             ),
             const Divider(),
@@ -679,7 +680,7 @@ class _ServicesTabState extends State<ServicesTab> with BusyMixin {
             label: Text(tr('Daftarkan bisnis')),
           ),
           const Divider(),
-          PremiumCard(discounts: api.memberDiscounts),
+          PremiumCard(discounts: api.memberDiscounts, premium: api.premium),
           const Divider(),
           const LegalLinks(),
         ],

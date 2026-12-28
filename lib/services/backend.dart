@@ -17,6 +17,7 @@ import 'social.dart';
 import 'social_login.dart';
 import 'live_location.dart';
 import 'merchant_inbox.dart';
+import 'premium.dart';
 import 'subscription.dart';
 import 'member_discounts.dart';
 import 'phone.dart';
@@ -50,6 +51,9 @@ abstract class Backend {
 
   /// Merchant discounts for Premium users (037); null where not available.
   MemberDiscountBackend? get memberDiscounts;
+
+  /// Kumpaw Premium of this user (041); null where not available.
+  PremiumService? get premium;
 
   /// The user's own phone number and its verification; null where not
   /// available (tests, demo).
@@ -212,6 +216,12 @@ class SupabaseBackend implements Backend {
   @override
   late final MemberDiscountBackend memberDiscounts = SupabaseMemberDiscounts(
     db,
+  );
+  @override
+  late final PremiumService premium = PremiumService(
+    SupabasePremium(db),
+    DevicePremiumStore.forDevice(),
+    uid,
   );
 
   @override

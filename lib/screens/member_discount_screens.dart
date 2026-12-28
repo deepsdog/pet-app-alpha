@@ -1,19 +1,18 @@
 // Discounts from merchants for Premium users (migration 037).
 //
-// Premium itself is not on sale yet, so today members' screens only open for
-// accounts that were given Premium by the server. Nothing here shows a Premium
-// price. The iOS app hides everything about Premium until it can be bought
-// there (App Store 2.1), except for users who already have it.
+// The Premium page itself is in premium_screen.dart.
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../l10n/language.dart';
 import '../services/commerce.dart' show rupiah;
 import '../services/member_discounts.dart';
+import '../services/premium.dart';
 import '../theme.dart';
 import 'legal_screens.dart' show openPolicy;
 import 'services_screens.dart' show ComingSoonChip;
 import 'social_screens.dart' show BusyMixin;
+import 'premium_screen.dart';
 import 'subscription_screens.dart' show shortDate;
 
 String clock(DateTime d) {
@@ -32,16 +31,17 @@ List<String> offerConditions(MemberOffer o) => [
   if (o.terms != null) o.terms!,
 ];
 
-/// Premium card of the Layanan tab. Premium users open their discounts here;
-/// others see what Premium will contain.
+/// Premium card of the Layanan tab; opens the Premium page.
 class PremiumCard extends StatefulWidget {
   final MemberDiscountBackend? discounts;
+  final PremiumService? premium;
 
-  /// iOS: nothing for users without Premium.
+  /// iOS: nothing for users without Premium until it can be bought there.
   final bool hideWithoutPremium;
   const PremiumCard({
     super.key,
     required this.discounts,
+    this.premium,
     this.hideWithoutPremium = false,
   });
   @override
@@ -54,7 +54,25 @@ class _PremiumCardState extends State<PremiumCard> {
   @override
   void initState() {
     super.initState();
+    widget.premium?.addListener(changed);
+    widget.premium?.start();
     load();
+  }
+
+  @override
+  void dispose() {
+    widget.premium?.removeListener(changed);
+    super.dispose();
+  }
+
+  void changed() {
+    if (!mounted) return;
+    setState(() {});
+    // Premium started or ended since the discounts were read.
+    if (widget.premium!.loaded &&
+        widget.premium!.info.premium != data.premium) {
+      load();
+    }
   }
 
   Future<void> load() async {
@@ -66,48 +84,70 @@ class _PremiumCardState extends State<PremiumCard> {
     }
   }
 
+  Future<void> open(Widget page) async {
+    await Navigator.of(context)
+        .push(MaterialPageRoute<void>(builder: (_) => page));
+    await load();
+  }
+
   @override
   Widget build(BuildContext context) {
+    final p = widget.premium;
     if (data.premium) {
       return Card(
         color: KumpawColors.butter,
-        child: ListTile(
-          key: const Key('member-discounts'),
-          leading: const Icon(Icons.workspace_premium_outlined),
-          title: Text(tr('Diskon Premium')),
-          subtitle: Text(
-            data.offers.isEmpty
-                ? tr('Belum ada diskon dari usaha mitra.')
-                : tr('{0} diskon di usaha mitra', [data.offers.length]),
-          ),
-          trailing: const Icon(Icons.chevron_right_rounded),
-          onTap: () async {
-            await Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (_) =>
-                    MemberOffersScreen(discounts: widget.discounts!),
+        child: Column(
+          children: [
+            ListTile(
+              key: const Key('member-discounts'),
+              leading: const Icon(Icons.local_offer_outlined),
+              title: Text(tr('Diskon Premium')),
+              subtitle: Text(
+                data.offers.isEmpty
+                    ? tr('Belum ada diskon dari usaha mitra.')
+                    : tr('{0} diskon di usaha mitra', [data.offers.length]),
               ),
-            );
-            await load();
-          },
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: () =>
+                  open(MemberOffersScreen(discounts: widget.discounts!)),
+            ),
+            if (p != null)
+              ListTile(
+                key: const Key('open-premium'),
+                leading: const Icon(Icons.workspace_premium_outlined),
+                title: Text(tr('Langganan Premium saya')),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: () => open(
+                  PremiumScreen(premium: p, discounts: widget.discounts),
+                ),
+              ),
+          ],
         ),
       );
     }
-    if (widget.hideWithoutPremium) return const SizedBox.shrink();
+    if (widget.hideWithoutPremium && !(p?.salesOpen ?? false)) {
+      return const SizedBox.shrink();
+    }
     return Card(
       child: ListTile(
+        key: const Key('open-premium'),
         leading: const Icon(Icons.workspace_premium_outlined),
         title: const Text('Premium'),
+        trailing: p == null ? null : const Icon(Icons.chevron_right_rounded),
+        onTap: p == null
+            ? null
+            : () =>
+                  open(PremiumScreen(premium: p, discounts: widget.discounts)),
         subtitle: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
               tr(
-                'Diskon di usaha mitra, diari tanpa batas, rekam kesehatan lengkap, lencana stamboom terverifikasi, statistik. Fitur keamanan, chat, dan peta tetap gratis.',
+                'Dapatkan diskon di usaha mitra, buat komunitas kapan saja, dan dukung perkembangan Kumpaw. Chat, peta, dan fitur keamanan tetap gratis.',
               ),
             ),
             const SizedBox(height: 6),
-            const ComingSoonChip(),
+            if (p == null || !p.salesOpen) const ComingSoonChip(),
             if (data.count > 0)
               Padding(
                 padding: const EdgeInsets.only(top: 6),
