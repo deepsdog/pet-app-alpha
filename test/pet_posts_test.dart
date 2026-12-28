@@ -5,10 +5,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 import 'package:kumpaw/screens/connected.dart';
+import 'package:kumpaw/screens/media_preview_screen.dart';
 import 'package:kumpaw/screens/pet_posts_screens.dart';
+import 'package:kumpaw/services/local_video.dart';
 import 'package:kumpaw/services/pet_posts.dart';
 import 'package:kumpaw/services/video_meta.dart';
 import 'package:kumpaw/services/video_pick.dart';
+import 'package:video_player/video_player.dart';
 
 import 'connected_test.dart' show FakeBackend, fakeGps, fakePicker;
 
@@ -292,6 +295,26 @@ PetPost post({
   commentCount: 0,
   likedByMe: liked,
 );
+
+class FakeLocalVideo extends VideoPlayerController {
+  bool disposed = false;
+  FakeLocalVideo() : super.asset('none');
+  @override
+  Future<void> initialize() async => value = const VideoPlayerValue(
+    duration: Duration(seconds: 8),
+    size: Size(540, 960),
+    isInitialized: true,
+  );
+  @override
+  Future<void> setLooping(bool looping) async {}
+  @override
+  Future<void> play() async => value = value.copyWith(isPlaying: true);
+  @override
+  Future<void> pause() async => value = value.copyWith(isPlaying: false);
+  @override
+  // ignore: must_call_super
+  Future<void> dispose() async => disposed = true;
+}
 
 Future<void> pumpPage(WidgetTester tester, Widget page) async {
   tester.view.physicalSize = const Size(1200, 4000);
@@ -632,6 +655,82 @@ void main() {
     await tester.pumpAndSettle();
     expect(posts.published!.kind, 'video');
     expect(posts.publishedPet, 'pet1', reason: 'only pet is preselected');
+  });
+
+  testWidgets('preview: plays the chosen video, uploads nothing', (
+    tester,
+  ) async {
+    final posts = FakePosts([]);
+    final video = FakeLocalVideo();
+    var released = 0;
+    Uint8List? played;
+    await pumpPage(
+      tester,
+      CreatePostScreen(
+        backend: PetsBackend(),
+        posts: posts,
+        photoPicker: fakePicker,
+        videoPicker: ({onStatus, maxSeconds = 30}) async =>
+            PickedVideo(fakeMp4(seconds: 8)),
+        openVideo: (bytes, {required extension, required contentType}) async {
+          played = bytes;
+          expect(extension, 'mp4');
+          return LocalVideo(video, () async => released++);
+        },
+      ),
+    );
+    final button = find.byKey(const ValueKey('preview-post'));
+    expect(button, findsNothing, reason: 'nothing chosen yet');
+    await tester.tap(find.byKey(const ValueKey('pick-video')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('post-caption')),
+      'Main bola',
+    );
+    await tester.tap(button);
+    await tester.pumpAndSettle();
+    expect(video.value.isPlaying, isTrue);
+    expect(find.text('Main bola'), findsOneWidget);
+    await tester.tap(find.byType(VideoSurface));
+    await tester.pumpAndSettle();
+    expect(video.value.isPlaying, isFalse);
+    expect(find.byIcon(Icons.play_circle_fill_rounded), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect((video.disposed, released), (true, 1));
+    expect(posts.published, isNull);
+    await tester.tap(find.byKey(const ValueKey('publish-post')));
+    await tester.pumpAndSettle();
+    expect(posts.published!.bytes, played, reason: 'same file as previewed');
+  });
+
+  testWidgets('preview: a photo, and a video that cannot be played', (
+    tester,
+  ) async {
+    await pumpPage(
+      tester,
+      CreatePostScreen(
+        backend: PetsBackend(),
+        posts: FakePosts([]),
+        photoPicker: fakePicker,
+        videoPicker: ({onStatus, maxSeconds = 30}) async =>
+            PickedVideo(fakeMp4(seconds: 8)),
+        openVideo: (_, {required extension, required contentType}) async =>
+            throw Exception('no codec'),
+      ),
+    );
+    await tester.tap(find.byKey(const ValueKey('pick-photo')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('preview-post')));
+    await tester.pumpAndSettle();
+    expect(find.byType(InteractiveViewer), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('pick-video')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('preview-post')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('tetap bisa menerbitkannya'), findsOneWidget);
   });
 
   testWidgets('no pets yet: cannot publish, told where to add one', (

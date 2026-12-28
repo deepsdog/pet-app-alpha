@@ -7,6 +7,7 @@ import 'package:video_player/video_player.dart';
 
 import '../services/backend.dart';
 import '../services/flash.dart';
+import '../services/local_video.dart';
 import '../services/pet_posts.dart';
 import '../services/social.dart';
 import '../services/video_meta.dart';
@@ -15,6 +16,7 @@ import '../theme.dart';
 import 'feed_preferences_screen.dart';
 import 'feed_scroll.dart';
 import 'flash_screens.dart';
+import 'media_preview_screen.dart';
 import 'paw.dart';
 import 'profile_screens.dart';
 import 'search_screen.dart';
@@ -1367,36 +1369,7 @@ class _PostVideoState extends State<PostVideo> {
         ),
       );
     }
-    return AspectRatio(
-      aspectRatio: ctrl.value.aspectRatio == 0 ? 1 : ctrl.value.aspectRatio,
-      child: GestureDetector(
-        onTap: () =>
-            setState(() => ctrl.value.isPlaying ? ctrl.pause() : ctrl.play()),
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            VideoPlayer(ctrl),
-            ValueListenableBuilder<VideoPlayerValue>(
-              valueListenable: ctrl,
-              builder: (_, v, _) => v.isPlaying
-                  ? const SizedBox.shrink()
-                  : Center(
-                      child: Icon(
-                        Icons.play_circle_fill_rounded,
-                        size: 72,
-                        color: Colors.white,
-                        semanticLabel: tr('Putar video'),
-                      ),
-                    ),
-            ),
-            Align(
-              alignment: Alignment.bottomCenter,
-              child: VideoProgressIndicator(ctrl, allowScrubbing: true),
-            ),
-          ],
-        ),
-      ),
-    );
+    return VideoSurface(ctrl);
   }
 }
 
@@ -1971,12 +1944,14 @@ class CreatePostScreen extends StatefulWidget {
   final PostsBackend posts;
   final PhotoPicker photoPicker;
   final VideoPicker videoPicker;
+  final LocalVideoOpener openVideo;
   const CreatePostScreen({
     super.key,
     required this.backend,
     required this.posts,
     required this.photoPicker,
     this.videoPicker = pickVideo,
+    this.openVideo = openLocalVideo,
   });
   @override
   State<CreatePostScreen> createState() => _CreatePostScreenState();
@@ -2092,28 +2067,59 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
     if (mounted) Navigator.of(context).pop(true);
   });
 
+  void openPreview(PreparedMedia m) {
+    FocusScope.of(context).unfocus();
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => MediaPreviewScreen(
+          media: m,
+          caption: caption.text,
+          openVideo: widget.openVideo,
+        ),
+      ),
+    );
+  }
+
   Widget preview(PreparedMedia m) => ClipRRect(
     borderRadius: BorderRadius.circular(16),
     child: AspectRatio(
       aspectRatio: 1,
-      child: m.isVideo
-          ? Stack(
-              fit: StackFit.expand,
-              children: [
-                if (m.thumb != null)
-                  Image.memory(m.thumb!, fit: BoxFit.cover)
-                else
-                  const ColoredBox(color: KumpawColors.peach),
-                Center(
-                  child: _Badge(
-                    icon: Icons.videocam_rounded,
-                    text:
-                        ' ${durationLabel(m.durationS)}  ${sizeLabel(m.bytes.length)}',
-                  ),
-                ),
-              ],
-            )
-          : Image.memory(m.bytes, fit: BoxFit.cover),
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          if (!m.isVideo)
+            Image.memory(m.bytes, fit: BoxFit.cover)
+          else if (m.thumb != null)
+            Image.memory(m.thumb!, fit: BoxFit.cover)
+          else
+            const ColoredBox(color: KumpawColors.peach),
+          if (m.isVideo)
+            Positioned(
+              top: 12,
+              left: 12,
+              child: _Badge(
+                icon: Icons.videocam_rounded,
+                text:
+                    ' ${durationLabel(m.durationS)}  ${sizeLabel(m.bytes.length)}',
+              ),
+            ),
+          // On the picture, so that Terbitkan does not move further down.
+          Align(
+            alignment: const Alignment(0, .9),
+            child: FilledButton.icon(
+              key: const ValueKey('preview-post'),
+              style: FilledButton.styleFrom(minimumSize: const Size(0, 48)),
+              onPressed: busy ? null : () => openPreview(m),
+              icon: Icon(
+                m.isVideo
+                    ? Icons.play_arrow_rounded
+                    : Icons.visibility_outlined,
+              ),
+              label: Text(tr('Pratinjau')),
+            ),
+          ),
+        ],
+      ),
     ),
   );
 

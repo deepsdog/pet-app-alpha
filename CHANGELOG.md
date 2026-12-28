@@ -4,6 +4,7 @@
 - Pak D (2026-12-28): "tombol publish terlalu ke bawah, terhalang tombol navigasi hp".
 - Isi semua halaman kini berhenti di atas bilah navigasi sistem (tiga tombol atau garis gestur), termasuk unggah foto, formulir merchant, chat, dan lembar Edit profil.
 - Halaman baru: bungkus `body` Scaffold dengan `SafeArea(top: false)`; `test/bottom_inset_test.dart` memeriksanya.
+- Pak D (2026-12-28): "sebelum upload orang juga mau preview dulu". Tombol Pratinjau di halaman unggah memutar video (dengan suara) atau menampilkan foto utuh sebelum diterbitkan; tidak ada yang diunggah.
 
 ## Belum dirilis — musik video pembuka (2026-12-28)
 - Pak D (2026-12-28): "music/suara mengiringi video intro".
