@@ -377,184 +377,195 @@ class _ServicesTabState extends State<ServicesTab> with BusyMixin {
         title: Text(tr('Layanan')),
         actions: const [LanguageButton()],
       ),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          if (busy) const LinearProgressIndicator(),
-          if (status.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: Text(status, key: const Key('services-status')),
-            ),
-          if (api.merchantInbox != null)
-            MerchantInboxCard(inbox: api.merchantInbox!),
-          if (api.subscriptions != null)
-            AdminProCard(subscriptions: api.subscriptions!),
-          if (api.memberDiscounts != null)
-            AdminDiscountCard(discounts: api.memberDiscounts!),
-          if (!ios) ...[
+      body: SafeArea(
+        top: false,
+        child: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            if (busy) const LinearProgressIndicator(),
+            if (status.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Text(status, key: const Key('services-status')),
+              ),
+            if (api.merchantInbox != null)
+              MerchantInboxCard(inbox: api.merchantInbox!),
+            if (api.subscriptions != null)
+              AdminProCard(subscriptions: api.subscriptions!),
+            if (api.memberDiscounts != null)
+              AdminDiscountCard(discounts: api.memberDiscounts!),
+            if (!ios) ...[
+              Card(
+                color: KumpawColors.mint,
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        tr('Layanan hewan di Kumpaw'),
+                        style: text.titleLarge,
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        tr(
+                          'Pilih kategori untuk melihat usaha yang sudah diverifikasi tim Kumpaw, lalu telepon atau buka rutenya. Hanya usaha yang mendaftar sendiri yang tampil.',
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              Text(tr('Kategori merchant'), style: text.titleMedium),
+              const SizedBox(height: 4),
+              ...merchantApplicationCategories.map(
+                (c) => Card(
+                  key: ValueKey('category-${c.key}'),
+                  child: ListTile(
+                    leading: CircleAvatar(
+                      backgroundColor: KumpawColors.peach,
+                      foregroundColor: KumpawColors.coralDeep,
+                      child: Icon(merchantCategoryIcons[c.key] ?? Icons.pets),
+                    ),
+                    title: Text(c.title),
+                    subtitle: Text(c.subtitle),
+                    trailing: const Icon(Icons.chevron_right_rounded),
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => MerchantCategoryScreen(
+                          backend: api,
+                          category: c.key,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+            const SizedBox(height: 12),
             Card(
-              color: KumpawColors.mint,
+              color: KumpawColors.butter,
               child: Padding(
                 padding: const EdgeInsets.all(16),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(tr('Layanan hewan di Kumpaw'), style: text.titleLarge),
+                    Text(
+                      tr('Punya usaha layanan hewan?'),
+                      style: text.titleMedium,
+                    ),
                     const SizedBox(height: 6),
                     Text(
-                      tr(
-                        'Pilih kategori untuk melihat usaha yang sudah diverifikasi tim Kumpaw, lalu telepon atau buka rutenya. Hanya usaha yang mendaftar sendiri yang tampil.',
-                      ),
+                      ios
+                          ? tr(
+                              'Klinik hewan, grooming, pet shop, penitipan, dan layanan hewan lainnya dapat mendaftar gratis. Tim Kumpaw akan menghubungi Anda lewat WhatsApp atau telepon.',
+                            )
+                          : tr(
+                              'Daftarkan usaha Anda, gratis. Setelah diperiksa dan disetujui tim Kumpaw, usaha Anda tampil di peta dan di daftar kategori.',
+                            ),
+                    ),
+                    const SizedBox(height: 10),
+                    FilledButton.icon(
+                      key: const Key('open-merchant-form'),
+                      onPressed: busy ? null : openApplicationForm,
+                      icon: const Icon(Icons.add_business_outlined),
+                      label: Text(tr('Daftarkan usaha Anda')),
                     ),
                   ],
                 ),
               ),
             ),
-            const SizedBox(height: 12),
-            Text(tr('Kategori merchant'), style: text.titleMedium),
-            const SizedBox(height: 4),
-            ...merchantApplicationCategories.map(
-              (c) => Card(
-                key: ValueKey('category-${c.key}'),
-                child: ListTile(
-                  leading: CircleAvatar(
-                    backgroundColor: KumpawColors.peach,
-                    foregroundColor: KumpawColors.coralDeep,
-                    child: Icon(merchantCategoryIcons[c.key] ?? Icons.pets),
-                  ),
-                  title: Text(c.title),
-                  subtitle: Text(c.subtitle),
-                  trailing: const Icon(Icons.chevron_right_rounded),
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) =>
-                          MerchantCategoryScreen(backend: api, category: c.key),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ],
-          const SizedBox(height: 12),
-          Card(
-            color: KumpawColors.butter,
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    tr('Punya usaha layanan hewan?'),
-                    style: text.titleMedium,
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    ios
-                        ? tr(
-                            'Klinik hewan, grooming, pet shop, penitipan, dan layanan hewan lainnya dapat mendaftar gratis. Tim Kumpaw akan menghubungi Anda lewat WhatsApp atau telepon.',
-                          )
-                        : tr(
-                            'Daftarkan usaha Anda, gratis. Setelah diperiksa dan disetujui tim Kumpaw, usaha Anda tampil di peta dan di daftar kategori.',
-                          ),
-                  ),
-                  const SizedBox(height: 10),
-                  FilledButton.icon(
-                    key: const Key('open-merchant-form'),
-                    onPressed: busy ? null : openApplicationForm,
-                    icon: const Icon(Icons.add_business_outlined),
-                    label: Text(tr('Daftarkan usaha Anda')),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          if (applications.isNotEmpty) ...[
-            const SizedBox(height: 12),
-            Text(tr('Pendaftaran usaha saya'), style: text.titleMedium),
-            ...applications.map(
-              (a) => Card(
-                child: Column(
-                  children: [
-                    ListTile(
-                      leading: const Icon(Icons.store_outlined),
-                      title: Text(a.businessName),
-                      subtitle: Text(
-                        '${a.categories.map(merchantCategoryTitle).join(', ')}\n'
-                        '${a.area}, ${a.city}\n'
-                        '${a.statusLabel}',
-                      ),
-                      isThreeLine: true,
-                      trailing: IconButton(
-                        tooltip: tr('Tarik pendaftaran'),
-                        onPressed: busy ? null : () => withdraw(a),
-                        icon: const Icon(Icons.delete_outline),
-                      ),
-                    ),
-                    if (!a.listingConsented && a.status != 'rejected')
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-                        child: OutlinedButton.icon(
-                          key: Key('list-application-${a.id}'),
-                          onPressed: busy
-                              ? null
-                              : () => openListing(
-                                  a.id,
-                                  a.businessName,
-                                  a.mapsUrl,
-                                ),
-                          icon: const Icon(Icons.add_location_alt_outlined),
-                          label: Text(tr('Tampilkan di peta')),
+            if (applications.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              Text(tr('Pendaftaran usaha saya'), style: text.titleMedium),
+              ...applications.map(
+                (a) => Card(
+                  child: Column(
+                    children: [
+                      ListTile(
+                        leading: const Icon(Icons.store_outlined),
+                        title: Text(a.businessName),
+                        subtitle: Text(
+                          '${a.categories.map(merchantCategoryTitle).join(', ')}\n'
+                          '${a.area}, ${a.city}\n'
+                          '${a.statusLabel}',
+                        ),
+                        isThreeLine: true,
+                        trailing: IconButton(
+                          tooltip: tr('Tarik pendaftaran'),
+                          onPressed: busy ? null : () => withdraw(a),
+                          icon: const Icon(Icons.delete_outline),
                         ),
                       ),
-                  ],
-                ),
-              ),
-            ),
-          ],
-          if (mine.isNotEmpty) ...[
-            const SizedBox(height: 12),
-            Text(tr('Usaha saya di peta'), style: text.titleMedium),
-            ...mine.map(
-              (m) => Card(
-                child: ListTile(
-                  leading: const Icon(Icons.place_outlined),
-                  title: Text(m.name),
-                  subtitle: Text(ownMerchantStatus(m)),
-                  trailing: IconButton(
-                    key: Key('remove-merchant-${m.id}'),
-                    tooltip: tr('Hapus dari peta'),
-                    onPressed: busy ? null : () => removeListing(m),
-                    icon: const Icon(Icons.delete_outline),
+                      if (!a.listingConsented && a.status != 'rejected')
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                          child: OutlinedButton.icon(
+                            key: Key('list-application-${a.id}'),
+                            onPressed: busy
+                                ? null
+                                : () => openListing(
+                                    a.id,
+                                    a.businessName,
+                                    a.mapsUrl,
+                                  ),
+                            icon: const Icon(Icons.add_location_alt_outlined),
+                            label: Text(tr('Tampilkan di peta')),
+                          ),
+                        ),
+                    ],
                   ),
                 ),
               ),
-            ),
-          ],
-          // Not in the iOS app: promo tools come with a plan sold elsewhere
-          // (App Store 3.1.1). Bookings are real-world services and stay.
-          if (!ios && mine.isNotEmpty && api.subscriptions != null)
-            SubscriptionSection(
-              subscriptions: api.subscriptions!,
-              sell: widget.sellPlans,
-            ),
-          if (!ios && mine.isNotEmpty && api.memberDiscounts != null)
-            MerchantDiscountSection(discounts: api.memberDiscounts!),
-          if (bookings.isNotEmpty) ...[
+            ],
+            if (mine.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              Text(tr('Usaha saya di peta'), style: text.titleMedium),
+              ...mine.map(
+                (m) => Card(
+                  child: ListTile(
+                    leading: const Icon(Icons.place_outlined),
+                    title: Text(m.name),
+                    subtitle: Text(ownMerchantStatus(m)),
+                    trailing: IconButton(
+                      key: Key('remove-merchant-${m.id}'),
+                      tooltip: tr('Hapus dari peta'),
+                      onPressed: busy ? null : () => removeListing(m),
+                      icon: const Icon(Icons.delete_outline),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+            // Not in the iOS app: promo tools come with a plan sold elsewhere
+            // (App Store 3.1.1). Bookings are real-world services and stay.
+            if (!ios && mine.isNotEmpty && api.subscriptions != null)
+              SubscriptionSection(
+                subscriptions: api.subscriptions!,
+                sell: widget.sellPlans,
+              ),
+            if (!ios && mine.isNotEmpty && api.memberDiscounts != null)
+              MerchantDiscountSection(discounts: api.memberDiscounts!),
+            if (bookings.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              Text('Booking', style: text.titleMedium),
+              ...bookings.map(bookingTile),
+            ],
+            if (!ios) ...[
+              const SizedBox(height: 12),
+              Text(tr('Promo di sekitar Anda'), style: text.titleMedium),
+              ...promoOptIn(),
+            ],
             const SizedBox(height: 12),
-            Text('Booking', style: text.titleMedium),
-            ...bookings.map(bookingTile),
+            PremiumCard(
+              discounts: api.memberDiscounts,
+              hideWithoutPremium: ios,
+            ),
+            const Divider(),
+            const LegalLinks(),
           ],
-          if (!ios) ...[
-            const SizedBox(height: 12),
-            Text(tr('Promo di sekitar Anda'), style: text.titleMedium),
-            ...promoOptIn(),
-          ],
-          const SizedBox(height: 12),
-          PremiumCard(discounts: api.memberDiscounts, hideWithoutPremium: ios),
-          const Divider(),
-          const LegalLinks(),
-        ],
+        ),
       ),
     );
   }
@@ -568,103 +579,111 @@ class _ServicesTabState extends State<ServicesTab> with BusyMixin {
       title: Text(tr('Layanan')),
       actions: const [LanguageButton()],
     ),
-    body: ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
-        if (busy) const LinearProgressIndicator(),
-        if (status.isNotEmpty) Text(status),
-        ...promoOptIn(),
-        const Divider(),
-        Text(
-          tr('Layanan terdekat'),
-          style: Theme.of(context).textTheme.titleMedium,
-        ),
-        DropdownButton<String?>(
-          isExpanded: true,
-          value: category,
-          items: [
-            DropdownMenuItem<String?>(
-              value: null,
-              child: Text(tr('Semua kategori')),
-            ),
-            ...merchantCategories.entries.map(
-              (e) =>
-                  DropdownMenuItem<String?>(value: e.key, child: Text(e.value)),
-            ),
-          ],
-          onChanged: (v) => setState(() => category = v),
-        ),
-        Text('Radius ${radius.round()} km'),
-        Slider(
-          min: 1,
-          max: 50,
-          divisions: 49,
-          value: radius,
-          onChanged: (v) => setState(() => radius = v),
-        ),
-        OutlinedButton.icon(
-          onPressed: busy ? null : () => run(search),
-          icon: const Icon(Icons.search),
-          label: Text(tr('Cari layanan')),
-        ),
-        ...merchants.map(
-          (m) => ListTile(
-            onTap: () => openMerchant(m),
-            leading: const Icon(Icons.storefront_outlined),
-            title: Text(m.name),
-            subtitle: Text(
-              '${m.isFeatured ? '${tr('Bersponsor')} • ' : ''}${merchantCategories[m.category] ?? m.category} • ±${m.distanceKm} km',
-            ),
-          ),
-        ),
-        const Divider(),
-        Text('Booking', style: Theme.of(context).textTheme.titleMedium),
-        if (bookings.isEmpty) Text(tr('Belum ada booking.')),
-        ...bookings.map(bookingTile),
-        if (!widget.payments.enabled)
+    body: SafeArea(
+      top: false,
+      child: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          if (busy) const LinearProgressIndicator(),
+          if (status.isNotEmpty) Text(status),
+          ...promoOptIn(),
+          const Divider(),
           Text(
-            tr(
-              'Pembayaran online belum aktif; harga dibayar langsung ke bisnis.',
+            tr('Layanan terdekat'),
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+          DropdownButton<String?>(
+            isExpanded: true,
+            value: category,
+            items: [
+              DropdownMenuItem<String?>(
+                value: null,
+                child: Text(tr('Semua kategori')),
+              ),
+              ...merchantCategories.entries.map(
+                (e) => DropdownMenuItem<String?>(
+                  value: e.key,
+                  child: Text(e.value),
+                ),
+              ),
+            ],
+            onChanged: (v) => setState(() => category = v),
+          ),
+          Text('Radius ${radius.round()} km'),
+          Slider(
+            min: 1,
+            max: 50,
+            divisions: 49,
+            value: radius,
+            onChanged: (v) => setState(() => radius = v),
+          ),
+          OutlinedButton.icon(
+            onPressed: busy ? null : () => run(search),
+            icon: const Icon(Icons.search),
+            label: Text(tr('Cari layanan')),
+          ),
+          ...merchants.map(
+            (m) => ListTile(
+              onTap: () => openMerchant(m),
+              leading: const Icon(Icons.storefront_outlined),
+              title: Text(m.name),
+              subtitle: Text(
+                '${m.isFeatured ? '${tr('Bersponsor')} • ' : ''}${merchantCategories[m.category] ?? m.category} • ±${m.distanceKm} km',
+              ),
             ),
           ),
-        const Divider(),
-        Text(tr('Bisnis saya'), style: Theme.of(context).textTheme.titleMedium),
-        ...mine.map(
-          (m) => ListTile(
-            leading: const Icon(Icons.store),
-            title: Text(m.name),
-            subtitle: Text(ownMerchantStatus(m)),
+          const Divider(),
+          Text('Booking', style: Theme.of(context).textTheme.titleMedium),
+          if (bookings.isEmpty) Text(tr('Belum ada booking.')),
+          ...bookings.map(bookingTile),
+          if (!widget.payments.enabled)
+            Text(
+              tr(
+                'Pembayaran online belum aktif; harga dibayar langsung ke bisnis.',
+              ),
+            ),
+          const Divider(),
+          Text(
+            tr('Bisnis saya'),
+            style: Theme.of(context).textTheme.titleMedium,
           ),
-        ),
-        if (mine.isNotEmpty && api.subscriptions != null)
-          SubscriptionSection(
-            subscriptions: api.subscriptions!,
-            sell: widget.sellPlans,
+          ...mine.map(
+            (m) => ListTile(
+              leading: const Icon(Icons.store),
+              title: Text(m.name),
+              subtitle: Text(ownMerchantStatus(m)),
+            ),
           ),
-        if (mine.isNotEmpty && api.memberDiscounts != null)
-          MerchantDiscountSection(discounts: api.memberDiscounts!),
-        OutlinedButton.icon(
-          onPressed: busy
-              ? null
-              : () async {
-                  await Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => RegisterMerchantScreen(
-                        backend: api,
-                        locator: widget.locator,
+          if (mine.isNotEmpty && api.subscriptions != null)
+            SubscriptionSection(
+              subscriptions: api.subscriptions!,
+              sell: widget.sellPlans,
+            ),
+          if (mine.isNotEmpty && api.memberDiscounts != null)
+            MerchantDiscountSection(discounts: api.memberDiscounts!),
+          OutlinedButton.icon(
+            onPressed: busy
+                ? null
+                : () async {
+                    await Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => RegisterMerchantScreen(
+                          backend: api,
+                          locator: widget.locator,
+                        ),
                       ),
-                    ),
-                  );
-                  await run(load);
-                },
-          icon: const Icon(Icons.add_business_outlined),
-          label: Text(tr('Daftarkan bisnis')),
-        ),
-        const Divider(),
-        PremiumCard(discounts: api.memberDiscounts),
-        const Divider(),
-        const LegalLinks(),
-      ],
+                    );
+                    await run(load);
+                  },
+            icon: const Icon(Icons.add_business_outlined),
+            label: Text(tr('Daftarkan bisnis')),
+          ),
+          const Divider(),
+          PremiumCard(discounts: api.memberDiscounts),
+          const Divider(),
+          const LegalLinks(),
+        ],
+      ),
     ),
   );
 }
@@ -827,72 +846,75 @@ class _MerchantScreenState extends State<MerchantScreen> with BusyMixin {
     final m = widget.merchant;
     return Scaffold(
       appBar: AppBar(title: Text(m.name)),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          if (busy) const LinearProgressIndicator(),
-          if (status.isNotEmpty) Text(status),
-          if (m.isFeatured)
-            Align(
-              alignment: Alignment.centerLeft,
-              child: Chip(label: Text(tr('Bersponsor'))),
+      body: SafeArea(
+        top: false,
+        child: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            if (busy) const LinearProgressIndicator(),
+            if (status.isNotEmpty) Text(status),
+            if (m.isFeatured)
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Chip(label: Text(tr('Bersponsor'))),
+              ),
+            Text(merchantCategories[m.category] ?? m.category),
+            if (m.description != null) Text(m.description!),
+            if (m.addressText != null) Text(tr('Alamat: {0}', [m.addressText])),
+            if (m.phone != null) Text(tr('Telepon: {0}', [m.phone])),
+            if (m.website != null) Text('Web: ${m.website}'),
+            const Divider(),
+            Text(
+              tr('Minta booking'),
+              style: Theme.of(context).textTheme.titleMedium,
             ),
-          Text(merchantCategories[m.category] ?? m.category),
-          if (m.description != null) Text(m.description!),
-          if (m.addressText != null) Text(tr('Alamat: {0}', [m.addressText])),
-          if (m.phone != null) Text(tr('Telepon: {0}', [m.phone])),
-          if (m.website != null) Text('Web: ${m.website}'),
-          const Divider(),
-          Text(
-            tr('Minta booking'),
-            style: Theme.of(context).textTheme.titleMedium,
-          ),
-          TextField(
-            controller: service,
-            maxLength: 80,
-            decoration: InputDecoration(
-              labelText: tr('Layanan, mis. vaksin, grooming'),
+            TextField(
+              controller: service,
+              maxLength: 80,
+              decoration: InputDecoration(
+                labelText: tr('Layanan, mis. vaksin, grooming'),
+              ),
             ),
-          ),
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            title: Text(tr('Waktu: {0}', ['$slot'.substring(0, 16)])),
-            trailing: const Icon(Icons.edit_calendar_outlined),
-            onTap: pickSlot,
-          ),
-          TextField(
-            controller: note,
-            maxLength: 500,
-            decoration: InputDecoration(labelText: tr('Catatan (opsional)')),
-          ),
-          FilledButton(
-            onPressed: busy
-                ? null
-                : () async {
-                    if (service.text.trim().length < 2) {
-                      setState(() => status = tr('Isi layanan'));
-                      return;
-                    }
-                    await run(() async {
-                      await widget.backend.requestBooking(
-                        m.id,
-                        service.text,
-                        slot,
-                        note.text.trim().isEmpty ? null : note.text.trim(),
-                      );
-                      if (mounted) {
-                        setState(() => status = tr('Permintaan terkirim'));
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(tr('Waktu: {0}', ['$slot'.substring(0, 16)])),
+              trailing: const Icon(Icons.edit_calendar_outlined),
+              onTap: pickSlot,
+            ),
+            TextField(
+              controller: note,
+              maxLength: 500,
+              decoration: InputDecoration(labelText: tr('Catatan (opsional)')),
+            ),
+            FilledButton(
+              onPressed: busy
+                  ? null
+                  : () async {
+                      if (service.text.trim().length < 2) {
+                        setState(() => status = tr('Isi layanan'));
+                        return;
                       }
-                    });
-                  },
-            child: Text(tr('Kirim permintaan')),
-          ),
-          Text(
-            tr(
-              'Usaha menerima nama profil dan catatan Anda, lalu mengonfirmasi harga. Tulis nomor telepon di catatan bila ingin dihubungi. Bayar langsung ke usaha.',
+                      await run(() async {
+                        await widget.backend.requestBooking(
+                          m.id,
+                          service.text,
+                          slot,
+                          note.text.trim().isEmpty ? null : note.text.trim(),
+                        );
+                        if (mounted) {
+                          setState(() => status = tr('Permintaan terkirim'));
+                        }
+                      });
+                    },
+              child: Text(tr('Kirim permintaan')),
             ),
-          ),
-        ],
+            Text(
+              tr(
+                'Usaha menerima nama profil dan catatan Anda, lalu mengonfirmasi harga. Tulis nomor telepon di catatan bila ingin dihubungi. Bayar langsung ke usaha.',
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -987,49 +1009,54 @@ class _RegisterMerchantScreenState extends State<RegisterMerchantScreen>
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: Text(tr('Daftarkan bisnis'))),
-    body: ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
-        if (busy) const LinearProgressIndicator(),
-        if (status.isNotEmpty) Text(status),
-        field('name', tr('Nama bisnis')),
-        DropdownButton<String>(
-          isExpanded: true,
-          value: category,
-          items: merchantCategories.entries
-              .map((e) => DropdownMenuItem(value: e.key, child: Text(e.value)))
-              .toList(),
-          onChanged: (x) => setState(() => category = x!),
-        ),
-        field('description', tr('Deskripsi'), max: 1000, lines: 3),
-        field('phone', tr('Telepon bisnis'), max: 20),
-        field('website', 'Website (https://)', max: 200),
-        field('address', tr('Alamat bisnis'), max: 300),
-        field('city', tr('Kota')),
-        Text(
-          tr(
-            'Lokasi bisnis diambil dari GPS perangkat saat ini dan ditampilkan publik di peta. Daftarkan dari lokasi usaha, bukan dari rumah.',
+    body: SafeArea(
+      top: false,
+      child: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          if (busy) const LinearProgressIndicator(),
+          if (status.isNotEmpty) Text(status),
+          field('name', tr('Nama bisnis')),
+          DropdownButton<String>(
+            isExpanded: true,
+            value: category,
+            items: merchantCategories.entries
+                .map(
+                  (e) => DropdownMenuItem(value: e.key, child: Text(e.value)),
+                )
+                .toList(),
+            onChanged: (x) => setState(() => category = x!),
           ),
-        ),
-        CheckboxListTile(
-          contentPadding: EdgeInsets.zero,
-          value: agreed,
-          onChanged: (x) => setState(() => agreed = x ?? false),
-          title: Text(tr('Saya menyetujui Ketentuan Merchant')),
-        ),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: TextButton(
-            key: const ValueKey('read-merchant-terms'),
-            onPressed: () => openPolicy(context, 'merchant'),
-            child: Text(tr('Baca Ketentuan Merchant')),
+          field('description', tr('Deskripsi'), max: 1000, lines: 3),
+          field('phone', tr('Telepon bisnis'), max: 20),
+          field('website', 'Website (https://)', max: 200),
+          field('address', tr('Alamat bisnis'), max: 300),
+          field('city', tr('Kota')),
+          Text(
+            tr(
+              'Lokasi bisnis diambil dari GPS perangkat saat ini dan ditampilkan publik di peta. Daftarkan dari lokasi usaha, bukan dari rumah.',
+            ),
           ),
-        ),
-        FilledButton(
-          onPressed: busy ? null : submit,
-          child: Text(tr('Kirim untuk verifikasi')),
-        ),
-      ],
+          CheckboxListTile(
+            contentPadding: EdgeInsets.zero,
+            value: agreed,
+            onChanged: (x) => setState(() => agreed = x ?? false),
+            title: Text(tr('Saya menyetujui Ketentuan Merchant')),
+          ),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton(
+              key: const ValueKey('read-merchant-terms'),
+              onPressed: () => openPolicy(context, 'merchant'),
+              child: Text(tr('Baca Ketentuan Merchant')),
+            ),
+          ),
+          FilledButton(
+            onPressed: busy ? null : submit,
+            child: Text(tr('Kirim untuk verifikasi')),
+          ),
+        ],
+      ),
     ),
   );
 }
@@ -1207,204 +1234,208 @@ class _MerchantApplicationScreenState extends State<MerchantApplicationScreen>
     final text = Theme.of(context).textTheme;
     return Scaffold(
       appBar: AppBar(title: Text(tr('Daftarkan usaha'))),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          if (busy) const LinearProgressIndicator(),
-          Text(
-            tr(
-              'Isi formulir ini agar tim Kumpaw dapat memeriksa usaha Anda dan menghubungi Anda. Gratis dan tanpa pembayaran apa pun. Tanda * wajib diisi.',
+      body: SafeArea(
+        top: false,
+        child: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            if (busy) const LinearProgressIndicator(),
+            Text(
+              tr(
+                'Isi formulir ini agar tim Kumpaw dapat memeriksa usaha Anda dan menghubungi Anda. Gratis dan tanpa pembayaran apa pun. Tanda * wajib diisi.',
+              ),
             ),
-          ),
-          const SizedBox(height: 12),
-          Text(tr('Tentang usaha'), style: text.titleMedium),
-          const SizedBox(height: 6),
-          field(
-            'business',
-            tr('Nama usaha *'),
-            hint: tr('mis. Klinik Hewan Sehat'),
-          ),
-          Text(tr('Kategori layanan * (boleh lebih dari satu)')),
-          const SizedBox(height: 6),
-          Wrap(
-            spacing: 8,
-            runSpacing: 4,
-            children: [
-              for (final c in merchantApplicationCategories)
-                FilterChip(
-                  key: ValueKey('apply-cat-${c.key}'),
-                  label: Text(c.title),
-                  selected: categories.contains(c.key),
-                  onSelected: (v) => setState(
-                    () => v ? categories.add(c.key) : categories.remove(c.key),
+            const SizedBox(height: 12),
+            Text(tr('Tentang usaha'), style: text.titleMedium),
+            const SizedBox(height: 6),
+            field(
+              'business',
+              tr('Nama usaha *'),
+              hint: tr('mis. Klinik Hewan Sehat'),
+            ),
+            Text(tr('Kategori layanan * (boleh lebih dari satu)')),
+            const SizedBox(height: 6),
+            Wrap(
+              spacing: 8,
+              runSpacing: 4,
+              children: [
+                for (final c in merchantApplicationCategories)
+                  FilterChip(
+                    key: ValueKey('apply-cat-${c.key}'),
+                    label: Text(c.title),
+                    selected: categories.contains(c.key),
+                    onSelected: (v) => setState(
+                      () =>
+                          v ? categories.add(c.key) : categories.remove(c.key),
+                    ),
                   ),
-                ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          field(
-            'description',
-            tr('Ceritakan singkat usaha Anda'),
-            hint: tr('Layanan, jam buka, hewan yang dilayani'),
-            max: 1000,
-            lines: 3,
-          ),
-          field(
-            'social',
-            tr('Media sosial atau website'),
-            hint: tr('@namausaha atau https://…'),
-            max: 200,
-          ),
-          Text(tr('Lokasi'), style: text.titleMedium),
-          const SizedBox(height: 6),
-          field(
-            'city',
-            tr('Kota/kabupaten *'),
-            hint: tr('mis. Jakarta Selatan'),
-            max: 80,
-          ),
-          field(
-            'area',
-            tr('Kecamatan / area layanan *'),
-            hint: tr('mis. Kebayoran Baru, Cilandak'),
-          ),
-          field('address', tr('Alamat usaha'), max: 300, lines: 2),
-          field(
-            'maps',
-            tr('Link Google Maps lokasi usaha'),
-            hint: 'https://maps.app.goo.gl/…',
-            helper: tr(
-              'Di Google Maps, buka lokasi usaha Anda, tekan Bagikan, lalu Salin link dan tempel di sini. Hanya dilihat tim Kumpaw. Jika Anda melayani dari rumah, boleh dikosongkan.',
+              ],
             ),
-            max: 1200,
-            keyboard: TextInputType.url,
-          ),
-          Text(tr('Kontak'), style: text.titleMedium),
-          const SizedBox(height: 6),
-          field('contact', tr('Nama penanggung jawab *')),
-          field(
-            'phone',
-            tr('Nomor WhatsApp/telepon *'),
-            hint: '0812 3456 7890',
-            max: 20,
-            keyboard: TextInputType.phone,
-          ),
-          field(
-            'email',
-            tr('Email usaha'),
-            max: 254,
-            keyboard: TextInputType.emailAddress,
-          ),
-          const SizedBox(height: 6),
-          Text(tr('Dokumen identitas *'), style: text.titleMedium),
-          const SizedBox(height: 6),
-          Wrap(
-            spacing: 8,
-            children: [
-              for (final e in applicantTypes.entries)
-                ChoiceChip(
-                  key: ValueKey('apply-type-${e.key}'),
-                  label: Text(e.value.label),
-                  selected: applicantType == e.key,
-                  onSelected: (_) => setState(() {
-                    applicantType = e.key;
-                    document = null;
-                  }),
-                ),
-            ],
-          ),
-          const SizedBox(height: 6),
-          Text(
-            applicantType == null
-                ? tr('Pilih jenis pendaftar untuk mengunggah dokumen.')
-                : tr('Unggah {0} (foto JPG/PNG atau PDF, maks. 5 MB). {1}', [
-                    applicantTypes[applicantType]!.document,
-                    applicantType == 'individual'
-                        ? tr(
-                            'Anda boleh menutupi data yang tidak diperlukan, seperti agama dan status perkawinan, asalkan nama dan NIK terbaca.',
-                          )
-                        : tr(
-                            'Cukup halaman yang memuat nama badan usaha, nomor akta, dan pengesahan.',
-                          ),
-                  ]),
-          ),
-          const SizedBox(height: 6),
-          OutlinedButton.icon(
-            key: const Key('apply-document'),
-            onPressed: busy || applicantType == null ? null : chooseDocument,
-            icon: Icon(
-              document == null
-                  ? Icons.upload_file_rounded
-                  : Icons.check_circle_rounded,
+            const SizedBox(height: 12),
+            field(
+              'description',
+              tr('Ceritakan singkat usaha Anda'),
+              hint: tr('Layanan, jam buka, hewan yang dilayani'),
+              max: 1000,
+              lines: 3,
             ),
-            label: Text(
-              document == null
-                  ? tr('Pilih file {0}', [
-                      applicantType == null
-                          ? 'dokumen'
-                          : applicantTypes[applicantType]!.document,
-                    ])
-                  : tr('{0} ({1} KB) - ganti', [
-                      document!.name,
-                      (document!.bytes.length / 1024).ceil(),
+            field(
+              'social',
+              tr('Media sosial atau website'),
+              hint: tr('@namausaha atau https://…'),
+              max: 200,
+            ),
+            Text(tr('Lokasi'), style: text.titleMedium),
+            const SizedBox(height: 6),
+            field(
+              'city',
+              tr('Kota/kabupaten *'),
+              hint: tr('mis. Jakarta Selatan'),
+              max: 80,
+            ),
+            field(
+              'area',
+              tr('Kecamatan / area layanan *'),
+              hint: tr('mis. Kebayoran Baru, Cilandak'),
+            ),
+            field('address', tr('Alamat usaha'), max: 300, lines: 2),
+            field(
+              'maps',
+              tr('Link Google Maps lokasi usaha'),
+              hint: 'https://maps.app.goo.gl/…',
+              helper: tr(
+                'Di Google Maps, buka lokasi usaha Anda, tekan Bagikan, lalu Salin link dan tempel di sini. Hanya dilihat tim Kumpaw. Jika Anda melayani dari rumah, boleh dikosongkan.',
+              ),
+              max: 1200,
+              keyboard: TextInputType.url,
+            ),
+            Text(tr('Kontak'), style: text.titleMedium),
+            const SizedBox(height: 6),
+            field('contact', tr('Nama penanggung jawab *')),
+            field(
+              'phone',
+              tr('Nomor WhatsApp/telepon *'),
+              hint: '0812 3456 7890',
+              max: 20,
+              keyboard: TextInputType.phone,
+            ),
+            field(
+              'email',
+              tr('Email usaha'),
+              max: 254,
+              keyboard: TextInputType.emailAddress,
+            ),
+            const SizedBox(height: 6),
+            Text(tr('Dokumen identitas *'), style: text.titleMedium),
+            const SizedBox(height: 6),
+            Wrap(
+              spacing: 8,
+              children: [
+                for (final e in applicantTypes.entries)
+                  ChoiceChip(
+                    key: ValueKey('apply-type-${e.key}'),
+                    label: Text(e.value.label),
+                    selected: applicantType == e.key,
+                    onSelected: (_) => setState(() {
+                      applicantType = e.key;
+                      document = null;
+                    }),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            Text(
+              applicantType == null
+                  ? tr('Pilih jenis pendaftar untuk mengunggah dokumen.')
+                  : tr('Unggah {0} (foto JPG/PNG atau PDF, maks. 5 MB). {1}', [
+                      applicantTypes[applicantType]!.document,
+                      applicantType == 'individual'
+                          ? tr(
+                              'Anda boleh menutupi data yang tidak diperlukan, seperti agama dan status perkawinan, asalkan nama dan NIK terbaca.',
+                            )
+                          : tr(
+                              'Cukup halaman yang memuat nama badan usaha, nomor akta, dan pengesahan.',
+                            ),
                     ]),
-              overflow: TextOverflow.ellipsis,
             ),
-          ),
-          const SizedBox(height: 12),
-          const PrivacyNoticeCard(),
-          CheckboxListTile(
-            key: const Key('apply-authorised'),
-            contentPadding: EdgeInsets.zero,
-            controlAffinity: ListTileControlAffinity.leading,
-            value: authorised,
-            onChanged: (v) => setState(() => authorised = v ?? false),
-            title: Text(
-              tr(
-                'Saya berwenang mewakili usaha ini, dan data yang saya isi benar.',
+            const SizedBox(height: 6),
+            OutlinedButton.icon(
+              key: const Key('apply-document'),
+              onPressed: busy || applicantType == null ? null : chooseDocument,
+              icon: Icon(
+                document == null
+                    ? Icons.upload_file_rounded
+                    : Icons.check_circle_rounded,
               ),
-            ),
-          ),
-          CheckboxListTile(
-            key: const Key('apply-consent'),
-            contentPadding: EdgeInsets.zero,
-            controlAffinity: ListTileControlAffinity.leading,
-            value: consent,
-            onChanged: (v) => setState(() => consent = v ?? false),
-            title: Text(
-              tr(
-                'Saya menyetujui pemrosesan data pada formulir ini, termasuk KTP/akta yang saya unggah, untuk tujuan yang dijelaskan di atas, sesuai Kebijakan Privasi Kumpaw.',
+              label: Text(
+                document == null
+                    ? tr('Pilih file {0}', [
+                        applicantType == null
+                            ? 'dokumen'
+                            : applicantTypes[applicantType]!.document,
+                      ])
+                    : tr('{0} ({1} KB) - ganti', [
+                        document!.name,
+                        (document!.bytes.length / 1024).ceil(),
+                      ]),
+                overflow: TextOverflow.ellipsis,
               ),
             ),
-          ),
-          Wrap(
-            children: [
-              TextButton(
-                onPressed: () => openPolicy(context, 'privacy'),
-                child: Text(tr('Baca Kebijakan Privasi')),
-              ),
-              TextButton(
-                onPressed: () => openPolicy(context, 'merchant'),
-                child: Text(tr('Baca Ketentuan Merchant')),
-              ),
-            ],
-          ),
-          if (status.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 8),
-              child: Text(
-                status,
-                key: const Key('apply-status'),
-                style: const TextStyle(color: KumpawColors.coralDeep),
+            const SizedBox(height: 12),
+            const PrivacyNoticeCard(),
+            CheckboxListTile(
+              key: const Key('apply-authorised'),
+              contentPadding: EdgeInsets.zero,
+              controlAffinity: ListTileControlAffinity.leading,
+              value: authorised,
+              onChanged: (v) => setState(() => authorised = v ?? false),
+              title: Text(
+                tr(
+                  'Saya berwenang mewakili usaha ini, dan data yang saya isi benar.',
+                ),
               ),
             ),
-          FilledButton(
-            key: const Key('apply-submit'),
-            onPressed: busy ? null : submit,
-            child: Text(tr('Kirim pendaftaran')),
-          ),
-          const SizedBox(height: 24),
-        ],
+            CheckboxListTile(
+              key: const Key('apply-consent'),
+              contentPadding: EdgeInsets.zero,
+              controlAffinity: ListTileControlAffinity.leading,
+              value: consent,
+              onChanged: (v) => setState(() => consent = v ?? false),
+              title: Text(
+                tr(
+                  'Saya menyetujui pemrosesan data pada formulir ini, termasuk KTP/akta yang saya unggah, untuk tujuan yang dijelaskan di atas, sesuai Kebijakan Privasi Kumpaw.',
+                ),
+              ),
+            ),
+            Wrap(
+              children: [
+                TextButton(
+                  onPressed: () => openPolicy(context, 'privacy'),
+                  child: Text(tr('Baca Kebijakan Privasi')),
+                ),
+                TextButton(
+                  onPressed: () => openPolicy(context, 'merchant'),
+                  child: Text(tr('Baca Ketentuan Merchant')),
+                ),
+              ],
+            ),
+            if (status.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                child: Text(
+                  status,
+                  key: const Key('apply-status'),
+                  style: const TextStyle(color: KumpawColors.coralDeep),
+                ),
+              ),
+            FilledButton(
+              key: const Key('apply-submit'),
+              onPressed: busy ? null : submit,
+              child: Text(tr('Kirim pendaftaran')),
+            ),
+            const SizedBox(height: 24),
+          ],
+        ),
       ),
     );
   }

@@ -218,67 +218,70 @@ class _MemberOffersScreenState extends State<MemberOffersScreen>
     final d = data;
     return Scaffold(
       appBar: AppBar(title: Text(tr('Diskon Premium'))),
-      body: RefreshIndicator(
-        onRefresh: () => run(load),
-        child: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            if (busy) const LinearProgressIndicator(),
-            if (status.isNotEmpty)
-              Text(status, key: const Key('member-offers-status')),
-            Text(
-              tr(
-                'Diskon diberikan oleh usaha mitra. Anda membayar langsung ke usaha. Usaha tidak melihat siapa Anda, hanya bahwa kode Anda sah.',
-              ),
-            ),
-            const SizedBox(height: 8),
-            if (d != null && d.offers.isEmpty)
-              Padding(
-                padding: const EdgeInsets.all(24),
-                child: Text(
-                  tr('Belum ada diskon dari usaha mitra.'),
-                  textAlign: TextAlign.center,
+      body: SafeArea(
+        top: false,
+        child: RefreshIndicator(
+          onRefresh: () => run(load),
+          child: ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              if (busy) const LinearProgressIndicator(),
+              if (status.isNotEmpty)
+                Text(status, key: const Key('member-offers-status')),
+              Text(
+                tr(
+                  'Diskon diberikan oleh usaha mitra. Anda membayar langsung ke usaha. Usaha tidak melihat siapa Anda, hanya bahwa kode Anda sah.',
                 ),
               ),
-            for (final o in d?.offers ?? const <MemberOffer>[])
-              Card(
-                key: ValueKey('member-offer-${o.id}'),
-                child: Padding(
-                  padding: const EdgeInsets.all(14),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        o.title,
-                        style: Theme.of(context).textTheme.titleLarge,
-                      ),
-                      Text(
-                        [
-                          o.merchantName ?? '',
-                          if (o.city != null) o.city!,
-                          if (o.distanceKm != null) '±${o.distanceKm} km',
-                        ].join(' • '),
-                        style: Theme.of(context).textTheme.titleSmall,
-                      ),
-                      const SizedBox(height: 4),
-                      for (final c in offerConditions(o)) Text(c),
-                      const SizedBox(height: 8),
-                      FilledButton(
-                        key: ValueKey('use-offer-${o.id}'),
-                        onPressed: busy || o.used ? null : () => use(o),
-                        child: Text(
-                          !o.used
-                              ? tr('Pakai diskon')
-                              : o.usage == 'monthly'
-                              ? tr('Sudah dipakai bulan ini')
-                              : tr('Sudah dipakai'),
-                        ),
-                      ),
-                    ],
+              const SizedBox(height: 8),
+              if (d != null && d.offers.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Text(
+                    tr('Belum ada diskon dari usaha mitra.'),
+                    textAlign: TextAlign.center,
                   ),
                 ),
-              ),
-          ],
+              for (final o in d?.offers ?? const <MemberOffer>[])
+                Card(
+                  key: ValueKey('member-offer-${o.id}'),
+                  child: Padding(
+                    padding: const EdgeInsets.all(14),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          o.title,
+                          style: Theme.of(context).textTheme.titleLarge,
+                        ),
+                        Text(
+                          [
+                            o.merchantName ?? '',
+                            if (o.city != null) o.city!,
+                            if (o.distanceKm != null) '±${o.distanceKm} km',
+                          ].join(' • '),
+                          style: Theme.of(context).textTheme.titleSmall,
+                        ),
+                        const SizedBox(height: 4),
+                        for (final c in offerConditions(o)) Text(c),
+                        const SizedBox(height: 8),
+                        FilledButton(
+                          key: ValueKey('use-offer-${o.id}'),
+                          onPressed: busy || o.used ? null : () => use(o),
+                          child: Text(
+                            !o.used
+                                ? tr('Pakai diskon')
+                                : o.usage == 'monthly'
+                                ? tr('Sudah dipakai bulan ini')
+                                : tr('Sudah dipakai'),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+            ],
+          ),
         ),
       ),
     );
@@ -661,71 +664,74 @@ class _MerchantDiscountScreenState extends State<MerchantDiscountScreen>
     final text = Theme.of(context).textTheme;
     return Scaffold(
       appBar: AppBar(title: Text(tr('Diskon Premium'))),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          if (busy) const LinearProgressIndicator(),
-          Text(widget.businessName, style: text.titleLarge),
-          const SizedBox(height: 8),
-          Text(tr('Periksa kode anggota'), style: text.titleMedium),
-          Row(
-            children: [
-              Expanded(
-                child: TextField(
-                  key: const Key('check-code'),
-                  controller: code,
-                  keyboardType: TextInputType.number,
-                  maxLength: 7,
-                  decoration: InputDecoration(
-                    labelText: tr('Kode 6 angka'),
-                    counterText: '',
+      body: SafeArea(
+        top: false,
+        child: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            if (busy) const LinearProgressIndicator(),
+            Text(widget.businessName, style: text.titleLarge),
+            const SizedBox(height: 8),
+            Text(tr('Periksa kode anggota'), style: text.titleMedium),
+            Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    key: const Key('check-code'),
+                    controller: code,
+                    keyboardType: TextInputType.number,
+                    maxLength: 7,
+                    decoration: InputDecoration(
+                      labelText: tr('Kode 6 angka'),
+                      counterText: '',
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(width: 8),
-              FilledButton(
-                key: const Key('check-code-button'),
-                // The theme makes buttons full width; not inside a row.
-                style: FilledButton.styleFrom(minimumSize: const Size(0, 48)),
-                onPressed: busy ? null : check,
-                child: Text(tr('Periksa')),
-              ),
-            ],
-          ),
-          if (status.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.only(top: 8),
-              child: Text(status, key: const Key('discount-status')),
-            ),
-          if (checked != null) checkResult(checked!),
-          const SizedBox(height: 16),
-          Text(tr('Diskon saya'), style: text.titleMedium),
-          if (rows != null && rows!.isEmpty) Text(tr('Belum ada diskon.')),
-          for (final o in rows ?? const <MemberOffer>[])
-            Card(
-              child: ListTile(
-                title: Text(o.title),
-                subtitle: Text(
-                  [
-                    ...offerConditions(o),
-                    tr('Dipakai {0} kali', [o.usedCount]),
-                    if (o.stopNote != null)
-                      tr('Dihentikan Kumpaw: {0}', [o.stopNote]),
-                  ].join('\n'),
+                const SizedBox(width: 8),
+                FilledButton(
+                  key: const Key('check-code-button'),
+                  // The theme makes buttons full width; not inside a row.
+                  style: FilledButton.styleFrom(minimumSize: const Size(0, 48)),
+                  onPressed: busy ? null : check,
+                  child: Text(tr('Periksa')),
                 ),
-                trailing: o.stopNote != null
-                    ? null
-                    : IconButton(
-                        key: ValueKey('stop-offer-${o.id}'),
-                        tooltip: tr('Hentikan'),
-                        onPressed: busy ? null : () => stop(o),
-                        icon: const Icon(Icons.stop_circle_outlined),
-                      ),
-              ),
+              ],
             ),
-          const SizedBox(height: 16),
-          ...form(text),
-        ],
+            if (status.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text(status, key: const Key('discount-status')),
+              ),
+            if (checked != null) checkResult(checked!),
+            const SizedBox(height: 16),
+            Text(tr('Diskon saya'), style: text.titleMedium),
+            if (rows != null && rows!.isEmpty) Text(tr('Belum ada diskon.')),
+            for (final o in rows ?? const <MemberOffer>[])
+              Card(
+                child: ListTile(
+                  title: Text(o.title),
+                  subtitle: Text(
+                    [
+                      ...offerConditions(o),
+                      tr('Dipakai {0} kali', [o.usedCount]),
+                      if (o.stopNote != null)
+                        tr('Dihentikan Kumpaw: {0}', [o.stopNote]),
+                    ].join('\n'),
+                  ),
+                  trailing: o.stopNote != null
+                      ? null
+                      : IconButton(
+                          key: ValueKey('stop-offer-${o.id}'),
+                          tooltip: tr('Hentikan'),
+                          onPressed: busy ? null : () => stop(o),
+                          icon: const Icon(Icons.stop_circle_outlined),
+                        ),
+                ),
+              ),
+            const SizedBox(height: 16),
+            ...form(text),
+          ],
+        ),
       ),
     );
   }
@@ -818,31 +824,34 @@ class _AdminDiscountScreenState extends State<AdminDiscountScreen>
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: Text(tr('Diskon merchant untuk Premium'))),
-    body: ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
-        if (busy) const LinearProgressIndicator(),
-        if (status.isNotEmpty) Text(status),
-        if (rows.isEmpty) Text(tr('Belum ada diskon.')),
-        for (final o in rows)
-          Card(
-            child: ListTile(
-              title: Text('${o.merchantName ?? ''}: ${o.title}'),
-              subtitle: Text(
-                [
-                  ...offerConditions(o),
-                  tr('Dipakai {0} kali', [o.usedCount]),
-                ].join('\n'),
-              ),
-              trailing: IconButton(
-                key: ValueKey('admin-stop-${o.id}'),
-                tooltip: tr('Hentikan'),
-                onPressed: busy ? null : () => stop(o),
-                icon: const Icon(Icons.stop_circle_outlined),
+    body: SafeArea(
+      top: false,
+      child: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          if (busy) const LinearProgressIndicator(),
+          if (status.isNotEmpty) Text(status),
+          if (rows.isEmpty) Text(tr('Belum ada diskon.')),
+          for (final o in rows)
+            Card(
+              child: ListTile(
+                title: Text('${o.merchantName ?? ''}: ${o.title}'),
+                subtitle: Text(
+                  [
+                    ...offerConditions(o),
+                    tr('Dipakai {0} kali', [o.usedCount]),
+                  ].join('\n'),
+                ),
+                trailing: IconButton(
+                  key: ValueKey('admin-stop-${o.id}'),
+                  tooltip: tr('Hentikan'),
+                  onPressed: busy ? null : () => stop(o),
+                  icon: const Icon(Icons.stop_circle_outlined),
+                ),
               ),
             ),
-          ),
-      ],
+        ],
+      ),
     ),
   );
 }

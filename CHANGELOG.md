@@ -1,5 +1,10 @@
 # Changelog
 
+## Belum dirilis — tombol tidak lagi tertutup navigasi HP, 1.0.0+43 (2026-12-28)
+- Pak D (2026-12-28): "tombol publish terlalu ke bawah, terhalang tombol navigasi hp".
+- Isi semua halaman kini berhenti di atas bilah navigasi sistem (tiga tombol atau garis gestur), termasuk unggah foto, formulir merchant, chat, dan lembar Edit profil.
+- Halaman baru: bungkus `body` Scaffold dengan `SafeArea(top: false)`; `test/bottom_inset_test.dart` memeriksanya.
+
 ## Belum dirilis — musik video pembuka (2026-12-28)
 - Pak D (2026-12-28): "music/suara mengiringi video intro".
 - Musik dan efek suara orisinal, dibuat dengan kode (tanpa rekaman atau pustaka pihak lain), selaras dengan gambar.

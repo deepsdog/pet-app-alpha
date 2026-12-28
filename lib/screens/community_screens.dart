@@ -494,40 +494,43 @@ class _CommunitiesTabState extends State<CommunitiesTab> with BusyMixin {
         icon: const Icon(Icons.add_rounded),
         label: Text(tr('Buat komunitas')),
       ),
-      body: RefreshIndicator(
-        onRefresh: () => run(load),
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
-          children: [
-            TextField(
-              controller: search,
-              decoration: InputDecoration(
-                hintText: tr('Cari komunitas'),
-                prefixIcon: Icon(Icons.search_rounded),
-              ),
-              onSubmitted: (_) => run(load),
-            ),
-            if (busy) const LinearProgressIndicator(),
-            if (status.isNotEmpty) Text(status),
-            const SizedBox(height: 12),
-            if (mine.isNotEmpty) ...[
-              Text(tr('Komunitas saya'), style: t.titleMedium),
-              for (final c in mine) _tile(c),
-              const SizedBox(height: 12),
-            ],
-            Text(tr('Jelajahi'), style: t.titleMedium),
-            if (others.isEmpty && !busy)
-              Padding(
-                padding: EdgeInsets.symmetric(vertical: 24),
-                child: Text(
-                  tr(
-                    'Belum ada komunitas lain. Jadilah yang pertama membuatnya! 🐶🐱',
-                  ),
-                  textAlign: TextAlign.center,
+      body: SafeArea(
+        top: false,
+        child: RefreshIndicator(
+          onRefresh: () => run(load),
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
+            children: [
+              TextField(
+                controller: search,
+                decoration: InputDecoration(
+                  hintText: tr('Cari komunitas'),
+                  prefixIcon: Icon(Icons.search_rounded),
                 ),
+                onSubmitted: (_) => run(load),
               ),
-            for (final c in others) _tile(c),
-          ],
+              if (busy) const LinearProgressIndicator(),
+              if (status.isNotEmpty) Text(status),
+              const SizedBox(height: 12),
+              if (mine.isNotEmpty) ...[
+                Text(tr('Komunitas saya'), style: t.titleMedium),
+                for (final c in mine) _tile(c),
+                const SizedBox(height: 12),
+              ],
+              Text(tr('Jelajahi'), style: t.titleMedium),
+              if (others.isEmpty && !busy)
+                Padding(
+                  padding: EdgeInsets.symmetric(vertical: 24),
+                  child: Text(
+                    tr(
+                      'Belum ada komunitas lain. Jadilah yang pertama membuatnya! 🐶🐱',
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                ),
+              for (final c in others) _tile(c),
+            ],
+          ),
         ),
       ),
     );
@@ -952,106 +955,111 @@ class _CommunityChatScreenState extends State<CommunityChatScreen>
         ),
       ],
     ),
-    body: Column(
-      children: [
-        if (busy) const LinearProgressIndicator(),
-        if (status.isNotEmpty)
-          Padding(padding: const EdgeInsets.all(8), child: Text(status)),
-        Expanded(
-          child: messages.isEmpty
-              ? Center(
-                  child: Padding(
-                    padding: EdgeInsets.all(32),
-                    child: Text(
-                      tr('Belum ada pesan. Sapa anggota lain! 👋'),
-                      textAlign: TextAlign.center,
+    body: SafeArea(
+      top: false,
+      child: Column(
+        children: [
+          if (busy) const LinearProgressIndicator(),
+          if (status.isNotEmpty)
+            Padding(padding: const EdgeInsets.all(8), child: Text(status)),
+          Expanded(
+            child: messages.isEmpty
+                ? Center(
+                    child: Padding(
+                      padding: EdgeInsets.all(32),
+                      child: Text(
+                        tr('Belum ada pesan. Sapa anggota lain! 👋'),
+                        textAlign: TextAlign.center,
+                      ),
                     ),
-                  ),
-                )
-              : ListView(
-                  key: const ValueKey('community-messages'),
-                  // Newest at the bottom and on screen when the chat opens.
-                  reverse: true,
-                  padding: const EdgeInsets.all(12),
-                  children: [
-                    for (final m in messages.reversed)
-                      Align(
-                        alignment: m.mine
-                            ? Alignment.centerRight
-                            : Alignment.centerLeft,
-                        child: GestureDetector(
-                          onTap: () => actions(m),
-                          onLongPress: () => actions(m),
-                          onSecondaryTap: () => actions(m),
-                          child: Container(
-                            constraints: const BoxConstraints(maxWidth: 300),
-                            margin: const EdgeInsets.symmetric(vertical: 4),
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 14,
-                              vertical: 10,
-                            ),
-                            decoration: BoxDecoration(
-                              color: m.mine
-                                  ? KumpawColors.myBubble
-                                  : KumpawColors.theirBubble,
-                              borderRadius: BorderRadius.circular(20),
-                            ),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                if (!m.mine)
-                                  Text(
-                                    m.authorName,
-                                    style: const TextStyle(
-                                      fontWeight: FontWeight.w800,
-                                      color: KumpawColors.tealDark,
+                  )
+                : ListView(
+                    key: const ValueKey('community-messages'),
+                    // Newest at the bottom and on screen when the chat opens.
+                    reverse: true,
+                    padding: const EdgeInsets.all(12),
+                    children: [
+                      for (final m in messages.reversed)
+                        Align(
+                          alignment: m.mine
+                              ? Alignment.centerRight
+                              : Alignment.centerLeft,
+                          child: GestureDetector(
+                            onTap: () => actions(m),
+                            onLongPress: () => actions(m),
+                            onSecondaryTap: () => actions(m),
+                            child: Container(
+                              constraints: const BoxConstraints(maxWidth: 300),
+                              margin: const EdgeInsets.symmetric(vertical: 4),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 14,
+                                vertical: 10,
+                              ),
+                              decoration: BoxDecoration(
+                                color: m.mine
+                                    ? KumpawColors.myBubble
+                                    : KumpawColors.theirBubble,
+                                borderRadius: BorderRadius.circular(20),
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  if (!m.mine)
+                                    Text(
+                                      m.authorName,
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.w800,
+                                        color: KumpawColors.tealDark,
+                                      ),
                                     ),
+                                  Text(m.body),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    chatTime(m.createdAt),
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .labelSmall
+                                        ?.copyWith(color: KumpawColors.inkSoft),
                                   ),
-                                Text(m.body),
-                                const SizedBox(height: 2),
-                                Text(
-                                  chatTime(m.createdAt),
-                                  style: Theme.of(context).textTheme.labelSmall
-                                      ?.copyWith(color: KumpawColors.inkSoft),
-                                ),
-                              ],
+                                ],
+                              ),
                             ),
                           ),
                         ),
+                    ],
+                  ),
+          ),
+          SafeArea(
+            top: false,
+            child: Padding(
+              padding: const EdgeInsets.all(8),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      key: const ValueKey('community-input'),
+                      controller: input,
+                      maxLength: 2000,
+                      minLines: 1,
+                      maxLines: 4,
+                      decoration: InputDecoration(
+                        hintText: tr('Tulis pesan…'),
+                        counterText: '',
                       ),
-                  ],
-                ),
-        ),
-        SafeArea(
-          top: false,
-          child: Padding(
-            padding: const EdgeInsets.all(8),
-            child: Row(
-              children: [
-                Expanded(
-                  child: TextField(
-                    key: const ValueKey('community-input'),
-                    controller: input,
-                    maxLength: 2000,
-                    minLines: 1,
-                    maxLines: 4,
-                    decoration: InputDecoration(
-                      hintText: tr('Tulis pesan…'),
-                      counterText: '',
                     ),
                   ),
-                ),
-                const SizedBox(width: 8),
-                IconButton.filled(
-                  tooltip: tr('Kirim'),
-                  onPressed: busy ? null : send,
-                  icon: const Icon(Icons.send_rounded),
-                ),
-              ],
+                  const SizedBox(width: 8),
+                  IconButton.filled(
+                    tooltip: tr('Kirim'),
+                    onPressed: busy ? null : send,
+                    icon: const Icon(Icons.send_rounded),
+                  ),
+                ],
+              ),
             ),
           ),
-        ),
-      ],
+        ],
+      ),
     ),
   );
 }
@@ -1211,70 +1219,73 @@ class _CommunityInfoScreenState extends State<CommunityInfoScreen>
     final t = Theme.of(context).textTheme;
     return Scaffold(
       appBar: AppBar(title: Text(tr('Info komunitas'))),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          Center(
-            child: CommunityAvatar(backend: api, community: c, radius: 48),
-          ),
-          if (c.photoPath != null && !c.isOwner)
+      body: SafeArea(
+        top: false,
+        child: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
             Center(
-              child: TextButton.icon(
-                key: const ValueKey('report-community-photo'),
-                onPressed: busy ? null : reportPhoto,
-                icon: const Icon(Icons.flag_outlined),
-                label: Text(tr('Laporkan gambar')),
-              ),
+              child: CommunityAvatar(backend: api, community: c, radius: 48),
             ),
-          const SizedBox(height: 12),
-          Text(c.name, style: t.headlineSmall),
-          if ((c.description ?? '').isNotEmpty) ...[
-            const SizedBox(height: 4),
-            Text(c.description!),
-          ],
-          if (c.isOwner) ...[
-            const SizedBox(height: 8),
+            if (c.photoPath != null && !c.isOwner)
+              Center(
+                child: TextButton.icon(
+                  key: const ValueKey('report-community-photo'),
+                  onPressed: busy ? null : reportPhoto,
+                  icon: const Icon(Icons.flag_outlined),
+                  label: Text(tr('Laporkan gambar')),
+                ),
+              ),
+            const SizedBox(height: 12),
+            Text(c.name, style: t.headlineSmall),
+            if ((c.description ?? '').isNotEmpty) ...[
+              const SizedBox(height: 4),
+              Text(c.description!),
+            ],
+            if (c.isOwner) ...[
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
+                key: const ValueKey('edit-community'),
+                onPressed: busy ? null : edit,
+                icon: const Icon(Icons.edit_rounded),
+                label: Text(tr('Ubah info & gambar')),
+              ),
+            ],
+            const SizedBox(height: 16),
+            if (busy) const LinearProgressIndicator(),
+            if (status.isNotEmpty) Text(status),
+            Text(tr('Anggota ({0})', [members.length]), style: t.titleMedium),
+            for (final m in members)
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: CircleAvatar(
+                  backgroundColor: KumpawColors.peach,
+                  child: Text(m.displayName.characters.first.toUpperCase()),
+                ),
+                title: Text(m.displayName),
+                subtitle: m.isOwner ? Text(tr('Pemilik')) : null,
+                trailing: c.isOwner && !m.isOwner && m.userId != api.myId
+                    ? IconButton(
+                        key: ValueKey('remove-${m.userId}'),
+                        tooltip: tr('Keluarkan {0}', [m.displayName]),
+                        onPressed: busy ? null : () => remove(m),
+                        icon: const Icon(Icons.person_remove_outlined),
+                      )
+                    : null,
+              ),
+            const SizedBox(height: 24),
             OutlinedButton.icon(
-              key: const ValueKey('edit-community'),
-              onPressed: busy ? null : edit,
-              icon: const Icon(Icons.edit_rounded),
-              label: Text(tr('Ubah info & gambar')),
+              key: const ValueKey('leave-or-delete'),
+              onPressed: busy ? null : leaveOrDelete,
+              icon: Icon(
+                c.isOwner ? Icons.delete_outline_rounded : Icons.logout_rounded,
+              ),
+              label: Text(
+                c.isOwner ? tr('Hapus komunitas') : tr('Keluar dari komunitas'),
+              ),
             ),
           ],
-          const SizedBox(height: 16),
-          if (busy) const LinearProgressIndicator(),
-          if (status.isNotEmpty) Text(status),
-          Text(tr('Anggota ({0})', [members.length]), style: t.titleMedium),
-          for (final m in members)
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: CircleAvatar(
-                backgroundColor: KumpawColors.peach,
-                child: Text(m.displayName.characters.first.toUpperCase()),
-              ),
-              title: Text(m.displayName),
-              subtitle: m.isOwner ? Text(tr('Pemilik')) : null,
-              trailing: c.isOwner && !m.isOwner && m.userId != api.myId
-                  ? IconButton(
-                      key: ValueKey('remove-${m.userId}'),
-                      tooltip: tr('Keluarkan {0}', [m.displayName]),
-                      onPressed: busy ? null : () => remove(m),
-                      icon: const Icon(Icons.person_remove_outlined),
-                    )
-                  : null,
-            ),
-          const SizedBox(height: 24),
-          OutlinedButton.icon(
-            key: const ValueKey('leave-or-delete'),
-            onPressed: busy ? null : leaveOrDelete,
-            icon: Icon(
-              c.isOwner ? Icons.delete_outline_rounded : Icons.logout_rounded,
-            ),
-            label: Text(
-              c.isOwner ? tr('Hapus komunitas') : tr('Keluar dari komunitas'),
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
