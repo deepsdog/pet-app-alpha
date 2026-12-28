@@ -1,5 +1,14 @@
 # Changelog
 
+## Belum dirilis — fitur chat komunitas (2026-12-28)
+- Pak D (2026-12-28): "di chat communities, tambahkan fitur untuk upload foto, video, announcement, apalagi yah kira2 fitur yang dibutuhkan komunitas", "calendar, ajakan ngumpul dll", dan "jalankan semua, sampai nmor 5".
+- Halaman komunitas kini punya empat tab: Obrolan, Pengumuman, Kalender, dan Album.
+- Anggota: kirim foto dan video (dengan pratinjau), ajak ngumpul, jawab Ikut/Mungkin/Tidak, buat polling. Pemilik dan admin: pengumuman, sematan (maks. 3), aturan yang dibaca sebelum bergabung. Pemilik mengangkat admin.
+- Batas: video 30 detik dan 20 MB, 50 MB per orang, 150 MB untuk semua komunitas (paket gratis Supabase); semuanya di `private.settings`. Foto, video, polling, dan acara disembunyikan setelah 3 laporan. Pemeriksaan hewan tidak berlaku di chat.
+- Pengingat acara hanya di dalam aplikasi; notifikasi HP belum aktif.
+- Aplikasi lama tetap berjalan: foto, acara, dan polling tampil sebagai teks.
+- Migration `040_community_media_events.sql` (also in `setup_all.sql`). Kebijakan v1.18.
+
 ## Belum dirilis — tombol tidak lagi tertutup navigasi HP, 1.0.0+43 (2026-12-28)
 - Pak D (2026-12-28): "tombol publish terlalu ke bawah, terhalang tombol navigasi hp".
 - Isi semua halaman kini berhenti di atas bilah navigasi sistem (tiga tombol atau garis gestur), termasuk unggah foto, formulir merchant, chat, dan lembar Edit profil.

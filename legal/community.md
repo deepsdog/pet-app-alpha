@@ -41,17 +41,27 @@ Kumpaw adalah tempat pencinta hewan saling kenal, berbagi, dan bertemu. Pedoman 
 - Konten seksual, kekerasan grafis, atau konten yang melibatkan anak secara tidak pantas.
 - Menyamar sebagai orang lain, sebagai staf Kumpaw, atau memakai nama yang menyesatkan.
 
-## Peran pemilik komunitas
+## Peran pemilik dan admin komunitas
 
 - Pemilik komunitas menetapkan topik komunitasnya dan dapat menghapus pesan, serta mengeluarkan dan memblokir anggota yang melanggar.
 - Pemilik dapat memasang gambar profil komunitas, termasuk logo. Pakai gambar milik sendiri atau yang berhak dipakai; gambar yang melanggar dapat dilaporkan dan disembunyikan.
-- Pemilik tetap terikat pedoman ini dan tidak boleh memakai komunitas untuk tujuan yang dilarang.
-- Saat pemilik menghapus akun, komunitas dialihkan ke anggota terlama.
+- Pemilik dapat mengangkat admin. Admin membantu membuat pengumuman, menyematkan dan menghapus pesan, membatalkan acara, mengubah aturan, serta mengeluarkan anggota biasa.
+- Pemilik dan admin dapat menulis aturan komunitas, yang dibaca sebelum orang bergabung. Aturan itu melengkapi pedoman ini, tidak menggantikannya.
+- Pemilik dan admin tetap terikat pedoman ini dan tidak boleh memakai komunitas untuk tujuan yang dilarang.
+- Saat pemilik menghapus akun, komunitas dialihkan ke admin terlama, atau anggota terlama bila tidak ada admin.
+
+## Foto, acara, dan polling di komunitas
+
+- Kirim foto dan video milik sendiri atau yang berhak dipakai, dan minta izin orang yang terlihat di dalamnya.
+- Untuk acara, pilih tempat umum dan jangan menulis alamat rumah. Pengguna di bawah 18 tahun hadir bersama atau dengan izin orang tua/wali.
+- Acara dibuat oleh anggota, bukan oleh Kumpaw. Jaga keselamatan diri dan hewan Anda; bawa hewan yang sehat dan terkendali.
+- Pengumuman hanya untuk informasi komunitas, bukan promosi berulang.
 
 ## Melapor dan memblokir
 
 - Ketuk pesan lalu pilih **Laporkan pesan**, atau laporkan pengguna dari profilnya, dan pilih alasannya.
 - Untuk foto/video, buka unggahan lalu pilih **Laporkan** dan alasannya (mis. **Bukan hewan peliharaan**). Unggahan disembunyikan otomatis sampai ditinjau bila dilaporkan 3 pengguna berbeda (2 untuk penyiksaan hewan atau pornografi). Yang dihitung hanya pelapor dengan akun berumur minimal 7 hari dan minimal 1 hewan terdaftar; laporan dari akun yang lebih baru tetap ditinjau tim admin.
+- Foto/video, polling, dan acara komunitas disembunyikan otomatis sampai ditinjau bila dilaporkan 3 pengguna berbeda yang memenuhi syarat pelapor di atas.
 - Blokir menyembunyikan Anda dan pengguna tersebut satu sama lain, termasuk di komunitas.
 - Laporan ditinjau oleh tim Kami. Bila ada bahaya nyata bagi orang atau hewan, hubungi juga pihak berwenang.
 
