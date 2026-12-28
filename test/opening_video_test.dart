@@ -38,12 +38,18 @@ Future<void> show(
   FakeVideo v, {
   bool play = true,
   bool still = false,
+  bool startMuted = false,
   VoidCallback? onApp,
 }) => t.pumpWidget(
   MaterialApp(
     builder: (context, child) => MediaQuery(
       data: MediaQuery.of(context).copyWith(disableAnimations: still),
-      child: OpeningVideo(play: play, controller: () => v, child: child!),
+      child: OpeningVideo(
+        play: play,
+        startMuted: startMuted,
+        controller: () => v,
+        child: child!,
+      ),
     ),
     home: Scaffold(
       body: Center(
@@ -54,6 +60,7 @@ Future<void> show(
 );
 
 void main() {
+  setUp(() => SharedPreferences.setMockInitialValues({}));
   test('due once per day', () async {
     SharedPreferences.setMockInitialValues({});
     final day = DateTime(2026, 12, 27, 8);
@@ -68,17 +75,53 @@ void main() {
     );
   });
 
-  testWidgets('plays muted and leaves when it ends', (t) async {
+  testWidgets('plays with music and leaves when it ends', (t) async {
     final v = FakeVideo(() async {});
     await show(t, v);
     await t.pump();
+    await t.pump();
     expect(cover, findsOneWidget);
     expect(find.byType(VideoPlayer), findsOneWidget);
-    expect(v.volume, 0);
+    expect(v.volume, 1);
     v.finish();
     await t.pumpAndSettle();
     expect(cover, findsNothing);
     expect(v.disposed, isTrue);
+  });
+
+  testWidgets('the speaker button mutes, and that is remembered', (t) async {
+    final v = FakeVideo(() async {});
+    await show(t, v);
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const ValueKey('opening-sound')));
+    await t.pumpAndSettle();
+    expect(cover, findsOneWidget);
+    expect(v.volume, 0);
+
+    await t.pumpWidget(const SizedBox());
+    final next = FakeVideo(() async {});
+    await show(t, next);
+    await t.pumpAndSettle();
+    expect(next.volume, 0);
+    await t.tap(find.byKey(const ValueKey('opening-sound')));
+    await t.pumpAndSettle();
+    expect(next.volume, 1);
+    await t.tap(cover);
+    await t.pumpAndSettle();
+    expect(cover, findsNothing);
+  });
+
+  testWidgets('starts muted in a browser until the button is used', (t) async {
+    final v = FakeVideo(() async {});
+    await show(t, v, startMuted: true);
+    await t.pumpAndSettle();
+    expect(v.volume, 0);
+    await t.tap(find.byKey(const ValueKey('opening-sound')));
+    await t.pumpAndSettle();
+    expect(v.volume, 1);
+    expect(cover, findsOneWidget);
+    await t.tap(cover);
+    await t.pumpAndSettle();
   });
 
   testWidgets('a tap skips it without pressing the app below', (t) async {
