@@ -201,6 +201,112 @@ void main() {
     expect(find.text('Halo semua!'), findsOneWidget);
   });
 
+  Future<void> pumpTab(WidgetTester tester, FakeBackend api) async {
+    tester.view.physicalSize = const Size(1200, 2400);
+    tester.view.devicePixelRatio = 2;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: kumpawTheme(),
+        home: CommunitiesTab(backend: api),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('the rule is explained in the list and the form', (tester) async {
+    final api = FakeBackend()
+      ..creation = const CommunityCreation(
+        allowed: true,
+        friends: 2,
+        slotsLeft: 7,
+      );
+    await pumpTab(tester, api);
+    expect(find.textContaining('7 pengguna lagi'), findsOneWidget);
+    expect(find.textContaining('minimal 50 teman'), findsOneWidget);
+    expect(find.textContaining('Premium selalu bisa'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('create-community')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('community-rule')), findsOneWidget);
+    expect(find.text('Anda bisa membuat komunitas sekarang.'), findsOneWidget);
+  });
+
+  testWidgets('too few friends: form closed, with the current numbers', (
+    tester,
+  ) async {
+    final api = FakeBackend()
+      ..creation = const CommunityCreation(
+        allowed: false,
+        friends: 12,
+        minFriends: 100,
+      );
+    await pumpTab(tester, api);
+    await tester.tap(find.byKey(const ValueKey('create-community')));
+    await tester.pumpAndSettle();
+    expect(find.text('Teman Anda sekarang 12 dari 100.'), findsOneWidget);
+    expect(find.textContaining('pengguna lagi'), findsNothing);
+    final save = tester.widget<FilledButton>(
+      find.byKey(const ValueKey('community-save')),
+    );
+    expect(save.onPressed, isNull);
+  });
+
+  testWidgets('the last place is taken while the form is open', (tester) async {
+    final api = FakeBackend();
+    await pumpTab(tester, api);
+    await tester.tap(find.byKey(const ValueKey('create-community')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('community-name')),
+      'Anabul Jaksel',
+    );
+    api
+      ..communityError = 'Perlu minimal 50 teman'
+      ..creation = const CommunityCreation(allowed: false, friends: 3);
+    await tester.tap(find.byKey(const ValueKey('community-save')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('community-form-error')), findsOneWidget);
+    expect(find.text('Teman Anda sekarang 3 dari 50.'), findsOneWidget);
+  });
+
+  testWidgets('older server: no rule shown, creating still works', (
+    tester,
+  ) async {
+    final api = FakeBackend()..creationFails = true;
+    await pumpTab(tester, api);
+    expect(find.byKey(const ValueKey('community-rule')), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('create-community')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('community-name')),
+      'Anabul Jaksel',
+    );
+    await tester.tap(find.byKey(const ValueKey('community-save')));
+    await tester.pumpAndSettle();
+    expect(api.calls, contains('createCommunity:Anabul Jaksel'));
+  });
+
+  testWidgets('iOS names Premium only to its members', (tester) async {
+    await tester.pumpWidget(
+      host(
+        CommunityRuleCard(
+          rule: const CommunityCreation(allowed: true, slotsLeft: 3),
+          hidePremium: true,
+        ),
+      ),
+    );
+    expect(find.textContaining('Premium'), findsNothing);
+    await tester.pumpWidget(
+      host(
+        CommunityRuleCard(
+          rule: const CommunityCreation(allowed: true, premium: true),
+          hidePremium: true,
+        ),
+      ),
+    );
+    expect(find.textContaining('Premium'), findsWidgets);
+  });
+
   testWidgets('tablet landscape: create form fits with the keyboard open', (
     tester,
   ) async {
