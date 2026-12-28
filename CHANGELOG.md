@@ -7,6 +7,21 @@
 - Pembelian lewat Google Play dan App Store, diperiksa di server (Edge Function `premium-verify`). Aplikasi tidak pernah memberi Premium sendiri.
 - Migration `041_premium_store.sql` (juga di `setup_all.sql`). Penjualan mati sampai dinyalakan; langkahnya di `docs/PREMIUM.md`. Di iPhone, Premium tidak tampil selama penjualan mati.
 
+## Belum dirilis — fitur chat komunitas (2026-12-28)
+- Pak D (2026-12-28): "di chat communities, tambahkan fitur untuk upload foto, video, announcement, apalagi yah kira2 fitur yang dibutuhkan komunitas", "calendar, ajakan ngumpul dll", dan "jalankan semua, sampai nmor 5".
+- Halaman komunitas kini punya empat tab: Obrolan, Pengumuman, Kalender, dan Album.
+- Anggota: kirim foto dan video (dengan pratinjau), ajak ngumpul, jawab Ikut/Mungkin/Tidak, buat polling. Pemilik dan admin: pengumuman, sematan (maks. 3), aturan yang dibaca sebelum bergabung. Pemilik mengangkat admin.
+- Batas: video 30 detik dan 20 MB, 50 MB per orang, 150 MB untuk semua komunitas (paket gratis Supabase); semuanya di `private.settings`. Foto, video, polling, dan acara disembunyikan setelah 3 laporan. Pemeriksaan hewan tidak berlaku di chat.
+- Pengingat acara hanya di dalam aplikasi; notifikasi HP belum aktif.
+- Aplikasi lama tetap berjalan: foto, acara, dan polling tampil sebagai teks.
+- Migration `040_community_media_events.sql` (also in `setup_all.sql`). Kebijakan v1.18.
+
+## Belum dirilis — siapa yang bisa membuat komunitas (2026-12-28)
+- Pak D (2026-12-28): komunitas yang ada tetap; terbuka untuk 10 pengguna lagi, setelah itu minimal 50 teman; "tidak ada minimal friend kalau premium".
+- Satu komunitas per pengguna untuk 10 kesempatan terbuka. Anggota Premium dan pengguna dengan cukup teman tidak mengurangi kesempatan itu.
+- Aturan dan angka terkini dijelaskan di tab Komunitas dan di halaman Buat komunitas; di iOS baris Premium hanya terlihat oleh anggota Premium.
+- Migration `039_community_creation_rule.sql` (also in `setup_all.sql`). Kedua angka bisa diubah di server tanpa pembaruan aplikasi (lihat awal berkas migration).
+
 ## Belum dirilis — tombol tidak lagi tertutup navigasi HP, 1.0.0+43 (2026-12-28)
 - Pak D (2026-12-28): "tombol publish terlalu ke bawah, terhalang tombol navigasi hp".
 - Isi semua halaman kini berhenti di atas bilah navigasi sistem (tiga tombol atau garis gestur), termasuk unggah foto, formulir merchant, chat, dan lembar Edit profil.

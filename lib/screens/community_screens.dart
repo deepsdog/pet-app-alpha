@@ -10,7 +10,12 @@ import '../services/community.dart';
 import '../services/device_contacts.dart';
 import '../services/media.dart';
 import '../services/phone.dart';
+import '../services/social_login.dart' show isIosApp;
+import '../services/video_pick.dart';
 import '../theme.dart';
+import 'community_events.dart';
+import 'community_media.dart';
+import 'community_polls.dart';
 import 'phone_verify_screen.dart';
 import 'social_screens.dart'
     show BusyMixin, PhotoPicker, PhotoUrlCache, pickPhoto;
@@ -390,6 +395,31 @@ class _CommunityAvatarState extends State<CommunityAvatar> {
   }
 }
 
+/// Shows the house rules, if any, before joining. True = join.
+Future<bool> acceptCommunityRules(BuildContext context, Community c) async {
+  final rules = c.rules;
+  if (rules == null || rules.isEmpty) return true;
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (d) => AlertDialog(
+      title: Text(tr('Aturan {0}', [c.name])),
+      content: SingleChildScrollView(child: Text(rules)),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(d, false),
+          child: Text(tr('Batal')),
+        ),
+        FilledButton(
+          key: const ValueKey('accept-rules'),
+          onPressed: () => Navigator.pop(d, true),
+          child: Text(tr('Setuju dan gabung')),
+        ),
+      ],
+    ),
+  );
+  return ok == true;
+}
+
 /// Communities: browse, search, create, join.
 /// Share sheet (WhatsApp / email / copy) inviting people to [c].
 Future<void> shareCommunity(BuildContext context, Community c) =>
@@ -410,6 +440,7 @@ class CommunitiesTab extends StatefulWidget {
 class _CommunitiesTabState extends State<CommunitiesTab> with BusyMixin {
   final search = TextEditingController();
   List<Community> items = [];
+  CommunityCreation? creation;
   Backend get api => widget.backend;
 
   @override
@@ -427,6 +458,8 @@ class _CommunitiesTabState extends State<CommunitiesTab> with BusyMixin {
   Future<void> load() async {
     final rows = await api.communities(search.text);
     if (mounted) setState(() => items = rows);
+    final rule = await loadCommunityCreation(api);
+    if (mounted && rule != null) setState(() => creation = rule);
   }
 
   Future<void> create() async {
@@ -436,9 +469,8 @@ class _CommunitiesTabState extends State<CommunitiesTab> with BusyMixin {
     final id = await Navigator.of(context).push<String>(
       MaterialPageRoute(builder: (_) => CommunityFormScreen(backend: api)),
     );
-    if (id == null) return;
     await run(load);
-    if (!mounted) return;
+    if (id == null || !mounted) return;
     final c = items.where((x) => x.id == id).firstOrNull;
     if (c == null) return;
     final share = await showDialog<bool>(
@@ -512,6 +544,10 @@ class _CommunitiesTabState extends State<CommunitiesTab> with BusyMixin {
               if (busy) const LinearProgressIndicator(),
               if (status.isNotEmpty) Text(status),
               const SizedBox(height: 12),
+              if (creation != null) ...[
+                CommunityRuleCard(rule: creation!),
+                const SizedBox(height: 12),
+              ],
               if (mine.isNotEmpty) ...[
                 Text(tr('Komunitas saya'), style: t.titleMedium),
                 for (final c in mine) _tile(c),
@@ -563,15 +599,106 @@ class _CommunitiesTabState extends State<CommunitiesTab> with BusyMixin {
               ),
               onPressed: busy
                   ? null
-                  : () => run(() async {
-                      await api.joinCommunity(c.id);
-                      await load();
-                    }),
+                  : () async {
+                      if (!await acceptCommunityRules(context, c)) return;
+                      await run(() async {
+                        await api.joinCommunity(c.id);
+                        await load();
+                      });
+                    },
               child: Text(tr('Gabung')),
             ),
       onTap: c.isMember ? () => open(c) : null,
     ),
   );
+}
+
+/// The rule for creating communities, or null while it cannot be loaded
+/// (offline or an older server). The server checks it again on create.
+Future<CommunityCreation?> loadCommunityCreation(Backend api) async {
+  try {
+    return await api.communityCreation();
+  } catch (_) {
+    return null;
+  }
+}
+
+/// Explains who may create a community, with the current numbers.
+class CommunityRuleCard extends StatelessWidget {
+  final CommunityCreation rule;
+
+  /// iOS: Premium is named only to its members, as in the Layanan tab.
+  final bool hidePremium;
+  CommunityRuleCard({super.key, required this.rule, bool? hidePremium})
+    : hidePremium = hidePremium ?? isIosApp;
+
+  String get _status {
+    if (rule.premium) {
+      return tr('Anda anggota Premium dan bisa membuat komunitas.');
+    }
+    if (rule.allowed) return tr('Anda bisa membuat komunitas sekarang.');
+    final friends = tr('Teman Anda sekarang {0} dari {1}.', [
+      rule.friends,
+      rule.minFriends,
+    ]);
+    return rule.slotUsed
+        ? '${tr('Anda sudah memakai satu kesempatan terbuka.')} $friends'
+        : friends;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final lines = [
+      if (rule.slotsLeft > 0) ...[
+        tr(
+          'Terbuka untuk {0} pengguna lagi tanpa syarat jumlah teman, satu komunitas per pengguna.',
+          [rule.slotsLeft],
+        ),
+        tr('Setelah itu, perlu minimal {0} teman di Kumpaw.', [
+          rule.minFriends,
+        ]),
+      ] else
+        tr('Perlu minimal {0} teman di Kumpaw.', [rule.minFriends]),
+      if (rule.premium || !hidePremium)
+        tr('Anggota Premium selalu bisa, tanpa minimal teman.'),
+    ];
+    return Card(
+      key: const ValueKey('community-rule'),
+      color: KumpawColors.butter,
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              tr('Siapa yang bisa membuat komunitas?'),
+              style: t.titleMedium,
+            ),
+            const SizedBox(height: 6),
+            for (final l in lines)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 4),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text('•  '),
+                    Expanded(child: Text(l)),
+                  ],
+                ),
+              ),
+            const SizedBox(height: 2),
+            Text(
+              _status,
+              key: const ValueKey('community-rule-status'),
+              style: const TextStyle(fontWeight: FontWeight.w700),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 /// Create a community, or edit the picture, name and description of one you own.
@@ -603,6 +730,21 @@ class _CommunityFormScreenState extends State<CommunityFormScreen> {
   Uint8List? picked;
   bool get hasPhoto => picked != null || photoPath != null;
   bool get editing => widget.existing != null;
+
+  /// Null while editing, loading, or when the rule cannot be loaded.
+  CommunityCreation? creation;
+  bool get blocked => creation?.allowed == false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (!editing) loadRule();
+  }
+
+  Future<void> loadRule() async {
+    final rule = await loadCommunityCreation(widget.backend);
+    if (mounted && rule != null) setState(() => creation = rule);
+  }
 
   @override
   void dispose() {
@@ -669,6 +811,8 @@ class _CommunityFormScreenState extends State<CommunityFormScreen> {
             memberCount: c.memberCount,
             isMember: c.isMember,
             isOwner: c.isOwner,
+            isAdmin: c.isAdmin,
+            rules: c.rules,
           ),
         );
       } else {
@@ -695,6 +839,8 @@ class _CommunityFormScreenState extends State<CommunityFormScreen> {
       }
     } catch (err) {
       if (mounted) setState(() => serverError = friendlyError(err));
+      // Somebody else may have taken the last open place.
+      if (!editing) await loadRule();
     } finally {
       if (mounted) setState(() => busy = false);
     }
@@ -742,6 +888,10 @@ class _CommunityFormScreenState extends State<CommunityFormScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  if (creation != null) ...[
+                    CommunityRuleCard(rule: creation!),
+                    const SizedBox(height: 16),
+                  ],
                   Row(
                     children: [
                       photoPreview(),
@@ -751,7 +901,7 @@ class _CommunityFormScreenState extends State<CommunityFormScreen> {
                           children: [
                             TextButton.icon(
                               key: const ValueKey('community-photo'),
-                              onPressed: busy ? null : choosePhoto,
+                              onPressed: busy || blocked ? null : choosePhoto,
                               icon: const Icon(Icons.photo_camera_outlined),
                               label: Text(
                                 hasPhoto
@@ -774,6 +924,7 @@ class _CommunityFormScreenState extends State<CommunityFormScreen> {
                   const SizedBox(height: 8),
                   TextField(
                     key: const ValueKey('community-name'),
+                    enabled: !blocked,
                     controller: name,
                     maxLength: 60,
                     textInputAction: TextInputAction.next,
@@ -785,6 +936,7 @@ class _CommunityFormScreenState extends State<CommunityFormScreen> {
                   ),
                   TextField(
                     key: const ValueKey('community-description'),
+                    enabled: !blocked,
                     controller: description,
                     maxLength: 500,
                     maxLines: 4,
@@ -811,7 +963,7 @@ class _CommunityFormScreenState extends State<CommunityFormScreen> {
                   const SizedBox(height: 12),
                   FilledButton(
                     key: const ValueKey('community-save'),
-                    onPressed: busy ? null : save,
+                    onPressed: busy || blocked ? null : save,
                     child: Text(label),
                   ),
                 ],
@@ -824,14 +976,168 @@ class _CommunityFormScreenState extends State<CommunityFormScreen> {
   }
 }
 
-/// Group chat inside a community. Long-press a message to report or delete.
+/// What a tap on a message or its menu does.
+typedef MessageAction = void Function(CommunityMessage m);
+
+/// One message: text, photo, video, announcement, meet-up or poll.
+class CommunityMessageCard extends StatelessWidget {
+  final Backend backend;
+  final CommunityMessage message;
+  final CommunityEvent? event;
+  final CommunityPoll? poll;
+  final MessageAction onMenu, onMedia;
+  final void Function(CommunityEvent)? onEvent;
+  final void Function(CommunityEvent, String)? onAnswer;
+  final void Function(CommunityPoll, List<String>)? onVote;
+  const CommunityMessageCard({
+    super.key,
+    required this.backend,
+    required this.message,
+    required this.onMenu,
+    required this.onMedia,
+    this.event,
+    this.poll,
+    this.onEvent,
+    this.onAnswer,
+    this.onVote,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final m = message, e = event, p = poll;
+    // Plain text opens the menu on a tap; the others use the tap themselves.
+    final plain = !m.hasMedia && e == null && p == null;
+    final small = Theme.of(context).textTheme.labelSmall
+        ?.copyWith(color: KumpawColors.inkSoft);
+    return Align(
+      alignment: m.announcement
+          ? Alignment.center
+          : m.mine
+          ? Alignment.centerRight
+          : Alignment.centerLeft,
+      child: GestureDetector(
+        onTap: plain ? () => onMenu(m) : null,
+        onLongPress: () => onMenu(m),
+        onSecondaryTap: () => onMenu(m),
+        child: Container(
+          key: ValueKey('message-${m.id}'),
+          constraints: BoxConstraints(maxWidth: m.announcement ? 480 : 300),
+          margin: const EdgeInsets.symmetric(vertical: 4),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          decoration: BoxDecoration(
+            color: m.announcement
+                ? KumpawColors.labelBg
+                : m.mine
+                ? KumpawColors.myBubble
+                : KumpawColors.theirBubble,
+            borderRadius: BorderRadius.circular(20),
+            border: m.announcement
+                ? Border.all(color: KumpawColors.coral, width: 1.5)
+                : null,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (m.announcement)
+                Row(
+                  children: [
+                    const Icon(
+                      Icons.campaign_rounded,
+                      color: KumpawColors.coralDeep,
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      tr('Pengumuman'),
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w800,
+                        color: KumpawColors.coralDeep,
+                      ),
+                    ),
+                  ],
+                ),
+              if (!m.mine || m.announcement)
+                Text(
+                  m.authorName,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w800,
+                    color: KumpawColors.tealDark,
+                  ),
+                ),
+              if (m.hasMedia)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  child: InkWell(
+                    key: ValueKey('media-${m.id}'),
+                    onTap: () => onMedia(m),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(14),
+                      child: AspectRatio(
+                        aspectRatio: 4 / 3,
+                        child: CommunityMediaTile(backend: backend, message: m),
+                      ),
+                    ),
+                  ),
+                ),
+              if (e != null)
+                EventCard(
+                  event: e,
+                  onOpen: onEvent == null ? null : () => onEvent!(e),
+                  onAnswer: onAnswer == null ? null : (a) => onAnswer!(e, a),
+                )
+              else if (p != null)
+                PollCard(
+                  poll: p,
+                  onVote: onVote == null ? null : (c) => onVote!(p, c),
+                )
+              else if (m.body.isNotEmpty)
+                Text(m.body),
+              if (m.hidden)
+                Text(
+                  tr('Disembunyikan dari anggota lain karena dilaporkan.'),
+                  style: small,
+                ),
+              const SizedBox(height: 2),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (m.pinned)
+                    const Icon(
+                      Icons.push_pin_rounded,
+                      size: 14,
+                      color: KumpawColors.inkSoft,
+                    ),
+                  Text(chatTime(m.createdAt), style: small),
+                  if (!plain)
+                    IconButton(
+                      key: ValueKey('menu-${m.id}'),
+                      tooltip: tr('Pilihan pesan'),
+                      visualDensity: VisualDensity.compact,
+                      onPressed: () => onMenu(m),
+                      icon: const Icon(Icons.more_horiz_rounded, size: 20),
+                    ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A community: chat, announcements, calendar and album. Tap or long-press a
+/// message to pin, report or delete it.
 class CommunityChatScreen extends StatefulWidget {
   final Backend backend;
   final Community community;
+  final PhotoPicker photoPicker;
+  final VideoPicker videoPicker;
   const CommunityChatScreen({
     super.key,
     required this.backend,
     required this.community,
+    this.photoPicker = pickPhoto,
+    this.videoPicker = pickVideo,
   });
   @override
   State<CommunityChatScreen> createState() => _CommunityChatScreenState();
@@ -840,8 +1146,14 @@ class CommunityChatScreen extends StatefulWidget {
 class _CommunityChatScreenState extends State<CommunityChatScreen>
     with BusyMixin {
   final input = TextEditingController();
-  List<CommunityMessage> messages = [];
+  List<CommunityMessage> messages = [], pins = [], announcements = [];
+  Map<String, CommunityEvent> events = {};
+  Map<String, CommunityPoll> polls = {};
   StreamSubscription<void>? sub;
+  bool loading = false, stale = false;
+
+  /// Grows with every load, so the album loads again too.
+  int version = 0;
   Backend get api => widget.backend;
   late Community c = widget.community;
 
@@ -849,7 +1161,7 @@ class _CommunityChatScreenState extends State<CommunityChatScreen>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) => run(load));
-    sub = api.communityEvents(c.id).listen((_) => run(load));
+    sub = api.communityEvents(c.id).listen((_) => refresh());
   }
 
   @override
@@ -859,9 +1171,47 @@ class _CommunityChatScreenState extends State<CommunityChatScreen>
     super.dispose();
   }
 
+  /// Reloads after a change by others. Changes during a load are not missed.
+  Future<void> refresh() async {
+    if (loading) {
+      stale = true;
+      return;
+    }
+    loading = true;
+    try {
+      do {
+        stale = false;
+        await load();
+      } while (stale && mounted);
+    } catch (_) {
+      // Keeps what is on screen; the next change or action loads again.
+    } finally {
+      loading = false;
+    }
+  }
+
   Future<void> load() async {
-    final rows = await api.communityMessages(c.id);
-    if (mounted) setState(() => messages = rows);
+    final [rows, pinned, told] = await Future.wait([
+      api.communityMessages(c.id),
+      api.communityMessages(c.id, kind: 'pinned'),
+      api.communityMessages(c.id, kind: 'announcement'),
+    ]);
+    final pollIds = {
+      for (final m in [...rows, ...pinned]) ?m.pollId,
+    };
+    final (calendar, votes) = await (
+      api.communityEventList(c.id),
+      api.communityPolls(pollIds.toList()),
+    ).wait;
+    if (!mounted) return;
+    setState(() {
+      messages = rows;
+      pins = pinned.reversed.toList();
+      announcements = told.reversed.toList();
+      events = {for (final e in calendar) e.id: e};
+      polls = {for (final p in votes) p.id: p};
+      version++;
+    });
   }
 
   Future<void> send() async {
@@ -874,14 +1224,120 @@ class _CommunityChatScreenState extends State<CommunityChatScreen>
     });
   }
 
+  /// Opens a form; loads again when it sent something.
+  Future<void> compose(Widget page) async {
+    final sent = await Navigator.of(context)
+        .push<bool>(MaterialPageRoute(builder: (_) => page));
+    if (sent == true && mounted) await run(load);
+  }
+
+  Future<void> composeMedia(ComposeKind kind) => compose(
+    CommunityComposeScreen(
+      backend: api,
+      community: c,
+      kind: kind,
+      photoPicker: widget.photoPicker,
+      videoPicker: widget.videoPicker,
+    ),
+  );
+  Future<void> newEvent() =>
+      compose(EventFormScreen(backend: api, community: c));
+
+  Future<void> attach() async {
+    final choice = await showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      builder: (context) => SafeArea(
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (final (code, icon, label) in [
+                ('photo', Icons.photo_outlined, tr('Kirim foto')),
+                ('video', Icons.videocam_outlined, tr('Kirim video')),
+                ('event', Icons.event_available_rounded, tr('Ajak ngumpul')),
+                ('poll', Icons.poll_outlined, tr('Buat polling')),
+                if (c.isManager)
+                  (
+                    'announcement',
+                    Icons.campaign_outlined,
+                    tr('Buat pengumuman'),
+                  ),
+              ])
+                ListTile(
+                  key: ValueKey('attach-$code'),
+                  leading: Icon(icon),
+                  title: Text(label),
+                  onTap: () => Navigator.pop(context, code),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (!mounted) return;
+    switch (choice) {
+      case 'photo':
+        await composeMedia(ComposeKind.photo);
+      case 'video':
+        await composeMedia(ComposeKind.video);
+      case 'announcement':
+        await composeMedia(ComposeKind.announcement);
+      case 'event':
+        await newEvent();
+      case 'poll':
+        await compose(PollFormScreen(backend: api, community: c));
+    }
+  }
+
+  Future<void> openEvent(CommunityEvent e) async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => EventDetailScreen(backend: api, community: c, event: e),
+      ),
+    );
+    if (mounted) await run(load);
+  }
+
+  Future<void> answer(CommunityEvent e, String a) => run(() async {
+    await api.answerCommunityEvent(e.id, a);
+    await load();
+  });
+
+  Future<void> vote(CommunityPoll p, List<String> choices) => run(() async {
+    await api.voteCommunityPoll(p.id, choices);
+    await load();
+  });
+
+  void openMedia(CommunityMessage m) => Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (_) => CommunityMediaScreen(backend: api, message: m),
+    ),
+  );
+
   Future<void> actions(CommunityMessage m) async {
+    final poll = polls[m.pollId];
     final choice = await showModalBottomSheet<String>(
       context: context,
       builder: (context) => SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            if (m.mine || c.isOwner)
+            if (c.isManager && !m.hidden)
+              ListTile(
+                leading: const Icon(Icons.push_pin_outlined),
+                title: Text(
+                  m.pinned ? tr('Lepas sematan') : tr('Sematkan pesan'),
+                ),
+                onTap: () => Navigator.pop(context, 'pin'),
+              ),
+            if (poll != null && poll.canClose && !poll.closed)
+              ListTile(
+                leading: const Icon(Icons.how_to_vote_outlined),
+                title: Text(tr('Tutup polling')),
+                onTap: () => Navigator.pop(context, 'close'),
+              ),
+            if (m.canDelete)
               ListTile(
                 leading: const Icon(Icons.delete_outline_rounded),
                 title: Text(tr('Hapus pesan')),
@@ -897,21 +1353,32 @@ class _CommunityChatScreenState extends State<CommunityChatScreen>
         ),
       ),
     );
-    if (choice == 'delete') {
-      await run(() async {
-        await api.deleteCommunityMessage(m.id);
-        await load();
-      });
-    } else if (choice == 'report') {
-      if (!mounted) return;
-      final reason = await pickReportReason(context);
-      if (reason == null) return;
-      await run(() async {
-        await api.reportCommunityMessage(m.id, reason);
-        if (mounted) {
-          setState(() => status = tr('Terima kasih, laporan terkirim.'));
-        }
-      });
+    if (!mounted) return;
+    switch (choice) {
+      case 'pin':
+        await run(() async {
+          await api.pinCommunityMessage(m.id, !m.pinned);
+          await load();
+        });
+      case 'close':
+        await run(() async {
+          await api.closeCommunityPoll(poll!.id);
+          await load();
+        });
+      case 'delete':
+        await run(() async {
+          await api.deleteCommunityMessage(m);
+          await load();
+        });
+      case 'report':
+        final reason = await pickReportReason(context);
+        if (reason == null) return;
+        await run(() async {
+          await api.reportCommunityMessage(m.id, reason);
+          if (mounted) {
+            setState(() => status = tr('Terima kasih, laporan terkirim.'));
+          }
+        });
     }
   }
 
@@ -930,135 +1397,249 @@ class _CommunityChatScreenState extends State<CommunityChatScreen>
     if (left == true && mounted) Navigator.of(context).pop();
   }
 
-  @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(
-      title: Row(
+  Widget card(CommunityMessage m) => CommunityMessageCard(
+    key: ValueKey('card-${m.id}'),
+    backend: api,
+    message: m,
+    event: events[m.eventId],
+    poll: polls[m.pollId],
+    onMenu: actions,
+    onMedia: openMedia,
+    onEvent: openEvent,
+    onAnswer: busy ? null : answer,
+    onVote: busy ? null : vote,
+  );
+
+  /// Meet-ups within a day that I said yes or maybe to.
+  Iterable<CommunityEvent> get soon {
+    final limit = DateTime.now().add(const Duration(hours: 24));
+    return events.values.where(
+      (e) =>
+          e.open &&
+          (e.myAnswer == 'going' || e.myAnswer == 'maybe') &&
+          e.startsAt.isBefore(limit),
+    );
+  }
+
+  void showPins() => showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    showDragHandle: true,
+    builder: (sheet) => SafeArea(
+      child: ListView(
+        shrinkWrap: true,
+        padding: const EdgeInsets.all(12),
         children: [
-          CommunityAvatar(backend: api, community: c, radius: 16),
-          const SizedBox(width: 8),
-          Flexible(child: Text(c.name, overflow: TextOverflow.ellipsis)),
+          Text(
+            tr('Pesan tersemat'),
+            style: Theme.of(sheet).textTheme.titleMedium,
+          ),
+          for (final m in pins)
+            CommunityMessageCard(
+              backend: api,
+              message: m,
+              event: events[m.eventId],
+              poll: polls[m.pollId],
+              onMenu: (m) {
+                Navigator.pop(sheet);
+                actions(m);
+              },
+              onMedia: (m) {
+                Navigator.pop(sheet);
+                openMedia(m);
+              },
+              onEvent: (e) {
+                Navigator.pop(sheet);
+                openEvent(e);
+              },
+            ),
         ],
       ),
-      actions: [
-        IconButton(
-          key: const ValueKey('community-share'),
-          tooltip: tr('Bagikan komunitas'),
-          onPressed: () => shareCommunity(context, c),
-          icon: const Icon(Icons.share_rounded),
-        ),
-        IconButton(
-          key: const ValueKey('community-info'),
-          tooltip: tr('Info komunitas'),
-          onPressed: busy ? null : openInfo,
-          icon: const Icon(Icons.info_outline_rounded),
-        ),
-      ],
     ),
-    body: SafeArea(
-      top: false,
-      child: Column(
-        children: [
-          if (busy) const LinearProgressIndicator(),
-          if (status.isNotEmpty)
-            Padding(padding: const EdgeInsets.all(8), child: Text(status)),
-          Expanded(
-            child: messages.isEmpty
-                ? Center(
-                    child: Padding(
-                      padding: EdgeInsets.all(32),
-                      child: Text(
-                        tr('Belum ada pesan. Sapa anggota lain! 👋'),
-                        textAlign: TextAlign.center,
-                      ),
-                    ),
-                  )
-                : ListView(
-                    key: const ValueKey('community-messages'),
-                    // Newest at the bottom and on screen when the chat opens.
-                    reverse: true,
-                    padding: const EdgeInsets.all(12),
-                    children: [
-                      for (final m in messages.reversed)
-                        Align(
-                          alignment: m.mine
-                              ? Alignment.centerRight
-                              : Alignment.centerLeft,
-                          child: GestureDetector(
-                            onTap: () => actions(m),
-                            onLongPress: () => actions(m),
-                            onSecondaryTap: () => actions(m),
-                            child: Container(
-                              constraints: const BoxConstraints(maxWidth: 300),
-                              margin: const EdgeInsets.symmetric(vertical: 4),
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 14,
-                                vertical: 10,
-                              ),
-                              decoration: BoxDecoration(
-                                color: m.mine
-                                    ? KumpawColors.myBubble
-                                    : KumpawColors.theirBubble,
-                                borderRadius: BorderRadius.circular(20),
-                              ),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  if (!m.mine)
-                                    Text(
-                                      m.authorName,
-                                      style: const TextStyle(
-                                        fontWeight: FontWeight.w800,
-                                        color: KumpawColors.tealDark,
-                                      ),
-                                    ),
-                                  Text(m.body),
-                                  const SizedBox(height: 2),
-                                  Text(
-                                    chatTime(m.createdAt),
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .labelSmall
-                                        ?.copyWith(color: KumpawColors.inkSoft),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                    ],
+  );
+
+  Widget strip(String key, IconData icon, String text, VoidCallback onTap) =>
+      Material(
+        color: KumpawColors.butter,
+        child: ListTile(
+          key: ValueKey(key),
+          dense: true,
+          leading: Icon(icon, color: KumpawColors.coralDeep),
+          title: Text(text, maxLines: 1, overflow: TextOverflow.ellipsis),
+          trailing: const Icon(Icons.chevron_right_rounded),
+          onTap: onTap,
+        ),
+      );
+
+  Widget chat() => Column(
+    children: [
+      for (final e in soon)
+        strip(
+          'soon-${e.id}',
+          Icons.alarm_rounded,
+          tr('Segera: {0}, {1}', [e.title, eventWhen(e.startsAt, null)]),
+          () => openEvent(e),
+        ),
+      if (pins.isNotEmpty)
+        strip(
+          'pinned-strip',
+          Icons.push_pin_rounded,
+          pins.length == 1
+              ? pins.first.summary
+              : '(${pins.length}) ${pins.first.summary}',
+          showPins,
+        ),
+      Expanded(
+        child: messages.isEmpty
+            ? Center(
+                child: Padding(
+                  padding: EdgeInsets.all(32),
+                  child: Text(
+                    tr('Belum ada pesan. Sapa anggota lain! 👋'),
+                    textAlign: TextAlign.center,
                   ),
+                ),
+              )
+            : ListView(
+                key: const ValueKey('community-messages'),
+                // Newest at the bottom and on screen when the chat opens.
+                reverse: true,
+                padding: const EdgeInsets.all(12),
+                children: [for (final m in messages.reversed) card(m)],
+              ),
+      ),
+      SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.all(8),
+          child: Row(
+            children: [
+              IconButton(
+                key: const ValueKey('community-attach'),
+                tooltip: tr('Foto, video, acara, polling'),
+                onPressed: busy ? null : attach,
+                icon: const Icon(
+                  Icons.add_circle_rounded,
+                  size: 32,
+                  color: KumpawColors.coralDeep,
+                ),
+              ),
+              Expanded(
+                child: TextField(
+                  key: const ValueKey('community-input'),
+                  controller: input,
+                  maxLength: 2000,
+                  minLines: 1,
+                  maxLines: 4,
+                  decoration: InputDecoration(
+                    hintText: tr('Tulis pesan…'),
+                    counterText: '',
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              IconButton.filled(
+                tooltip: tr('Kirim'),
+                onPressed: busy ? null : send,
+                icon: const Icon(Icons.send_rounded),
+              ),
+            ],
           ),
-          SafeArea(
-            top: false,
-            child: Padding(
-              padding: const EdgeInsets.all(8),
-              child: Row(
+        ),
+      ),
+    ],
+  );
+
+  Widget announced() => ListView(
+    padding: const EdgeInsets.all(12),
+    children: [
+      if (c.isManager)
+        FilledButton.icon(
+          key: const ValueKey('create-announcement'),
+          onPressed: busy ? null : () => composeMedia(ComposeKind.announcement),
+          icon: const Icon(Icons.campaign_rounded),
+          label: Text(tr('Buat pengumuman')),
+        ),
+      if (announcements.isEmpty)
+        Padding(
+          padding: const EdgeInsets.all(32),
+          child: Text(tr('Belum ada pengumuman.'), textAlign: TextAlign.center),
+        ),
+      for (final m in announcements) card(m),
+    ],
+  );
+
+  @override
+  Widget build(BuildContext context) => DefaultTabController(
+    length: 4,
+    child: Scaffold(
+      appBar: AppBar(
+        title: Row(
+          children: [
+            CommunityAvatar(backend: api, community: c, radius: 16),
+            const SizedBox(width: 8),
+            Flexible(child: Text(c.name, overflow: TextOverflow.ellipsis)),
+          ],
+        ),
+        actions: [
+          IconButton(
+            key: const ValueKey('community-share'),
+            tooltip: tr('Bagikan komunitas'),
+            onPressed: () => shareCommunity(context, c),
+            icon: const Icon(Icons.share_rounded),
+          ),
+          IconButton(
+            key: const ValueKey('community-info'),
+            tooltip: tr('Info komunitas'),
+            onPressed: busy ? null : openInfo,
+            icon: const Icon(Icons.info_outline_rounded),
+          ),
+        ],
+        bottom: TabBar(
+          labelPadding: const EdgeInsets.symmetric(horizontal: 4),
+          tabs: [
+            for (final label in [
+              tr('Obrolan'),
+              tr('Pengumuman'),
+              tr('Kalender'),
+              tr('Album'),
+            ])
+              Tab(
+                child: FittedBox(fit: BoxFit.scaleDown, child: Text(label)),
+              ),
+          ],
+        ),
+      ),
+      body: SafeArea(
+        top: false,
+        child: Column(
+          children: [
+            if (busy) const LinearProgressIndicator(),
+            if (status.isNotEmpty)
+              Padding(padding: const EdgeInsets.all(8), child: Text(status)),
+            Expanded(
+              child: TabBarView(
                 children: [
-                  Expanded(
-                    child: TextField(
-                      key: const ValueKey('community-input'),
-                      controller: input,
-                      maxLength: 2000,
-                      minLines: 1,
-                      maxLines: 4,
-                      decoration: InputDecoration(
-                        hintText: tr('Tulis pesan…'),
-                        counterText: '',
-                      ),
-                    ),
+                  chat(),
+                  announced(),
+                  CommunityCalendar(
+                    events: events.values.toList(),
+                    onCreate: busy ? null : newEvent,
+                    onOpen: openEvent,
+                    onAnswer: busy ? null : answer,
                   ),
-                  const SizedBox(width: 8),
-                  IconButton.filled(
-                    tooltip: tr('Kirim'),
-                    onPressed: busy ? null : send,
-                    icon: const Icon(Icons.send_rounded),
+                  CommunityAlbum(
+                    backend: api,
+                    communityId: c.id,
+                    version: version,
+                    onOpen: openMedia,
+                    onMenu: actions,
                   ),
                 ],
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     ),
   );
@@ -1142,6 +1723,65 @@ class _CommunityInfoScreenState extends State<CommunityInfoScreen>
       }
     });
   }
+
+  Future<void> editRules() async {
+    final text = await showDialog<String>(
+      context: context,
+      builder: (_) => _RulesDialog(c.rules ?? ''),
+    );
+    if (text == null) return;
+    await run(() async {
+      await api.setCommunityRules(c.id, text);
+      if (!mounted) return;
+      final rules = text.trim();
+      setState(() {
+        c = c.withRules(rules.isEmpty ? null : rules);
+        status = tr('Aturan disimpan.');
+      });
+      widget.onChanged?.call(c);
+    });
+  }
+
+  Future<void> toggleAdmin(CommunityMember m) async {
+    final make = !m.isAdmin;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(
+          make
+              ? tr('Jadikan {0} admin?', [m.displayName])
+              : tr('Cabut peran admin {0}?', [m.displayName]),
+        ),
+        content: Text(
+          tr(
+            'Admin dapat membuat pengumuman, menyematkan dan menghapus pesan, membatalkan acara, mengubah aturan, serta mengeluarkan anggota biasa.',
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(tr('Batal')),
+          ),
+          FilledButton(
+            key: const ValueKey('confirm-admin'),
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(make ? tr('Jadikan admin') : tr('Cabut')),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    await run(() async {
+      await api.setCommunityAdmin(c.id, m.userId, make);
+      await load();
+    });
+  }
+
+  /// Same rule as private.can_manage: admins only manage ordinary members.
+  bool canRemove(CommunityMember m) =>
+      m.userId != api.myId &&
+      !m.isOwner &&
+      (c.isOwner || (c.isAdmin && !m.isAdmin));
 
   Future<void> remove(CommunityMember m) async {
     final ok = await showDialog<bool>(
@@ -1251,6 +1891,26 @@ class _CommunityInfoScreenState extends State<CommunityInfoScreen>
                 label: Text(tr('Ubah info & gambar')),
               ),
             ],
+            if (c.rules != null || c.isManager) ...[
+              const SizedBox(height: 16),
+              Text(tr('Aturan komunitas'), style: t.titleMedium),
+              Text(
+                c.rules ?? tr('Belum ada aturan.'),
+                key: const ValueKey('community-rules'),
+              ),
+              if (c.isManager)
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton.icon(
+                    key: const ValueKey('edit-rules'),
+                    onPressed: busy ? null : editRules,
+                    icon: const Icon(Icons.rule_rounded),
+                    label: Text(
+                      c.rules == null ? tr('Tulis aturan') : tr('Ubah aturan'),
+                    ),
+                  ),
+                ),
+            ],
             const SizedBox(height: 16),
             if (busy) const LinearProgressIndicator(),
             if (status.isNotEmpty) Text(status),
@@ -1263,15 +1923,37 @@ class _CommunityInfoScreenState extends State<CommunityInfoScreen>
                   child: Text(m.displayName.characters.first.toUpperCase()),
                 ),
                 title: Text(m.displayName),
-                subtitle: m.isOwner ? Text(tr('Pemilik')) : null,
-                trailing: c.isOwner && !m.isOwner && m.userId != api.myId
-                    ? IconButton(
-                        key: ValueKey('remove-${m.userId}'),
-                        tooltip: tr('Keluarkan {0}', [m.displayName]),
-                        onPressed: busy ? null : () => remove(m),
-                        icon: const Icon(Icons.person_remove_outlined),
-                      )
+                subtitle: m.isOwner
+                    ? Text(tr('Pemilik'))
+                    : m.isAdmin
+                    ? Text(tr('Admin'))
                     : null,
+                trailing: !canRemove(m)
+                    ? null
+                    : Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (c.isOwner)
+                            IconButton(
+                              key: ValueKey('admin-${m.userId}'),
+                              tooltip: m.isAdmin
+                                  ? tr('Cabut peran admin {0}', [m.displayName])
+                                  : tr('Jadikan {0} admin', [m.displayName]),
+                              onPressed: busy ? null : () => toggleAdmin(m),
+                              icon: Icon(
+                                m.isAdmin
+                                    ? Icons.shield_rounded
+                                    : Icons.shield_outlined,
+                              ),
+                            ),
+                          IconButton(
+                            key: ValueKey('remove-${m.userId}'),
+                            tooltip: tr('Keluarkan {0}', [m.displayName]),
+                            onPressed: busy ? null : () => remove(m),
+                            icon: const Icon(Icons.person_remove_outlined),
+                          ),
+                        ],
+                      ),
               ),
             const SizedBox(height: 24),
             OutlinedButton.icon(
@@ -1289,4 +1971,53 @@ class _CommunityInfoScreenState extends State<CommunityInfoScreen>
       ),
     );
   }
+}
+
+class _RulesDialog extends StatefulWidget {
+  final String rules;
+  const _RulesDialog(this.rules);
+  @override
+  State<_RulesDialog> createState() => _RulesDialogState();
+}
+
+class _RulesDialogState extends State<_RulesDialog> {
+  late final text = TextEditingController(text: widget.rules);
+
+  @override
+  void dispose() {
+    text.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: Text(tr('Aturan komunitas')),
+    content: SizedBox(
+      width: 480,
+      child: TextField(
+        key: const ValueKey('rules-text'),
+        controller: text,
+        maxLength: 2000,
+        minLines: 5,
+        maxLines: 10,
+        decoration: InputDecoration(
+          hintText: tr(
+            'mis. 1. Saling menghormati. 2. Dilarang jual beli hewan.',
+          ),
+          helperText: tr('Dibaca sebelum orang bergabung.'),
+        ),
+      ),
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.pop(context),
+        child: Text(tr('Batal')),
+      ),
+      FilledButton(
+        key: const ValueKey('rules-save'),
+        onPressed: () => Navigator.pop(context, text.text),
+        child: Text(tr('Simpan')),
+      ),
+    ],
+  );
 }

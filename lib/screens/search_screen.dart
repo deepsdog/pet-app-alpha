@@ -14,7 +14,8 @@ import '../services/pet_posts.dart';
 import '../services/search.dart';
 import '../theme.dart';
 import 'area_map.dart' show mapMerchantIcons;
-import 'community_screens.dart' show CommunityAvatar, CommunityChatScreen;
+import 'community_screens.dart'
+    show CommunityAvatar, CommunityChatScreen, acceptCommunityRules;
 import 'merchant_listing_screens.dart' show showMerchantSheet;
 import 'pet_posts_screens.dart';
 import 'social_feed_screens.dart';
@@ -219,7 +220,10 @@ class _SearchScreenState extends State<SearchScreen> {
     if (!asking.add(c.id)) return;
     setState(() {});
     try {
-      if (!c.isMember) await api.joinCommunity(c.id);
+      if (!c.isMember) {
+        if (!await acceptCommunityRules(context, c)) return;
+        await api.joinCommunity(c.id);
+      }
       if (!mounted) return;
       await Navigator.of(context).push(
         MaterialPageRoute<void>(
