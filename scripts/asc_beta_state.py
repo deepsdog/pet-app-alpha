@@ -28,6 +28,8 @@ for b in call("GET", f"/v1/builds?filter[app]={aid}&sort=-uploadedDate&limit=2")
     d = call("GET", f"/v1/builds/{b['id']}/buildBetaDetail")["data"]["attributes"]
     print("build", b["attributes"]["version"], "beta review:", [x["attributes"] for x in r], d["internalBuildState"], d["externalBuildState"])
 for g in call("GET", f"/v1/apps/{aid}/betaGroups")["data"]:
+    print({k: g["attributes"].get(k) for k in ("publicLinkEnabled", "publicLink", "publicLinkLimit")},
+          "builds", [b["attributes"]["version"] for b in call("GET", f"/v1/betaGroups/{g['id']}/builds")["data"]])
     print(g["attributes"]["name"], [t["attributes"].get("state") for t in call("GET", f"/v1/betaGroups/{g['id']}/betaTesters?limit=200")["data"]])
 for v in call("GET", f"/v1/apps/{aid}/appStoreVersions")["data"]:
     print("version", v["attributes"]["versionString"], v["attributes"]["appStoreState"])
