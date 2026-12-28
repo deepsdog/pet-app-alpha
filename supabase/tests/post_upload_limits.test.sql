@@ -4,6 +4,8 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 select no_plan();
+-- The animal check of 028 has its own test (photo_animal_check.test.sql).
+update private.settings set value = 0 where key = 'post_photo_check';
 
 create function pg_temp.act(uid uuid) returns void language plpgsql as $$
 begin

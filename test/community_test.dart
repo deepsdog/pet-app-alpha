@@ -1,3 +1,6 @@
+import 'dart:typed_data';
+
+import 'package:image/image.dart' as img;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kumpaw/screens/community_screens.dart';
@@ -281,5 +284,150 @@ void main() {
       ),
       findsOneWidget,
     );
+  });
+
+  final png = Uint8List.fromList(
+    img.encodePng(img.Image(width: 900, height: 900, numChannels: 4)),
+  );
+  const owned = Community(
+    id: 'c1',
+    name: 'Kucing Tebet',
+    photoPath: 'me/community/old.jpg',
+    isMember: true,
+    isOwner: true,
+  );
+
+  Future<Object?> openForm(
+    WidgetTester tester,
+    FakeBackend api, {
+    Community? existing,
+    Future<Uint8List?> Function()? picker,
+  }) async {
+    tester.view.physicalSize = const Size(1200, 2400);
+    tester.view.devicePixelRatio = 2;
+    addTearDown(tester.view.reset);
+    Object? result;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: kumpawTheme(),
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: TextButton(
+              onPressed: () async => result = await Navigator.push<Object?>(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => CommunityFormScreen(
+                    backend: api,
+                    existing: existing,
+                    picker: picker ?? () async => png,
+                  ),
+                ),
+              ),
+              child: const Text('open'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    return result;
+  }
+
+  Future<void> tapKey(WidgetTester tester, String key) async {
+    await tester.tap(find.byKey(ValueKey(key)));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('create a community with a profile picture', (tester) async {
+    final api = FakeBackend();
+    await openForm(tester, api);
+    await tapKey(tester, 'community-photo');
+    expect(find.byKey(const ValueKey('community-photo-picked')), findsOne);
+    expect(api.uploaded, isNull, reason: 'uploaded on save only');
+    await tester.enterText(
+      find.byKey(const ValueKey('community-name')),
+      'Anabul Jaksel',
+    );
+    await tapKey(tester, 'community-save');
+    final sent = img.decodeJpg(api.uploaded!)!;
+    expect(sent.width, 640);
+    expect(sent.getPixel(5, 5).r, greaterThan(250), reason: 'white, not black');
+    expect(
+      api.calls.any(
+        (c) =>
+            c.startsWith('setCommunityPhoto:') &&
+            c.endsWith(':me/community/1.jpg'),
+      ),
+      isTrue,
+    );
+  });
+
+  testWidgets('picture fails after creating: form closes with a notice', (
+    tester,
+  ) async {
+    final api = FakeBackend()..communityPhotoFails = true;
+    await openForm(tester, api);
+    await tapKey(tester, 'community-photo');
+    await tester.enterText(
+      find.byKey(const ValueKey('community-name')),
+      'Anabul Jaksel',
+    );
+    await tapKey(tester, 'community-save');
+    expect(find.byType(CommunityFormScreen), findsNothing);
+    expect(find.textContaining('gambarnya belum tersimpan'), findsOneWidget);
+  });
+
+  testWidgets('owner removes the picture; unchanged picture is not sent', (
+    tester,
+  ) async {
+    final api = FakeBackend()..communityList = [owned];
+    await openForm(tester, api, existing: owned);
+    await tapKey(tester, 'community-save');
+    expect(api.calls.where((c) => c.startsWith('setCommunityPhoto')), isEmpty);
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    await tapKey(tester, 'community-photo-remove');
+    await tapKey(tester, 'community-save');
+    expect(api.calls, contains('setCommunityPhoto:c1:null'));
+  });
+
+  testWidgets('unreadable picture shows an error', (tester) async {
+    await openForm(
+      tester,
+      FakeBackend(),
+      picker: () async => Uint8List.fromList([1, 2, 3]),
+    );
+    await tapKey(tester, 'community-photo');
+    expect(find.byKey(const ValueKey('community-form-error')), findsOneWidget);
+  });
+
+  testWidgets('a member can report the picture but not edit it', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1200, 2400);
+    tester.view.devicePixelRatio = 2;
+    addTearDown(tester.view.reset);
+    final api = FakeBackend();
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: kumpawTheme(),
+        home: CommunityInfoScreen(
+          backend: api,
+          community: const Community(
+            id: 'c1',
+            name: 'Kucing Tebet',
+            photoPath: 'x/community/1.jpg',
+            isMember: true,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('edit-community')), findsNothing);
+    await tapKey(tester, 'report-community-photo');
+    await tester.tap(find.text('Konten tidak pantas'));
+    await tester.pumpAndSettle();
+    expect(api.calls, contains('reportCommunityPhoto:c1:Konten tidak pantas'));
   });
 }

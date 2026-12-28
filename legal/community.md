@@ -13,7 +13,7 @@ Kumpaw adalah tempat pencinta hewan saling kenal, berbagi, dan bertemu. Pedoman 
 
 ## Foto & video anabul
 
-- Unggahan di profil **khusus foto dan video hewan peliharaan**. Setiap unggahan wajib menandai salah satu hewan Anda. Foto/video yang bukan hewan peliharaan (misalnya swafoto, iklan, meme, barang) akan disembunyikan dan dapat dihapus.
+- Unggahan di profil **khusus foto dan video hewan peliharaan**. Setiap unggahan wajib menandai salah satu hewan Anda. **Foto harus memperlihatkan hewan**: foto orang saja atau tempat saja ditolak otomatis, foto Anda bersama hewan boleh. Foto/video yang bukan hewan peliharaan (misalnya swafoto, iklan, meme, barang) akan disembunyikan dan dapat dihapus.
 - Unggah hanya foto/video milik Anda sendiri atau yang Anda berhak bagikan.
 - Unggahan **Publik** terlihat oleh semua pengguna Kumpaw; pilih **Teman** bila hanya untuk teman.
 - Hindari memperlihatkan alamat rumah, plat nomor, atau wajah orang lain tanpa izin.
@@ -44,6 +44,7 @@ Kumpaw adalah tempat pencinta hewan saling kenal, berbagi, dan bertemu. Pedoman 
 ## Peran pemilik komunitas
 
 - Pemilik komunitas menetapkan topik komunitasnya dan dapat menghapus pesan, serta mengeluarkan dan memblokir anggota yang melanggar.
+- Pemilik dapat memasang gambar profil komunitas, termasuk logo. Pakai gambar milik sendiri atau yang berhak dipakai; gambar yang melanggar dapat dilaporkan dan disembunyikan.
 - Pemilik tetap terikat pedoman ini dan tidak boleh memakai komunitas untuk tujuan yang dilarang.
 - Saat pemilik menghapus akun, komunitas dialihkan ke anggota terlama.
 

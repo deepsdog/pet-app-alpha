@@ -6,17 +6,20 @@ import 'l10n/language_picker.dart';
 import 'services/demo_store.dart';
 import 'screens/home.dart';
 import 'screens/connected.dart';
+import 'opening_video.dart';
 import 'theme.dart';
+import 'transitions.dart';
 
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await AppLanguage.instance.load();
+  final opening = await OpeningVideo.due();
   const url = String.fromEnvironment('SUPABASE_URL');
   const key = String.fromEnvironment('SUPABASE_KEY');
   if (url.isEmpty && key.isEmpty) {
-    runApp(KumpawApp(store: DemoStore()));
+    runApp(KumpawApp(store: DemoStore(), opening: opening));
     return;
   }
   try {
@@ -34,7 +37,17 @@ Future<void> main() async {
           supportedLocales: const [Locale('id'), Locale('en')],
           localizationsDelegates: GlobalMaterialLocalizations.delegates,
           theme: kumpawTheme(),
-          home: const LanguageGate(child: ConnectedGate()),
+          builder: (_, child) => OpeningVideo(play: opening, child: child!),
+          home: LanguageGate(
+            // Signing in or out swaps the whole page.
+            child: StreamBuilder<AuthState>(
+              stream: Supabase.instance.client.auth.onAuthStateChange,
+              builder: (context, _) => PageSwitch(
+                page: Supabase.instance.client.auth.currentUser?.id ?? '',
+                child: const ConnectedGate(),
+              ),
+            ),
+          ),
         ),
       ),
     );
@@ -57,7 +70,8 @@ Future<void> main() async {
 
 class KumpawApp extends StatelessWidget {
   final DemoStore store;
-  const KumpawApp({super.key, required this.store});
+  final bool opening;
+  const KumpawApp({super.key, required this.store, this.opening = false});
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: Listenable.merge([store, AppLanguage.instance]),
@@ -68,6 +82,7 @@ class KumpawApp extends StatelessWidget {
       supportedLocales: const [Locale('id'), Locale('en')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       theme: kumpawTheme(),
+      builder: (_, child) => OpeningVideo(play: opening, child: child!),
       home: LanguageGate(child: Home(store: store)),
     ),
   );

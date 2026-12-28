@@ -45,8 +45,12 @@ jobs:
         # a fake "update". Without the secret, the build uses a throw-away key.
         env:
           ALPHA_KEYSTORE_B64: ${{ secrets.ALPHA_KEYSTORE_B64 }}
+        # ANDROID_USER_HOME is set explicitly: the runner defines XDG_CONFIG_HOME, so the
+        # Android Gradle plugin otherwise looks in ~/.config/.android, ignores this file
+        # and makes a new throw-away key on every build.
         run: |
           mkdir -p ~/.android
+          echo "ANDROID_USER_HOME=$HOME/.android" >> "$GITHUB_ENV"
           if [ -n "$ALPHA_KEYSTORE_B64" ]; then
             echo "$ALPHA_KEYSTORE_B64" | base64 -d > ~/.android/debug.keystore
           else
@@ -76,6 +80,18 @@ jobs:
           cp "$out/app-armeabi-v7a-release.apk" "kumpaw-${version}-${MODE}-arm32-older-phones.apk"
           ls -la kumpaw-*.apk
           echo "TAG=build-${GITHUB_RUN_NUMBER}" >> "$GITHUB_ENV"
+      - name: Check that the APKs carry the stable key
+        env:
+          ALPHA_KEYSTORE_B64: ${{ secrets.ALPHA_KEYSTORE_B64 }}
+        run: |
+          [ -n "$ALPHA_KEYSTORE_B64" ] || exit 0
+          want=$(keytool -exportcert -keystore ~/.android/debug.keystore -storepass android -alias androiddebugkey | sha256sum | cut -d' ' -f1)
+          signer=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          for f in kumpaw-*.apk; do
+            got=$("$signer" verify --print-certs "$f" | grep -m1 'certificate SHA-256 digest' | awk '{print $NF}')
+            echo "$f $got"
+            [ "$got" = "$want" ] || { echo "::error::$f is not signed with the stable alpha key."; exit 1; }
+          done
       - uses: actions/upload-artifact@v4
         with:
           name: apk

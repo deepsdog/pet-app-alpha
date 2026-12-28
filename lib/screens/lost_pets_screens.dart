@@ -34,9 +34,9 @@ const lostAreaRadiusM = 250.0;
 const _defaultCentre = LatLng(-6.1754, 106.8272);
 
 Color _statusColor(LostPetAlert a) {
-  if (a.hidden) return KumpawColors.muted;
+  if (a.hidden) return KumpawColors.inkSoft;
   if (a.status == 'found') return KumpawColors.tealDark;
-  if (!a.isActive || a.expired()) return KumpawColors.muted;
+  if (!a.isActive || a.expired()) return KumpawColors.inkSoft;
   return KumpawColors.coralDeep;
 }
 
@@ -391,7 +391,7 @@ class _LostPetsScreenState extends State<LostPetsScreen> {
               tr('terlihat {0}', [agoLabel(a.lastSeenAt)]),
               if (a.distanceKm != null && !a.isMine)
                 distanceLabel(a.distanceKm),
-              if (a.isFriend) 'teman',
+              if (a.isFriend) tr('teman'),
               if (a.isMine && a.sightingCount > 0)
                 tr('{0} laporan', [a.sightingCount]),
             ].join(' • '),
@@ -410,67 +410,72 @@ class _LostPetsScreenState extends State<LostPetsScreen> {
     final others = rows.where((a) => !a.isMine).toList();
     return Scaffold(
       appBar: AppBar(title: Text(tr('Pet hilang'))),
-      body: RefreshIndicator(
-        onRefresh: load,
-        child: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            if (busy) const LinearProgressIndicator(),
-            if (status.isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: Text(status, key: const Key('lost-status')),
+      body: SafeArea(
+        top: false,
+        child: RefreshIndicator(
+          onRefresh: load,
+          child: ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              if (busy) const LinearProgressIndicator(),
+              if (status.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Text(status, key: const Key('lost-status')),
+                ),
+              FilledButton.icon(
+                key: const Key('lost-create'),
+                onPressed: busy ? null : create,
+                icon: const Icon(Icons.campaign_rounded),
+                label: Text(tr('Umumkan pet hilang')),
               ),
-            FilledButton.icon(
-              key: const Key('lost-create'),
-              onPressed: busy ? null : create,
-              icon: const Icon(Icons.campaign_rounded),
-              label: Text(tr('Umumkan pet hilang')),
-            ),
-            const SizedBox(height: 8),
-            OutlinedButton.icon(
-              key: const Key('lost-use-location'),
-              onPressed: busy ? null : useMyLocation,
-              icon: const Icon(Icons.my_location_rounded),
-              label: Text(
-                usedLocation
-                    ? tr('Perbarui dari lokasi saya (±{0} km)', [lostRadiusKm])
-                    : tr('Cari di sekitar lokasi saya (±{0} km)', [
-                        lostRadiusKm,
-                      ]),
-              ),
-            ),
-            if (mine.isNotEmpty) ...[
-              const SizedBox(height: 16),
-              Text(
-                tr('Pengumuman saya'),
-                style: Theme.of(context).textTheme.titleMedium,
-              ),
-              ...mine.map(_tile),
-            ],
-            const SizedBox(height: 16),
-            Text(
-              tr('Di sekitar & dari teman'),
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
-            if (others.isEmpty && loaded)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 12),
-                child: Text(
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
+                key: const Key('lost-use-location'),
+                onPressed: busy ? null : useMyLocation,
+                icon: const Icon(Icons.my_location_rounded),
+                label: Text(
                   usedLocation
-                      ? tr(
-                          'Tidak ada pengumuman pet hilang dalam ±{0} km. Semoga tetap begitu!',
-                          [lostRadiusKm],
-                        )
-                      : tr(
-                          'Belum ada pengumuman dari teman. Tekan "Cari di sekitar lokasi saya" untuk melihat pengumuman dalam ±{0} km.',
-                          [lostRadiusKm],
-                        ),
-                  key: const Key('lost-empty'),
+                      ? tr('Perbarui dari lokasi saya (±{0} km)', [
+                          lostRadiusKm,
+                        ])
+                      : tr('Cari di sekitar lokasi saya (±{0} km)', [
+                          lostRadiusKm,
+                        ]),
                 ),
               ),
-            ...others.map(_tile),
-          ],
+              if (mine.isNotEmpty) ...[
+                const SizedBox(height: 16),
+                Text(
+                  tr('Pengumuman saya'),
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+                ...mine.map(_tile),
+              ],
+              const SizedBox(height: 16),
+              Text(
+                tr('Di sekitar & dari teman'),
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+              if (others.isEmpty && loaded)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  child: Text(
+                    usedLocation
+                        ? tr(
+                            'Tidak ada pengumuman pet hilang dalam ±{0} km. Semoga tetap begitu!',
+                            [lostRadiusKm],
+                          )
+                        : tr(
+                            'Belum ada pengumuman dari teman. Tekan "Cari di sekitar lokasi saya" untuk melihat pengumuman dalam ±{0} km.',
+                            [lostRadiusKm],
+                          ),
+                    key: const Key('lost-empty'),
+                  ),
+                ),
+              ...others.map(_tile),
+            ],
+          ),
         ),
       ),
     );
@@ -860,168 +865,171 @@ class _LostPetDetailScreenState extends State<LostPetDetailScreen> {
             ),
         ],
       ),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          if (busy) const LinearProgressIndicator(),
-          if (status.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: Text(
-                status,
-                key: const Key('lost-detail-status'),
-                style: const TextStyle(fontWeight: FontWeight.w700),
-              ),
-            ),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(16),
-            child: AspectRatio(
-              aspectRatio: 4 / 3,
-              child: LayoutBuilder(
-                builder: (_, c) => _LostPhoto(
-                  lost,
-                  a.photoPath,
-                  size: c.maxWidth,
-                  fit: BoxFit.cover,
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              Expanded(
+      body: SafeArea(
+        top: false,
+        child: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            if (busy) const LinearProgressIndicator(),
+            if (status.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
                 child: Text(
-                  a.petName,
-                  style: Theme.of(context).textTheme.headlineSmall,
+                  status,
+                  key: const Key('lost-detail-status'),
+                  style: const TextStyle(fontWeight: FontWeight.w700),
                 ),
               ),
-              _StatusLabel(a),
-            ],
-          ),
-          Text(
-            tr('{0}{1} • pemilik: {2}', [
-              speciesLabel(a.species),
-              a.breed == null ? '' : ' • ${a.breed}',
-              a.ownerName,
-            ]),
-          ),
-          const SizedBox(height: 8),
-          _row(
-            Icons.place_outlined,
-            tr('Terakhir terlihat sekitar {0}{1}', [
-              a.areaText,
-              a.distanceKm == null || a.isMine
-                  ? ''
-                  : ' (${tr('{0} dari Anda', [distanceLabel(a.distanceKm)])})',
-            ]),
-          ),
-          _row(
-            Icons.schedule_rounded,
-            '${dateTimeLabel(a.lastSeenAt)} (${agoLabel(a.lastSeenAt)})',
-          ),
-          if ((a.description ?? '').isNotEmpty)
-            _row(Icons.notes_rounded, a.description!),
-          if (a.isMine && a.isActive)
-            _row(
-              Icons.timer_outlined,
-              tr('Aktif sampai {0}', [dateTimeLabel(a.expiresAt)]),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(16),
+              child: AspectRatio(
+                aspectRatio: 4 / 3,
+                child: LayoutBuilder(
+                  builder: (_, c) => _LostPhoto(
+                    lost,
+                    a.photoPath,
+                    size: c.maxWidth,
+                    fit: BoxFit.cover,
+                  ),
+                ),
+              ),
             ),
-          if (widget.mapsEnabled) ...[
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    a.petName,
+                    style: Theme.of(context).textTheme.headlineSmall,
+                  ),
+                ),
+                _StatusLabel(a),
+              ],
+            ),
+            Text(
+              tr('{0}{1} • pemilik: {2}', [
+                speciesLabel(a.species),
+                a.breed == null ? '' : ' • ${a.breed}',
+                a.ownerName,
+              ]),
+            ),
             const SizedBox(height: 8),
-            _AreaPreview(a.areaLat, a.areaLng),
-          ],
-          Padding(
-            padding: EdgeInsets.only(top: 4),
-            child: Text(
-              tr('Area perkiraan (±250 m), bukan titik tepat.'),
-              style: TextStyle(color: KumpawColors.inkSoft, fontSize: 13),
+            _row(
+              Icons.place_outlined,
+              tr('Terakhir terlihat sekitar {0}{1}', [
+                a.areaText,
+                a.distanceKm == null || a.isMine
+                    ? ''
+                    : ' (${tr('{0} dari Anda', [distanceLabel(a.distanceKm)])})',
+              ]),
             ),
-          ),
-          const SizedBox(height: 12),
-          if (!a.isMine && live) ...[
-            FilledButton.icon(
-              key: const Key('lost-sighting'),
-              onPressed: busy ? null : sighting,
-              icon: const Icon(Icons.visibility_rounded),
-              label: Text(tr('Saya melihatnya')),
+            _row(
+              Icons.schedule_rounded,
+              '${dateTimeLabel(a.lastSeenAt)} (${agoLabel(a.lastSeenAt)})',
             ),
-            if (a.contactPhone != null)
-              Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      key: const Key('lost-whatsapp'),
-                      onPressed: () => openUri(
-                        whatsappUri(
-                          a.contactPhone!,
-                          tr(
-                            'Halo, saya melihat pengumuman {0} yang hilang di Kumpaw.',
-                            [a.petName],
+            if ((a.description ?? '').isNotEmpty)
+              _row(Icons.notes_rounded, a.description!),
+            if (a.isMine && a.isActive)
+              _row(
+                Icons.timer_outlined,
+                tr('Aktif sampai {0}', [dateTimeLabel(a.expiresAt)]),
+              ),
+            if (widget.mapsEnabled) ...[
+              const SizedBox(height: 8),
+              _AreaPreview(a.areaLat, a.areaLng),
+            ],
+            Padding(
+              padding: EdgeInsets.only(top: 4),
+              child: Text(
+                tr('Area perkiraan (±250 m), bukan titik tepat.'),
+                style: TextStyle(color: KumpawColors.inkSoft, fontSize: 13),
+              ),
+            ),
+            const SizedBox(height: 12),
+            if (!a.isMine && live) ...[
+              FilledButton.icon(
+                key: const Key('lost-sighting'),
+                onPressed: busy ? null : sighting,
+                icon: const Icon(Icons.visibility_rounded),
+                label: Text(tr('Saya melihatnya')),
+              ),
+              if (a.contactPhone != null)
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        key: const Key('lost-whatsapp'),
+                        onPressed: () => openUri(
+                          whatsappUri(
+                            a.contactPhone!,
+                            tr(
+                              'Halo, saya melihat pengumuman {0} yang hilang di Kumpaw.',
+                              [a.petName],
+                            ),
                           ),
                         ),
+                        icon: const Icon(Icons.chat_rounded),
+                        label: const Text('WhatsApp'),
                       ),
-                      icon: const Icon(Icons.chat_rounded),
-                      label: const Text('WhatsApp'),
                     ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed: () => openUri(telUri(a.contactPhone!)),
-                      icon: const Icon(Icons.call_rounded),
-                      label: Text(tr('Telepon')),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: () => openUri(telUri(a.contactPhone!)),
+                        icon: const Icon(Icons.call_rounded),
+                        label: Text(tr('Telepon')),
+                      ),
                     ),
-                  ),
-                ],
-              ),
-            const SizedBox(height: 8),
-            Text(
-              tr(
-                'Waspada penipuan: jangan transfer uang sebelum bertemu dan melihat hewannya. Bertemulah di tempat umum.',
-              ),
-              style: TextStyle(
-                color: KumpawColors.labelText,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ],
-          if (a.isMine) ...[
-            if (a.isActive)
-              FilledButton.icon(
-                key: const Key('lost-found'),
-                onPressed: busy ? null : found,
-                icon: const Icon(Icons.celebration_rounded),
-                label: Text(tr('Sudah ditemukan')),
-              ),
-            if (a.isActive && soon)
-              OutlinedButton.icon(
-                key: const Key('lost-extend'),
-                onPressed: busy ? null : extend,
-                icon: const Icon(Icons.update_rounded),
-                label: Text(
-                  a.expired()
-                      ? tr('Aktifkan lagi {0} hari', [lostActiveDays])
-                      : tr('Perpanjang {0} hari', [lostActiveDays]),
+                  ],
+                ),
+              const SizedBox(height: 8),
+              Text(
+                tr(
+                  'Waspada penipuan: jangan transfer uang sebelum bertemu dan melihat hewannya. Bertemulah di tempat umum.',
+                ),
+                style: TextStyle(
+                  color: KumpawColors.labelText,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
-            const SizedBox(height: 16),
-            Text(
-              tr('Laporan "saya melihatnya" ({0})', [sightings.length]),
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
-            if (sightings.isEmpty)
-              Padding(
-                padding: EdgeInsets.symmetric(vertical: 8),
-                child: Text(
-                  tr(
-                    'Belum ada laporan. Bagikan pengumuman ke grup WhatsApp warga, komunitas, dan teman agar lebih banyak yang membantu.',
+            ],
+            if (a.isMine) ...[
+              if (a.isActive)
+                FilledButton.icon(
+                  key: const Key('lost-found'),
+                  onPressed: busy ? null : found,
+                  icon: const Icon(Icons.celebration_rounded),
+                  label: Text(tr('Sudah ditemukan')),
+                ),
+              if (a.isActive && soon)
+                OutlinedButton.icon(
+                  key: const Key('lost-extend'),
+                  onPressed: busy ? null : extend,
+                  icon: const Icon(Icons.update_rounded),
+                  label: Text(
+                    a.expired()
+                        ? tr('Aktifkan lagi {0} hari', [lostActiveDays])
+                        : tr('Perpanjang {0} hari', [lostActiveDays]),
                   ),
                 ),
+              const SizedBox(height: 16),
+              Text(
+                tr('Laporan "saya melihatnya" ({0})', [sightings.length]),
+                style: Theme.of(context).textTheme.titleMedium,
               ),
-            ...sightings.map(_sightingTile),
+              if (sightings.isEmpty)
+                Padding(
+                  padding: EdgeInsets.symmetric(vertical: 8),
+                  child: Text(
+                    tr(
+                      'Belum ada laporan. Bagikan pengumuman ke grup WhatsApp warga, komunitas, dan teman agar lebih banyak yang membantu.',
+                    ),
+                  ),
+                ),
+              ...sightings.map(_sightingTile),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }
@@ -1509,193 +1517,196 @@ class _LostPetFormScreenState extends State<LostPetFormScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: Text(tr('Umumkan pet hilang'))),
-    body: Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 600),
-        child: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            if (busy) const LinearProgressIndicator(),
-            if (loaded && pets.isEmpty)
-              Text(
-                tr(
-                  'Anda belum menambahkan hewan. Tambahkan dulu di Beranda > Tambah pet.',
-                ),
-              ),
-            DropdownButtonFormField<String>(
-              key: const Key('lost-pet'),
-              initialValue: petId,
-              isExpanded: true,
-              decoration: InputDecoration(labelText: tr('Hewan yang hilang')),
-              items: [
-                for (final p in pets)
-                  DropdownMenuItem(
-                    value: '${p['id']}',
-                    child: Text(
-                      '${p['name']} (${speciesLabel('${p['species']}')})',
-                    ),
+    body: SafeArea(
+      top: false,
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 600),
+          child: ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              if (busy) const LinearProgressIndicator(),
+              if (loaded && pets.isEmpty)
+                Text(
+                  tr(
+                    'Anda belum menambahkan hewan. Tambahkan dulu di Beranda > Tambah pet.',
                   ),
-              ],
-              onChanged: busy ? null : (v) => setState(() => petId = v),
-            ),
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(10),
-                  child: photo == null
-                      ? Container(
-                          width: 72,
-                          height: 72,
-                          color: KumpawColors.peach,
-                          child: const Icon(
-                            Icons.add_a_photo_outlined,
-                            color: KumpawColors.coralDeep,
+                ),
+              DropdownButtonFormField<String>(
+                key: const Key('lost-pet'),
+                initialValue: petId,
+                isExpanded: true,
+                decoration: InputDecoration(labelText: tr('Hewan yang hilang')),
+                items: [
+                  for (final p in pets)
+                    DropdownMenuItem(
+                      value: '${p['id']}',
+                      child: Text(
+                        '${p['name']} (${speciesLabel('${p['species']}')})',
+                      ),
+                    ),
+                ],
+                onChanged: busy ? null : (v) => setState(() => petId = v),
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(10),
+                    child: photo == null
+                        ? Container(
+                            width: 72,
+                            height: 72,
+                            color: KumpawColors.peach,
+                            child: const Icon(
+                              Icons.add_a_photo_outlined,
+                              color: KumpawColors.coralDeep,
+                            ),
+                          )
+                        : Image.memory(
+                            photo!,
+                            width: 72,
+                            height: 72,
+                            fit: BoxFit.cover,
                           ),
-                        )
-                      : Image.memory(
-                          photo!,
-                          width: 72,
-                          height: 72,
-                          fit: BoxFit.cover,
-                        ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: OutlinedButton(
-                    key: const Key('lost-photo'),
-                    onPressed: busy ? null : pickPhoto,
-                    child: Text(
-                      photo == null
-                          ? tr('Pilih foto yang jelas')
-                          : tr('Ganti foto'),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: OutlinedButton(
+                      key: const Key('lost-photo'),
+                      onPressed: busy ? null : pickPhoto,
+                      child: Text(
+                        photo == null
+                            ? tr('Pilih foto yang jelas')
+                            : tr('Ganti foto'),
+                      ),
                     ),
                   ),
+                ],
+              ),
+              Text(
+                tr('Data lokasi di foto (EXIF/GPS) dihapus sebelum diunggah.'),
+                style: TextStyle(color: KumpawColors.inkSoft, fontSize: 13),
+              ),
+              const SizedBox(height: 16),
+              Text(
+                tr('Terakhir terlihat di mana?'),
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+              Container(
+                key: const Key('lost-privacy-note'),
+                padding: const EdgeInsets.all(10),
+                margin: const EdgeInsets.symmetric(vertical: 8),
+                decoration: BoxDecoration(
+                  color: KumpawColors.labelBg,
+                  borderRadius: BorderRadius.circular(12),
                 ),
-              ],
-            ),
-            Text(
-              tr('Data lokasi di foto (EXIF/GPS) dihapus sebelum diunggah.'),
-              style: TextStyle(color: KumpawColors.inkSoft, fontSize: 13),
-            ),
-            const SizedBox(height: 16),
-            Text(
-              tr('Terakhir terlihat di mana?'),
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
-            Container(
-              key: const Key('lost-privacy-note'),
-              padding: const EdgeInsets.all(10),
-              margin: const EdgeInsets.symmetric(vertical: 8),
-              decoration: BoxDecoration(
-                color: KumpawColors.labelBg,
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Text(
-                tr(
-                  'Lokasi ditampilkan sebagai area ±250 m, bukan titik tepat. Bila hilang dari rumah, tandai jalan atau tempat umum terdekat, bukan rumah Anda.',
-                ),
-                style: TextStyle(
-                  color: KumpawColors.labelText,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ),
-            if (widget.mapsEnabled) ...[
-              Text(tr('Ketuk peta untuk menandai area.')),
-              const SizedBox(height: 4),
-              _mapPicker(),
-            ],
-            TextButton.icon(
-              key: const Key('lost-form-location'),
-              onPressed: busy ? null : useMyLocation,
-              icon: const Icon(Icons.my_location_rounded),
-              label: Text(tr('Pakai lokasi saya sekarang')),
-            ),
-            if (point != null)
-              Text(tr('Area ditandai.'), key: Key('lost-point-set'))
-            else
-              Text(tr('Belum ada area ditandai.')),
-            TextField(
-              key: const Key('lost-area'),
-              controller: area,
-              maxLength: 120,
-              decoration: InputDecoration(
-                labelText: tr('Nama area'),
-                hintText: tr('mis. Dekat Taman Suropati, Menteng'),
-              ),
-            ),
-            ListTile(
-              key: const Key('lost-time'),
-              contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.schedule_rounded),
-              title: Text(tr('Waktu terakhir terlihat')),
-              subtitle: Text(dateTimeLabel(lastSeen)),
-              trailing: Text(tr('Ubah')),
-              onTap: busy ? null : pickTime,
-            ),
-            TextField(
-              key: const Key('lost-description'),
-              controller: description,
-              maxLength: maxLostDescription,
-              maxLines: 4,
-              decoration: InputDecoration(
-                labelText: tr('Ciri-ciri & keterangan (opsional)'),
-                hintText: tr(
-                  'Warna, kalung, sifat (penakut/ramah), imbalan, dll.',
-                ),
-              ),
-            ),
-            SwitchListTile(
-              key: const Key('lost-show-phone'),
-              contentPadding: EdgeInsets.zero,
-              value: showPhone,
-              onChanged: busy ? null : (v) => setState(() => showPhone = v),
-              title: Text(tr('Tampilkan nomor WhatsApp/telepon saya')),
-              subtitle: Text(
-                tr(
-                  'Terlihat oleh pengguna Kumpaw yang melihat pengumuman ini. Tanpa nomor, orang tetap bisa mengirim "Saya melihatnya" lewat aplikasi.',
-                ),
-              ),
-            ),
-            if (showPhone)
-              TextField(
-                key: const Key('lost-phone'),
-                controller: phone,
-                keyboardType: TextInputType.phone,
-                decoration: InputDecoration(
-                  labelText: tr('No. WhatsApp/telepon'),
-                  hintText: '08xx…',
-                ),
-              ),
-            const SizedBox(height: 12),
-            Text(
-              tr(
-                'Pengumuman terlihat oleh pengguna dalam ±{0} km dan teman Anda selama {1} hari (bisa diperpanjang). Tandai "Sudah ditemukan" bila hewan sudah pulang.',
-                [lostRadiusKm, lostActiveDays],
-              ),
-              style: const TextStyle(color: KumpawColors.inkSoft),
-            ),
-            const SizedBox(height: 12),
-            if (status.isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 8),
                 child: Text(
-                  status,
-                  key: const Key('lost-form-status'),
-                  style: const TextStyle(
-                    color: KumpawColors.coralDeep,
+                  tr(
+                    'Lokasi ditampilkan sebagai area ±250 m, bukan titik tepat. Bila hilang dari rumah, tandai jalan atau tempat umum terdekat, bukan rumah Anda.',
+                  ),
+                  style: TextStyle(
+                    color: KumpawColors.labelText,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
               ),
-            FilledButton.icon(
-              key: const Key('lost-submit'),
-              onPressed: busy ? null : submit,
-              icon: const Icon(Icons.campaign_rounded),
-              label: Text(tr('Umumkan')),
-            ),
-          ],
+              if (widget.mapsEnabled) ...[
+                Text(tr('Ketuk peta untuk menandai area.')),
+                const SizedBox(height: 4),
+                _mapPicker(),
+              ],
+              TextButton.icon(
+                key: const Key('lost-form-location'),
+                onPressed: busy ? null : useMyLocation,
+                icon: const Icon(Icons.my_location_rounded),
+                label: Text(tr('Pakai lokasi saya sekarang')),
+              ),
+              if (point != null)
+                Text(tr('Area ditandai.'), key: Key('lost-point-set'))
+              else
+                Text(tr('Belum ada area ditandai.')),
+              TextField(
+                key: const Key('lost-area'),
+                controller: area,
+                maxLength: 120,
+                decoration: InputDecoration(
+                  labelText: tr('Nama area'),
+                  hintText: tr('mis. Dekat Taman Suropati, Menteng'),
+                ),
+              ),
+              ListTile(
+                key: const Key('lost-time'),
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.schedule_rounded),
+                title: Text(tr('Waktu terakhir terlihat')),
+                subtitle: Text(dateTimeLabel(lastSeen)),
+                trailing: Text(tr('Ubah')),
+                onTap: busy ? null : pickTime,
+              ),
+              TextField(
+                key: const Key('lost-description'),
+                controller: description,
+                maxLength: maxLostDescription,
+                maxLines: 4,
+                decoration: InputDecoration(
+                  labelText: tr('Ciri-ciri & keterangan (opsional)'),
+                  hintText: tr(
+                    'Warna, kalung, sifat (penakut/ramah), imbalan, dll.',
+                  ),
+                ),
+              ),
+              SwitchListTile(
+                key: const Key('lost-show-phone'),
+                contentPadding: EdgeInsets.zero,
+                value: showPhone,
+                onChanged: busy ? null : (v) => setState(() => showPhone = v),
+                title: Text(tr('Tampilkan nomor WhatsApp/telepon saya')),
+                subtitle: Text(
+                  tr(
+                    'Terlihat oleh pengguna Kumpaw yang melihat pengumuman ini. Tanpa nomor, orang tetap bisa mengirim "Saya melihatnya" lewat aplikasi.',
+                  ),
+                ),
+              ),
+              if (showPhone)
+                TextField(
+                  key: const Key('lost-phone'),
+                  controller: phone,
+                  keyboardType: TextInputType.phone,
+                  decoration: InputDecoration(
+                    labelText: tr('No. WhatsApp/telepon'),
+                    hintText: '08xx…',
+                  ),
+                ),
+              const SizedBox(height: 12),
+              Text(
+                tr(
+                  'Pengumuman terlihat oleh pengguna dalam ±{0} km dan teman Anda selama {1} hari (bisa diperpanjang). Tandai "Sudah ditemukan" bila hewan sudah pulang.',
+                  [lostRadiusKm, lostActiveDays],
+                ),
+                style: const TextStyle(color: KumpawColors.inkSoft),
+              ),
+              const SizedBox(height: 12),
+              if (status.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Text(
+                    status,
+                    key: const Key('lost-form-status'),
+                    style: const TextStyle(
+                      color: KumpawColors.coralDeep,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              FilledButton.icon(
+                key: const Key('lost-submit'),
+                onPressed: busy ? null : submit,
+                icon: const Icon(Icons.campaign_rounded),
+                label: Text(tr('Umumkan')),
+              ),
+            ],
+          ),
         ),
       ),
     ),

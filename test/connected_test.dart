@@ -3,20 +3,27 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kumpaw/screens/connected.dart';
+import 'package:kumpaw/screens/merchant_listing_screens.dart';
+import 'package:latlong2/latlong.dart' show LatLng;
 import 'package:kumpaw/screens/social_screens.dart';
 import 'package:kumpaw/screens/services_screens.dart';
 import 'package:kumpaw/services/media.dart';
 import 'package:kumpaw/services/pet_details.dart';
 import 'package:kumpaw/services/lost_pets.dart';
+import 'package:kumpaw/services/search.dart';
 import 'package:kumpaw/services/pet_posts.dart';
 import 'package:kumpaw/services/live_location.dart';
 import 'package:kumpaw/services/merchant_inbox.dart';
+import 'package:kumpaw/services/phone.dart';
+import 'package:kumpaw/services/notifications.dart';
 import 'package:kumpaw/services/push.dart';
 import 'package:kumpaw/services/flash.dart';
 import 'package:kumpaw/services/backend.dart';
 import 'package:kumpaw/services/commerce.dart';
 import 'package:kumpaw/services/discovery_logic.dart';
 import 'package:kumpaw/services/social.dart';
+import 'package:kumpaw/services/member_discounts.dart';
+import 'package:kumpaw/services/subscription.dart';
 import 'package:kumpaw/services/community.dart';
 import 'package:image/image.dart' as img;
 
@@ -29,11 +36,21 @@ class FakeBackend implements Backend {
   @override
   LostPetsBackend? lostPets;
   @override
+  SearchBackend? search;
+  @override
   LiveLocationBackend? live;
   @override
   MerchantInboxBackend? merchantInbox;
   @override
+  SubscriptionBackend? subscriptions;
+  @override
+  MemberDiscountBackend? memberDiscounts;
+  @override
+  PhoneBackend? phone;
+  @override
   PushBackend? push;
+  @override
+  NoticesBackend? notices;
   final calls = <String>[];
   String? name = 'Owner A';
   bool visible = false;
@@ -147,6 +164,15 @@ class FakeBackend implements Backend {
   Future<void> report(String id, String reason) async =>
       calls.add('report:$id');
   @override
+  bool hasAppleLogin = false;
+  bool appleRevokes = true;
+  @override
+  Future<bool> revokeAppleAccess() async {
+    calls.add('revokeApple');
+    return appleRevokes;
+  }
+
+  @override
   Future<void> deleteAccount() async => calls.add('deleteAccount');
   @override
   Future<void> signOut() async => calls.add('signOut');
@@ -167,6 +193,12 @@ class FakeBackend implements Backend {
   @override
   Future<void> savePetDetails(String petId, PetDetails details) async =>
       savedDetails = details;
+  @override
+  Future<void> savePetSpecies(String petId, String species) async =>
+      calls.add('species:$petId:$species');
+  @override
+  Future<void> savePetMicrochip(String petId, String number) async =>
+      calls.add('chip:$petId:$number');
   @override
   Future<void> savePetBio(String petId, String bio) async =>
       calls.add('savePetBio');
@@ -288,6 +320,16 @@ class FakeBackend implements Backend {
       .where((c) => c.name.toLowerCase().contains(search.toLowerCase()))
       .toList();
   String? communityError;
+  bool communityPhotoFails = false;
+  @override
+  Future<void> setCommunityPhoto(String id, String? path) async {
+    calls.add('setCommunityPhoto:$id:$path');
+    if (communityPhotoFails) throw StateError('offline');
+  }
+
+  @override
+  Future<void> reportCommunityPhoto(String id, String reason) async =>
+      calls.add('reportCommunityPhoto:$id:$reason');
   @override
   Future<void> updateCommunity(
     String id,
@@ -417,8 +459,31 @@ class FakeBackend implements Backend {
     return 'm9';
   }
 
+  List<OwnMerchant> ownMerchants = [];
   @override
-  Future<List<OwnMerchant>> myMerchants() async => const [];
+  Future<List<OwnMerchant>> myMerchants() async => List.of(ownMerchants);
+  @override
+  Future<void> setMerchantListing(String id, double lat, double lng) async {
+    calls.add('listing:$id:$lat:$lng');
+    final i = applicationList.indexWhere((a) => a.id == id);
+    final a = applicationList[i];
+    applicationList[i] = OwnApplication(
+      id: a.id,
+      businessName: a.businessName,
+      categories: a.categories,
+      city: a.city,
+      area: a.area,
+      status: a.status,
+      createdAt: a.createdAt,
+      listingConsented: true,
+    );
+  }
+
+  @override
+  Future<void> removeMyMerchant(String id) async {
+    calls.add('removeMerchant:$id');
+    ownMerchants.removeWhere((m) => m.id == id);
+  }
 
   final applicationList = <OwnApplication>[];
   MerchantApplicationForm? lastApplication;
@@ -441,6 +506,7 @@ class FakeBackend implements Backend {
         area: f.area,
         status: 'new',
         createdAt: DateTime(2026, 12, 10),
+        mapsUrl: f.mapsLink?.url.toString(),
       ),
     );
     return 'app${applicationList.length}';
@@ -656,13 +722,13 @@ void main() {
       expect(api.calls, contains('mapMerchants:null:bulu'));
       expect(find.byKey(const Key('merchant-row-mg1')), findsOneWidget);
 
-      // Empty category explains merchants are coming soon.
+      // Empty category says so.
       api.mapMerchantRows = const [];
       await tapVisible(tester, find.byKey(const Key('map-filter-hotel')));
       await tester.pumpAndSettle();
       expect(
         tester.widget<Text>(find.byKey(const Key('map-note'))).data,
-        contains('Merchant segera hadir'),
+        'Belum ada pet hotel terverifikasi di Kumpaw.',
       );
 
       // "Semua" brings back the group and friends.
@@ -727,6 +793,7 @@ void main() {
     await tester.tap(find.byTooltip('Laporkan'));
     await tester.pumpAndSettle();
     await tester.enterText(find.widgetWithText(TextField, 'Alasan'), 'spam');
+    await tester.pump();
     await tester.tap(find.text('Kirim'));
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Blokir'));
@@ -742,6 +809,45 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Hapus'));
     await tester.pumpAndSettle();
+    expect(api.calls, containsAllInOrder(['deleteAccount', 'signOut']));
+    expect(api.calls, isNot(contains('revokeApple')));
+  });
+
+  testWidgets('Apple access is revoked before the account is deleted', (
+    tester,
+  ) async {
+    final api = await pumpHome(tester);
+    api.hasAppleLogin = true;
+    await tester.tap(find.text('Hapus akun'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Hapus'));
+    await tester.pumpAndSettle();
+    expect(
+      api.calls,
+      containsAllInOrder(['revokeApple', 'deleteAccount', 'signOut']),
+    );
+    expect(find.text('Akses Apple belum dicabut'), findsNothing);
+  });
+
+  testWidgets('failed Apple revocation never blocks deletion', (tester) async {
+    final api = await pumpHome(tester);
+    api.hasAppleLogin = true;
+    api.appleRevokes = false;
+    Future<void> attempt(String answer) async {
+      await tester.tap(find.text('Hapus akun'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Hapus'));
+      // The busy indicator keeps spinning behind the dialog: no settle.
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.textContaining('account.apple.com'), findsOneWidget);
+      await tester.tap(find.text(answer));
+      await tester.pumpAndSettle();
+    }
+
+    await attempt('Batal');
+    expect(api.calls, isNot(contains('deleteAccount')));
+    await attempt('Tetap hapus');
     expect(api.calls, containsAllInOrder(['deleteAccount', 'signOut']));
   });
 
@@ -985,24 +1091,93 @@ void main() {
     expect(api.calls, contains('registerMerchant:Klinik Baru:vet'));
   });
 
-  testWidgets('merchant section shows categories as coming soon', (
-    tester,
-  ) async {
+  testWidgets('categories open the list of verified merchants', (tester) async {
     final api = await pumpHome(tester, merchantsLive: false);
+    api.mapMerchantRows = const [
+      Merchant(
+        id: 'r1',
+        name: 'Uji Klinik',
+        category: 'vet',
+        phone: '0812-0000-1111',
+        city: 'Jakarta Selatan',
+        latitude: -6.23,
+        longitude: 106.85,
+      ),
+    ];
     await openServices(tester);
-    expect(find.text('Merchant Kumpaw segera hadir'), findsOneWidget);
+    expect(find.text('Layanan hewan di Kumpaw'), findsOneWidget);
     for (final c in merchantApplicationCategories) {
       expect(find.byKey(ValueKey('category-${c.key}')), findsOneWidget);
     }
-    expect(find.text('Dokter hewan & klinik'), findsOneWidget);
-    expect(find.text('Grooming'), findsOneWidget);
-    expect(find.text('Segera hadir'), findsAtLeastNWidgets(9));
-    // No live directory: no search, promos or bookings.
-    expect(find.byKey(const Key('promo-consent')), findsNothing);
+    // Only Premium is still "coming soon".
+    expect(find.text('Segera hadir'), findsOneWidget);
+    // No live directory: no radius search. Promos are open since the Pro plan
+    // (034) but stay off until the user agrees.
+    expect(
+      tester
+          .widget<SwitchListTile>(find.byKey(const Key('promo-consent')))
+          .value,
+      isFalse,
+    );
     expect(find.text('Cari layanan'), findsNothing);
     expect(api.calls.where((c) => c.startsWith('consent')), isEmpty);
+
+    await tapVisible(tester, find.byKey(const ValueKey('category-vet')));
+    await tester.pumpAndSettle();
+    expect(api.calls, contains('mapMerchants:vet:null'));
+    await tester.tap(find.byKey(const Key('category-merchant-r1')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('merchant-call')), findsOneWidget);
+    expect(find.byKey(const Key('merchant-directions')), findsOneWidget);
+    expect(find.byKey(const Key('merchant-demo-badge')), findsNothing);
   });
 
+  testWidgets('empty category invites businesses to register', (tester) async {
+    final api = FakeBackend()..mapMerchantRows = const [];
+    await tester.pumpWidget(
+      MaterialApp(
+        home: MerchantCategoryScreen(backend: api, category: 'sitter'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('category-empty')), findsOneWidget);
+  });
+
+  testWidgets('point picker needs street zoom, then returns the map centre', (
+    tester,
+  ) async {
+    LatLng? picked;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (c) => TextButton(
+            onPressed: () async =>
+                picked = await pickPointOnMap(c, fakeGps, null),
+            child: const Text('open'),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open'));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    await tester.tap(find.byKey(const Key('point-confirm')));
+    await tester.pump();
+    expect(picked, isNull);
+    expect(find.textContaining('Perbesar peta'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('go-to-my-location')));
+    await tester.pump();
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('point-confirm')));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    final gps = await fakeGps();
+    expect(picked!.latitude, closeTo(gps.lat!, 0.0001));
+    expect(picked!.longitude, closeTo(gps.lng!, 0.0001));
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  final pickerOpenedAt = <LatLng?>[];
   Future<FakeBackend> pumpServices(
     WidgetTester tester, {
     FakeBackend? backend,
@@ -1017,6 +1192,10 @@ void main() {
           backend: api,
           locator: fakeGps,
           merchantsLive: false,
+          pickPoint: (_, _, initial) async {
+            pickerOpenedAt.add(initial);
+            return const LatLng(-6.23, 106.85);
+          },
           pickDocument:
               picker ??
               () async => PickedDocument(
@@ -1066,6 +1245,17 @@ void main() {
     await send();
     expect(find.text('Alamat email tidak valid.'), findsOneWidget);
     await enterVisible(tester, 'apply-email', 'halo@groom.id');
+    await enterVisible(tester, 'apply-maps', 'https://contoh.id/maps');
+    await send();
+    expect(
+      find.textContaining('Link Google Maps tidak dikenali'),
+      findsOneWidget,
+    );
+    await enterVisible(
+      tester,
+      'apply-maps',
+      'https://www.google.com/maps/place/Groom/@-6.2,106.8,17z/data=!3d-6.29!4d106.79',
+    );
     await send();
     expect(find.textContaining('Pilih jenis pendaftar'), findsWidgets);
     await tapVisible(tester, find.byKey(const ValueKey('apply-type-company')));
@@ -1090,8 +1280,29 @@ void main() {
     );
     expect(api.lastApplication!.email, 'halo@groom.id');
     expect(find.text('Terima kasih!'), findsOneWidget);
-    await tester.tap(find.text('Oke'));
+    // Straight on to the location and the separate publication consent.
+    await tester.tap(find.byKey(const Key('sent-mark-location')));
     await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('listing-submit')));
+    await tester.pumpAndSettle();
+    expect(find.text('Tandai lokasi usaha di peta.'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('listing-point')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('listing-submit')));
+    await tester.pumpAndSettle();
+    // The map opens at the place in the pasted link.
+    expect(pickerOpenedAt, [const LatLng(-6.29, 106.79)]);
+    expect(api.calls.where((c) => c.startsWith('listing')), isEmpty);
+    await tester.tap(find.byKey(const Key('listing-consent')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('listing-submit')));
+    await tester.pumpAndSettle();
+    expect(api.calls, contains('listing:app1:-6.23:106.85'));
+    expect(
+      find.textContaining('tampil di peta setelah disetujui'),
+      findsOneWidget,
+    );
+    expect(find.byKey(const Key('list-application-app1')), findsNothing);
     await tester.scrollUntilVisible(
       find.textContaining('menunggu dihubungi'),
       300,
@@ -1126,6 +1337,45 @@ void main() {
     expect(api.calls, contains('deleteDoc:me/doc1.jpg'));
     expect(api.lastApplication!.applicantType, 'individual');
     expect(find.text('Terima kasih!'), findsNothing);
+  });
+
+  testWidgets('approved without consent asks for it; owner can remove', (
+    tester,
+  ) async {
+    final api = FakeBackend()
+      ..ownMerchants = [const OwnMerchant('m7', 'Uji Lama', 'verified')]
+      ..applicationList.add(
+        OwnApplication(
+          id: 'a2',
+          businessName: 'Uji Baru',
+          categories: const ['vet'],
+          city: 'Depok',
+          area: 'Beji',
+          status: 'approved',
+          createdAt: DateTime(2026, 12, 10),
+        ),
+      );
+    await pumpServices(tester, backend: api);
+    expect(find.textContaining('agar usaha Anda muncul'), findsOneWidget);
+    await tapVisible(tester, find.byKey(const Key('list-application-a2')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('listing-point')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('listing-consent')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('listing-submit')));
+    await tester.pumpAndSettle();
+    // The notice sits at the top of the Layanan list: scroll back up.
+    await tester.drag(find.byType(ListView).last, const Offset(0, 5000));
+    await tester.pumpAndSettle();
+    expect(find.text('Usaha Anda sekarang tampil di peta.'), findsOneWidget);
+
+    await tapVisible(tester, find.byKey(const Key('remove-merchant-m7')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Hapus'));
+    await tester.pumpAndSettle();
+    expect(api.calls, contains('removeMerchant:m7'));
+    expect(find.text('Uji Lama'), findsNothing);
   });
 
   testWidgets('applicant can withdraw a merchant application', (tester) async {

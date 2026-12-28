@@ -1,6 +1,6 @@
 # Kebijakan Promo & Sponsor Kumpaw
 
-Versi 1.5, berlaku sejak 22 Desember 2026.
+Versi 1.19, berlaku sejak 28 Desember 2026.
 
 ## 1. Promo hanya dengan persetujuan
 
@@ -17,10 +17,14 @@ Versi 1.5, berlaku sejak 22 Desember 2026.
 
 Promo wajib jujur, mencantumkan syarat yang berlaku, dan mematuhi UU Perlindungan Konsumen serta etika periklanan. Promo yang menyesatkan, terkait hewan dilindungi, obat keras tanpa resep, atau melanggar [Pedoman Komunitas](community) akan dihapus.
 
-## 4. Mitra afiliasi
+## 4. Diskon Premium
+
+Pengguna Kumpaw Premium dapat memakai diskon dari Merchant mitra. Diskon ditanggung oleh Merchant dan diatur dalam [Ketentuan Merchant](merchant) bagian 5. Merchant hanya melihat bahwa kode Anda sah, bukan identitas Anda. Merchant dapat mengakhiri diskonnya sewaktu-waktu, sehingga pilihan diskon dapat berubah.
+
+## 5. Mitra afiliasi
 
 Beberapa tautan ke mitra dapat memberi Kami komisi. Tautan tersebut diberi tanda dan tidak menambah harga bagi Anda.
 
-## 5. Kontak
+## 6. Kontak
 
 Keluhan tentang promo: goodsamaritanscompany@gmail.com.

@@ -113,9 +113,28 @@ String speciesLabel(String v) => switch (v) {
   'Dog' => tr('Anjing'),
   'Cat' => tr('Kucing'),
   'Rabbit' => tr('Kelinci'),
+  'Hamster' => 'Hamster',
+  'Hedgehog' => tr('Landak'),
+  'SugarGlider' => 'Sugar glider',
+  'Turtle' => tr('Kura-kura'),
   'Bird' => tr('Burung'),
   'Reptile' => tr('Reptil'),
   'Fish' => tr('Ikan'),
   'Other' => tr('Lainnya'),
   _ => v,
+};
+
+/// Emoji shown next to an animal (there is none for a sugar glider).
+String speciesEmoji(String v) => switch (v) {
+  'Dog' => '🐶',
+  'Cat' => '🐱',
+  'Rabbit' => '🐰',
+  'Hamster' => '🐹',
+  'Hedgehog' => '🦔',
+  'SugarGlider' => '🐿️',
+  'Bird' => '🐦',
+  'Turtle' => '🐢',
+  'Reptile' => '🦎',
+  'Fish' => '🐠',
+  _ => '🐾',
 };

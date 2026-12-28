@@ -3,7 +3,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:kumpaw/screens/connected.dart';
+import 'package:kumpaw/screens/community_screens.dart';
 import 'package:kumpaw/screens/push_screens.dart';
 import 'package:kumpaw/screens/social_screens.dart';
 import 'package:kumpaw/services/push.dart';
@@ -13,7 +13,6 @@ import 'connected_test.dart' show FakeBackend, fakeGps, fakePicker;
 
 class FakePush implements PushBackend {
   final calls = <String>[];
-  PushPreferences prefs = const PushPreferences();
   bool fail = false;
   @override
   Future<void> register(String id, String platform, String locale) async =>
@@ -22,14 +21,6 @@ class FakePush implements PushBackend {
   Future<void> unregister(String id) async {
     calls.add('unregister:$id');
     if (fail) throw StateError('offline');
-  }
-
-  @override
-  Future<PushPreferences> preferences() async => prefs;
-  @override
-  Future<void> savePreferences(PushPreferences p) async {
-    if (fail) throw StateError('offline');
-    prefs = p;
   }
 }
 
@@ -208,64 +199,27 @@ void main() {
     expect(PushSession.current, isNull);
   });
 
-  testWidgets('settings: switches are saved, a failure is undone', (t) async {
-    final push = FakePush();
-    await t.pumpWidget(
-      MaterialApp(
-        home: PushSettingsScreen(push: push, device: FakeDevice()),
-      ),
+  testWidgets('tap on community news opens the community', (t) async {
+    final device = FakeDevice();
+    await pump(t, device);
+    const news = PushEvent(
+      kind: 'community_post',
+      actorId: 'o2',
+      actorName: 'Ani',
+      ref: 'c9',
+      communityId: 'c9',
+      communityName: 'Pecinta Kucing',
+      text: 'Ada pesan baru di komunitas',
     );
+    device.inbox.add(news);
     await t.pumpAndSettle();
-    await t.tap(find.byKey(const Key('push-flash')));
-    await t.pumpAndSettle();
-    expect(push.prefs.flash, isFalse);
-    expect(push.prefs.chat, isTrue);
-    push.fail = true;
-    await t.tap(find.byKey(const Key('push-chat')));
-    await t.pumpAndSettle();
-    final chatSwitch = t.widget<SwitchListTile>(
-      find.byKey(const Key('push-chat')),
+    expect(
+      find.text('Pecinta Kucing: Ada pesan baru di komunitas'),
+      findsOneWidget,
     );
-    expect(chatSwitch.value, isTrue);
-  });
-
-  testWidgets('settings: blocked in the phone settings', (t) async {
-    var opened = false;
-    await t.pumpWidget(
-      MaterialApp(
-        home: PushSettingsScreen(
-          push: FakePush(),
-          device: FakeDevice(state: PushPermission.denied),
-          openSettings: () async => opened = true,
-        ),
-      ),
-    );
+    device.taps.add(news);
     await t.pumpAndSettle();
-    await t.tap(find.byKey(const Key('push-open-settings')));
-    await t.pumpAndSettle();
-    expect(opened, isTrue);
-  });
-
-  testWidgets('menu shows Notifikasi only when push exists', (t) async {
-    for (final has in [true, false]) {
-      final backend = FakeBackend()..push = has ? FakePush() : null;
-      await t.pumpWidget(
-        MaterialApp(
-          key: ValueKey(has),
-          home: ConnectedHome(
-            backend: backend,
-            locator: fakeGps,
-            picker: fakePicker,
-            mapsEnabled: false,
-          ),
-        ),
-      );
-      await t.pumpAndSettle();
-      await t.tap(find.byKey(const ValueKey('home-menu')));
-      await t.pumpAndSettle();
-      expect(find.text('Notifikasi'), has ? findsOneWidget : findsNothing);
-      await t.tapAt(const Offset(5, 5));
-      await t.pumpAndSettle();
-    }
+    expect(find.byType(CommunityChatScreen), findsOneWidget);
+    expect(CommunityChatScreen.openId, 'c9');
   });
 }

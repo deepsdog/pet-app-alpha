@@ -1,12 +1,14 @@
 # Kumpaw Payments, Cancellations & Refunds
 
-Version 1.5, effective from 22 December 2026.
+Version 1.19, effective from 28 December 2026.
 
 *This English text is a translation provided for convenience. If it differs from the Indonesian version, the Indonesian version prevails.*
 
 ## 1. Current status
 
-During the alpha period, **in-app payment is not active yet**. A booking on Kumpaw is a schedule request; payment is made directly to the Merchant as agreed between you and the Merchant. Kumpaw never asks for transfers to personal bank accounts. Report any such request as fraud.
+At present, **in-app payment is not active yet**. A booking on Kumpaw is a schedule request; payment is made directly to the Merchant as agreed between you and the Merchant. Kumpaw never asks for transfers to personal bank accounts. Report any such request as fraud.
+
+The only fee Kumpaw receives is the Pro plan subscription from Merchants under the [Merchant Terms](merchant). Users pay nothing to Kumpaw.
 
 ## 2. Bookings
 

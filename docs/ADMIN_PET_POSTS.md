@@ -29,6 +29,10 @@ Kolom `media_path` menunjuk file di **Storage > pet-posts**; buka dari sana untu
 
 Laporan juga tercatat di tabel `reports` dengan awalan `[pet post <id>]`.
 
+## Foto tanpa hewan
+Sejak migration 028 foto diperiksa otomatis; lihat docs/ANIMAL_CHECK.md untuk menampilkan foto yang salah
+ditolak, mengubah ambang, atau mematikan pemeriksaan.
+
 ## Pemakaian penyimpanan (Supabase Free = 1 GB total, 5 GB unduhan/bulan)
 ```sql
 select count(*) as unggahan, pg_size_pretty(sum(size_bytes)) as total,

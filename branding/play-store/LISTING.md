@@ -69,7 +69,7 @@ Encrypted in transit: Yes. Users can request deletion: Yes (in app and the URL a
 | Data type | Collected | Optional? | Purpose |
 |---|---|---|---|
 | Name | Yes | Required (display name) | App functionality, account management |
-| Email address | Yes | Required (login) | Account management, app functionality (friend matching, hashed) |
+| Email address | Yes | Required (login) | Account management, app functionality (friend matching, hashed; notification emails if the user chooses them) |
 | Phone number | Yes | Optional | Account management |
 | User IDs | Yes | Required | Account management |
 | Government ID (Other personal info) | Yes | Optional, merchants only | App functionality (merchant verification) |
@@ -89,7 +89,7 @@ Data processed ephemerally: contacts (hash only, kept up to 24 h).
 - `ACCESS_COARSE_LOCATION`: nearby map, opt-in, approximate only.
 - `ACCESS_FINE_LOCATION` (0.7.1): "Share live location" with friends, opt-in for 15/30/60 min, foreground only, visible to accepted friends only. Data safety: Location > Precise location = collected, shared with other users (friends) at the user's request, optional, app functionality.
 - `READ_CONTACTS`: find friends after in-app consent screen; only hashes leave the device. Prominent disclosure is the in-app consent screen.
-- `POST_NOTIFICATIONS`: chat, friend request, Flash and pet notifications, asked in the app after sign-in; no message text in notifications.
+- `POST_NOTIFICATIONS`: chat, friend, post, community and lost-pet notifications, asked in the app after sign-in; no message text in notifications.
 - `INTERNET`.
 
 ## Testing track plan

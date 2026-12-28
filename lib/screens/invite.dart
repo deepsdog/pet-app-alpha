@@ -6,10 +6,10 @@ import '../theme.dart';
 import '../l10n/language.dart';
 
 /// Public link shared in invitations. Override with INVITE_URL when the app
-/// gets a store listing or custom domain.
+/// gets a store listing.
 const inviteUrl = String.fromEnvironment(
   'INVITE_URL',
-  defaultValue: 'https://kumpaw.pages.dev',
+  defaultValue: 'https://kumpaw.id',
 );
 
 /// Invitation text. Contains no personal data: the sender chooses the
@@ -180,7 +180,7 @@ class InviteCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 12),
-          FilledButton.icon(
+          SmallFilledButton(
             key: const Key('invite-friends'),
             onPressed: () => showInviteSheet(context, open: open),
             icon: const Icon(Icons.share_rounded),

@@ -1,5 +1,5 @@
-// Push notifications (migration 023). Firebase Cloud Messaging is used
-// for delivery only; the events, preferences and devices live in Supabase.
+// Push notifications (migration 042). Firebase Cloud Messaging is used
+// for delivery only; the events, choices and devices live in Supabase.
 import 'dart:async';
 
 import 'package:firebase_core/firebase_core.dart';
@@ -9,40 +9,10 @@ import 'package:flutter/foundation.dart'
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show SupabaseClient;
 
-/// What the user wants to be notified about.
-class PushPreferences {
-  final bool chat, friends, flash, activity;
-  const PushPreferences({
-    this.chat = true,
-    this.friends = true,
-    this.flash = true,
-    this.activity = true,
-  });
-
-  PushPreferences copyWith({
-    bool? chat,
-    bool? friends,
-    bool? flash,
-    bool? activity,
-  }) => PushPreferences(
-    chat: chat ?? this.chat,
-    friends: friends ?? this.friends,
-    flash: flash ?? this.flash,
-    activity: activity ?? this.activity,
-  );
-
-  factory PushPreferences.fromRow(Map<String, dynamic> r) => PushPreferences(
-    chat: r['chat'] != false,
-    friends: r['friends'] != false,
-    flash: r['flash'] != false,
-    activity: r['activity'] != false,
-  );
-}
-
 /// The event behind a notification (the "data" part sent by send-push).
 class PushEvent {
   final String kind, actorId, actorName;
-  final String? ref;
+  final String? ref, communityId, communityName;
 
   /// Text shown to the user; null when the notification had none.
   final String? text;
@@ -51,6 +21,8 @@ class PushEvent {
     required this.actorId,
     required this.actorName,
     this.ref,
+    this.communityId,
+    this.communityName,
     this.text,
   });
 
@@ -58,23 +30,27 @@ class PushEvent {
   static PushEvent? fromData(Map<String, dynamic> d, {String? text}) {
     final kind = d['kind'], actor = d['actor_id'];
     if (kind is! String || actor is! String || actor.isEmpty) return null;
-    final ref = d['ref'];
+    String? value(String key) {
+      final v = d[key];
+      return v is String && v.isNotEmpty ? v : null;
+    }
+
     return PushEvent(
       kind: kind,
       actorId: actor,
       actorName: '${d['actor_name'] ?? ''}',
-      ref: ref is String && ref.isNotEmpty ? ref : null,
+      ref: value('ref'),
+      communityId: value('community_id'),
+      communityName: value('community_name'),
       text: text,
     );
   }
 }
 
-/// Server side: this account's devices and choices.
+/// Server side: this account's devices.
 abstract class PushBackend {
   Future<void> register(String deviceId, String platform, String locale);
   Future<void> unregister(String deviceId);
-  Future<PushPreferences> preferences();
-  Future<void> savePreferences(PushPreferences p);
 }
 
 class SupabasePush implements PushBackend {
@@ -91,26 +67,6 @@ class SupabasePush implements PushBackend {
   @override
   Future<void> unregister(String deviceId) =>
       db.rpc('unregister_push_device', params: {'device_id': deviceId});
-
-  @override
-  Future<PushPreferences> preferences() async {
-    final rows = await db.rpc('my_push_preferences') as List;
-    if (rows.isEmpty) return const PushPreferences();
-    return PushPreferences.fromRow(
-      Map<String, dynamic>.from(rows.first as Map),
-    );
-  }
-
-  @override
-  Future<void> savePreferences(PushPreferences p) => db.rpc(
-    'set_push_preferences',
-    params: {
-      'chat': p.chat,
-      'friends': p.friends,
-      'flash': p.flash,
-      'activity': p.activity,
-    },
-  );
 }
 
 enum PushPermission { granted, denied, notAsked }

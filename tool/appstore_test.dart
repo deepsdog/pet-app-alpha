@@ -13,6 +13,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:kumpaw/l10n/language.dart';
 import 'package:kumpaw/screens/community_screens.dart';
 import 'package:kumpaw/screens/connected.dart';
+import 'package:kumpaw/screens/lost_pets_screens.dart';
+import 'package:kumpaw/screens/merchant_listing_screens.dart';
+import 'package:kumpaw/services/commerce.dart';
+import 'package:kumpaw/services/lost_pets.dart';
 import 'package:kumpaw/services/community.dart';
 import 'package:kumpaw/services/flash.dart';
 import 'package:kumpaw/services/live_location.dart';
@@ -23,6 +27,7 @@ import 'package:kumpaw/theme.dart';
 import '../test/connected_test.dart' show FakeBackend, fakeGps;
 import '../test/flash_profile_test.dart' show FakeFlash;
 import '../test/live_inbox_test.dart' show FakeLive;
+import '../test/lost_pets_test.dart' show FakeLost;
 import '../test/pet_posts_test.dart' show FakePosts;
 import 'preview_posts_test.dart' show MeBackend, catPicker;
 import 'preview_test.dart' show loadFont;
@@ -142,6 +147,8 @@ void main() {
       likeCount: likes,
       commentCount: comments,
       likedByMe: likes.isOdd,
+      // Filled paw ("Tos kaki"), as in the app since PR 35.
+      myReaction: likes.isOdd ? 'paw' : null,
     );
 
     final rows = [
@@ -245,24 +252,24 @@ void main() {
       iosVariantOverride: true,
     );
 
-    testWidgets('${lang.name} 1 feed', (tester) async {
+    testWidgets('${lang.name} 5 feed', (tester) async {
       AppLanguage.instance.debugSet(lang);
       await shootStore(
         tester,
         home(me()),
-        '1_feed',
+        '5_feed',
         then: () async {
           await tester.tap(find.text(tr('Anabul')).last);
         },
       );
     });
 
-    testWidgets('${lang.name} 2 profile', (tester) async {
+    testWidgets('${lang.name} 6 profile', (tester) async {
       AppLanguage.instance.debugSet(lang);
       await shootStore(
         tester,
         home(me()),
-        '2_profile',
+        '6_profile',
         then: () async {
           await tester.tap(find.text(tr('Anabul')).last);
           await tester.pumpAndSettle();
@@ -271,7 +278,7 @@ void main() {
       );
     });
 
-    testWidgets('${lang.name} 3 live location', (tester) async {
+    testWidgets('${lang.name} 2 live location', (tester) async {
       AppLanguage.instance.debugSet(lang);
       final live = FakeLive()
         ..session = LiveSession(
@@ -302,7 +309,7 @@ void main() {
       await shootStore(
         tester,
         home(api),
-        '3_live',
+        '2_live',
         then: () async {
           await tester.tap(find.text(tr('Beranda')).last);
           await tester.pumpAndSettle();
@@ -365,106 +372,178 @@ void main() {
       await shootStore(tester, CommunitiesTab(backend: api), '4_communities');
     });
 
-    testWidgets('${lang.name} 5 community chat', (tester) async {
+    testWidgets('${lang.name} 1 lost pets', (tester) async {
       AppLanguage.instance.debugSet(lang);
-      CommunityMessage m(String id, String who, String body, bool mine) =>
-          CommunityMessage(
-            id: id,
-            authorId: mine ? 'me' : who,
-            authorName: who,
-            body: body,
-            createdAt: now,
-            mine: mine,
-          );
-      final api = FakeBackend()
-        ..communityPosts = [
-          m(
-            '1',
-            'Rina',
-            t(
-              'Halo semua! Ada yang mau jalan pagi bareng di GBK hari Minggu?',
-              'Hi all! Anyone up for a morning walk at GBK on Sunday?',
-            ),
-            false,
-          ),
-          m(
-            '2',
-            'Budi',
-            t('Ikut! Milo sudah tidak sabar', 'Count me in! Milo can\'t wait'),
-            false,
-          ),
-          m(
-            '3',
-            'Dimas',
-            t(
-              'Aku bawa Bruno ya, jam 7 di pintu 5?',
-              'I\'ll bring Bruno, 7 am at gate 5?',
-            ),
-            true,
-          ),
-          m(
-            '4',
-            'Rina',
-            t('Siap, sampai ketemu!', 'Deal, see you there!'),
-            false,
-          ),
-          m(
-            '5',
-            'Sari',
-            t(
-              'Mochi ikut juga dong, sekalian kenalan',
-              'Mochi wants to join and say hi too',
-            ),
-            false,
-          ),
-        ];
+      LostPetAlert alert(
+        String id,
+        String pet,
+        String species,
+        String? breed,
+        String owner,
+        String area,
+        String desc,
+        double km,
+        int hours,
+        int sightings,
+        bool friend,
+      ) => LostPetAlert(
+        id: id,
+        ownerId: 'o$id',
+        ownerName: owner,
+        petId: 'pet-$id',
+        petName: pet,
+        species: species,
+        breed: breed,
+        photoPath: 'lost/$id',
+        areaText: area,
+        areaLat: -6.2,
+        areaLng: 106.83,
+        lastSeenAt: now.subtract(Duration(hours: hours)),
+        expiresAt: now.add(const Duration(days: 20)),
+        createdAt: now.subtract(Duration(hours: hours - 1)),
+        status: 'active',
+        description: desc,
+        contactPhone: '081200000000',
+        distanceKm: km,
+        isMine: false,
+        isFriend: friend,
+        sightingCount: sightings,
+      );
+      final lost = StoreLost([
+        alert(
+          'mochi',
+          'Mochi',
+          'Cat',
+          t('Kucing kampung', 'Domestic shorthair'),
+          'Sari',
+          t('Taman Suropati', 'Suropati Park'),
+          t('Kalung merah, jinak', 'Red collar, friendly'),
+          1.2,
+          3,
+          2,
+          true,
+        ),
+        alert(
+          'bruno',
+          'Bruno',
+          'Dog',
+          'Golden Retriever',
+          'Budi',
+          t('Pasar Santa', 'Santa Market'),
+          t('Takut suara keras', 'Scared of loud noises'),
+          2.8,
+          9,
+          1,
+          false,
+        ),
+        alert(
+          'kiki',
+          'Kiki',
+          'Cat',
+          'Persian',
+          'Rina',
+          t('Jl. Kemang Raya', 'Kemang Raya St.'),
+          t('Bulu putih, mata biru', 'White fur, blue eyes'),
+          4.5,
+          20,
+          0,
+          false,
+        ),
+      ]);
       await shootStore(
         tester,
-        CommunityChatScreen(
-          backend: api,
-          community: const Community(
-            id: 'a',
-            name: 'Anabul Jaksel',
-            isMember: true,
-          ),
+        LostPetsScreen(
+          backend: me(),
+          lost: lost,
+          locator: fakeGps,
+          picker: catPicker,
+          mapsEnabled: false,
         ),
-        '5_community_chat',
+        '1_lost',
       );
     });
 
-    testWidgets('${lang.name} 6 friends', (tester) async {
+    testWidgets('${lang.name} 3 services', (tester) async {
       AppLanguage.instance.debugSet(lang);
       final api = me()
-        ..conns = const [
-          Connection(
-            otherId: 'o2',
-            displayName: 'Sari',
-            status: 'accepted',
-            unread: 2,
+        ..mapMerchantRows = [
+          Merchant(
+            id: 'v1',
+            name: 'Klinik Hewan Sehat',
+            category: 'vet',
+            city: t('Jakarta Selatan', 'South Jakarta'),
+            phone: '0812-0000-1111',
+            distanceKm: 1.4,
+            latitude: -6.23,
+            longitude: 106.85,
           ),
-          Connection(
-            otherId: 'o3',
-            displayName: 'Budi',
-            status: 'accepted',
-            unread: 1,
+          Merchant(
+            id: 'v2',
+            name: 'Drh. Anisa Pet Care',
+            category: 'vet',
+            city: t('Jakarta Selatan', 'South Jakarta'),
+            phone: '0812-0000-2222',
+            distanceKm: 2.9,
+            latitude: -6.24,
+            longitude: 106.82,
           ),
-          Connection(otherId: 'o4', displayName: 'Rina', status: 'accepted'),
-          Connection(
-            otherId: 'o5',
-            displayName: 'Cici',
-            status: 'pending_received',
+          Merchant(
+            id: 'v3',
+            name: 'Kemang Animal Clinic',
+            category: 'vet',
+            city: t('Jakarta Selatan', 'South Jakarta'),
+            phone: '0812-0000-3333',
+            distanceKm: 3.6,
+            latitude: -6.26,
+            longitude: 106.81,
+          ),
+          Merchant(
+            id: 'v4',
+            name: 'Klinik Anabul 24 Jam',
+            category: 'vet',
+            city: t('Jakarta Pusat', 'Central Jakarta'),
+            phone: '0812-0000-4444',
+            distanceKm: 5.1,
+            latitude: -6.19,
+            longitude: 106.83,
+          ),
+          Merchant(
+            id: 'v5',
+            name: 'Vet Corner Tebet',
+            category: 'vet',
+            city: t('Jakarta Selatan', 'South Jakarta'),
+            phone: '0812-0000-5555',
+            distanceKm: 6.3,
+            latitude: -6.23,
+            longitude: 106.86,
+          ),
+          Merchant(
+            id: 'v6',
+            name: 'Klinik Satwa Menteng',
+            category: 'vet',
+            city: t('Jakarta Pusat', 'Central Jakarta'),
+            phone: '0812-0000-6666',
+            distanceKm: 7.8,
+            latitude: -6.19,
+            longitude: 106.84,
           ),
         ];
       await shootStore(
         tester,
-        home(api),
-        '6_friends',
-        then: () async {
-          await tester.tap(find.text(tr('Teman')).last);
-        },
+        MerchantCategoryScreen(backend: api, category: 'vet'),
+        '3_services',
       );
     });
+
   }
+}
+
+/// Lost-pet photos from tool/appstore/media.
+class StoreLost extends FakeLost {
+  StoreLost(super.rows);
+  @override
+  Future<String?> photoUrl(String? path) async =>
+      path == null ? null : '$mediaHost${path.split('/').last}';
 }
 
 /// Profile and friends with sample names in the chosen language.

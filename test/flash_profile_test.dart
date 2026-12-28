@@ -262,6 +262,7 @@ void main() {
     await tester.tap(find.text('Laporkan Flash'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).last, 'Bukan hewan');
+    await tester.pump();
     await tester.tap(find.text('Kirim'));
     await tester.pumpAndSettle();
     expect(api.calls, contains('report:o2'));

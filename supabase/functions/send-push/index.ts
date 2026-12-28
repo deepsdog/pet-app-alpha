@@ -1,6 +1,6 @@
-// send-push: delivers waiting notifications (migration 023) through Firebase
+// send-push: delivers waiting notifications (migration 042) through Firebase
 // Cloud Messaging. Called by the database (pg_net) right after an event and by
-// the pg_cron job "kumpaw-push-retry". Takes no input: it claims the rows in
+// the pg_cron job "kumpaw-notify". Takes no input: it claims the rows in
 // private.push_outbox itself.
 //
 // The caller proves itself with x-push-token; the database compares it with

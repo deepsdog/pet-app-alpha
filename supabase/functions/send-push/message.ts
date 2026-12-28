@@ -6,10 +6,13 @@ export type Job = {
   device_id: string;
   platform: "android" | "ios";
   locale: "id" | "en";
-  kind: "message" | "friend_request" | "friend_accepted" | "flash" | "comment" | "sighting";
+  kind: "message" | "friend_request" | "friend_accepted" | "flash" | "comment" | "sighting"
+    | "friend_post" | "community_post" | "community_announcement" | "community_event" | "lost_pet";
   actor_id: string;
   actor_name: string;
   ref: string | null;
+  community_id: string | null;
+  community_name: string | null;
 };
 
 // Must match the channel created in scripts/bootstrap.sh (MainActivity).
@@ -22,6 +25,11 @@ const TEXT: Record<Job["kind"], Record<Job["locale"], string>> = {
   flash: { id: "Mengirim Flash baru", en: "Sent a new Flash" },
   comment: { id: "Mengomentari unggahan anabul Anda", en: "Commented on your pet post" },
   sighting: { id: "Melaporkan melihat hewan Anda yang hilang", en: "Reported seeing your lost pet" },
+  friend_post: { id: "Mengunggah kabar anabul baru", en: "Shared a new pet post" },
+  community_post: { id: "Ada pesan baru di komunitas", en: "New messages in the community" },
+  community_announcement: { id: "Pengumuman baru di komunitas", en: "New announcement in the community" },
+  community_event: { id: "Kabar acara di komunitas", en: "Meet-up news in the community" },
+  lost_pet: { id: "Mengumumkan hewan hilang. Bantu cari, ya.", en: "Announced a lost pet. Please help look for it." },
 };
 
 export function buildMessage(job: Job) {
@@ -30,12 +38,13 @@ export function buildMessage(job: Job) {
   return {
     message: {
       fid: job.device_id,
-      notification: { title: job.actor_name, body: TEXT[job.kind][job.locale] ?? TEXT[job.kind].id },
+      notification: { title: job.community_name ?? job.actor_name, body: TEXT[job.kind][job.locale] ?? TEXT[job.kind].id },
       data: {
         kind: job.kind,
         actor_id: job.actor_id,
         actor_name: job.actor_name,
         ...(job.ref ? { ref: job.ref } : {}),
+        ...(job.community_id ? { community_id: job.community_id, community_name: job.community_name ?? "" } : {}),
       },
       android: {
         priority: "HIGH",

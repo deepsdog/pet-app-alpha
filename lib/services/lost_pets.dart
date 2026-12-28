@@ -173,6 +173,10 @@ Map<String, String> get _speciesId => {
   'Cat': tr('Kucing'),
   'Bird': tr('Burung'),
   'Rabbit': tr('Kelinci'),
+  'Hamster': 'Hamster',
+  'Hedgehog': tr('Landak'),
+  'SugarGlider': 'Sugar glider',
+  'Turtle': tr('Kura-kura'),
   'Fish': tr('Ikan'),
   'Reptile': tr('Reptil'),
   'Other': tr('Hewan'),
@@ -212,7 +216,7 @@ String distanceLabel(double? km) {
 /// what the owner put in the announcement.
 String lostShareMessage(
   LostPetAlert a, {
-  String appUrl = 'https://kumpaw.pages.dev',
+  String appUrl = 'https://kumpaw.id',
 }) {
   final b = StringBuffer()
     ..writeln(

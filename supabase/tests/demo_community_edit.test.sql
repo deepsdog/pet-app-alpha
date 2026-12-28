@@ -1,4 +1,4 @@
--- 0.5.8 (migration 012): community editing and demo merchants.
+-- 0.5.8 (migration 012): community editing; demo merchants (removed by 024).
 begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
@@ -39,21 +39,10 @@ select pg_temp.act('b2000000-0000-0000-0000-00000000000b');
 select throws_like($$select public.update_community((select c.id from public.list_communities('Kucing') c limit 1), 'Diambil alih', null)$$, 'Only the owner can edit%', 'non-owner cannot edit');
 reset role;
 
--- 2. Demo merchants
-select is((select count(*) from public.merchants where is_demo), 15::bigint, '15 demo merchants');
-select results_eq($$select category, count(*) from public.merchants where is_demo group by category order by category$$,
-  $$values ('grooming'::text, 5::bigint), ('pet_shop', 5), ('vet', 5)$$, '5 vets, 5 pet shops, 5 grooming salons');
+-- 2. Demo merchants (012) are gone since real merchants opened (024)
+select is((select count(*) from public.merchants where is_demo), 0::bigint, 'no demo merchants left');
 select throws_ok($$insert into public.merchants(name, category, location) values ('Tanpa pemilik', 'vet', private.point(-6.2, 106.8))$$,
   '23514', null, 'only demo rows may have no owner');
-select pg_temp.act('b2000000-0000-0000-0000-00000000000b');
-select is((select count(*) from public.map_merchants('vet') where is_demo), 5::bigint, 'demo vets shown on the map search');
-select ok((select bool_and(latitude is not null and longitude is not null) from public.map_merchants()), 'demo merchants have map positions');
-select is((select count(*) from public.map_merchants(null, 'Kemang')), 1::bigint, 'search also matches the address');
-select throws_like($$select public.request_booking('d0000000-0000-4000-8000-000000000101', 'Vaksin', now() + interval '2 days')$$,
-  'Business not available%', 'demo merchants cannot be booked');
-reset role;
-delete from public.merchants where is_demo;
-select is((select count(*) from public.merchants where is_demo), 0::bigint, 'demo data removable with one statement');
 
 select * from finish();
 rollback;

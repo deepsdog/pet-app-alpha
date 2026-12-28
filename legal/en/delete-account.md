@@ -12,6 +12,8 @@ Version {{VERSI}}, effective from {{TANGGAL_BERLAKU}}. The Kumpaw app is operate
 
 Your account and data are deleted immediately.
 
+If you signed in with Apple, Apple asks you to confirm once more so that Kumpaw's access to your Apple Account is removed too. You can also remove it yourself on your iPhone: **Settings > your name > Sign in with Apple**, or at account.apple.com.
+
 ## If you cannot open the app
 
 Email **{{EMAIL}}** with the subject "Delete Kumpaw account" from your registered email address (or state your registered phone number). We verify the request and delete the account within 3 x 24 hours after verification.
@@ -20,7 +22,9 @@ Email **{{EMAIL}}** with the subject "Delete Kumpaw account" from your registere
 
 - Account, profile, profile photo, pets and their photos and videos.
 - Messages, community posts, friends and the area location you shared.
+- Pet posts, comments, reactions, saved posts, Flash photos and their archive, lost-pet announcements and their photos, and live location.
 - Merchant applications and their ID/deed documents.
+- Sign in with Apple access (if used) is revoked from your Apple account.
 
 ## Data kept temporarily
 

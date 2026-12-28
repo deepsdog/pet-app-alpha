@@ -9,11 +9,27 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:kumpaw/screens/community_screens.dart';
 import 'package:kumpaw/screens/connected.dart';
 import 'package:kumpaw/screens/legal_screens.dart';
+import 'package:kumpaw/screens/merchant_listing_screens.dart';
+import 'package:kumpaw/screens/policy_consent_screen.dart';
 import 'package:kumpaw/screens/services_screens.dart';
+import 'package:kumpaw/screens/social_screens.dart';
 import 'package:kumpaw/services/community.dart';
+import 'package:kumpaw/services/policy_consent.dart';
+import 'package:kumpaw/services/social.dart';
 import 'package:kumpaw/theme.dart';
 
-import '../test/connected_test.dart' show FakeBackend;
+import '../test/connected_test.dart' show FakeBackend, fakePicker;
+
+class _AskConsent implements PolicyConsent {
+  @override
+  Future<bool> needed() async => true;
+  @override
+  Future<void> accept() async {}
+  @override
+  Future<void> refuse() async {}
+  @override
+  Future<void> signOut() async {}
+}
 
 Future<void> loadFont(String family, List<String> files) async {
   final loader = FontLoader(family);
@@ -76,6 +92,46 @@ void main() {
         home: const Login(),
       ),
       '1_login',
+    );
+  });
+
+  testWidgets('consent for a new Google/Facebook account', (tester) async {
+    await shoot(
+      tester,
+      MaterialApp(
+        debugShowCheckedModeBanner: false,
+        theme: kumpawTheme(),
+        home: PolicyConsentGate(
+          consent: _AskConsent(),
+          child: const SizedBox(),
+        ),
+      ),
+      '45_persetujuan',
+    );
+  });
+
+  testWidgets('friends tab', (tester) async {
+    await shoot(
+      tester,
+      MaterialApp(
+        debugShowCheckedModeBanner: false,
+        theme: kumpawTheme(),
+        home: FriendsTab(
+          backend: FakeBackend()
+            ..conns = const [
+              Connection(
+                otherId: '1',
+                displayName: 'Sari',
+                status: 'accepted',
+                unread: 2,
+              ),
+              Connection(otherId: '2', displayName: 'Budi', status: 'accepted'),
+              Connection(otherId: '3', displayName: 'Rina', status: 'accepted'),
+            ],
+          picker: fakePicker,
+        ),
+      ),
+      '46_teman',
     );
   });
 
@@ -266,7 +322,7 @@ void main() {
     );
   });
 
-  testWidgets('merchant coming soon', (tester) async {
+  testWidgets('merchant categories', (tester) async {
     await shoot(
       tester,
       MaterialApp(
@@ -277,7 +333,24 @@ void main() {
           locator: () async => (lat: null, lng: null, error: null),
         ),
       ),
-      '8_merchant_coming_soon',
+      '8_merchant_categories',
+    );
+  });
+
+  testWidgets('merchant listing consent', (tester) async {
+    await shoot(
+      tester,
+      MaterialApp(
+        debugShowCheckedModeBanner: false,
+        theme: kumpawTheme(),
+        home: MerchantListingScreen(
+          backend: FakeBackend(),
+          locator: () async => (lat: null, lng: null, error: null),
+          applicationId: 'a1',
+          businessName: 'Nama usaha',
+        ),
+      ),
+      '11_merchant_listing',
     );
   });
 

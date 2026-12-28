@@ -13,10 +13,13 @@ import 'package:image_picker/image_picker.dart';
 
 import '../services/backend.dart';
 import '../services/community.dart' show chatTime;
+import '../services/discovery_logic.dart';
 import '../services/media.dart';
 import '../services/pet_details.dart';
 import '../services/social.dart';
+import 'chip_scan_sheet.dart';
 import 'profile_screens.dart' show ProfileView;
+import 'safety_menu.dart';
 import '../l10n/language.dart';
 import '../l10n/language_picker.dart';
 
@@ -143,7 +146,7 @@ class PetEditorScreen extends StatefulWidget {
   final Backend backend;
   final PhotoPicker picker;
   final String petId, name;
-  final String? bio;
+  final String? bio, species;
   const PetEditorScreen({
     super.key,
     required this.backend,
@@ -151,6 +154,7 @@ class PetEditorScreen extends StatefulWidget {
     required this.petId,
     required this.name,
     this.bio,
+    this.species,
   });
   @override
   State<PetEditorScreen> createState() => _PetEditorScreenState();
@@ -158,6 +162,7 @@ class PetEditorScreen extends StatefulWidget {
 
 class _PetEditorScreenState extends State<PetEditorScreen> with BusyMixin {
   late final bio = TextEditingController(text: widget.bio ?? '');
+  late String? species = widget.species;
   String? photoPath;
 
   // Detailed profile (all optional).
@@ -225,6 +230,15 @@ class _PetEditorScreenState extends State<PetEditorScreen> with BusyMixin {
     );
   }
 
+  Future<void> saveSpecies(String s) => run(() async {
+    await widget.backend.savePetSpecies(widget.petId, s);
+    if (!mounted) return;
+    setState(() {
+      species = s;
+      status = tr('Jenis hewan tersimpan');
+    });
+  });
+
   Future<void> saveDetails() async {
     final d = collect();
     final err = d.validate();
@@ -237,6 +251,68 @@ class _PetEditorScreenState extends State<PetEditorScreen> with BusyMixin {
       if (mounted) setState(() => status = tr('Detail tersimpan'));
     });
   }
+
+  /// Reads the chip and writes the number straight to this pet's profile.
+  Future<void> scanMicrochip() async {
+    final reading = await scanChip(context, widget.name);
+    final number = reading?.number;
+    if (number == null || !mounted) return;
+    PetDetails? current;
+    await run(
+      () async => current = await widget.backend.petDetails(widget.petId),
+    );
+    if (current == null || !mounted) return; // run() shows the error
+    final saved = current!.microchipNumber;
+    if (saved != number) {
+      final question = saved != null
+          ? tr('Profil {0} sudah berisi nomor {1}. Ganti dengan {2}?', [
+              widget.name,
+              saved,
+              number,
+            ])
+          : !reading!.iso
+          ? tr(
+              'Nomor {0} hanya {1} karakter, sedangkan mikrocip standar 15 angka. Simpan nomor ini?',
+              [number, number.length],
+            )
+          : null;
+      if (question != null && !await _confirmChip(question)) return;
+      if (!mounted) return;
+    }
+    await run(() async {
+      if (saved != number) {
+        await widget.backend.savePetMicrochip(widget.petId, number);
+      }
+      if (!mounted) return;
+      setState(() {
+        text['microchip_number']!.text = number;
+        status = tr('Nomor mikrocip {0} tersimpan di profil {1}', [
+          number,
+          widget.name,
+        ]);
+      });
+    });
+  }
+
+  Future<bool> _confirmChip(String question) async =>
+      await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: Text(tr('Simpan nomor mikrocip?')),
+          content: Text(question),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: Text(tr('Batal')),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: Text(tr('Simpan')),
+            ),
+          ],
+        ),
+      ) ??
+      false;
 
   Widget field(String key) => TextField(
     key: Key('pet-$key'),
@@ -340,54 +416,77 @@ class _PetEditorScreenState extends State<PetEditorScreen> with BusyMixin {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: Text('Showcase ${widget.name}')),
-    body: ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
-        if (busy) const LinearProgressIndicator(),
-        Text(status),
-        if (photoPath != null)
-          PhotoBox(backend: widget.backend, path: photoPath, size: 200),
-        OutlinedButton.icon(
-          onPressed: busy
-              ? null
-              : () => run(() async {
-                  final path = await uploadPickedPhoto(
-                    widget.backend,
-                    widget.picker,
-                    'pets',
-                  );
-                  if (path == null) return;
-                  await widget.backend.setPetPhoto(widget.petId, path);
-                  setState(() {
-                    photoPath = path;
-                    status = tr('Foto tersimpan; metadata lokasi dihapus');
-                  });
-                }),
-          icon: const Icon(Icons.photo_library_outlined),
-          label: Text(tr('Pilih foto')),
-        ),
-        TextField(
-          controller: bio,
-          maxLength: 500,
-          maxLines: 4,
-          decoration: InputDecoration(labelText: tr('Cerita singkat')),
-        ),
-        FilledButton(
-          onPressed: busy
-              ? null
-              : () => run(() async {
-                  final err = validateText(bio.text, 500);
-                  if (err != null) {
-                    setState(() => status = err);
-                    return;
-                  }
-                  await widget.backend.savePetBio(widget.petId, bio.text);
-                  if (mounted) setState(() => status = tr('Tersimpan'));
-                }),
-          child: Text(tr('Simpan')),
-        ),
-        ...detailForm(),
-      ],
+    body: SafeArea(
+      top: false,
+      child: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          if (busy) const LinearProgressIndicator(),
+          Text(status),
+          if (photoPath != null)
+            PhotoBox(backend: widget.backend, path: photoPath, size: 200),
+          if (species != null)
+            DropdownButtonFormField<String>(
+              key: ValueKey('pet-species-$species'),
+              isExpanded: true,
+              initialValue: species,
+              decoration: InputDecoration(labelText: tr('Jenis hewan')),
+              items: [
+                for (final s in {...backendSpecies, species!})
+                  DropdownMenuItem(value: s, child: Text(speciesLabel(s))),
+              ],
+              onChanged: busy ? null : (s) => saveSpecies(s!),
+            ),
+          OutlinedButton.icon(
+            onPressed: busy
+                ? null
+                : () => run(() async {
+                    final path = await uploadPickedPhoto(
+                      widget.backend,
+                      widget.picker,
+                      'pets',
+                    );
+                    if (path == null) return;
+                    await widget.backend.setPetPhoto(widget.petId, path);
+                    setState(() {
+                      photoPath = path;
+                      status = tr('Foto tersimpan; metadata lokasi dihapus');
+                    });
+                  }),
+            icon: const Icon(Icons.photo_library_outlined),
+            label: Text(tr('Pilih foto')),
+          ),
+          const SizedBox(height: 8),
+          OutlinedButton.icon(
+            key: const Key('scan-chip'),
+            onPressed: busy ? null : scanMicrochip,
+            icon: const Icon(Icons.sensors),
+            label: Text(tr('Pindai mikrocip')),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: bio,
+            maxLength: 500,
+            maxLines: 4,
+            decoration: InputDecoration(labelText: tr('Cerita singkat')),
+          ),
+          FilledButton(
+            onPressed: busy
+                ? null
+                : () => run(() async {
+                    final err = validateText(bio.text, 500);
+                    if (err != null) {
+                      setState(() => status = err);
+                      return;
+                    }
+                    await widget.backend.savePetBio(widget.petId, bio.text);
+                    if (mounted) setState(() => status = tr('Tersimpan'));
+                  }),
+            child: Text(tr('Simpan')),
+          ),
+          ...detailForm(),
+        ],
+      ),
     ),
   );
 }
@@ -455,24 +554,38 @@ class _OwnerProfileScreenState extends State<OwnerProfileScreen>
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(profile?.displayName ?? tr('Profil'))),
-    body: Column(
-      children: [
-        if (busy) const LinearProgressIndicator(),
-        if (status.isNotEmpty)
-          Padding(padding: const EdgeInsets.all(12), child: Text(status)),
-        Expanded(
-          child: ProfileView(
+    appBar: AppBar(
+      title: Text(profile?.displayName ?? tr('Profil')),
+      actions: [
+        if (profile case final p? when p.connection != 'self')
+          SafetyMenu(
             backend: api,
-            ownerId: widget.ownerId,
-            picker: widget.picker,
-            onLoaded: (p) {
-              if (mounted) setState(() => profile = p);
-            },
-            actions: (p, reload) => action(p, reload),
+            otherId: p.ownerId,
+            otherName: p.displayName,
+            isFriend: p.connection == 'accepted',
           ),
-        ),
       ],
+    ),
+    body: SafeArea(
+      top: false,
+      child: Column(
+        children: [
+          if (busy) const LinearProgressIndicator(),
+          if (status.isNotEmpty)
+            Padding(padding: const EdgeInsets.all(12), child: Text(status)),
+          Expanded(
+            child: ProfileView(
+              backend: api,
+              ownerId: widget.ownerId,
+              picker: widget.picker,
+              onLoaded: (p) {
+                if (mounted) setState(() => profile = p);
+              },
+              actions: (p, reload) => action(p, reload),
+            ),
+          ),
+        ],
+      ),
     ),
   );
 }
@@ -482,10 +595,14 @@ class FriendsTab extends StatefulWidget {
   final Backend backend;
   final PhotoPicker picker;
   final UrlOpener openUrl;
+
+  /// Whether the tab is on screen (all tabs stay alive in an IndexedStack).
+  final bool active;
   const FriendsTab({
     super.key,
     required this.backend,
     required this.picker,
+    this.active = true,
     this.openUrl = openExternal,
   });
   @override
@@ -495,18 +612,41 @@ class FriendsTab extends StatefulWidget {
 class _FriendsTabState extends State<FriendsTab> with BusyMixin {
   List<Connection> items = [];
   StreamSubscription<void>? sub;
+  Timer? timer;
+  late final AppLifecycleListener lifecycle;
   Backend get api => widget.backend;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) => run(load));
-    sub = api.messageEvents().listen((_) => run(load));
+    sub = api.messageEvents().listen((_) => refresh());
+    // Friend requests have no live event: check while the tab is on screen.
+    timer = Timer.periodic(const Duration(seconds: 20), (_) {
+      if (widget.active && _foreground) refresh();
+    });
+    lifecycle = AppLifecycleListener(onResume: refresh);
   }
+
+  @override
+  void didUpdateWidget(FriendsTab old) {
+    super.didUpdateWidget(old);
+    if (widget.active && !old.active) refresh();
+  }
+
+  bool get _foreground {
+    final s = WidgetsBinding.instance.lifecycleState;
+    return s == null || s == AppLifecycleState.resumed;
+  }
+
+  /// Quiet reload: no progress bar, errors wait for the next reload.
+  void refresh() => load().catchError((_) {});
 
   @override
   void dispose() {
     sub?.cancel();
+    timer?.cancel();
+    lifecycle.dispose();
     super.dispose();
   }
 
@@ -534,87 +674,92 @@ class _FriendsTabState extends State<FriendsTab> with BusyMixin {
           ),
         ],
       ),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          InviteCard(open: widget.openUrl),
-          const SizedBox(height: 8),
-          FindFriendsCard(backend: api, onRequested: () => run(load)),
-          const SizedBox(height: 12),
-          if (busy) const LinearProgressIndicator(),
-          if (status.isNotEmpty) Text(status),
-          if (incoming.isNotEmpty)
-            Text(
-              tr('Permintaan masuk'),
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
-          ...incoming.map(
-            (c) => ListTile(
-              title: Text(c.displayName),
-              trailing: Wrap(
-                children: [
-                  IconButton(
-                    tooltip: tr('Terima'),
-                    onPressed: busy
-                        ? null
-                        : () => run(() async {
-                            await api.respondConnection(c.otherId, true);
-                            await load();
-                          }),
-                    icon: const Icon(Icons.check),
-                  ),
-                  IconButton(
-                    tooltip: tr('Tolak'),
-                    onPressed: busy
-                        ? null
-                        : () => run(() async {
-                            await api.respondConnection(c.otherId, false);
-                            await load();
-                          }),
-                    icon: const Icon(Icons.close),
-                  ),
-                ],
+      body: SafeArea(
+        top: false,
+        child: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            if (busy) const LinearProgressIndicator(),
+            if (status.isNotEmpty) Text(status),
+            if (incoming.isNotEmpty)
+              Text(
+                tr('Permintaan masuk'),
+                style: Theme.of(context).textTheme.titleMedium,
               ),
-            ),
-          ),
-          Text(tr('Teman'), style: Theme.of(context).textTheme.titleMedium),
-          if (friends.isEmpty)
-            Text(
-              tr(
-                'Belum ada teman. Cari lewat kontak di atas atau temukan pemilik lain di Beranda. 🐾',
-              ),
-            ),
-          ...friends.map(
-            (c) => ListTile(
-              leading: const Icon(Icons.person),
-              title: Text(c.displayName),
-              trailing: c.unread > 0 ? Badge(label: Text('${c.unread}')) : null,
-              onTap: () async {
-                await Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => ChatScreen(
-                      backend: api,
-                      otherId: c.otherId,
-                      otherName: c.displayName,
+            ...incoming.map(
+              (c) => ListTile(
+                title: Text(c.displayName),
+                trailing: Wrap(
+                  children: [
+                    IconButton(
+                      tooltip: tr('Terima'),
+                      onPressed: busy
+                          ? null
+                          : () => run(() async {
+                              await api.respondConnection(c.otherId, true);
+                              await load();
+                            }),
+                      icon: const Icon(Icons.check),
                     ),
-                  ),
-                );
-                await run(load);
-              },
+                    IconButton(
+                      tooltip: tr('Tolak'),
+                      onPressed: busy
+                          ? null
+                          : () => run(() async {
+                              await api.respondConnection(c.otherId, false);
+                              await load();
+                            }),
+                      icon: const Icon(Icons.close),
+                    ),
+                  ],
+                ),
+              ),
             ),
-          ),
-          if (sent.isNotEmpty)
-            Text(
-              tr('Menunggu'),
-              style: Theme.of(context).textTheme.titleMedium,
+            Text(tr('Teman'), style: Theme.of(context).textTheme.titleMedium),
+            if (friends.isEmpty)
+              Text(
+                tr(
+                  'Belum ada teman. Cari lewat kontak di bawah atau temukan pemilik lain di Beranda. 🐾',
+                ),
+              ),
+            ...friends.map(
+              (c) => ListTile(
+                leading: const Icon(Icons.person),
+                title: Text(c.displayName),
+                trailing: c.unread > 0
+                    ? Badge(label: Text('${c.unread}'))
+                    : null,
+                onTap: () async {
+                  await Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => ChatScreen(
+                        backend: api,
+                        otherId: c.otherId,
+                        otherName: c.displayName,
+                      ),
+                    ),
+                  );
+                  await run(load);
+                },
+              ),
             ),
-          ...sent.map(
-            (c) => ListTile(
-              title: Text(c.displayName),
-              subtitle: Text(tr('Menunggu jawaban')),
+            if (sent.isNotEmpty)
+              Text(
+                tr('Menunggu'),
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+            ...sent.map(
+              (c) => ListTile(
+                title: Text(c.displayName),
+                subtitle: Text(tr('Menunggu jawaban')),
+              ),
             ),
-          ),
-        ],
+            // Below the friends list, with smaller buttons (Pak D 2026-12-27).
+            const SizedBox(height: 16),
+            FindFriendsCard(backend: api, onRequested: () => run(load)),
+            InviteCard(open: widget.openUrl),
+          ],
+        ),
       ),
     );
   }
@@ -642,6 +787,7 @@ class _ChatScreenState extends State<ChatScreen> with BusyMixin {
   final input = TextEditingController();
   List<ChatMessage> messages = [];
   StreamSubscription<void>? sub;
+  late final AppLifecycleListener lifecycle;
   Backend get api => widget.backend;
 
   @override
@@ -650,12 +796,15 @@ class _ChatScreenState extends State<ChatScreen> with BusyMixin {
     ChatScreen.openWith = widget.otherId;
     WidgetsBinding.instance.addPostFrameCallback((_) => run(load));
     sub = api.messageEvents().listen((_) => load().catchError((_) {}));
+    // Messages that arrived while the phone was locked.
+    lifecycle = AppLifecycleListener(onResume: () => load().catchError((_) {}));
   }
 
   @override
   void dispose() {
     if (ChatScreen.openWith == widget.otherId) ChatScreen.openWith = null;
     sub?.cancel();
+    lifecycle.dispose();
     input.dispose();
     super.dispose();
   }
@@ -689,6 +838,12 @@ class _ChatScreenState extends State<ChatScreen> with BusyMixin {
           tooltip: tr('Muat ulang'),
           onPressed: busy ? null : () => run(load),
           icon: const Icon(Icons.refresh),
+        ),
+        SafetyMenu(
+          backend: api,
+          otherId: widget.otherId,
+          otherName: widget.otherName,
+          isFriend: true,
         ),
       ],
     ),

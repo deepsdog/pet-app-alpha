@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'transitions.dart';
+
 /// Kumpaw look (brand 2026-12): warm cream background, sunny yellow and
 /// cocoa brown from the K logo, orange from the cat-and-dog mascot, rounded
 /// type (Fredoka for titles, Nunito for text) and soft rounded shapes.
@@ -42,6 +44,38 @@ class KumpawColors {
 const _body = 'Nunito';
 const _display = 'Fredoka';
 
+/// Filled button at 80% of the normal width and height (48 -> 38), for
+/// secondary actions. The tap area stays 48 high; the text stays readable.
+class SmallFilledButton extends StatelessWidget {
+  final VoidCallback? onPressed;
+  final Widget icon, label;
+  const SmallFilledButton({
+    super.key,
+    required this.onPressed,
+    required this.icon,
+    required this.label,
+  });
+  @override
+  Widget build(BuildContext context) => FractionallySizedBox(
+    widthFactor: .8,
+    child: FilledButton.icon(
+      style: FilledButton.styleFrom(
+        minimumSize: const Size.fromHeight(38),
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        iconSize: 16,
+        textStyle: const TextStyle(
+          fontFamily: _body,
+          fontWeight: FontWeight.w800,
+          fontSize: 13,
+        ),
+      ),
+      onPressed: onPressed,
+      icon: icon,
+      label: label,
+    ),
+  );
+}
+
 ThemeData kumpawTheme() {
   final scheme = ColorScheme.fromSeed(
     seedColor: KumpawColors.sun,
@@ -62,8 +96,13 @@ ThemeData kumpawTheme() {
     colorScheme: scheme,
     fontFamily: _body,
   );
-  TextStyle? d(TextStyle? s, {FontWeight w = FontWeight.w700}) =>
-      s?.copyWith(fontFamily: _display, fontWeight: w, color: KumpawColors.ink);
+  TextStyle? d(TextStyle? s, double size, {FontWeight w = FontWeight.w700}) =>
+      s?.copyWith(
+        fontFamily: _display,
+        fontWeight: w,
+        fontSize: size,
+        color: KumpawColors.ink,
+      );
   final text = base.textTheme.apply(
     bodyColor: KumpawColors.ink,
     displayColor: KumpawColors.ink,
@@ -73,28 +112,38 @@ ThemeData kumpawTheme() {
   );
   return base.copyWith(
     scaffoldBackgroundColor: KumpawColors.cream,
+    pageTransitionsTheme: kumpawPageTransitions,
     textTheme: text.copyWith(
-      displayLarge: d(text.displayLarge),
-      displayMedium: d(text.displayMedium),
-      displaySmall: d(text.displaySmall),
-      headlineLarge: d(text.headlineLarge),
-      headlineMedium: d(text.headlineMedium),
-      headlineSmall: d(text.headlineSmall),
-      titleLarge: d(text.titleLarge),
-      titleMedium: d(text.titleMedium, w: FontWeight.w600),
-      bodyLarge: text.bodyLarge?.copyWith(fontWeight: FontWeight.w700),
-      bodyMedium: text.bodyMedium?.copyWith(
+      displayLarge: d(text.displayLarge, 50),
+      displayMedium: d(text.displayMedium, 40),
+      displaySmall: d(text.displaySmall, 32),
+      headlineLarge: d(text.headlineLarge, 28),
+      headlineMedium: d(text.headlineMedium, 24),
+      headlineSmall: d(text.headlineSmall, 21),
+      titleLarge: d(text.titleLarge, 18),
+      titleMedium: d(text.titleMedium, 15, w: FontWeight.w600),
+      titleSmall: text.titleSmall?.copyWith(fontSize: 13),
+      bodyLarge: text.bodyLarge?.copyWith(
         fontSize: 15,
+        letterSpacing: .1,
+        fontWeight: FontWeight.w700,
+      ),
+      bodyMedium: text.bodyMedium?.copyWith(
+        fontSize: 14,
+        letterSpacing: .1,
         fontWeight: FontWeight.w600,
       ),
       bodySmall: text.bodySmall?.copyWith(
-        fontSize: 13,
+        fontSize: 12.5,
+        letterSpacing: .1,
         fontWeight: FontWeight.w600,
       ),
       labelLarge: text.labelLarge?.copyWith(
         fontWeight: FontWeight.w700,
-        fontSize: 15,
+        fontSize: 14,
+        letterSpacing: .1,
       ),
+      labelMedium: text.labelMedium?.copyWith(fontSize: 12),
     ),
     appBarTheme: AppBarTheme(
       backgroundColor: KumpawColors.cream,
@@ -105,7 +154,7 @@ ThemeData kumpawTheme() {
       titleTextStyle: const TextStyle(
         fontFamily: _display,
         fontWeight: FontWeight.w700,
-        fontSize: 22,
+        fontSize: 19,
         color: KumpawColors.ink,
       ),
     ),
@@ -123,12 +172,12 @@ ThemeData kumpawTheme() {
         foregroundColor: KumpawColors.ink,
         disabledBackgroundColor: KumpawColors.line,
         disabledForegroundColor: KumpawColors.inkSoft,
-        minimumSize: const Size.fromHeight(50),
+        minimumSize: const Size.fromHeight(48),
         shape: const StadiumBorder(),
         textStyle: const TextStyle(
           fontFamily: _body,
           fontWeight: FontWeight.w800,
-          fontSize: 16,
+          fontSize: 14.5,
         ),
       ),
     ),
@@ -142,7 +191,7 @@ ThemeData kumpawTheme() {
         textStyle: const TextStyle(
           fontFamily: _body,
           fontWeight: FontWeight.w700,
-          fontSize: 15,
+          fontSize: 13.5,
         ),
       ),
     ),
@@ -152,13 +201,14 @@ ThemeData kumpawTheme() {
         textStyle: const TextStyle(
           fontFamily: _body,
           fontWeight: FontWeight.w700,
+          fontSize: 13.5,
         ),
       ),
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
       fillColor: Colors.white,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(22),
         borderSide: const BorderSide(color: KumpawColors.line),
@@ -180,6 +230,7 @@ ThemeData kumpawTheme() {
       labelStyle: const TextStyle(
         fontFamily: _body,
         fontWeight: FontWeight.w700,
+        fontSize: 12.5,
         color: KumpawColors.ink,
       ),
     ),
@@ -198,7 +249,7 @@ ThemeData kumpawTheme() {
         const TextStyle(
           fontFamily: _body,
           fontWeight: FontWeight.w700,
-          fontSize: 12,
+          fontSize: 11,
         ),
       ),
     ),
@@ -222,7 +273,7 @@ ThemeData kumpawTheme() {
       extendedTextStyle: TextStyle(
         fontFamily: _body,
         fontWeight: FontWeight.w800,
-        fontSize: 15,
+        fontSize: 13.5,
       ),
     ),
     snackBarTheme: SnackBarThemeData(

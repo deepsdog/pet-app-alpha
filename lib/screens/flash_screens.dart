@@ -13,10 +13,11 @@ import '../services/kata_kasar.dart';
 import '../services/social.dart' show validateText;
 import '../theme.dart';
 import 'connected.dart' show ReportDialog;
+import 'paw.dart';
 import 'social_screens.dart';
 
-/// Round avatar with the Flash ring: coral gradient when there is something
-/// new to open, thin grey ring otherwise.
+/// Avatar as the pad of a paw: brown toes when there is something new to
+/// open, light toes otherwise.
 class FlashRing extends StatelessWidget {
   final Backend backend;
   final String? avatarPath;
@@ -27,60 +28,26 @@ class FlashRing extends StatelessWidget {
     super.key,
     required this.backend,
     required this.avatarPath,
-    this.size = 64,
+    this.size = 72,
     this.active = false,
     this.badge,
   });
 
   @override
-  Widget build(BuildContext context) {
-    final ring = active ? 3.0 : 1.5;
-    return SizedBox(
-      width: size,
-      height: size,
-      child: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          DecoratedBox(
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              gradient: active
-                  ? const SweepGradient(
-                      colors: [
-                        KumpawColors.coralDeep,
-                        KumpawColors.coral,
-                        Color(0xfff6b44b),
-                        KumpawColors.coralDeep,
-                      ],
-                    )
-                  : null,
-              color: active ? null : const Color(0xffd9ccc4),
-            ),
-            child: Padding(
-              padding: EdgeInsets.all(ring),
-              child: DecoratedBox(
-                decoration: const BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: KumpawColors.cream,
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.all(2),
-                  child: ClipOval(
-                    child: _Avatar(
-                      backend: backend,
-                      path: avatarPath,
-                      size: size - 2 * ring - 4,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-          if (badge != null) Positioned(right: -2, bottom: -2, child: badge!),
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) => SizedBox.square(
+    dimension: size,
+    child: Stack(
+      clipBehavior: Clip.none,
+      children: [
+        PawFrame(
+          size: size,
+          active: active,
+          builder: (d) => _Avatar(backend: backend, path: avatarPath, size: d),
+        ),
+        if (badge != null) Positioned(right: 0, bottom: -2, child: badge!),
+      ],
+    ),
+  );
 }
 
 class _Avatar extends StatelessWidget {
@@ -155,13 +122,22 @@ class FlashRow extends StatefulWidget {
 class FlashRowState extends State<FlashRow> {
   List<FlashTrayItem> tray = [];
   int myLive = 0;
-  bool available = true;
+  bool available = true, loaded = false;
+  late final AppLifecycleListener lifecycle;
 
   @override
   void initState() {
     super.initState();
+    // Flash sent by friends while the app was in the background.
+    lifecycle = AppLifecycleListener(onResume: reload);
     reload();
     unawaited(widget.flash.cleanup().catchError((_) => 0));
+  }
+
+  @override
+  void dispose() {
+    lifecycle.dispose();
+    super.dispose();
   }
 
   Future<void> reload() async {
@@ -174,10 +150,11 @@ class FlashRowState extends State<FlashRow> {
       setState(() {
         tray = r[0] as List<FlashTrayItem>;
         myLive = (r[1] as List<MyFlash>).where((f) => f.isLive()).length;
-        available = true;
+        available = loaded = true;
       });
     } catch (_) {
-      if (mounted) setState(() => available = false);
+      // After a first success this is only a lost connection: keep the row.
+      if (mounted && !loaded) setState(() => available = false);
     }
   }
 
@@ -247,7 +224,7 @@ class FlashRowState extends State<FlashRow> {
                 label,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 13),
+                style: const TextStyle(fontSize: 12),
               ),
             ],
           ),
@@ -260,7 +237,7 @@ class FlashRowState extends State<FlashRow> {
   Widget build(BuildContext context) {
     if (!available) return const SizedBox.shrink();
     return SizedBox(
-      height: 116,
+      height: 118,
       child: ListView(
         key: const ValueKey('flash-row'),
         scrollDirection: Axis.horizontal,
@@ -271,17 +248,16 @@ class FlashRowState extends State<FlashRow> {
             label: tr('Flash'),
             semantics: tr('Ambil Flash: foto kilat untuk semua teman'),
             onTap: create,
-            child: Container(
-              width: 64,
-              height: 64,
-              decoration: const BoxDecoration(
-                shape: BoxShape.circle,
+            child: PawFrame(
+              size: 72,
+              active: true,
+              builder: (_) => const ColoredBox(
                 color: KumpawColors.coralDeep,
-              ),
-              child: const Icon(
-                Icons.flash_on_rounded,
-                color: Colors.white,
-                size: 32,
+                child: Icon(
+                  Icons.flash_on_rounded,
+                  color: Colors.white,
+                  size: 28,
+                ),
               ),
             ),
           ),
@@ -292,23 +268,16 @@ class FlashRowState extends State<FlashRow> {
                 ? tr('Arsip Flash saya')
                 : tr('Arsip Flash saya, {0} masih aktif', [myLive]),
             onTap: openArchive,
-            child: Container(
-              width: 64,
-              height: 64,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
+            child: PawFrame(
+              size: 72,
+              active: myLive > 0,
+              builder: (_) => const ColoredBox(
                 color: KumpawColors.butter,
-                border: Border.all(
-                  color: myLive > 0
-                      ? KumpawColors.coralDeep
-                      : const Color(0xffd9ccc4),
-                  width: myLive > 0 ? 3 : 1.5,
+                child: Icon(
+                  Icons.history_rounded,
+                  color: KumpawColors.ink,
+                  size: 26,
                 ),
-              ),
-              child: const Icon(
-                Icons.history_rounded,
-                color: KumpawColors.ink,
-                size: 28,
               ),
             ),
           ),
@@ -400,72 +369,75 @@ class _CreateFlashScreenState extends State<CreateFlashScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: Text(tr('Flash'))),
-    body: ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
-        Text(
-          tr(
-            'Foto kilat dari kamera untuk semua teman. Flash hilang setelah dilihat, atau setelah 24 jam. Hanya Anda yang menyimpan arsipnya (7 hari).',
+    body: SafeArea(
+      top: false,
+      child: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          Text(
+            tr(
+              'Foto kilat dari kamera untuk semua teman. Flash hilang setelah dilihat, atau setelah 24 jam. Hanya Anda yang menyimpan arsipnya (7 hari).',
+            ),
           ),
-        ),
-        const SizedBox(height: 12),
-        AspectRatio(
-          aspectRatio: 3 / 4,
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(22),
-            child: photo == null
-                ? ColoredBox(
-                    color: KumpawColors.peach,
-                    child: Center(
-                      child: FilledButton.icon(
-                        key: const ValueKey('flash-shoot'),
-                        onPressed: busy ? null : shoot,
-                        icon: const Icon(Icons.photo_camera_rounded),
-                        label: Text(tr('Buka kamera')),
+          const SizedBox(height: 12),
+          AspectRatio(
+            aspectRatio: 3 / 4,
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(22),
+              child: photo == null
+                  ? ColoredBox(
+                      color: KumpawColors.peach,
+                      child: Center(
+                        child: FilledButton.icon(
+                          key: const ValueKey('flash-shoot'),
+                          onPressed: busy ? null : shoot,
+                          icon: const Icon(Icons.photo_camera_rounded),
+                          label: Text(tr('Buka kamera')),
+                        ),
                       ),
+                    )
+                  : Image.memory(
+                      photo!,
+                      fit: BoxFit.cover,
+                      semanticLabel: tr('Pratinjau Flash'),
                     ),
-                  )
-                : Image.memory(
-                    photo!,
-                    fit: BoxFit.cover,
-                    semanticLabel: tr('Pratinjau Flash'),
-                  ),
-          ),
-        ),
-        if (photo != null)
-          Align(
-            alignment: Alignment.centerRight,
-            child: TextButton.icon(
-              onPressed: busy ? null : shoot,
-              icon: const Icon(Icons.refresh_rounded),
-              label: Text(tr('Ambil ulang')),
             ),
           ),
-        TextField(
-          key: const ValueKey('flash-caption'),
-          controller: caption,
-          maxLength: maxFlashCaption,
-          decoration: InputDecoration(
-            labelText: tr('Keterangan singkat (opsional)'),
-          ),
-        ),
-        if (status.isNotEmpty)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: Text(
-              status,
-              style: const TextStyle(color: KumpawColors.coralDeep),
+          if (photo != null)
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton.icon(
+                onPressed: busy ? null : shoot,
+                icon: const Icon(Icons.refresh_rounded),
+                label: Text(tr('Ambil ulang')),
+              ),
+            ),
+          TextField(
+            key: const ValueKey('flash-caption'),
+            controller: caption,
+            maxLength: maxFlashCaption,
+            decoration: InputDecoration(
+              labelText: tr('Keterangan singkat (opsional)'),
             ),
           ),
-        if (busy) const LinearProgressIndicator(),
-        const SizedBox(height: 8),
-        FilledButton.icon(
-          key: const ValueKey('flash-send'),
-          onPressed: photo == null || busy ? null : send,
-          icon: const Icon(Icons.send_rounded),
-          label: Text(tr('Kirim ke semua teman')),
-        ),
-      ],
+          if (status.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Text(
+                status,
+                style: const TextStyle(color: KumpawColors.coralDeep),
+              ),
+            ),
+          if (busy) const LinearProgressIndicator(),
+          const SizedBox(height: 8),
+          FilledButton.icon(
+            key: const ValueKey('flash-send'),
+            onPressed: photo == null || busy ? null : send,
+            icon: const Icon(Icons.send_rounded),
+            label: Text(tr('Kirim ke semua teman')),
+          ),
+        ],
+      ),
     ),
   );
 }
@@ -901,91 +873,97 @@ class _MyFlashScreenState extends State<MyFlashScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: Text(tr('Flash saya'))),
-    body: RefreshIndicator(
-      onRefresh: load,
-      child: ListView(
-        padding: const EdgeInsets.all(12),
-        children: [
-          Text(
-            tr(
-              'Hanya Anda yang melihat arsip ini. Flash dihapus otomatis setelah 7 hari.',
-            ),
-            style: const TextStyle(color: KumpawColors.inkSoft),
-          ),
-          const SizedBox(height: 8),
-          if (loading) const LinearProgressIndicator(),
-          if (status.isNotEmpty) Text(status),
-          if (!loading && items.isEmpty && status.isEmpty)
-            Padding(
-              padding: const EdgeInsets.all(24),
-              child: Text(
-                tr(
-                  'Belum ada Flash. Ketuk ⚡ Flash untuk memotret anabul dan mengirimnya ke semua teman.',
-                ),
-                textAlign: TextAlign.center,
+    body: SafeArea(
+      top: false,
+      child: RefreshIndicator(
+        onRefresh: load,
+        child: ListView(
+          padding: const EdgeInsets.all(12),
+          children: [
+            Text(
+              tr(
+                'Hanya Anda yang melihat arsip ini. Flash dihapus otomatis setelah 7 hari.',
               ),
+              style: const TextStyle(color: KumpawColors.inkSoft),
             ),
-          GridView.builder(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            itemCount: items.length,
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 3,
-              mainAxisSpacing: 4,
-              crossAxisSpacing: 4,
-              childAspectRatio: 3 / 4,
-            ),
-            itemBuilder: (_, i) {
-              final f = items[i];
-              final live = f.isLive();
-              return Semantics(
-                button: true,
-                label: live
-                    ? tr('Flash {0} lalu, aktif, dilihat {1}', [
-                        flashAgo(f.createdAt),
-                        f.views,
-                      ])
-                    : tr('Flash {0} lalu, berakhir, dilihat {1}', [
-                        flashAgo(f.createdAt),
-                        f.views,
-                      ]),
-                excludeSemantics: true,
-                child: InkWell(
-                  key: ValueKey('my-flash-${f.id}'),
-                  onTap: () async {
-                    final deleted = await Navigator.of(context).push<bool>(
-                      MaterialPageRoute(
-                        builder: (_) => MyFlashDetailScreen(
-                          backend: widget.backend,
-                          flash: widget.flash,
-                          item: f,
-                        ),
-                      ),
-                    );
-                    if (deleted == true) await load();
-                  },
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(12),
-                    child: Stack(
-                      fit: StackFit.expand,
-                      children: [
-                        _FlashImage(flash: widget.flash, path: f.mediaPath),
-                        Positioned(
-                          left: 4,
-                          right: 4,
-                          bottom: 4,
-                          child: _Pill(
-                            tr('{0} {1} dilihat', [live ? '⚡' : '⏱', f.views]),
+            const SizedBox(height: 8),
+            if (loading) const LinearProgressIndicator(),
+            if (status.isNotEmpty) Text(status),
+            if (!loading && items.isEmpty && status.isEmpty)
+              Padding(
+                padding: const EdgeInsets.all(24),
+                child: Text(
+                  tr(
+                    'Belum ada Flash. Ketuk ⚡ Flash untuk memotret anabul dan mengirimnya ke semua teman.',
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+              ),
+            GridView.builder(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              itemCount: items.length,
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 3,
+                mainAxisSpacing: 4,
+                crossAxisSpacing: 4,
+                childAspectRatio: 3 / 4,
+              ),
+              itemBuilder: (_, i) {
+                final f = items[i];
+                final live = f.isLive();
+                return Semantics(
+                  button: true,
+                  label: live
+                      ? tr('Flash {0} lalu, aktif, dilihat {1}', [
+                          flashAgo(f.createdAt),
+                          f.views,
+                        ])
+                      : tr('Flash {0} lalu, berakhir, dilihat {1}', [
+                          flashAgo(f.createdAt),
+                          f.views,
+                        ]),
+                  excludeSemantics: true,
+                  child: InkWell(
+                    key: ValueKey('my-flash-${f.id}'),
+                    onTap: () async {
+                      final deleted = await Navigator.of(context).push<bool>(
+                        MaterialPageRoute(
+                          builder: (_) => MyFlashDetailScreen(
+                            backend: widget.backend,
+                            flash: widget.flash,
+                            item: f,
                           ),
                         ),
-                      ],
+                      );
+                      if (deleted == true) await load();
+                    },
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(12),
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          _FlashImage(flash: widget.flash, path: f.mediaPath),
+                          Positioned(
+                            left: 4,
+                            right: 4,
+                            bottom: 4,
+                            child: _Pill(
+                              tr('{0} {1} dilihat', [
+                                live ? '⚡' : '⏱',
+                                f.views,
+                              ]),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
-                ),
-              );
-            },
-          ),
-        ],
+                );
+              },
+            ),
+          ],
+        ),
       ),
     ),
   );
@@ -1129,63 +1107,66 @@ class _MyFlashDetailScreenState extends State<MyFlashDetailScreen> {
           ),
         ],
       ),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          AspectRatio(
-            aspectRatio: 3 / 4,
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(22),
-              child: _FlashImage(flash: widget.flash, path: f.mediaPath),
-            ),
-          ),
-          if (f.caption != null)
-            Padding(
-              padding: const EdgeInsets.only(top: 8),
-              child: Text(
-                f.caption!,
-                style: Theme.of(context).textTheme.titleMedium,
+      body: SafeArea(
+        top: false,
+        child: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            AspectRatio(
+              aspectRatio: 3 / 4,
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(22),
+                child: _FlashImage(flash: widget.flash, path: f.mediaPath),
               ),
             ),
-          const SizedBox(height: 4),
-          Text(
-            live
-                ? tr('Aktif • hilang untuk teman dalam {0}', [
-                    left.inHours > 0
-                        ? tr('{0} jam', [left.inHours])
-                        : tr('{0} mnt', [left.inMinutes]),
-                  ])
-                : tr('Berakhir • dikirim {0} lalu', [flashAgo(f.createdAt)]),
-            style: const TextStyle(color: KumpawColors.inkSoft),
-          ),
-          const Divider(),
-          Text(
-            tr('Dilihat {0} teman', [viewers.length]),
-            style: Theme.of(context).textTheme.titleMedium,
-          ),
-          if (busy) const LinearProgressIndicator(),
-          if (status.isNotEmpty) Text(status),
-          for (final v in viewers)
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: ClipOval(
-                child: _Avatar(
-                  backend: widget.backend,
-                  path: v.avatarPath,
-                  size: 40,
+            if (f.caption != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text(
+                  f.caption!,
+                  style: Theme.of(context).textTheme.titleMedium,
                 ),
               ),
-              title: Text(v.name),
-              subtitle: Text(flashAgo(v.viewedAt)),
-              trailing: v.reaction == null
-                  ? null
-                  : Text(
-                      reactionEmoji(v.reaction) ?? '',
-                      style: const TextStyle(fontSize: 24),
-                      semanticsLabel: tr('Reaksi'),
-                    ),
+            const SizedBox(height: 4),
+            Text(
+              live
+                  ? tr('Aktif • hilang untuk teman dalam {0}', [
+                      left.inHours > 0
+                          ? tr('{0} jam', [left.inHours])
+                          : tr('{0} mnt', [left.inMinutes]),
+                    ])
+                  : tr('Berakhir • dikirim {0} lalu', [flashAgo(f.createdAt)]),
+              style: const TextStyle(color: KumpawColors.inkSoft),
             ),
-        ],
+            const Divider(),
+            Text(
+              tr('Dilihat {0} teman', [viewers.length]),
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            if (busy) const LinearProgressIndicator(),
+            if (status.isNotEmpty) Text(status),
+            for (final v in viewers)
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: ClipOval(
+                  child: _Avatar(
+                    backend: widget.backend,
+                    path: v.avatarPath,
+                    size: 40,
+                  ),
+                ),
+                title: Text(v.name),
+                subtitle: Text(flashAgo(v.viewedAt)),
+                trailing: v.reaction == null
+                    ? null
+                    : Text(
+                        reactionEmoji(v.reaction) ?? '',
+                        style: const TextStyle(fontSize: 24),
+                        semanticsLabel: tr('Reaksi'),
+                      ),
+              ),
+          ],
+        ),
       ),
     );
   }

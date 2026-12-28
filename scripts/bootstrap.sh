@@ -40,6 +40,12 @@ fi
 if [[ -f $PLIST ]] && ! grep -q 'NSLocationWhenInUseUsageDescription' $PLIST; then
   perl -0pi -e 's#</dict>\s*</plist>\s*$#\t<key>NSLocationWhenInUseUsageDescription</key>\n\t<string>Kumpaw memakai lokasi Anda saat Anda memilih berbagi area (dibulatkan) atau membagikan lokasi live ke teman (lokasi tepat, hanya selama aplikasi terbuka).</string>\n\t<key>NSPhotoLibraryUsageDescription</key>\n\t<string>Kumpaw memakai foto yang Anda pilih untuk profil dan hewan peliharaan.</string>\n\t<key>NSCameraUsageDescription</key>\n\t<string>Kumpaw memakai kamera bila Anda memotret hewan peliharaan.</string>\n</dict>\n</plist>\n#' $PLIST
 fi
+# Apple requires this text because the location plugin contains the "Always" API
+# (ITMS-90683). Kumpaw never asks for "Always": the plugin asks for "While
+# Using" whenever NSLocationWhenInUseUsageDescription is present.
+if [[ -f $PLIST ]] && ! grep -q 'NSLocationAlwaysAndWhenInUseUsageDescription' $PLIST; then
+  perl -0pi -e 's#</dict>\s*</plist>\s*$#\t<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>\n\t<string>Kumpaw memakai lokasi Anda hanya selama aplikasi terbuka, saat Anda memilih berbagi area (dibulatkan) atau membagikan lokasi live ke teman (lokasi tepat). Kumpaw tidak memakai lokasi di latar belakang.</string>\n</dict>\n</plist>\n#' $PLIST
+fi
 # Branding: launcher icons, iOS app icon and launch screen from branding/ (re-applied on every run).
 if [[ -d android/app/src/main/res ]]; then
   cp -R branding/android-res/. android/app/src/main/res/
@@ -87,8 +93,6 @@ if [[ -f $PBX ]]; then
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-	<key>aps-environment</key>
-	<string>production</string>
 	<key>com.apple.developer.applesignin</key>
 	<array>
 		<string>Default</string>
@@ -96,6 +100,11 @@ if [[ -f $PBX ]]; then
 </dict>
 </plist>
 XML
+  # Push needs "Push Notifications" on the App ID, or signing fails; so only
+  # once the Firebase values for iOS are filled in.
+  if grep -Eq '"FIREBASE_IOS_APP_ID": *"[^"]+"' config/connected.json; then
+    perl -0pi -e 's#<dict>#<dict>\n\t<key>aps-environment</key>\n\t<string>production</string>#' ios/Runner/Runner.entitlements
+  fi
   if ! grep -q 'CODE_SIGN_ENTITLEMENTS' $PBX; then
     perl -pi -e 's#^(\s*)(INFOPLIST_FILE = Runner/Info.plist;)#$1CODE_SIGN_ENTITLEMENTS = Runner/Runner.entitlements;\n$1$2#' $PBX
   fi

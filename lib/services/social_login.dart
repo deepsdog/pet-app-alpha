@@ -9,6 +9,14 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 /// Must also be listed in Supabase > Authentication > URL Configuration.
 const mobileAuthCallback = 'com.qodetech.kumpaw://login-callback';
 
+/// Web address a sign-in returns to: the one it started from (kumpaw.id or
+/// the older kumpaw.pages.dev). The browser keeps the sign-in secret per
+/// address, so returning to another one can not complete the sign-in.
+String webAuthReturn([Uri? base]) {
+  final u = base ?? Uri.base;
+  return '${u.origin}${u.path}';
+}
+
 /// Providers enabled for this build, from the OAUTH_PROVIDERS define
 /// (comma separated, e.g. "google,facebook,apple"). A button is shown only
 /// for providers switched on in the Supabase dashboard, so users never hit
@@ -74,6 +82,37 @@ Future<void> signInWithAppleNative(SupabaseClient client) async {
   ].whereType<String>().where((s) => s.trim().isNotEmpty).join(' ');
   if (name.isNotEmpty) {
     await client.auth.updateUser(UserAttributes(data: {'full_name': name}));
+  }
+}
+
+/// True when Sign in with Apple is linked to [user], also next to other
+/// sign-in methods (Supabase links accounts with the same verified email).
+bool userHasAppleLogin(User? user) {
+  if (user == null) return false;
+  final providers = user.appMetadata['providers'];
+  return (providers is List && providers.contains('apple')) ||
+      (user.identities ?? const []).any((i) => i.provider == 'apple');
+}
+
+/// Asks Apple for a fresh authorization code and lets the apple-revoke Edge
+/// Function revoke the app's access with it. Apple tokens are never stored,
+/// which is why the sheet is shown again. Returns false when the user closed
+/// the sheet, the device is not an iPhone, or Apple/the server failed:
+/// account deletion must stay possible in all of those cases.
+Future<bool> revokeAppleNative(SupabaseClient client) async {
+  if (!isIosApp) return false;
+  try {
+    final credential = await SignInWithApple.getAppleIDCredential(
+      scopes: const [],
+    );
+    final res = await client.functions
+        .invoke('apple-revoke', body: {'code': credential.authorizationCode})
+        .timeout(const Duration(seconds: 40));
+    final data = res.data;
+    return data is Map && data['revoked'] == true;
+  } catch (e) {
+    debugPrint('Apple access not revoked: ${e.runtimeType}');
+    return false;
   }
 }
 
