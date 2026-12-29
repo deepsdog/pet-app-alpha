@@ -163,12 +163,9 @@ const stringsEn = <String, String>{
   'Gelar': 'Titles',
   'Gelar & prestasi': 'Titles & achievements',
   'Halo! Yuk gabung di Kumpaw, aplikasi komunitas pemilik hewan peliharaan. Cari teman sesama pecinta hewan, ikut komunitas, dan pamerkan anabulmu. Daftar gratis di sini: {0}': 'Hi! Join me on Kumpaw, the community app for pet owners. Find fellow pet lovers, join communities and show off your pets. Sign up free here: {0}',
-  'Halo, saya melihat pengumuman {0} yang hilang di Kumpaw.':
-      'Hi, I saw the announcement about {0} being lost on Kumpaw.',
   'Hanya di peta Anda, berupa area radius 10 m, bukan titik tepat. Tidak dikirim.':
       'Only on your map, as a 10 m radius area, not an exact point. Not sent.',
   'Hanya teman': 'Friends only',
-  'Hanya terlihat oleh pemilik.': 'Only visible to the owner.',
   'Hapus': 'Delete',
   'Akses Apple belum dicabut': 'Apple access not removed yet',
   'Akun Kumpaw tetap bisa dihapus. Setelah itu, cabut sendiri akses Kumpaw di iPhone: Pengaturan > nama Anda > Masuk dengan Apple, atau di account.apple.com.': 'Your Kumpaw account can still be deleted. Afterwards, remove Kumpaw yourself on your iPhone: Settings > your name > Sign in with Apple, or at account.apple.com.',
@@ -188,7 +185,6 @@ const stringsEn = <String, String>{
   'Hewan di foto/video ini': 'Pet in this photo/video',
   'Hewan yang hilang': 'Lost pet',
   'HILANG': 'LOST',
-  'Hubungi: {0}': 'Contact: {0}',
   'Ikan': 'Fish',
   'Induk': 'Dam',
   'Info komunitas': 'Community info',
@@ -199,8 +195,6 @@ const stringsEn = <String, String>{
   'Isi layanan': 'Enter a service',
   'Isi nama penanggung jawab.': 'Enter the name of the person in charge.',
   'Isi nama usaha.': 'Enter the business name.',
-  'Isi nomor WhatsApp/telepon atau matikan pilihannya.':
-      'Enter a WhatsApp/phone number or turn the option off.',
   'Izin kontak tidak diberikan.': 'Contacts permission not granted.',
   'Izin lokasi ditolak; periksa pengaturan': 'Location permission denied',
   'Izinkan': 'Allow',
@@ -362,10 +356,6 @@ const stringsEn = <String, String>{
   'Nama: {0} ({1}{2})': 'Name: {0} ({1}{2})',
   'Nanti saja': 'Later',
   'No. registrasi': 'Reg. no.',
-  'No. WhatsApp saya (opsional)': 'My WhatsApp no. (optional)',
-  'No. WhatsApp/telepon': 'WhatsApp/phone no.',
-  'No. WhatsApp/telepon (kosongkan untuk menyembunyikan)':
-      'WhatsApp/phone no. (leave empty to hide)',
   'Nomor contoh, tidak dapat dihubungi': 'Sample number, cannot be called',
   'Nomor mikrocip': 'Microchip number',
   'Nomor ini bukan nomor mikrocip yang sah. Pindai sekali lagi.':
@@ -389,8 +379,6 @@ const stringsEn = <String, String>{
   'Simpan nomor mikrocip?': 'Save the microchip number?',
   'Nomor mikrocip 9-23 huruf/angka': 'Microchip 9-23 letters/digits',
   'Nomor registrasi': 'Registration number',
-  'Nomor telepon tidak valid (8-15 angka).':
-      'Invalid phone number (8-15 digits).',
   'Nomor WhatsApp/telepon *': 'WhatsApp/phone number *',
   'Nomor WhatsApp/telepon tidak valid (contoh: 0812 3456 7890).':
       'Invalid WhatsApp/phone number (example: 0812 3456 7890).',
@@ -421,7 +409,6 @@ const stringsEn = <String, String>{
   'Pengumuman terlihat oleh semua pengguna Kumpaw yang masuk akun selama {0} hari (bisa diperpanjang). Tandai "Sudah ditemukan" bila hewan sudah pulang.': 'The announcement is visible to all signed-in Kumpaw users for {0} days (can be extended). Mark it "Found" once the pet is home.',
   'Pengumuman tidak lagi terlihat oleh pengguna lain.':
       'The announcement will no longer be visible to other users.',
-  'Pengumuman, foto, dan semua laporan "saya melihatnya" dihapus permanen.': 'The announcement, photo and all "I saw it" reports are permanently deleted.',
   'PENGUMUMAN: {0} HILANG': 'ANNOUNCEMENT: LOST {0}',
   'Perbarui dari lokasi saya': 'Refresh from my location',
   'Periksa, vaksin, dan perawatan medis':
@@ -522,7 +509,6 @@ const stringsEn = <String, String>{
       'Show microchip number to other users',
   'Tampilkan nomor registrasi ke pengguna lain':
       'Show registration number to other users',
-  'Tampilkan nomor WhatsApp/telepon saya': 'Show my WhatsApp/phone number',
   'Tanggal lahir tidak valid': 'Invalid birth date',
   'Tanggal lahir: -': 'Birth date: -',
   'Tanggal lahir: {0}': 'Birth date: {0}',
@@ -564,7 +550,6 @@ const stringsEn = <String, String>{
       'Visible (approximate area) until {0}:{1}, {2}/{3}',
   'Terlihat oleh orang sekitar & teman': 'Visible to nearby people & friends',
   'Terlihat oleh orang sekitar & teman?': 'Visible to nearby people & friends?',
-  'Terlihat oleh pengguna Kumpaw yang melihat pengumuman ini. Tanpa nomor, orang tetap bisa mengirim "Saya melihatnya" lewat aplikasi.': 'Visible to Kumpaw users who view this announcement. Without a number, people can still send "I saw it" through the app.',
   'Terlihat oleh semua pengguna Kumpaw di tab Jelajah.':
       'Visible to all Kumpaw users in the Explore tab.',
   'terlihat {0}': 'seen {0}',
@@ -1394,4 +1379,27 @@ const stringsEn = <String, String>{
   'Hanya di ponsel': 'On the phone only',
   'Komentar di unggahan saya': 'Comments on my posts',
   'Notifikasi ponsel dan email hanya memuat nama dan jenis kabarnya, bukan isi pesan atau keterangan unggahan.': 'Phone and email notifications only contain names and the kind of news, never message text or captions.',
+  'Blokir {0}': 'Block {0}',
+  'Anda dan {0} tidak bisa lagi saling melihat atau mengirim pesan.':
+      'You and {0} can no longer see or message each other.',
+  '{0} (pemilik)': '{0} (owner)',
+  'Chat pengumuman': 'Announcement chat',
+  'Terlihat oleh semua pengguna Kumpaw. Jangan tulis nomor telepon atau alamat rumah.': 'Visible to all Kumpaw users. Do not write phone numbers or home addresses.',
+  'Muat pesan sebelumnya': 'Load earlier messages',
+  'Belum ada pesan. Tulis bila Anda punya info, foto, atau lokasi.':
+      'No messages yet. Write if you have information, a photo or a location.',
+  'Belum ada pesan.': 'No messages yet.',
+  'Bagikan lokasi': 'Share a location',
+  'Lokasi ditandai.': 'Location marked.',
+  'Ketuk peta atau pakai lokasi Anda sekarang.':
+      'Tap the map or use your current location.',
+  'Titik ini terlihat oleh semua pengguna yang membuka pengumuman. Jangan tandai rumah Anda.': 'Everybody who opens the announcement can see this point. Do not mark your home.',
+  'Lampirkan lokasi': 'Attach location',
+  'Batas foto di chat tercapai. Coba lagi nanti.':
+      'The photo limit in this chat is reached. Try again later.',
+  'Pengumuman, foto, chat, dan semua laporan "saya melihatnya" dihapus permanen.': 'The announcement, photo, chat and all "I saw it" reports are permanently deleted.',
+  'Orang menghubungi Anda lewat chat di pengumuman ini: pesan, foto, dan lokasi. Nomor telepon tidak ditampilkan, jadi jangan tulis di keterangan.': 'People reach you in the chat of this announcement: messages, photos and locations. No phone number is shown, so do not write one in the description.',
+  '{0} pesan baru di pengumuman {1}.':
+      '{0} new messages on the announcement of {1}.',
+  '{0} menulis di pengumuman {1}.': '{0} wrote on the announcement of {1}.',
 };

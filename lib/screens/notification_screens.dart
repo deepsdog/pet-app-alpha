@@ -130,6 +130,10 @@ class _NoticeListState extends State<_NoticeList>
         n.actorName,
       ]),
       'sighting' => tr('{0} melaporkan melihat {1}.', [n.actorName, pet]),
+      'lost_chat' =>
+        n.events > 1
+            ? tr('{0} pesan baru di pengumuman {1}.', [n.events, pet])
+            : tr('{0} menulis di pengumuman {1}.', [n.actorName, pet]),
       'friend_request' => tr('{0} ingin berteman dengan Anda.', [n.actorName]),
       _ => tr('{0} menerima permintaan pertemanan Anda.', [n.actorName]),
     };

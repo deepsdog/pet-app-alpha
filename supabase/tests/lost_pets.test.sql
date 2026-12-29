@@ -93,7 +93,7 @@ select lives_ok($$select public.create_lost_pet_alert('aa000000-0000-0000-0000-0
   '  Dekat Taman Suropati, Menteng ', now() - interval '3 hours', 'Kucing putih, kalung merah', '0812-3456-7890',
   'a0000000-0000-0000-0000-00000000000a/l/1.jpg')$$, 'announcement created');
 select is((select area_text from public.lost_pets_near() where pet_name = 'Mochi'), 'Dekat Taman Suropati, Menteng', 'area text trimmed');
-select is((select contact_phone from public.lost_pets_near() where pet_name = 'Mochi'), '081234567890', 'phone cleaned to digits');
+select is((select contact_phone from public.lost_pets_near() where pet_name = 'Mochi'), null, 'a phone number from an older app is dropped (044)');
 select is((select round(area_lat::numeric, 6) from public.lost_pets_near() where pet_name = 'Mochi'), -6.195, 'latitude snapped to ~220 m cell centre');
 select is((select round(area_lng::numeric, 6) from public.lost_pets_near() where pet_name = 'Mochi'), 106.833, 'longitude snapped to ~220 m cell centre');
 select ok((select is_mine from public.lost_pets_near() where pet_name = 'Mochi'), 'owner sees it as own');
@@ -178,7 +178,7 @@ select throws_like($$select * from public.lost_pet_sightings(pg_temp.alert('Moch
 reset role;
 select pg_temp.act('a0000000-0000-0000-0000-00000000000a');
 select is((select note from public.lost_pet_sightings(pg_temp.alert('Mochi'))), 'Lihat kucing putih di warung', 'owner reads the sighting');
-select is((select contact_phone from public.lost_pet_sightings(pg_temp.alert('Mochi'))), '+62811222333', 'reporter contact kept');
+select is((select contact_phone from public.lost_pet_sightings(pg_temp.alert('Mochi'))), null, 'reporter number dropped (044)');
 select is((select round(lat::numeric, 6) from public.lost_pet_sightings(pg_temp.alert('Mochi'))), -6.1925, 'sighting location snapped to ~110 m');
 select is((select reporter_name from public.lost_pet_sightings(pg_temp.alert('Mochi'))), 'Cici', 'reporter named');
 select is((select sighting_count from public.lost_pets_near() where pet_name = 'Mochi'), 1::bigint, 'owner sees the sighting count');

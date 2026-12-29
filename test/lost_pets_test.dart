@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kumpaw/screens/connected.dart';
@@ -17,7 +19,6 @@ LostPetAlert sampleAlert({
   String id = 'l1',
   bool mine = false,
   String status = 'active',
-  String? phone = '081234567890',
   double? km = 2.5,
   int sightings = 0,
   bool friend = false,
@@ -37,7 +38,6 @@ LostPetAlert sampleAlert({
   createdAt: DateTime.now().subtract(const Duration(hours: 2)),
   status: status,
   description: 'Kalung merah',
-  contactPhone: phone,
   distanceKm: km,
   isMine: mine,
   isFriend: friend,
@@ -74,7 +74,6 @@ class FakeLost implements LostPetsBackend {
     String id, {
     required String areaText,
     String? description,
-    String? contactPhone,
   }) async => calls.add('update:$id');
   @override
   Future<void> resolve(String id, String outcome) async {
@@ -108,8 +107,7 @@ class FakeLost implements LostPetsBackend {
     String note, {
     double? lat,
     double? lng,
-    String? contactPhone,
-  }) async => calls.add('sighting:$id:$note:$lat:$lng:$contactPhone');
+  }) async => calls.add('sighting:$id:$note:$lat:$lng');
   @override
   Future<void> report(String id, String category, String? note) async =>
       calls.add('report:$id:$category');
@@ -120,6 +118,58 @@ class FakeLost implements LostPetsBackend {
     calls.add('clean');
     return 0;
   }
+
+  List<LostPetMessage> chat = [];
+  Object? sendError;
+  @override
+  Future<List<LostPetMessage>> messages(
+    String alertId, {
+    DateTime? before,
+  }) async {
+    calls.add('messages');
+    final rows = [
+      for (final m in chat)
+        if (before == null || m.createdAt.isBefore(before)) m,
+    ];
+    return rows.length <= lostChatPage
+        ? rows
+        : rows.sublist(rows.length - lostChatPage);
+  }
+
+  @override
+  Future<void> sendMessage(
+    String alertId, {
+    String body = '',
+    Uint8List? photoJpeg,
+    double? lat,
+    double? lng,
+  }) async {
+    if (sendError != null) throw sendError!;
+    calls.add('send:$alertId:$body:${photoJpeg != null}:$lat:$lng');
+    chat = [
+      ...chat,
+      LostPetMessage(
+        id: 'new${chat.length}',
+        authorId: 'me',
+        authorName: 'Saya',
+        body: body,
+        photoPath: photoJpeg == null ? null : 'me/m/1.jpg',
+        lat: lat,
+        lng: lng,
+        createdAt: DateTime.now(),
+        mine: true,
+        canDelete: true,
+      ),
+    ];
+  }
+
+  @override
+  Future<void> deleteMessage(String id) async => calls.add('deleteMessage:$id');
+  @override
+  Future<void> reportMessage(String id, String reason) async =>
+      calls.add('reportMessage:$id');
+  @override
+  Future<void> blockUser(String userId) async => calls.add('block:$userId');
 }
 
 Future<void> pumpScreen(WidgetTester tester, Widget w) async {
@@ -131,14 +181,6 @@ Future<void> pumpScreen(WidgetTester tester, Widget w) async {
 
 void main() {
   group('helpers', () {
-    test('cleanPhone keeps digits and a leading +', () {
-      expect(cleanPhone(' 0812-3456 7890 '), '081234567890');
-      expect(cleanPhone('+62 (811) 222.333'), '+62811222333');
-      expect(cleanPhone('   '), isNull);
-      expect(() => cleanPhone('call me'), throwsFormatException);
-      expect(() => cleanPhone('123'), throwsFormatException);
-    });
-
     test('WhatsApp link uses the international number', () {
       expect(
         whatsappUri('081234567890').toString(),
@@ -159,13 +201,9 @@ void main() {
       expect(m, contains('ANJING HILANG'));
       expect(m, contains('Bruno'));
       expect(m, contains('Dekat Taman Suropati'));
-      expect(m, contains('081234567890'));
       expect(m, isNot(contains('-6.19')));
       expect(m, isNot(contains('106.83')));
-      expect(
-        lostShareMessage(sampleAlert(phone: null)),
-        isNot(contains('Hubungi')),
-      );
+      expect(m, isNot(contains('Hubungi')));
     });
 
     test('row parsing and status', () {
@@ -322,14 +360,8 @@ void main() {
       find.byKey(const Key('lost-description')),
       'Kalung merah',
     );
-    await tapVisible(tester, find.byKey(const Key('lost-show-phone')));
-    await tester.enterText(find.byKey(const Key('lost-phone')), 'abc');
-    await tapVisible(tester, find.byKey(const Key('lost-submit')));
-    expect(find.textContaining('Nomor telepon tidak valid'), findsOneWidget);
-    await tester.enterText(
-      find.byKey(const Key('lost-phone')),
-      '0812-3456-7890',
-    );
+    expect(find.byKey(const Key('lost-chat-note')), findsOneWidget);
+    expect(find.textContaining('WhatsApp'), findsNothing);
     await tapVisible(tester, find.byKey(const Key('lost-photo')));
     await tapVisible(tester, find.byKey(const Key('lost-submit')));
 
@@ -338,33 +370,13 @@ void main() {
     expect(f.petId, 'pet1', reason: 'the only pet is preselected');
     expect(f.areaText, 'Dekat Taman Suropati');
     expect(f.description, 'Kalung merah');
-    expect(f.contactPhone, '081234567890');
     expect(f.lat, -6.20881);
     expect(f.photoJpeg, isNotNull);
     expect(f.photoJpeg!.length, lessThan(200000), reason: 're-encoded');
     expect(result, 'new');
   });
 
-  testWidgets('form: phone is not sent unless switched on', (tester) async {
-    final lost = FakeLost([]);
-    await pumpScreen(
-      tester,
-      LostPetFormScreen(
-        backend: PetsBackend(),
-        lost: lost,
-        locator: fakeGps,
-        picker: fakePicker,
-        mapsEnabled: false,
-      ),
-    );
-    await tapVisible(tester, find.byKey(const Key('lost-form-location')));
-    await tester.enterText(find.byKey(const Key('lost-area')), 'Cikini');
-    await tapVisible(tester, find.byKey(const Key('lost-submit')));
-    expect(lost.created!.contactPhone, isNull);
-    expect(lost.created!.photoJpeg, isNull);
-  });
-
-  testWidgets('someone else\'s announcement: sighting, WhatsApp, report', (
+  testWidgets('someone else\'s announcement: sighting, report, no phone', (
     tester,
   ) async {
     final lost = FakeLost([sampleAlert()]);
@@ -386,11 +398,11 @@ void main() {
     expect(lost.calls, isNot(contains('sightings:l1')), reason: 'owner only');
     expect(find.textContaining('±2,5 km dari Anda'), findsOneWidget);
 
-    await tapVisible(tester, find.byKey(const Key('lost-whatsapp')));
-    expect(opened.single.host, 'wa.me');
-    expect(opened.single.path, '/6281234567890');
+    expect(find.text('WhatsApp'), findsNothing);
+    expect(find.text('Telepon'), findsNothing);
 
     await tapVisible(tester, find.byKey(const Key('lost-sighting')));
+    expect(find.byType(TextField), findsNWidgets(2), reason: 'note and chat');
     await tester.tap(find.byKey(const Key('sighting-send')));
     await tester.pumpAndSettle();
     expect(
@@ -407,7 +419,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(
       lost.calls,
-      contains('sighting:l1:Di depan warung:-6.20881:106.84561:null'),
+      contains('sighting:l1:Di depan warung:-6.20881:106.84561'),
     );
     expect(find.textContaining('Laporan Anda terkirim'), findsOneWidget);
 
@@ -417,7 +429,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text(lostReportReasons.first.$2));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Kirim'));
+    await tester.tap(find.widgetWithText(FilledButton, 'Kirim'));
     await tester.pumpAndSettle();
     expect(lost.calls, contains('report:l1:fake'));
   });
