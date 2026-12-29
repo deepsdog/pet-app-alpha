@@ -29,7 +29,7 @@ String postAge(DateTime t, {DateTime? now}) {
   return full.substring(0, full.lastIndexOf(' ')); // date without the clock
 }
 
-void openOwner(BuildContext context, Backend backend, String ownerId) =>
+Future<void> openOwner(BuildContext context, Backend backend, String ownerId) =>
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => OwnerProfileScreen(

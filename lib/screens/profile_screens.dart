@@ -51,6 +51,9 @@ class ProfileView extends StatefulWidget {
 
 class ProfileViewState extends State<ProfileView> {
   OwnerProfile? profile;
+
+  /// Head of a closed profile: name and request status only (046).
+  OwnerProfile? stranger;
   PostStats stats = const PostStats(friends: null);
   FlashStatus flashStatus = const FlashStatus();
   int myLiveFlash = 0;
@@ -90,6 +93,12 @@ class ProfileViewState extends State<ProfileView> {
           status = friendlyError(e);
         });
       }
+      try {
+        final s = await api.suggestions?.closedProfile(widget.ownerId);
+        if (!mounted) return;
+        setState(() => stranger = s);
+        if (s != null) widget.onLoaded?.call(s);
+      } catch (_) {} // older server
     }
     final ps = posts;
     if (ps != null) {
@@ -191,6 +200,22 @@ class ProfileViewState extends State<ProfileView> {
         padding: const EdgeInsets.only(bottom: 24),
         children: [
           if (loading) const LinearProgressIndicator(),
+          if (closed && stranger != null && widget.actions != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+              child: Column(
+                key: const ValueKey('closed-profile'),
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    stranger!.displayName,
+                    style: Theme.of(context).textTheme.titleLarge,
+                  ),
+                  const SizedBox(height: 12),
+                  widget.actions!(stranger!, reload),
+                ],
+              ),
+            ),
           if (closed && ps != null) ...[
             Padding(
               padding: const EdgeInsets.all(16),

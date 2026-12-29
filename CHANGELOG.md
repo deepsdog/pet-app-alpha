@@ -1,5 +1,11 @@
 # Changelog
 
+## Belum dirilis — tambah teman dari Jelajah dan saran teman, 1.0.0+47 (2026-12-29)
+- Pak D (2026-12-29): "kalau saya buka foto dari explorer, lalu saya klik user nya, saya harusnya bisa add mereka sebagai friend, di kolom friend juga tambahkan friend suggestion dengan meunjukan pet mereka atau pet favorit mereka".
+- Profil yang masih tertutup kini menampilkan nama dan tombol **Tambah teman** bila orangnya punya unggahan publik. Profilnya baru terbuka setelah permintaan diterima.
+- Halaman Teman: **Saran teman** dengan hewan mereka dan kecocokan dengan Anda. Tanpa izin hanya nama dan hewan di unggahan publik yang tampil; foto profil, hewan lain, dan hewan kesukaan hanya bila orangnya menyalakan "Tampilkan hewan saya di saran teman" (bawaan mati).
+- Migration `046_friend_suggestions.sql` (juga di `setup_all.sql`). Kebijakan Privasi v1.22.
+
 ## Belum dirilis — semua pengguna bisa mengunggah foto apa saja, 1.0.0+46 (2026-12-29)
 - Pak D (2026-12-29): "masih banyak yang gak bisa upload foto, hilangkan saja dulu restriction, semua user bisa upload foto apa saja"; tombol Terbitkan abu-abu di iPhone.
 - Penyebab: tombol itu mati bagi pengguna yang belum menambahkan hewan (6 dari 11 akun). Menandai hewan kini tidak wajib; unggahan tanpa hewan menampilkan nama pemiliknya.

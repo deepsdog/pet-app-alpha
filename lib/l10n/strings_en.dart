@@ -62,7 +62,6 @@ const stringsEn = <String, String>{
   'Belum ada laporan. Bagikan pengumuman ke grup WhatsApp warga, komunitas, dan teman agar lebih banyak yang membantu.': 'No reports yet. Share the announcement in neighbourhood WhatsApp groups, communities and with friends so more people can help.',
   'Belum ada pesan. Sapa anggota lain! 👋':
       'No messages yet. Say hi to the other members! 👋',
-  'Belum ada teman. Cari lewat kontak di bawah atau temukan pemilik lain di Beranda. 🐾': 'No friends yet. Search via contacts below or find other owners on Home. 🐾',
   'Belum ada unggahan publik. Saat mengunggah, nyalakan "Publik" agar semua pengguna Kumpaw bisa melihatnya.': 'No public posts yet. When uploading, turn on "Public" so every Kumpaw user can see it.',
   'Belum dapat diterima': 'Not accepted yet',
   'Belum steril': 'Not neutered',
@@ -895,7 +894,7 @@ const stringsEn = <String, String>{
   'Disembunyikan: {0}': 'Hidden: {0}',
   'Semua hewan tampil': 'All animals are shown',
   'Hewan apa yang ingin Anda lihat?': 'Which animals do you want to see?',
-  'Hewan yang Anda suka tampil lebih dulu di Kabar teman dan Jelajah. Hewan yang tidak Anda suka tidak ditampilkan di sana. Pilihan ini hanya Anda yang melihatnya.': 'Animals you like come first in Friends and Explore. Animals you dislike are not shown there. Only you can see this choice.',
+  'Hewan yang Anda suka tampil lebih dulu di Kabar teman dan Jelajah. Hewan yang tidak Anda suka tidak ditampilkan di sana. Pilihan ini hanya Anda yang melihatnya, kecuali Anda menampilkannya di Saran teman.': 'Animals you like come first in Friends and Explore. Animals you dislike are not shown there. Only you can see this choice, unless you show it in Friend suggestions.',
   'Tidak suka': 'Dislike',
   'Biasa': 'Normal',
   'Sisakan minimal satu hewan yang tidak disembunyikan.':
@@ -1400,4 +1399,12 @@ const stringsEn = <String, String>{
   '{0} pesan baru di pengumuman {1}.':
       '{0} new messages on the announcement of {1}.',
   '{0} menulis di pengumuman {1}.': '{0} wrote on the announcement of {1}.',
+  'Belum ada teman. Lihat saran atau cari lewat kontak di bawah. 🐾':
+      'No friends yet. See the suggestions or search by contact below. 🐾',
+  'Saran teman': 'Friend suggestions',
+  'Cocok dengan Anda: {0}': 'In common with you: {0}',
+  'Belum ada saran. Pengguna yang punya unggahan publik akan muncul di sini.':
+      'No suggestions yet. Users with public posts will appear here.',
+  'Tampilkan hewan saya di saran teman': 'Show my pets in friend suggestions',
+  'Nama dan foto profil Anda, semua hewan Anda beserta fotonya, dan hewan kesukaan Anda terlihat oleh pengguna Kumpaw lain. Bila mati, hanya nama Anda dan hewan di unggahan publik Anda yang bisa muncul.': 'Your name and profile photo, all your pets with their photos, and your favourite animals are visible to other Kumpaw users. When off, only your name and the pets in your public posts can appear.',
 };
