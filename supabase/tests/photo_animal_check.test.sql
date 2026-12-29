@@ -3,6 +3,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 select no_plan();
+update private.settings set value = 1 where key = 'post_photo_check';
 
 create function pg_temp.act(uid uuid) returns void language plpgsql as $$
 begin

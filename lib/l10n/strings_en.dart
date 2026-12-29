@@ -62,7 +62,6 @@ const stringsEn = <String, String>{
   'Belum ada laporan. Bagikan pengumuman ke grup WhatsApp warga, komunitas, dan teman agar lebih banyak yang membantu.': 'No reports yet. Share the announcement in neighbourhood WhatsApp groups, communities and with friends so more people can help.',
   'Belum ada pesan. Sapa anggota lain! 👋':
       'No messages yet. Say hi to the other members! 👋',
-  'Belum ada teman. Cari lewat kontak di bawah atau temukan pemilik lain di Beranda. 🐾': 'No friends yet. Search via contacts below or find other owners on Home. 🐾',
   'Belum ada unggahan publik. Saat mengunggah, nyalakan "Publik" agar semua pengguna Kumpaw bisa melihatnya.': 'No public posts yet. When uploading, turn on "Public" so every Kumpaw user can see it.',
   'Belum dapat diterima': 'Not accepted yet',
   'Belum steril': 'Not neutered',
@@ -182,7 +181,6 @@ const stringsEn = <String, String>{
   'Hapus unggahan?': 'Delete post?',
   'Harga (Rp)': 'Price (IDR)',
   'Hewan': 'Pet',
-  'Hewan di foto/video ini': 'Pet in this photo/video',
   'Hewan yang hilang': 'Lost pet',
   'HILANG': 'LOST',
   'Ikan': 'Fish',
@@ -248,7 +246,7 @@ const stringsEn = <String, String>{
   'Ketentuan Merchant': 'Merchant Terms',
   'Keterangan (opsional)': 'Caption (optional)',
   'Ketuk peta untuk menandai area.': 'Tap the map to mark the area.',
-  'Khusus foto dan video hewan peliharaan. Foto harus memperlihatkan hewan: foto orang saja atau tempat saja ditolak otomatis, foto Anda bersama hewan boleh. Unggahan yang bukan hewan peliharaan, berisi kekerasan terhadap hewan, atau konten tidak pantas akan disembunyikan dan dapat dihapus. Lokasi dan data kamera dihapus otomatis sebelum diunggah. Video maks. {0} detik dan 20 MB.': 'Pet photos and videos only. A photo must show an animal: photos of only people or only a place are refused automatically, photos of you with an animal are fine. Posts that are not about pets, show animal cruelty, or contain inappropriate content will be hidden and may be removed. Location and camera data are removed automatically before upload. Videos max. {0} seconds and 20 MB.',
+  'Bagikan foto atau video apa saja; menandai hewan peliharaan tidak wajib. Kekerasan terhadap hewan dan konten tidak pantas akan disembunyikan dan dapat dihapus. Lokasi dan data kamera dihapus otomatis sebelum diunggah. Video maks. {0} detik dan 20 MB.': 'Share any photo or video; tagging a pet is optional. Animal cruelty and inappropriate content will be hidden and may be deleted. Location and camera data are removed automatically before upload. Videos max. {0} seconds and 20 MB.',
   'Kirim': 'Send',
   'Kirim ke pemilik': 'Send to owner',
   'Kirim komentar': 'Send comment',
@@ -433,8 +431,6 @@ const stringsEn = <String, String>{
       'Choose a photo or video of your pet below',
   'Pilih foto atau video dulu.': 'Choose a photo or video first.',
   'Pilih foto yang jelas': 'Choose a clear photo',
-  'Pilih hewan peliharaan yang ada di foto/video.':
-      'Choose the pet shown in the photo/video.',
   'Pilih hewan yang hilang.': 'Choose the lost pet.',
   'Pilih jenis pendaftar untuk mengunggah dokumen.':
       'Choose the applicant type to upload a document.',
@@ -501,7 +497,7 @@ const stringsEn = <String, String>{
   'Tambah pet': 'Add pet',
   'Tambah teman': 'Add friend',
   'Tambahkan hewan Anda dulu di Beranda.': 'Add your pet on Home first.',
-  'Tambahkan hewan peliharaan dulu di tab Beranda (bagian "Peliharaan saya"), lalu kembali ke sini.': 'Add a pet first in the Home tab ("My pets" section), then come back here.',
+  'Tanpa menandai hewan': 'No pet tagged',
   'Tampilkan kata sandi': 'Show password',
   'Tampilkan lokasi saya (area 10 m)': 'Show my location (10 m area)',
   'Tampilkan lokasi saya?': 'Show my location?',
@@ -898,7 +894,7 @@ const stringsEn = <String, String>{
   'Disembunyikan: {0}': 'Hidden: {0}',
   'Semua hewan tampil': 'All animals are shown',
   'Hewan apa yang ingin Anda lihat?': 'Which animals do you want to see?',
-  'Hewan yang Anda suka tampil lebih dulu di Kabar teman dan Jelajah. Hewan yang tidak Anda suka tidak ditampilkan di sana. Pilihan ini hanya Anda yang melihatnya.': 'Animals you like come first in Friends and Explore. Animals you dislike are not shown there. Only you can see this choice.',
+  'Hewan yang Anda suka tampil lebih dulu di Kabar teman dan Jelajah. Hewan yang tidak Anda suka tidak ditampilkan di sana. Pilihan ini hanya Anda yang melihatnya, kecuali Anda menampilkannya di Saran teman.': 'Animals you like come first in Friends and Explore. Animals you dislike are not shown there. Only you can see this choice, unless you show it in Friend suggestions.',
   'Tidak suka': 'Dislike',
   'Biasa': 'Normal',
   'Sisakan minimal satu hewan yang tidak disembunyikan.':
@@ -1348,6 +1344,7 @@ const stringsEn = <String, String>{
   'Notifikasi, {0} baru': 'Notifications, {0} new',
   'Atur notifikasi': 'Notification settings',
   'Kabar baru': 'News',
+  '{0} mengunggah kabar baru.': '{0} shared a new post.',
   '{0} mengunggah kabar baru tentang {1}.': '{0} shared a new post about {1}.',
   '{0} pesan baru di komunitas {1}.': '{0} new messages in {1}.',
   '{0} menulis di komunitas {1}.': '{0} wrote in {1}.',
@@ -1402,4 +1399,12 @@ const stringsEn = <String, String>{
   '{0} pesan baru di pengumuman {1}.':
       '{0} new messages on the announcement of {1}.',
   '{0} menulis di pengumuman {1}.': '{0} wrote on the announcement of {1}.',
+  'Belum ada teman. Lihat saran atau cari lewat kontak di bawah. 🐾':
+      'No friends yet. See the suggestions or search by contact below. 🐾',
+  'Saran teman': 'Friend suggestions',
+  'Cocok dengan Anda: {0}': 'In common with you: {0}',
+  'Belum ada saran. Pengguna yang punya unggahan publik akan muncul di sini.':
+      'No suggestions yet. Users with public posts will appear here.',
+  'Tampilkan hewan saya di saran teman': 'Show my pets in friend suggestions',
+  'Nama dan foto profil Anda, semua hewan Anda beserta fotonya, dan hewan kesukaan Anda terlihat oleh pengguna Kumpaw lain. Bila mati, hanya nama Anda dan hewan di unggahan publik Anda yang bisa muncul.': 'Your name and profile photo, all your pets with their photos, and your favourite animals are visible to other Kumpaw users. When off, only your name and the pets in your public posts can appear.',
 };

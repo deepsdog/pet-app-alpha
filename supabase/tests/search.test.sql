@@ -98,7 +98,7 @@ select is(pg_temp.people('lestari ana'), 'Ana Lestari:accepted', 'friend found w
 select is(pg_temp.people('budi'), '', 'not myself');
 select pg_temp.act('a0000000-0000-0000-0000-00000000000c');
 select is(pg_temp.people('ana'), '', 'stranger does not find a person without opt-in, even with public posts');
-select throws_like($$select public.request_connection('a0000000-0000-0000-0000-00000000000a')$$, 'Profile not available%', 'nor asks to connect');
+select throws_like($$select public.request_connection('a0000000-0000-0000-0000-00000000000d')$$, 'Profile not available%', 'nor asks to connect without a public post (046)');
 select ok(not public.can_read_search_avatar('a0000000-0000-0000-0000-00000000000a/avatar/1.jpg'), 'avatar closed');
 select pg_temp.act('a0000000-0000-0000-0000-00000000000e');
 select is(pg_temp.people('ana'), '', 'pending request does not make a person findable');

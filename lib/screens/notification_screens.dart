@@ -113,10 +113,10 @@ class _NoticeListState extends State<_NoticeList>
   String text(Notice n) {
     final community = n.communityName ?? '', pet = n.petName ?? '';
     return switch (n.kind) {
-      'friend_post' => tr('{0} mengunggah kabar baru tentang {1}.', [
-        n.actorName,
-        pet,
-      ]),
+      'friend_post' =>
+        pet.isEmpty
+            ? tr('{0} mengunggah kabar baru.', [n.actorName])
+            : tr('{0} mengunggah kabar baru tentang {1}.', [n.actorName, pet]),
       'community_post' =>
         n.events > 1
             ? tr('{0} pesan baru di komunitas {1}.', [n.events, community])

@@ -30,6 +30,7 @@ Kolom `media_path` menunjuk file di **Storage > pet-posts**; buka dari sana untu
 Laporan juga tercatat di tabel `reports` dengan awalan `[pet post <id>]`.
 
 ## Foto tanpa hewan
+Sejak migration 045 (2026-12-29) semua foto boleh dan menandai hewan tidak wajib; pemeriksaan otomatis mati.
 Sejak migration 028 foto diperiksa otomatis; lihat docs/ANIMAL_CHECK.md untuk menampilkan foto yang salah
 ditolak, mengubah ambang, atau mematikan pemeriksaan.
 

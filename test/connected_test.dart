@@ -10,6 +10,7 @@ import 'package:kumpaw/screens/services_screens.dart';
 import 'package:kumpaw/services/media.dart';
 import 'package:kumpaw/services/pet_details.dart';
 import 'package:kumpaw/services/lost_pets.dart';
+import 'package:kumpaw/services/friend_suggestions.dart';
 import 'package:kumpaw/services/search.dart';
 import 'package:kumpaw/services/pet_posts.dart';
 import 'package:kumpaw/services/live_location.dart';
@@ -38,6 +39,8 @@ class FakeBackend implements Backend {
   LostPetsBackend? lostPets;
   @override
   SearchBackend? search;
+  @override
+  SuggestionsBackend? suggestions;
   @override
   LiveLocationBackend? live;
   @override

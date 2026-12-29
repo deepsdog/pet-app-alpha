@@ -18,6 +18,7 @@ import '../services/media.dart';
 import '../services/pet_details.dart';
 import '../services/social.dart';
 import 'chip_scan_sheet.dart';
+import 'friend_suggestions_card.dart';
 import 'profile_screens.dart' show ProfileView;
 import 'safety_menu.dart';
 import '../l10n/language.dart';
@@ -27,8 +28,12 @@ import '../l10n/language_picker.dart';
 typedef PhotoPicker = Future<Uint8List?> Function();
 
 Future<Uint8List?> pickPhoto() async {
+  // Shrunk by the phone or browser itself: decoding a full 12-48 MP photo in
+  // Dart freezes the page for seconds, or runs out of memory on iPhones.
   final file = await ImagePicker().pickImage(
     source: ImageSource.gallery,
+    maxWidth: 1600,
+    maxHeight: 1600,
     requestFullMetadata: false,
   );
   return file?.readAsBytes();
@@ -614,6 +619,7 @@ class _FriendsTabState extends State<FriendsTab> with BusyMixin {
   StreamSubscription<void>? sub;
   Timer? timer;
   late final AppLifecycleListener lifecycle;
+  final suggestions = GlobalKey<FriendSuggestionsCardState>();
   Backend get api => widget.backend;
 
   @override
@@ -631,7 +637,10 @@ class _FriendsTabState extends State<FriendsTab> with BusyMixin {
   @override
   void didUpdateWidget(FriendsTab old) {
     super.didUpdateWidget(old);
-    if (widget.active && !old.active) refresh();
+    if (widget.active && !old.active) {
+      refresh();
+      suggestions.currentState?.load();
+    }
   }
 
   bool get _foreground {
@@ -669,7 +678,12 @@ class _FriendsTabState extends State<FriendsTab> with BusyMixin {
           const LanguageButton(),
           IconButton(
             tooltip: tr('Muat ulang'),
-            onPressed: busy ? null : () => run(load),
+            onPressed: busy
+                ? null
+                : () {
+                    run(load);
+                    suggestions.currentState?.load();
+                  },
             icon: const Icon(Icons.refresh),
           ),
         ],
@@ -719,7 +733,7 @@ class _FriendsTabState extends State<FriendsTab> with BusyMixin {
             if (friends.isEmpty)
               Text(
                 tr(
-                  'Belum ada teman. Cari lewat kontak di bawah atau temukan pemilik lain di Beranda. 🐾',
+                  'Belum ada teman. Lihat saran atau cari lewat kontak di bawah. 🐾',
                 ),
               ),
             ...friends.map(
@@ -756,6 +770,13 @@ class _FriendsTabState extends State<FriendsTab> with BusyMixin {
             ),
             // Below the friends list, with smaller buttons (Pak D 2026-12-27).
             const SizedBox(height: 16),
+            if (api.suggestions case final s?)
+              FriendSuggestionsCard(
+                key: suggestions,
+                backend: api,
+                suggestions: s,
+                onRequested: () => run(load),
+              ),
             FindFriendsCard(backend: api, onRequested: () => run(load)),
             InviteCard(open: widget.openUrl),
           ],

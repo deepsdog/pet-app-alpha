@@ -228,7 +228,7 @@ class _FeedPreferencesScreenState extends State<FeedPreferencesScreen> {
         const SizedBox(height: 6),
         Text(
           tr(
-            'Hewan yang Anda suka tampil lebih dulu di Kabar teman dan Jelajah. Hewan yang tidak Anda suka tidak ditampilkan di sana. Pilihan ini hanya Anda yang melihatnya.',
+            'Hewan yang Anda suka tampil lebih dulu di Kabar teman dan Jelajah. Hewan yang tidak Anda suka tidak ditampilkan di sana. Pilihan ini hanya Anda yang melihatnya, kecuali Anda menampilkannya di Saran teman.',
           ),
         ),
         const SizedBox(height: 12),
