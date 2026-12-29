@@ -8,7 +8,7 @@ Migration `042_notifications.sql`. An event (friend's post, community news, lost
 | Phone | `private.push_outbox` -> `send-push` -> Firebase (delivery only) -> Android / Apple Push | setup below done |
 | Email | `send-email` -> Resend | sender domain verified and `email_from` set |
 
-A community counts as one row until it is read, with at most one phone alert per 30 minutes; announcements and meet-ups (040) come one by one. Lost pets reach friends anywhere and people who share a map area within `lost_radius_km`. Both functions are called with a token that the migration creates in Vault (`push_hook_token`); the cron job `kumpaw-notify` retries every 5 minutes.
+A community counts as one row until it is read, with at most one phone alert per 30 minutes; announcements and meet-ups (040) come one by one. A lost-pet chat (044) also counts as one row, with at most one phone alert per 5 minutes, for the pet's owner and everybody who wrote in it. Lost pets reach friends anywhere and people who share a map area within `lost_radius_km`. Both functions are called with a token that the migration creates in Vault (`push_hook_token`); the cron job `kumpaw-notify` retries every 5 minutes.
 
 ## Email setup (once)
 1. Resend: add the domain `kumpaw.id` and put its DNS records (DKIM, SPF, MX for `send`) at the DNS host. The key in Vault `resend_api_key` is used.

@@ -1,6 +1,6 @@
 # Delete Your Kumpaw Account
 
-Version 1.20, effective from 28 December 2026. The Kumpaw app is operated by PT Qode Tech Indonesia.
+Version 1.21, effective from 29 December 2026. The Kumpaw app is operated by PT Qode Tech Indonesia.
 
 *This English text is a translation provided for convenience. If it differs from the Indonesian version, the Indonesian version prevails.*
 
@@ -22,7 +22,7 @@ Email **goodsamaritanscompany@gmail.com** with the subject "Delete Kumpaw accoun
 
 - Account, profile, profile photo, pets and their photos and videos.
 - Messages, community posts, friends and the area location you shared.
-- Pet posts, comments, reactions, saved posts, Flash photos and their archive, lost-pet announcements and their photos, and live location.
+- Pet posts, comments, reactions, saved posts, Flash photos and their archive, lost-pet announcements and their photos, your messages and photos in announcement chats, and live location.
 - Merchant applications and their ID/deed documents.
 - Sign in with Apple access (if used) is revoked from your Apple account.
 

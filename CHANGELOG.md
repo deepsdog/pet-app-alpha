@@ -1,5 +1,14 @@
 # Changelog
 
+## Belum dirilis — chat di pengumuman pet hilang, tanpa nomor telepon, 1.0.0+45 (2026-12-29)
+- Pak D (2026-12-29): "untuk pilihan kontak jangan masukan nomor telpon, tapi kolom chat di halaman announcement tersebut saja, setiap user bisa upload foto dan sharing google loc".
+- Setiap pengumuman pet hilang punya chat: pesan, foto, dan lokasi (titik di peta atau lokasi saat ini, dibuka di Google Maps). Semua pengguna yang masuk akun bisa membaca dan menulis selama pengumuman aktif.
+- Nomor telepon dihilangkan dari formulir pengumuman, halaman pengumuman, teks bagikan, dan "Saya melihatnya". Nomor pada pengumuman lama tidak lagi dikirim server, juga ke aplikasi lama.
+- Pengirim dan pemilik pet bisa menghapus pesan; pesan bisa dilaporkan (disembunyikan setelah 3 laporan) dan pengirimnya diblokir. Kata kasar ditolak.
+- Pemilik dan semua yang ikut menulis mendapat notifikasi (jenis "Pet hilang").
+- Migration `044_lost_pet_chat.sql` (juga di `setup_all.sql`), Edge Functions `cleanup-post-media`, `send-push`, `send-email`.
+- Kebijakan Privasi v1.21.
+
 ## Belum dirilis — tab Pengumuman, pet hilang terlihat semua pengguna, 1.0.0+44 (2026-12-28)
 - Pak D (2026-12-28): pengumuman anjing hilang tidak terlihat oleh pengguna lain; "sebaiknya ditambahkan tab di halaman utama"; "ketika masuk ada 2 pilihan lost pet announcement sama communities announcement".
 - Penyebab: hanya teman dan orang yang lokasinya diketahui dalam 10 km yang melihat pengumuman. Kini semua pengguna yang masuk akun melihat semua pengumuman aktif; milik teman dan yang dalam 10 km tampil lebih dulu. Notifikasi tetap hanya untuk teman dan orang sekitar.

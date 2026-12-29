@@ -1,6 +1,6 @@
 # Hapus Akun Kumpaw
 
-Versi 1.20, berlaku sejak 28 Desember 2026. Aplikasi Kumpaw dikelola oleh PT Qode Tech Indonesia.
+Versi 1.21, berlaku sejak 29 Desember 2026. Aplikasi Kumpaw dikelola oleh PT Qode Tech Indonesia.
 
 ## Cara menghapus akun di aplikasi
 
@@ -20,7 +20,7 @@ Kirim email ke **goodsamaritanscompany@gmail.com** dengan judul "Hapus akun Kump
 
 - Akun, profil, foto profil, data hewan beserta foto dan videonya.
 - Pesan, postingan komunitas, teman, dan lokasi area yang Anda bagikan.
-- Unggahan anabul, komentar, reaksi, unggahan tersimpan, Flash beserta arsipnya, pengumuman pet hilang beserta fotonya, dan lokasi live.
+- Unggahan anabul, komentar, reaksi, unggahan tersimpan, Flash beserta arsipnya, pengumuman pet hilang beserta fotonya, pesan dan foto Anda di chat pengumuman, dan lokasi live.
 - Pendaftaran merchant beserta dokumen KTP/akta.
 - Akses Sign in with Apple (bila dipakai) dicabut dari akun Apple Anda.
 

@@ -4,7 +4,7 @@
 export type Item = {
   kind:
     | "friend_post" | "community_post" | "community_announcement" | "community_event"
-    | "lost_pet" | "sighting" | "friend_request" | "friend_accepted";
+    | "lost_pet" | "sighting" | "lost_chat" | "friend_request" | "friend_accepted";
   actor: string;
   community?: string;
   events: number;
@@ -51,6 +51,10 @@ function line(i: Item, en: boolean): string {
         : `Pet hilang: ${p}, terakhir terlihat di sekitar ${i.area ?? "-"} (diumumkan ${a})`;
     case "sighting":
       return en ? `${a} reported seeing ${p}` : `${a} melaporkan melihat ${p}`;
+    case "lost_chat":
+      return en
+        ? `${i.events} new ${i.events === 1 ? "message" : "messages"} in the chat about ${p}`
+        : `${i.events} pesan baru di chat pengumuman ${p}`;
     case "friend_request":
       return en ? `${a} wants to be your friend` : `${a} ingin berteman dengan Anda`;
     case "friend_accepted":
@@ -61,7 +65,7 @@ function line(i: Item, en: boolean): string {
 export function buildEmail(job: EmailJob, s: Sender) {
   const en = job.locale === "en";
   const lines = job.items.map((i) => line(i, en));
-  const urgent = job.items.find((i) => i.kind === "sighting" || i.kind === "lost_pet");
+  const urgent = job.items.find((i) => i.kind === "sighting" || i.kind === "lost_pet" || i.kind === "lost_chat");
   // Header values must stay on one line.
   const subject = (urgent
     ? line(urgent, en)

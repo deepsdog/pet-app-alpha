@@ -1,6 +1,6 @@
 # Kumpaw Community Guidelines
 
-Version 1.20, effective from 28 December 2026.
+Version 1.21, effective from 29 December 2026.
 
 *This English text is a translation provided for convenience. If it differs from the Indonesian version, the Indonesian version prevails.*
 
@@ -30,7 +30,8 @@ Kumpaw is a place where animal lovers get to know each other, share and meet. Th
 
 - Only create announcements for your own pet that is really missing, with an honest photo and description. Mark it **Found** as soon as the pet is home.
 - Do not mark your home precisely; mark the nearest street or public place.
-- Using announcements or "I saw it" to defraud is prohibited, for example asking for ransom or a transfer before meeting. Meet in public places.
+- The chat on an announcement is visible to all users. Do not write phone numbers or home addresses, and do not mark anybody's home. Messages reported by 3 different users are hidden automatically until reviewed.
+- Using announcements, the chat or "I saw it" to defraud is prohibited, for example asking for ransom or a transfer before meeting. Meet in public places.
 - Announcements reported by 3 different users (reasons: fake/scam, not a pet, spam, other) are hidden automatically until reviewed.
 
 ## What is prohibited

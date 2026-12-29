@@ -22,7 +22,7 @@ Email **{{EMAIL}}** with the subject "Delete Kumpaw account" from your registere
 
 - Account, profile, profile photo, pets and their photos and videos.
 - Messages, community posts, friends and the area location you shared.
-- Pet posts, comments, reactions, saved posts, Flash photos and their archive, lost-pet announcements and their photos, and live location.
+- Pet posts, comments, reactions, saved posts, Flash photos and their archive, lost-pet announcements and their photos, your messages and photos in announcement chats, and live location.
 - Merchant applications and their ID/deed documents.
 - Sign in with Apple access (if used) is revoked from your Apple account.
 
