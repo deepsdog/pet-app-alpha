@@ -27,8 +27,12 @@ import '../l10n/language_picker.dart';
 typedef PhotoPicker = Future<Uint8List?> Function();
 
 Future<Uint8List?> pickPhoto() async {
+  // Shrunk by the phone or browser itself: decoding a full 12-48 MP photo in
+  // Dart freezes the page for seconds, or runs out of memory on iPhones.
   final file = await ImagePicker().pickImage(
     source: ImageSource.gallery,
+    maxWidth: 1600,
+    maxHeight: 1600,
     requestFullMetadata: false,
   );
   return file?.readAsBytes();

@@ -984,7 +984,10 @@ class _PostHeader extends StatelessWidget {
       style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
     ),
     subtitle: Text(
-      '${post.petName} • ${postAge(post.createdAt)}',
+      [
+        if (post.petId != null) post.petName,
+        postAge(post.createdAt),
+      ].join(' • '),
       style: const TextStyle(fontSize: 12, color: KumpawColors.inkSoft),
     ),
     trailing: Icon(
@@ -2046,12 +2049,6 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
       setState(() => status = tr('Pilih foto atau video dulu.'));
       return;
     }
-    if (petId == null) {
-      setState(
-        () => status = tr('Pilih hewan peliharaan yang ada di foto/video.'),
-      );
-      return;
-    }
     final err = validateText(caption.text, maxCaption);
     if (err != null) {
       setState(() => status = err);
@@ -2059,7 +2056,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
     }
     setState(() => status = tr('Mengunggah {0}…', [sizeLabel(m.bytes.length)]));
     await widget.posts.publishPost(
-      petId: petId!,
+      petId: petId,
       media: m,
       caption: caption.text,
       public: public,
@@ -2139,7 +2136,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                 padding: EdgeInsets.all(12),
                 child: Text(
                   tr(
-                    'Khusus foto dan video hewan peliharaan. Foto harus memperlihatkan hewan: foto orang saja atau tempat saja ditolak otomatis, foto Anda bersama hewan boleh. Unggahan yang bukan hewan peliharaan, berisi kekerasan terhadap hewan, atau konten tidak pantas akan disembunyikan dan dapat dihapus. Lokasi dan data kamera dihapus otomatis sebelum diunggah. Video maks. {0} detik dan 20 MB.',
+                    'Bagikan foto atau video apa saja; menandai hewan peliharaan tidak wajib. Kekerasan terhadap hewan dan konten tidak pantas akan disembunyikan dan dapat dihapus. Lokasi dan data kamera dihapus otomatis sebelum diunggah. Video maks. {0} detik dan 20 MB.',
                     [maxVideoSeconds],
                   ),
                   style: TextStyle(color: KumpawColors.labelText),
@@ -2198,21 +2195,14 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
               ],
             ),
             const SizedBox(height: 12),
-            if (list == null)
-              const LinearProgressIndicator()
-            else if (list.isEmpty)
-              Text(
-                tr(
-                  'Tambahkan hewan peliharaan dulu di tab Beranda (bagian "Peliharaan saya"), lalu kembali ke sini.',
-                ),
-              )
-            else
-              DropdownButton<String>(
+            // Optional: a post does not need a pet (migration 045).
+            if (list != null && list.isNotEmpty)
+              DropdownButton<String?>(
                 key: const ValueKey('post-pet'),
                 isExpanded: true,
-                hint: Text(tr('Hewan di foto/video ini')),
                 value: petId,
                 items: [
+                  DropdownMenuItem(child: Text(tr('Tanpa menandai hewan'))),
                   for (final p in list)
                     DropdownMenuItem(
                       value: '${p['id']}',
@@ -2262,7 +2252,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
               ),
             FilledButton.icon(
               key: const ValueKey('publish-post'),
-              onPressed: busy || list == null || list.isEmpty ? null : publish,
+              onPressed: busy ? null : publish,
               icon: const Icon(Icons.send_rounded),
               label: Text(tr('Terbitkan')),
             ),

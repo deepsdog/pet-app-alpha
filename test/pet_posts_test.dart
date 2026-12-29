@@ -138,7 +138,7 @@ class FakePosts implements PostsBackend {
   String? publishedPet, publishedCaption;
   @override
   Future<String> publishPost({
-    required String petId,
+    String? petId,
     required PreparedMedia media,
     String? caption,
     bool public = false,
@@ -566,7 +566,7 @@ void main() {
     expect(bar.selectedIndex, 4);
   });
 
-  testWidgets('upload a photo: pet required, caption sent', (tester) async {
+  testWidgets('upload a photo: pet chosen, caption sent', (tester) async {
     final posts = FakePosts([]);
     final api = PetsBackend()
       ..pets = [
@@ -578,7 +578,7 @@ void main() {
       CreatePostScreen(backend: api, posts: posts, photoPicker: fakePicker),
     );
     expect(
-      find.textContaining('Khusus foto dan video hewan peliharaan'),
+      find.textContaining('Bagikan foto atau video apa saja'),
       findsOneWidget,
     );
     await tester.tap(find.byKey(const ValueKey('pick-photo')));
@@ -587,10 +587,7 @@ void main() {
       find.byKey(const ValueKey('post-caption')),
       'Tidur siang',
     );
-    await tester.tap(find.byKey(const ValueKey('publish-post')));
-    await tester.pumpAndSettle();
-    expect(find.textContaining('Pilih hewan peliharaan'), findsOneWidget);
-    expect(posts.published, isNull);
+    expect(find.text('Tanpa menandai hewan'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('post-pet')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Bruno (Anjing)').last);
@@ -740,33 +737,26 @@ void main() {
     expect(find.textContaining('tetap bisa menerbitkannya'), findsOneWidget);
   });
 
-  testWidgets('no pets yet: cannot publish, told where to add one', (
-    tester,
-  ) async {
+  testWidgets('no pets yet: any photo can be published', (tester) async {
+    final posts = FakePosts([]);
     await pumpPage(
       tester,
       CreatePostScreen(
         backend: PetsBackend()..pets = [],
-        posts: FakePosts([]),
+        posts: posts,
         photoPicker: fakePicker,
       ),
     );
-    expect(
-      find.textContaining('Tambahkan hewan peliharaan dulu'),
-      findsOneWidget,
-    );
-    final button = tester.widget<ButtonStyleButton>(
-      find.ancestor(
-        of: find.text('Terbitkan'),
-        matching: find.bySubtype<ButtonStyleButton>(),
-      ),
-    );
-    expect(button.onPressed, isNull);
+    expect(find.byKey(const ValueKey('post-pet')), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('pick-photo')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('publish-post')));
+    await tester.pumpAndSettle();
+    expect(posts.published!.kind, 'photo');
+    expect(posts.publishedPet, isNull);
   });
 
-  testWidgets('post detail: like, comment, report as not a pet', (
-    tester,
-  ) async {
+  testWidgets('post detail: like, comment, report as spam', (tester) async {
     final posts = FakePosts([post()]);
     await pumpPage(
       tester,
@@ -789,11 +779,11 @@ void main() {
     expect(find.text('Hapus unggahan'), findsNothing, reason: 'not my post');
     await tester.tap(find.text('Laporkan'));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('reason-not_pet')));
+    await tester.tap(find.byKey(const ValueKey('reason-spam')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Kirim laporan'));
     await tester.pumpAndSettle();
-    expect(posts.calls, contains('report:p1:not_pet'));
+    expect(posts.calls, contains('report:p1:spam'));
     expect(find.textContaining('Laporan terkirim'), findsOneWidget);
   });
 

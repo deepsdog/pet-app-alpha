@@ -45,7 +45,10 @@ String postReactionEmoji(String code) {
 }
 
 class PetPost {
-  final String id, ownerId, ownerName, petId, petName, petSpecies, kind;
+  final String id, ownerId, ownerName, petName, petSpecies, kind;
+
+  /// Null when no pet is tagged; [petName] is then the owner's name (045).
+  final String? petId;
   final String mediaPath;
   final String? ownerAvatar, thumbPath, caption;
 
@@ -102,7 +105,7 @@ class PetPost {
     ownerId: '${r['owner_id']}',
     ownerName: '${r['owner_name']}',
     ownerAvatar: r['owner_avatar'] as String?,
-    petId: '${r['pet_id']}',
+    petId: r['pet_id'] as String?,
     petName: '${r['pet_name']}',
     petSpecies: '${r['pet_species']}',
     kind: '${r['kind']}',
@@ -339,9 +342,9 @@ class PostComment {
   );
 }
 
-/// Report reasons (code, label). "not_pet" enforces the pets-only rule.
+/// Report reasons (code, label). The server still accepts "not_pet" from older
+/// versions; posts no longer have to show a pet.
 List<(String, String)> get postReportReasons => <(String, String)>[
-  ('not_pet', tr('Bukan hewan peliharaan')),
   ('animal_cruelty', tr('Kekerasan / penyiksaan hewan')),
   ('nudity', tr('Pornografi / tidak senonoh')),
   ('violence', tr('Kekerasan atau konten berbahaya')),
@@ -459,8 +462,10 @@ abstract class PostsBackend {
 
   /// Seconds I looked at each post (post id → seconds, at most 50 posts).
   Future<void> recordViews(Map<String, int> seconds);
+
+  /// [petId] is optional (migration 045).
   Future<String> publishPost({
-    required String petId,
+    String? petId,
     required PreparedMedia media,
     String? caption,
     bool public = false,
@@ -638,7 +643,7 @@ class SupabasePosts implements PostsBackend {
 
   @override
   Future<String> publishPost({
-    required String petId,
+    String? petId,
     required PreparedMedia media,
     String? caption,
     bool public = false,

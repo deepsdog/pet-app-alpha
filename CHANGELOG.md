@@ -1,5 +1,12 @@
 # Changelog
 
+## Belum dirilis — semua pengguna bisa mengunggah foto apa saja, 1.0.0+46 (2026-12-29)
+- Pak D (2026-12-29): "masih banyak yang gak bisa upload foto, hilangkan saja dulu restriction, semua user bisa upload foto apa saja"; tombol Terbitkan abu-abu di iPhone.
+- Penyebab: tombol itu mati bagi pengguna yang belum menambahkan hewan (6 dari 11 akun). Menandai hewan kini tidak wajib; unggahan tanpa hewan menampilkan nama pemiliknya.
+- Foto diperkecil oleh ponsel atau browser sebelum diolah, supaya foto besar tidak membuat halaman macet.
+- Alasan laporan "Bukan hewan peliharaan" dihapus untuk unggahan. Pedoman Komunitas disesuaikan.
+- Migration `045_posts_without_pet.sql` (also in `setup_all.sql`); pemeriksaan foto hewan (028) tetap mati.
+
 ## Belum dirilis — chat di pengumuman pet hilang, tanpa nomor telepon, 1.0.0+45 (2026-12-29)
 - Pak D (2026-12-29): "untuk pilihan kontak jangan masukan nomor telpon, tapi kolom chat di halaman announcement tersebut saja, setiap user bisa upload foto dan sharing google loc".
 - Setiap pengumuman pet hilang punya chat: pesan, foto, dan lokasi (titik di peta atau lokasi saat ini, dibuka di Google Maps). Semua pengguna yang masuk akun bisa membaca dan menulis selama pengumuman aktif.
