@@ -1,6 +1,8 @@
 import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
 import 'package:flutter/material.dart';
 
+import 'wide_layout.dart';
+
 /// Page transitions for the whole app (Pak D 2026-12-27). Pushed pages get
 /// theirs from the theme ([kumpawPageTransitions]), so new screens that use
 /// MaterialPageRoute need no extra code. Pages swapped in place (bottom tabs,
@@ -13,10 +15,36 @@ const kumpawPageTransitions = PageTransitionsTheme(
     TargetPlatform.windows: KumpawPageTransitionsBuilder(),
     TargetPlatform.linux: KumpawPageTransitionsBuilder(),
     TargetPlatform.fuchsia: KumpawPageTransitionsBuilder(),
-    TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
-    TargetPlatform.macOS: CupertinoPageTransitionsBuilder(),
+    TargetPlatform.iOS: _NativeSlideBuilder(),
+    TargetPlatform.macOS: _NativeSlideBuilder(),
   },
 );
+
+/// Middle column on tablets and web. The first page (login, home) sets its own
+/// width, because home has the menu beside the column.
+Widget _column(PageRoute<Object?> route, BuildContext context, Widget child) =>
+    route.isFirst
+    ? child
+    : WidePage(sides: sidesOf(context, route.settings), child: child);
+
+class _NativeSlideBuilder extends CupertinoPageTransitionsBuilder {
+  const _NativeSlideBuilder();
+
+  @override
+  Widget buildTransitions<T>(
+    PageRoute<T> route,
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) => super.buildTransitions(
+    route,
+    context,
+    animation,
+    secondaryAnimation,
+    _column(route, context, child),
+  );
+}
 
 /// The new page glides in from the right as a rounded card while the page
 /// below it moves back a little. Closing a page plays it in reverse.
@@ -36,6 +64,7 @@ class KumpawPageTransitionsBuilder extends PageTransitionsBuilder {
     Animation<double> secondaryAnimation,
     Widget child,
   ) {
+    child = _column(route, context, child);
     // "Reduce motion" in the phone settings.
     if (MediaQuery.disableAnimationsOf(context)) return child;
     final enter = animation.drive(CurveTween(curve: Curves.easeOutCubic));

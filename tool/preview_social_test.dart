@@ -98,20 +98,22 @@ PostActivity act(String kind, String name, int hours, {String? body}) =>
       isNew: hours < 5,
     );
 
+Future<void> loadPreviewFonts() async {
+  await loadFont('Nunito', [
+    for (final w in [400, 600, 700, 800]) 'assets/fonts/Nunito-$w.ttf',
+  ]);
+  await loadFont('Fredoka', [
+    for (final w in [500, 600, 700]) 'assets/fonts/Fredoka-$w.ttf',
+  ]);
+  await loadFont('MaterialIcons', [
+    '${Platform.environment['FLUTTER_ROOT'] ?? '/opt/flutter'}/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf',
+  ]);
+  const emoji = '/usr/share/fonts/truetype/noto/NotoColorEmoji.ttf';
+  if (File(emoji).existsSync()) await loadFont('Emoji', [emoji]);
+}
+
 void main() {
-  setUpAll(() async {
-    await loadFont('Nunito', [
-      for (final w in [400, 600, 700, 800]) 'assets/fonts/Nunito-$w.ttf',
-    ]);
-    await loadFont('Fredoka', [
-      for (final w in [500, 600, 700]) 'assets/fonts/Fredoka-$w.ttf',
-    ]);
-    await loadFont('MaterialIcons', [
-      '${Platform.environment['FLUTTER_ROOT'] ?? '/opt/flutter'}/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf',
-    ]);
-    const emoji = '/usr/share/fonts/truetype/noto/NotoColorEmoji.ttf';
-    if (File(emoji).existsSync()) await loadFont('Emoji', [emoji]);
-  });
+  setUpAll(loadPreviewFonts);
 
   Widget app(bool suggestions) {
     final theme = kumpawTheme();

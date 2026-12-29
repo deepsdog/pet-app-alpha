@@ -12,6 +12,7 @@ import '../services/flash.dart';
 import '../services/kata_kasar.dart';
 import '../services/social.dart' show validateText;
 import '../theme.dart';
+import '../wide_layout.dart';
 import 'connected.dart' show ReportDialog;
 import 'paw.dart';
 import 'social_screens.dart';
@@ -176,6 +177,7 @@ class FlashRowState extends State<FlashRow> {
   Future<void> openFriend(FlashTrayItem t) async {
     await Navigator.of(context).push<void>(
       MaterialPageRoute(
+        settings: darkSides,
         builder: (_) => FlashViewerScreen(
           backend: widget.backend,
           flash: widget.flash,

@@ -13,6 +13,7 @@ import '../services/social.dart';
 import '../services/video_meta.dart';
 import '../services/video_pick.dart';
 import '../theme.dart';
+import '../wide_layout.dart';
 import 'feed_preferences_screen.dart';
 import 'feed_scroll.dart';
 import 'flash_screens.dart';
@@ -1372,7 +1373,15 @@ class _PostVideoState extends State<PostVideo> {
         ),
       );
     }
-    return VideoSurface(ctrl);
+    // Upright videos in the wide layout would be taller than the screen.
+    return isWide(context)
+        ? ConstrainedBox(
+            constraints: BoxConstraints(
+              maxHeight: MediaQuery.sizeOf(context).height * .7,
+            ),
+            child: Center(child: VideoSurface(ctrl)),
+          )
+        : VideoSurface(ctrl);
   }
 }
 

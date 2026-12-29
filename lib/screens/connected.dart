@@ -15,6 +15,7 @@ import '../services/commerce.dart'
         merchantsLiveDefault;
 import '../theme.dart';
 import '../transitions.dart';
+import '../wide_layout.dart';
 import '../services/discovery_logic.dart';
 import '../services/social.dart';
 import '../services/policy_consent.dart';
@@ -76,11 +77,13 @@ class ConnectedGate extends StatelessWidget {
       stream: db.auth.onAuthStateChange,
       builder: (context, snap) {
         final user = db.auth.currentUser;
-        if (user == null) return const Login();
+        if (user == null) return const WidePage(child: Login());
         // Opened from a "reset password" email: ask for the new password first.
         if (snap.data?.event == AuthChangeEvent.passwordRecovery) {
-          return NewPasswordScreen(
-            save: (p) => db.auth.updateUser(UserAttributes(password: p)),
+          return WidePage(
+            child: NewPasswordScreen(
+              save: (p) => db.auth.updateUser(UserAttributes(password: p)),
+            ),
           );
         }
         final backend = SupabaseBackend(db, user.id);
@@ -595,57 +598,118 @@ class _ConnectedHomeState extends State<ConnectedHome> {
       0,
       pages.length - 1,
     );
+    final menu = <_MenuItem>[
+      if (posts != null)
+        (
+          icon: Icons.pets_outlined,
+          selected: Icons.pets_rounded,
+          label: tr('Anabul'),
+          tooltip: null,
+        ),
+      (
+        icon: Icons.chat_bubble_outline_rounded,
+        selected: Icons.chat_bubble_rounded,
+        label: tr('Teman'),
+        tooltip: null,
+      ),
+      (
+        icon: Icons.groups_outlined,
+        selected: Icons.groups_rounded,
+        label: tr('Komunitas'),
+        tooltip: null,
+      ),
+      (
+        icon: Icons.campaign_outlined,
+        selected: Icons.campaign_rounded,
+        label: tr('Info'),
+        tooltip: tr('Pengumuman'),
+      ),
+      (
+        icon: Icons.storefront_outlined,
+        selected: Icons.storefront_rounded,
+        label: tr('Layanan'),
+        tooltip: null,
+      ),
+      (
+        icon: Icons.home_outlined,
+        selected: Icons.home_rounded,
+        label: tr('Beranda'),
+        tooltip: null,
+      ),
+    ];
+    final screen = MediaQuery.sizeOf(context);
+    final side = useSideMenu(screen), extended = screen.width >= 1100;
+    void select(int v) => setState(() => tab = v);
     return PushHost(
       backend: widget.backend,
       picker: widget.picker,
       locator: widget.locator,
       child: Scaffold(
-        body: PageSwitch(
-          page: selected,
-          child: IndexedStack(index: selected, children: pages),
-        ),
-        bottomNavigationBar: NavigationBar(
-          selectedIndex: selected,
-          onDestinationSelected: (v) => setState(() => tab = v),
-          destinations: [
-            if (posts != null)
-              NavigationDestination(
-                icon: Icon(Icons.pets_outlined),
-                selectedIcon: Icon(Icons.pets_rounded),
-                label: tr('Anabul'),
+        body: Row(
+          children: [
+            if (side)
+              // Its own scroll view: a low window never hides a tab.
+              NavigationRail(
+                scrollable: true,
+                extended: extended,
+                minExtendedWidth: 200,
+                labelType: extended
+                    ? NavigationRailLabelType.none
+                    : NavigationRailLabelType.all,
+                selectedIndex: selected,
+                onDestinationSelected: select,
+                destinations: [
+                  for (final m in menu)
+                    NavigationRailDestination(
+                      icon: Icon(m.icon),
+                      selectedIcon: Icon(m.selected),
+                      label: Text(m.label),
+                    ),
+                ],
               ),
-            NavigationDestination(
-              icon: Icon(Icons.chat_bubble_outline_rounded),
-              selectedIcon: Icon(Icons.chat_bubble_rounded),
-              label: tr('Teman'),
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.groups_outlined),
-              selectedIcon: Icon(Icons.groups_rounded),
-              label: tr('Komunitas'),
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.campaign_outlined),
-              selectedIcon: Icon(Icons.campaign_rounded),
-              label: tr('Info'),
-              tooltip: tr('Pengumuman'),
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.storefront_outlined),
-              selectedIcon: Icon(Icons.storefront_rounded),
-              label: tr('Layanan'),
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.home_outlined),
-              selectedIcon: Icon(Icons.home_rounded),
-              label: tr('Beranda'),
+            // The key keeps the tabs alive when the menu moves.
+            Expanded(
+              key: const ValueKey('tabs'),
+              // Without the menu below, the system bar is under the tabs.
+              child: SafeArea(
+                top: false,
+                left: false,
+                child: PageSwitch(
+                  page: selected,
+                  child: WidePage(
+                    child: IndexedStack(index: selected, children: pages),
+                  ),
+                ),
+              ),
             ),
           ],
         ),
+        bottomNavigationBar: side
+            ? null
+            : NavigationBar(
+                selectedIndex: selected,
+                onDestinationSelected: select,
+                destinations: [
+                  for (final m in menu)
+                    NavigationDestination(
+                      icon: Icon(m.icon),
+                      selectedIcon: Icon(m.selected),
+                      label: m.label,
+                      tooltip: m.tooltip,
+                    ),
+                ],
+              ),
       ),
     );
   }
 }
+
+typedef _MenuItem = ({
+  IconData icon,
+  IconData selected,
+  String label,
+  String? tooltip,
+});
 
 class HomeTab extends StatefulWidget {
   final Backend backend;

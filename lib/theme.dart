@@ -76,6 +76,13 @@ class SmallFilledButton extends StatelessWidget {
   );
 }
 
+const _railLabel = TextStyle(
+  fontFamily: _body,
+  fontWeight: FontWeight.w700,
+  fontSize: 13,
+  color: KumpawColors.ink,
+);
+
 ThemeData kumpawTheme() {
   final scheme = ColorScheme.fromSeed(
     seedColor: KumpawColors.sun,
@@ -252,6 +259,15 @@ ThemeData kumpawTheme() {
           fontSize: 11,
         ),
       ),
+    ),
+    // The same menu on tablets and web, on the left.
+    navigationRailTheme: NavigationRailThemeData(
+      backgroundColor: Colors.white,
+      indicatorColor: KumpawColors.peach,
+      selectedIconTheme: const IconThemeData(color: KumpawColors.ink),
+      unselectedIconTheme: const IconThemeData(color: KumpawColors.inkSoft),
+      selectedLabelTextStyle: _railLabel,
+      unselectedLabelTextStyle: _railLabel,
     ),
     listTileTheme: const ListTileThemeData(
       shape: RoundedRectangleBorder(

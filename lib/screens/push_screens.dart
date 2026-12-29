@@ -5,6 +5,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../l10n/language.dart';
+import '../wide_layout.dart';
 import '../services/backend.dart';
 import '../services/community.dart';
 import '../services/push.dart';
@@ -178,7 +179,12 @@ Future<void> openNotification(
     return;
   }
   final s = screen;
-  await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => s));
+  await Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      settings: s is FlashViewerScreen ? darkSides : null,
+      builder: (_) => s,
+    ),
+  );
 }
 
 Future<Widget?> _screenFor(
