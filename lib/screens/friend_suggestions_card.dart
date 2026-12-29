@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import '../l10n/language.dart';
 import '../services/backend.dart';
 import '../services/friend_suggestions.dart';
-import '../services/pet_posts.dart';
 import '../theme.dart';
 import 'pet_posts_screens.dart' show PostImage;
 import 'social_feed_screens.dart' show openOwner;
