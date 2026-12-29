@@ -13,6 +13,10 @@
 - Alasan laporan "Bukan hewan peliharaan" dihapus untuk unggahan. Pedoman Komunitas disesuaikan.
 - Migration `045_posts_without_pet.sql` (also in `setup_all.sql`); pemeriksaan foto hewan (028) tetap mati.
 
+## Belum dirilis — pesan galat kode WhatsApp (2026-12-28)
+- Uji kode pertama ditolak Meta (kode 10, izin) dan aplikasi menampilkan "Akun tidak dapat diproses". Penyebab teks itu: Supabase Auth mengabaikan isi jawaban hook yang status HTTP-nya bukan 200. `send-otp` kini menjawab 200 dengan isi galat, sehingga "Kode tidak dapat dikirim" dan "Batas kode tercapai" sampai ke pengguna.
+- Log `send-otp` mencatat subcode dan trace Meta; `WHATSAPP_ACCOUNT_ID` (opsional) menentukan akun pengirim.
+
 ## Belum dirilis — chat di pengumuman pet hilang, tanpa nomor telepon, 1.0.0+45 (2026-12-29)
 - Pak D (2026-12-29): "untuk pilihan kontak jangan masukan nomor telpon, tapi kolom chat di halaman announcement tersebut saja, setiap user bisa upload foto dan sharing google loc".
 - Setiap pengumuman pet hilang punya chat: pesan, foto, dan lokasi (titik di peta atau lokasi saat ini, dibuka di Google Maps). Semua pengguna yang masuk akun bisa membaca dan menulis selama pengumuman aktif.
