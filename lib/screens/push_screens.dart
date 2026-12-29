@@ -154,7 +154,8 @@ class _PushHostState extends State<PushHost> {
 
 bool onScreen(PushEvent e) =>
     (e.kind == 'message' && ChatScreen.openWith == e.actorId) ||
-    (e.communityId != null && CommunityChatScreen.openId == e.communityId);
+    (e.communityId != null && CommunityChatScreen.openId == e.communityId) ||
+    (e.kind == 'lost_chat' && LostPetDetailScreen.openId == e.ref);
 
 /// Opens what the notification is about, or says that it is gone.
 Future<void> openNotification(
@@ -236,13 +237,15 @@ Future<Widget?> _screenFor(
             mine.where((c) => c.id == id).firstOrNull ??
             Community(id: id, name: e.communityName ?? '', isMember: true),
       );
-    case 'sighting' || 'lost_pet':
+    case 'sighting' || 'lost_pet' || 'lost_chat':
       final lost = api.lostPets;
       if (lost == null || e.ref == null) return null;
       return LostPetDetailScreen(
         lost: lost,
         alert: await lost.alert(e.ref!),
         locator: locator,
+        picker: picker,
+        openChat: e.kind == 'lost_chat',
       );
   }
   return null;

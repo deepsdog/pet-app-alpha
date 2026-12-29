@@ -1,6 +1,6 @@
 # Kumpaw Child Safety Standards
 
-Version 1.20, effective from 28 December 2026. The Kumpaw app is operated by PT Qode Tech Indonesia.
+Version 1.21, effective from 29 December 2026. The Kumpaw app is operated by PT Qode Tech Indonesia.
 
 *This English text is a translation provided for convenience. If it differs from the Indonesian version, the Indonesian version prevails.*
 

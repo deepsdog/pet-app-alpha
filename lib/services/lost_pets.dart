@@ -1,9 +1,11 @@
-// Lost-pet announcements ("Pengumuman pet hilang", 0.6.2, migration 015).
+// Lost-pet announcements ("Pengumuman pet hilang", migration 016) and their
+// chat (044). No phone numbers: people reach the owner in the chat.
 import 'dart:typed_data';
 
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../l10n/language.dart' show tr;
+import 'pet_posts.dart' show PostMediaError;
 
 const lostPetsBucket = 'lost-pets';
 
@@ -12,11 +14,13 @@ const lostRadiusKm = 10;
 const maxLostDescription = 500;
 const maxSightingNote = 300;
 const lostActiveDays = 30;
+const maxLostMessage = 1000;
+const lostChatPage = 50;
 
 class LostPetAlert {
   final String id, ownerId, ownerName, petId, petName, species, areaText;
   final String status; // active | found | closed
-  final String? breed, photoPath, description, contactPhone;
+  final String? breed, photoPath, description;
 
   /// Centre of the ~220 m area where the pet was last seen (never a point).
   final double areaLat, areaLng;
@@ -43,7 +47,6 @@ class LostPetAlert {
     this.breed,
     this.photoPath,
     this.description,
-    this.contactPhone,
     this.distanceKm,
     this.isMine = false,
     this.isFriend = false,
@@ -75,7 +78,6 @@ class LostPetAlert {
     areaText: '${r['area_text']}',
     lastSeenAt: DateTime.parse('${r['last_seen_at']}'),
     description: r['description'] as String?,
-    contactPhone: r['contact_phone'] as String?,
     status: r['status'] as String? ?? 'active',
     expiresAt: DateTime.parse('${r['expires_at']}'),
     createdAt: DateTime.parse('${r['created_at']}'),
@@ -90,6 +92,8 @@ class LostPetAlert {
 class LostPetSighting {
   final String id, reporterId, reporterName, note;
   final double? lat, lng;
+
+  /// Only on sightings from before 044; new ones have none.
   final String? contactPhone;
   final DateTime seenAt, createdAt;
   const LostPetSighting({
@@ -116,6 +120,43 @@ class LostPetSighting {
   );
 }
 
+/// One message in the chat of an announcement.
+class LostPetMessage {
+  final String id, authorId, authorName, body;
+  final String? photoPath;
+  final double? lat, lng;
+  final DateTime createdAt;
+  final bool mine, byOwner, hidden, canDelete;
+  const LostPetMessage({
+    required this.id,
+    required this.authorId,
+    required this.authorName,
+    required this.createdAt,
+    this.body = '',
+    this.photoPath,
+    this.lat,
+    this.lng,
+    this.mine = false,
+    this.byOwner = false,
+    this.hidden = false,
+    this.canDelete = false,
+  });
+  factory LostPetMessage.fromRow(Map<String, dynamic> r) => LostPetMessage(
+    id: '${r['id']}',
+    authorId: '${r['author']}',
+    authorName: '${r['author_name']}',
+    body: r['body'] as String? ?? '',
+    photoPath: r['photo_path'] as String?,
+    lat: (r['lat'] as num?)?.toDouble(),
+    lng: (r['lng'] as num?)?.toDouble(),
+    createdAt: DateTime.parse('${r['created_at']}'),
+    mine: r['mine'] == true,
+    byOwner: r['by_owner'] == true,
+    hidden: r['hidden'] == true,
+    canDelete: r['can_delete'] == true,
+  );
+}
+
 /// Report reasons (code, label).
 List<(String, String)> get lostReportReasons => <(String, String)>[
   ('fake', tr('Palsu / penipuan (mis. minta uang)')),
@@ -129,7 +170,7 @@ class LostPetForm {
   final String petId, areaText;
   final double lat, lng;
   final DateTime lastSeenAt;
-  final String? description, contactPhone;
+  final String? description;
   final Uint8List? photoJpeg; // already re-encoded (no EXIF/GPS)
   const LostPetForm({
     required this.petId,
@@ -138,21 +179,8 @@ class LostPetForm {
     required this.lng,
     required this.lastSeenAt,
     this.description,
-    this.contactPhone,
     this.photoJpeg,
   });
-}
-
-/// Digits with an optional leading "+", or null when empty. Throws
-/// [FormatException] for anything that is not an 8-15 digit number.
-String? cleanPhone(String? input) {
-  if (input == null) return null;
-  final d = input.trim().replaceAll(RegExp(r'[\s\-().]'), '');
-  if (d.isEmpty) return null;
-  if (!RegExp(r'^\+?[0-9]{8,15}$').hasMatch(d)) {
-    throw FormatException(tr('Nomor telepon tidak valid (8-15 angka).'));
-  }
-  return d;
 }
 
 /// WhatsApp link for an Indonesian or international number:
@@ -235,7 +263,6 @@ String lostShareMessage(LostPetAlert a, {String appUrl = 'https://kumpaw.id'}) {
   if ((a.description ?? '').isNotEmpty) {
     b.writeln(tr('Ciri-ciri: {0}', [a.description]));
   }
-  if (a.contactPhone != null) b.writeln(tr('Hubungi: {0}', [a.contactPhone]));
   b.write(tr('Lihat foto & kabari pemilik lewat Kumpaw: {0}', [appUrl]));
   return b.toString();
 }
@@ -253,22 +280,28 @@ abstract class LostPetsBackend {
     String id, {
     required String areaText,
     String? description,
-    String? contactPhone,
   });
   Future<void> resolve(String id, String outcome); // found | closed
   Future<void> extend(String id);
   Future<void> delete(String id);
   Future<List<LostPetSighting>> sightings(String id);
-  Future<void> addSighting(
-    String id,
-    String note, {
-    double? lat,
-    double? lng,
-    String? contactPhone,
-  });
+  Future<void> addSighting(String id, String note, {double? lat, double? lng});
   Future<void> report(String id, String category, String? note);
   Future<String?> photoUrl(String? path);
   Future<int> cleanOrphans();
+
+  /// The newest [lostChatPage] messages (before a time), oldest first.
+  Future<List<LostPetMessage>> messages(String alertId, {DateTime? before});
+  Future<void> sendMessage(
+    String alertId, {
+    String body = '',
+    Uint8List? photoJpeg,
+    double? lat,
+    double? lng,
+  });
+  Future<void> deleteMessage(String id);
+  Future<void> reportMessage(String id, String reason);
+  Future<void> blockUser(String userId);
 }
 
 class SupabaseLostPets implements LostPetsBackend {
@@ -311,7 +344,7 @@ class SupabaseLostPets implements LostPetsBackend {
           ),
         );
       }
-      return '${await db.rpc('create_lost_pet_alert', params: {'pet': f.petId, 'lat': f.lat, 'lng': f.lng, 'area_text': f.areaText.trim(), 'last_seen_at': f.lastSeenAt.toUtc().toIso8601String(), 'description': f.description?.trim(), 'contact_phone': f.contactPhone, 'photo_path': path})}';
+      return '${await db.rpc('create_lost_pet_alert', params: {'pet': f.petId, 'lat': f.lat, 'lng': f.lng, 'area_text': f.areaText.trim(), 'last_seen_at': f.lastSeenAt.toUtc().toIso8601String(), 'description': f.description?.trim(), 'photo_path': path})}';
     } catch (_) {
       if (path != null) {
         try {
@@ -327,14 +360,13 @@ class SupabaseLostPets implements LostPetsBackend {
     String id, {
     required String areaText,
     String? description,
-    String? contactPhone,
   }) => db.rpc(
     'update_lost_pet_alert',
     params: {
       'alert': id,
       'area_text': areaText.trim(),
       'description': description?.trim(),
-      'contact_phone': contactPhone,
+      'contact_phone': null, // still a parameter of 016
     },
   );
 
@@ -371,16 +403,9 @@ class SupabaseLostPets implements LostPetsBackend {
     String note, {
     double? lat,
     double? lng,
-    String? contactPhone,
   }) => db.rpc(
     'add_lost_pet_sighting',
-    params: {
-      'alert': id,
-      'note': note.trim(),
-      'lat': lat,
-      'lng': lng,
-      'contact_phone': contactPhone,
-    },
+    params: {'alert': id, 'note': note.trim(), 'lat': lat, 'lng': lng},
   );
 
   @override
@@ -412,4 +437,89 @@ class SupabaseLostPets implements LostPetsBackend {
     await db.storage.from(lostPetsBucket).remove(names);
     return names.length;
   }
+
+  @override
+  Future<List<LostPetMessage>> messages(
+    String alertId, {
+    DateTime? before,
+  }) async => List<Map<String, dynamic>>.from(
+    await db.rpc(
+      'lost_pet_messages',
+      params: {
+        'alert': alertId,
+        'max_rows': lostChatPage,
+        'before': before?.toUtc().toIso8601String(),
+      },
+    ) as List,
+  ).map(LostPetMessage.fromRow).toList();
+
+  @override
+  Future<void> sendMessage(
+    String alertId, {
+    String body = '',
+    Uint8List? photoJpeg,
+    double? lat,
+    double? lng,
+  }) async {
+    final bucket = db.storage.from(lostPetsBucket);
+    String? path;
+    if (photoJpeg != null) {
+      path = '$uid/m/${DateTime.now().millisecondsSinceEpoch}.jpg';
+      try {
+        await bucket.uploadBinary(
+          path,
+          photoJpeg,
+          fileOptions: const FileOptions(
+            contentType: 'image/jpeg',
+            upsert: false,
+          ),
+        );
+      } on StorageException catch (e) {
+        if (e.statusCode != '403') rethrow;
+        throw PostMediaError(
+          tr('Batas foto di chat tercapai. Coba lagi nanti.'),
+        );
+      }
+    }
+    try {
+      await db.rpc(
+        'send_lost_pet_message',
+        params: {
+          'alert': alertId,
+          'body': body.trim(),
+          'photo_path': path,
+          'lat': lat,
+          'lng': lng,
+        },
+      );
+    } catch (_) {
+      if (path != null) {
+        try {
+          await bucket.remove([path]);
+        } catch (_) {} // left for cleanOrphans
+      }
+      rethrow;
+    }
+  }
+
+  @override
+  Future<void> deleteMessage(String id) async {
+    final paths = List<String>.from(
+      await db.rpc('delete_lost_pet_message', params: {'message': id}) as List,
+    );
+    if (paths.isEmpty) return;
+    try {
+      await db.storage.from(lostPetsBucket).remove(paths);
+    } catch (_) {} // cleaned later by cleanOrphans
+  }
+
+  @override
+  Future<void> reportMessage(String id, String reason) => db.rpc(
+    'report_lost_pet_message',
+    params: {'message': id, 'reason': reason.trim()},
+  );
+
+  @override
+  Future<void> blockUser(String userId) =>
+      db.rpc('block_user', params: {'target': userId});
 }

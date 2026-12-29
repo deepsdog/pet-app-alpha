@@ -458,15 +458,18 @@ class SupabaseBackend implements Backend {
       if (files.isEmpty) break;
       await flashFiles.remove(files.map((f) => '$uid/f/${f.name}').toList());
     }
-    // Lost-pet announcement photos (rows are deleted with the account).
+    // Photos in lost-pet announcements (l) and their chats (m); the rows are
+    // deleted with the account.
     final lostFiles = db.storage.from(lostPetsBucket);
-    for (var round = 0; round < 10; round++) {
-      final files = await lostFiles.list(
-        path: '$uid/l',
-        searchOptions: const SearchOptions(limit: 100),
-      );
-      if (files.isEmpty) break;
-      await lostFiles.remove(files.map((f) => '$uid/l/${f.name}').toList());
+    for (final folder in ['$uid/l', '$uid/m']) {
+      for (var round = 0; round < 10; round++) {
+        final files = await lostFiles.list(
+          path: folder,
+          searchOptions: const SearchOptions(limit: 100),
+        );
+        if (files.isEmpty) break;
+        await lostFiles.remove(files.map((f) => '$folder/${f.name}').toList());
+      }
     }
     // Merchant identity documents (KTP / akta), if any.
     final docs = db.storage.from(merchantDocsBucket);

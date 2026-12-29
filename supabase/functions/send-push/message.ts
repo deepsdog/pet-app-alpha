@@ -6,7 +6,7 @@ export type Job = {
   device_id: string;
   platform: "android" | "ios";
   locale: "id" | "en";
-  kind: "message" | "friend_request" | "friend_accepted" | "flash" | "comment" | "sighting"
+  kind: "message" | "friend_request" | "friend_accepted" | "flash" | "comment" | "sighting" | "lost_chat"
     | "friend_post" | "community_post" | "community_announcement" | "community_event" | "lost_pet";
   actor_id: string;
   actor_name: string;
@@ -25,6 +25,7 @@ const TEXT: Record<Job["kind"], Record<Job["locale"], string>> = {
   flash: { id: "Mengirim Flash baru", en: "Sent a new Flash" },
   comment: { id: "Mengomentari unggahan anabul Anda", en: "Commented on your pet post" },
   sighting: { id: "Melaporkan melihat hewan Anda yang hilang", en: "Reported seeing your lost pet" },
+  lost_chat: { id: "Menulis di chat pengumuman pet hilang", en: "Wrote in a lost-pet chat" },
   friend_post: { id: "Mengunggah kabar anabul baru", en: "Shared a new pet post" },
   community_post: { id: "Ada pesan baru di komunitas", en: "New messages in the community" },
   community_announcement: { id: "Pengumuman baru di komunitas", en: "New announcement in the community" },

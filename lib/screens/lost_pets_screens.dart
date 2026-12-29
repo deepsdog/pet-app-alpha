@@ -7,10 +7,11 @@
 //   stored) or of the shared map area, then the rest.
 // * Form: pet, photo (EXIF/GPS removed), last-seen area picked on the map or
 //   from the device (stored as a ~220 m area, never a point), time,
-//   description, optional WhatsApp/phone number.
+//   description. No phone number: contact goes through the chat (044).
 // * Detail: photo, area on the map, "Saya melihatnya" (sighting to the owner
-//   only), WhatsApp/telepon, share, report. Owner: found / extend / edit /
-//   close / delete, and the list of sightings.
+//   only), share, report, and the chat (lost_pet_chat.dart). Owner: found /
+//   extend / edit / close / delete, and the list of sightings.
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -24,7 +25,9 @@ import '../theme.dart';
 import 'area_map.dart' show mapStyle, appPackage;
 import 'connected.dart' show Locator;
 import 'invite.dart';
-import 'social_screens.dart' show PhotoPicker;
+import 'live_location_screens.dart' show PreciseLocator, preciseDeviceLocator;
+import 'lost_pet_chat.dart';
+import 'social_screens.dart' show PhotoPicker, pickPhoto;
 import '../l10n/language.dart' show tr;
 
 /// Radius drawn around an announced area (the stored cell is ~220 m wide).
@@ -70,22 +73,22 @@ class _StatusLabel extends StatelessWidget {
 }
 
 /// Photo from a signed URL, or a paw placeholder.
-class _LostPhoto extends StatefulWidget {
+class LostPhoto extends StatefulWidget {
   final LostPetsBackend lost;
   final String? path;
   final double size;
   final BoxFit fit;
-  const _LostPhoto(
+  const LostPhoto(
     this.lost,
     this.path, {
     this.size = 64,
     this.fit = BoxFit.cover,
   });
   @override
-  State<_LostPhoto> createState() => _LostPhotoState();
+  State<LostPhoto> createState() => _LostPhotoState();
 }
 
-class _LostPhotoState extends State<_LostPhoto> {
+class _LostPhotoState extends State<LostPhoto> {
   String? url;
   @override
   void initState() {
@@ -94,7 +97,7 @@ class _LostPhotoState extends State<_LostPhoto> {
   }
 
   @override
-  void didUpdateWidget(_LostPhoto old) {
+  void didUpdateWidget(LostPhoto old) {
     super.didUpdateWidget(old);
     if (old.path != widget.path) _load();
   }
@@ -411,6 +414,7 @@ class _LostPetsViewState extends State<LostPetsView>
           lost: lost,
           alert: a,
           locator: widget.locator,
+          picker: widget.picker,
           mapsEnabled: widget.mapsEnabled,
         ),
       ),
@@ -424,7 +428,7 @@ class _LostPetsViewState extends State<LostPetsView>
       onTap: busy ? null : () => open(a),
       leading: ClipRRect(
         borderRadius: BorderRadius.circular(10),
-        child: _LostPhoto(lost, a.photoPath, size: 56),
+        child: LostPhoto(lost, a.photoPath, size: 56),
       ),
       title: Text(
         '${a.petName} • ${speciesLabel(a.species)}',
@@ -582,6 +586,19 @@ class LostPetDetailScreen extends StatefulWidget {
   final Locator locator;
   final bool mapsEnabled;
   final UrlOpener open;
+  final PhotoPicker picker;
+
+  /// For a location shared in the chat.
+  final PreciseLocator preciseLocator;
+
+  /// Starts at the newest message (from a notification).
+  final bool openChat;
+
+  /// How often new messages are loaded.
+  final Duration chatEvery;
+
+  /// The announcement on screen; no banner for its new messages.
+  static String? openId;
   const LostPetDetailScreen({
     super.key,
     required this.lost,
@@ -589,6 +606,10 @@ class LostPetDetailScreen extends StatefulWidget {
     required this.locator,
     this.mapsEnabled = true,
     this.open = openExternal,
+    this.picker = pickPhoto,
+    this.preciseLocator = preciseDeviceLocator,
+    this.openChat = false,
+    this.chatEvery = const Duration(seconds: 10),
   });
   @override
   State<LostPetDetailScreen> createState() => _LostPetDetailScreenState();
@@ -596,6 +617,9 @@ class LostPetDetailScreen extends StatefulWidget {
 
 class _LostPetDetailScreenState extends State<LostPetDetailScreen> {
   late LostPetAlert a = widget.alert;
+  late final chat = LostChat(widget.lost, a.id);
+  final scroll = ScrollController();
+  Timer? timer;
   List<LostPetSighting> sightings = const [];
   bool busy = false;
   String status = '';
@@ -605,8 +629,42 @@ class _LostPetDetailScreenState extends State<LostPetDetailScreen> {
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => run(reload));
+    LostPetDetailScreen.openId = a.id;
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      await run(reload);
+      await refreshChat();
+      if (widget.openChat) toNewest();
+    });
+    timer = Timer.periodic(widget.chatEvery, (_) {
+      // Not while the app is in the background.
+      final state = WidgetsBinding.instance.lifecycleState;
+      if (state == null || state == AppLifecycleState.resumed) refreshChat();
+    });
   }
+
+  @override
+  void dispose() {
+    if (LostPetDetailScreen.openId == a.id) LostPetDetailScreen.openId = null;
+    timer?.cancel();
+    scroll.dispose();
+    chat.dispose();
+    super.dispose();
+  }
+
+  Future<void> refreshChat() async {
+    try {
+      await chat.load();
+    } catch (_) {} // Keeps what is on screen; the next round tries again.
+  }
+
+  void toNewest() => WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (!mounted || !scroll.hasClients) return;
+    scroll.animateTo(
+      scroll.position.maxScrollExtent,
+      duration: const Duration(milliseconds: 250),
+      curve: Curves.easeOut,
+    );
+  });
 
   Future<void> run(Future<void> Function() action) async {
     if (busy) return;
@@ -645,11 +703,10 @@ class _LostPetDetailScreenState extends State<LostPetDetailScreen> {
   }
 
   Future<void> sighting() async {
-    final r =
-        await showDialog<({String note, bool withLocation, String? phone})>(
-          context: context,
-          builder: (_) => SightingDialog(petName: a.petName),
-        );
+    final r = await showDialog<({String note, bool withLocation})>(
+      context: context,
+      builder: (_) => SightingDialog(petName: a.petName),
+    );
     if (r == null || !mounted) return;
     await run(() async {
       double? lat, lng;
@@ -664,13 +721,7 @@ class _LostPetDetailScreenState extends State<LostPetDetailScreen> {
         lat = pos.lat;
         lng = pos.lng;
       }
-      await lost.addSighting(
-        a.id,
-        r.note,
-        lat: lat,
-        lng: lng,
-        contactPhone: r.phone,
-      );
+      await lost.addSighting(a.id, r.note, lat: lat, lng: lng);
       if (mounted) {
         setState(
           () => status = tr(
@@ -756,7 +807,7 @@ class _LostPetDetailScreenState extends State<LostPetDetailScreen> {
     if (!await confirm(
       tr('Hapus pengumuman?'),
       tr(
-        'Pengumuman, foto, dan semua laporan "saya melihatnya" dihapus permanen.',
+        'Pengumuman, foto, chat, dan semua laporan "saya melihatnya" dihapus permanen.',
       ),
       tr('Hapus'),
     )) {
@@ -769,19 +820,13 @@ class _LostPetDetailScreenState extends State<LostPetDetailScreen> {
   }
 
   Future<void> edit() async {
-    final r =
-        await showDialog<({String area, String? description, String? phone})>(
-          context: context,
-          builder: (_) => LostEditDialog(alert: a),
-        );
+    final r = await showDialog<({String area, String? description})>(
+      context: context,
+      builder: (_) => LostEditDialog(alert: a),
+    );
     if (r == null || !mounted) return;
     await run(() async {
-      await lost.update(
-        a.id,
-        areaText: r.area,
-        description: r.description,
-        contactPhone: r.phone,
-      );
+      await lost.update(a.id, areaText: r.area, description: r.description);
       await reload();
       if (mounted) setState(() => status = tr('Perubahan tersimpan.'));
     });
@@ -914,167 +959,168 @@ class _LostPetDetailScreenState extends State<LostPetDetailScreen> {
       ),
       body: SafeArea(
         top: false,
-        child: ListView(
-          padding: const EdgeInsets.all(16),
+        child: Column(
           children: [
-            if (busy) const LinearProgressIndicator(),
-            if (status.isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: Text(
-                  status,
-                  key: const Key('lost-detail-status'),
-                  style: const TextStyle(fontWeight: FontWeight.w700),
-                ),
-              ),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(16),
-              child: AspectRatio(
-                aspectRatio: 4 / 3,
-                child: LayoutBuilder(
-                  builder: (_, c) => _LostPhoto(
-                    lost,
-                    a.photoPath,
-                    size: c.maxWidth,
-                    fit: BoxFit.cover,
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    a.petName,
-                    style: Theme.of(context).textTheme.headlineSmall,
-                  ),
-                ),
-                _StatusLabel(a),
-              ],
-            ),
-            Text(
-              tr('{0}{1} • pemilik: {2}', [
-                speciesLabel(a.species),
-                a.breed == null ? '' : ' • ${a.breed}',
-                a.ownerName,
-              ]),
-            ),
-            const SizedBox(height: 8),
-            _row(
-              Icons.place_outlined,
-              tr('Terakhir terlihat sekitar {0}{1}', [
-                a.areaText,
-                a.distanceKm == null || a.isMine
-                    ? ''
-                    : ' (${tr('{0} dari Anda', [distanceLabel(a.distanceKm)])})',
-              ]),
-            ),
-            _row(
-              Icons.schedule_rounded,
-              '${dateTimeLabel(a.lastSeenAt)} (${agoLabel(a.lastSeenAt)})',
-            ),
-            if ((a.description ?? '').isNotEmpty)
-              _row(Icons.notes_rounded, a.description!),
-            if (a.isMine && a.isActive)
-              _row(
-                Icons.timer_outlined,
-                tr('Aktif sampai {0}', [dateTimeLabel(a.expiresAt)]),
-              ),
-            if (widget.mapsEnabled) ...[
-              const SizedBox(height: 8),
-              _AreaPreview(a.areaLat, a.areaLng),
-            ],
-            Padding(
-              padding: EdgeInsets.only(top: 4),
-              child: Text(
-                tr('Area perkiraan (±250 m), bukan titik tepat.'),
-                style: TextStyle(color: KumpawColors.inkSoft, fontSize: 13),
-              ),
-            ),
-            const SizedBox(height: 12),
-            if (!a.isMine && live) ...[
-              FilledButton.icon(
-                key: const Key('lost-sighting'),
-                onPressed: busy ? null : sighting,
-                icon: const Icon(Icons.visibility_rounded),
-                label: Text(tr('Saya melihatnya')),
-              ),
-              if (a.contactPhone != null)
-                Row(
+            Expanded(
+              child: SingleChildScrollView(
+                controller: scroll,
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        key: const Key('lost-whatsapp'),
-                        onPressed: () => openUri(
-                          whatsappUri(
-                            a.contactPhone!,
+                    if (busy) const LinearProgressIndicator(),
+                    if (status.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 8),
+                        child: Text(
+                          status,
+                          key: const Key('lost-detail-status'),
+                          style: const TextStyle(fontWeight: FontWeight.w700),
+                        ),
+                      ),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(16),
+                      child: AspectRatio(
+                        aspectRatio: 4 / 3,
+                        child: LayoutBuilder(
+                          builder: (_, c) => LostPhoto(
+                            lost,
+                            a.photoPath,
+                            size: c.maxWidth,
+                            fit: BoxFit.cover,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            a.petName,
+                            style: Theme.of(context).textTheme.headlineSmall,
+                          ),
+                        ),
+                        _StatusLabel(a),
+                      ],
+                    ),
+                    Text(
+                      tr('{0}{1} • pemilik: {2}', [
+                        speciesLabel(a.species),
+                        a.breed == null ? '' : ' • ${a.breed}',
+                        a.ownerName,
+                      ]),
+                    ),
+                    const SizedBox(height: 8),
+                    _row(
+                      Icons.place_outlined,
+                      tr('Terakhir terlihat sekitar {0}{1}', [
+                        a.areaText,
+                        a.distanceKm == null || a.isMine
+                            ? ''
+                            : ' (${tr('{0} dari Anda', [distanceLabel(a.distanceKm)])})',
+                      ]),
+                    ),
+                    _row(
+                      Icons.schedule_rounded,
+                      '${dateTimeLabel(a.lastSeenAt)} (${agoLabel(a.lastSeenAt)})',
+                    ),
+                    if ((a.description ?? '').isNotEmpty)
+                      _row(Icons.notes_rounded, a.description!),
+                    if (a.isMine && a.isActive)
+                      _row(
+                        Icons.timer_outlined,
+                        tr('Aktif sampai {0}', [dateTimeLabel(a.expiresAt)]),
+                      ),
+                    if (widget.mapsEnabled) ...[
+                      const SizedBox(height: 8),
+                      _AreaPreview(a.areaLat, a.areaLng),
+                    ],
+                    Padding(
+                      padding: EdgeInsets.only(top: 4),
+                      child: Text(
+                        tr('Area perkiraan (±250 m), bukan titik tepat.'),
+                        style: TextStyle(
+                          color: KumpawColors.inkSoft,
+                          fontSize: 13,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    if (!a.isMine && live) ...[
+                      FilledButton.icon(
+                        key: const Key('lost-sighting'),
+                        onPressed: busy ? null : sighting,
+                        icon: const Icon(Icons.visibility_rounded),
+                        label: Text(tr('Saya melihatnya')),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        tr(
+                          'Waspada penipuan: jangan transfer uang sebelum bertemu dan melihat hewannya. Bertemulah di tempat umum.',
+                        ),
+                        style: TextStyle(
+                          color: KumpawColors.labelText,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
+                    if (a.isMine) ...[
+                      if (a.isActive)
+                        FilledButton.icon(
+                          key: const Key('lost-found'),
+                          onPressed: busy ? null : found,
+                          icon: const Icon(Icons.celebration_rounded),
+                          label: Text(tr('Sudah ditemukan')),
+                        ),
+                      if (a.isActive && soon)
+                        OutlinedButton.icon(
+                          key: const Key('lost-extend'),
+                          onPressed: busy ? null : extend,
+                          icon: const Icon(Icons.update_rounded),
+                          label: Text(
+                            a.expired()
+                                ? tr('Aktifkan lagi {0} hari', [lostActiveDays])
+                                : tr('Perpanjang {0} hari', [lostActiveDays]),
+                          ),
+                        ),
+                      const SizedBox(height: 16),
+                      Text(
+                        tr('Laporan "saya melihatnya" ({0})', [
+                          sightings.length,
+                        ]),
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                      if (sightings.isEmpty)
+                        Padding(
+                          padding: EdgeInsets.symmetric(vertical: 8),
+                          child: Text(
                             tr(
-                              'Halo, saya melihat pengumuman {0} yang hilang di Kumpaw.',
-                              [a.petName],
+                              'Belum ada laporan. Bagikan pengumuman ke grup WhatsApp warga, komunitas, dan teman agar lebih banyak yang membantu.',
                             ),
                           ),
                         ),
-                        icon: const Icon(Icons.chat_rounded),
-                        label: const Text('WhatsApp'),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        onPressed: () => openUri(telUri(a.contactPhone!)),
-                        icon: const Icon(Icons.call_rounded),
-                        label: Text(tr('Telepon')),
-                      ),
+                      ...sightings.map(_sightingTile),
+                    ],
+                    const SizedBox(height: 16),
+                    LostChatMessages(
+                      chat: chat,
+                      canWrite: live,
+                      onOpen: openUri,
                     ),
                   ],
                 ),
-              const SizedBox(height: 8),
-              Text(
-                tr(
-                  'Waspada penipuan: jangan transfer uang sebelum bertemu dan melihat hewannya. Bertemulah di tempat umum.',
-                ),
-                style: TextStyle(
-                  color: KumpawColors.labelText,
-                  fontWeight: FontWeight.w700,
-                ),
               ),
-            ],
-            if (a.isMine) ...[
-              if (a.isActive)
-                FilledButton.icon(
-                  key: const Key('lost-found'),
-                  onPressed: busy ? null : found,
-                  icon: const Icon(Icons.celebration_rounded),
-                  label: Text(tr('Sudah ditemukan')),
-                ),
-              if (a.isActive && soon)
-                OutlinedButton.icon(
-                  key: const Key('lost-extend'),
-                  onPressed: busy ? null : extend,
-                  icon: const Icon(Icons.update_rounded),
-                  label: Text(
-                    a.expired()
-                        ? tr('Aktifkan lagi {0} hari', [lostActiveDays])
-                        : tr('Perpanjang {0} hari', [lostActiveDays]),
-                  ),
-                ),
-              const SizedBox(height: 16),
-              Text(
-                tr('Laporan "saya melihatnya" ({0})', [sightings.length]),
-                style: Theme.of(context).textTheme.titleMedium,
+            ),
+            if (live)
+              LostChatComposer(
+                chat: chat,
+                picker: widget.picker,
+                locator: widget.preciseLocator,
+                centre: LatLng(a.areaLat, a.areaLng),
+                mapsEnabled: widget.mapsEnabled,
+                onSent: toNewest,
               ),
-              if (sightings.isEmpty)
-                Padding(
-                  padding: EdgeInsets.symmetric(vertical: 8),
-                  child: Text(
-                    tr(
-                      'Belum ada laporan. Bagikan pengumuman ke grup WhatsApp warga, komunitas, dan teman agar lebih banyak yang membantu.',
-                    ),
-                  ),
-                ),
-              ...sightings.map(_sightingTile),
-            ],
           ],
         ),
       ),
@@ -1096,7 +1142,6 @@ Map<String, dynamic> _toRow(LostPetAlert a) => {
   'area_text': a.areaText,
   'last_seen_at': a.lastSeenAt.toIso8601String(),
   'description': a.description,
-  'contact_phone': a.contactPhone,
   'status': a.status,
   'expires_at': a.expiresAt.toIso8601String(),
   'created_at': a.createdAt.toIso8601String(),
@@ -1117,14 +1162,13 @@ class SightingDialog extends StatefulWidget {
 }
 
 class _SightingDialogState extends State<SightingDialog> {
-  final note = TextEditingController(), phone = TextEditingController();
+  final note = TextEditingController();
   bool withLocation = false;
   String? error;
 
   @override
   void dispose() {
     note.dispose();
-    phone.dispose();
     super.dispose();
   }
 
@@ -1134,14 +1178,7 @@ class _SightingDialogState extends State<SightingDialog> {
       setState(() => error = tr('Tulis di mana dan kapan Anda melihatnya.'));
       return;
     }
-    String? p;
-    try {
-      p = cleanPhone(phone.text);
-    } on FormatException catch (e) {
-      setState(() => error = e.message);
-      return;
-    }
-    Navigator.pop(context, (note: n, withLocation: withLocation, phone: p));
+    Navigator.pop(context, (note: n, withLocation: withLocation));
   }
 
   @override
@@ -1170,15 +1207,6 @@ class _SightingDialogState extends State<SightingDialog> {
             onChanged: (v) => setState(() => withLocation = v),
             title: Text(tr('Sertakan lokasi saya sekarang')),
             subtitle: Text(tr('Dibulatkan ±100 m, hanya untuk pemilik.')),
-          ),
-          TextField(
-            key: const Key('sighting-phone'),
-            controller: phone,
-            keyboardType: TextInputType.phone,
-            decoration: InputDecoration(
-              labelText: tr('No. WhatsApp saya (opsional)'),
-              helperText: tr('Hanya terlihat oleh pemilik.'),
-            ),
           ),
           if (error != null)
             Padding(
@@ -1272,16 +1300,12 @@ class _LostEditDialogState extends State<LostEditDialog> {
   late final description = TextEditingController(
     text: widget.alert.description ?? '',
   );
-  late final phone = TextEditingController(
-    text: widget.alert.contactPhone ?? '',
-  );
   String? error;
 
   @override
   void dispose() {
     area.dispose();
     description.dispose();
-    phone.dispose();
     super.dispose();
   }
 
@@ -1290,17 +1314,9 @@ class _LostEditDialogState extends State<LostEditDialog> {
       setState(() => error = tr('Tulis nama area (min. 3 huruf).'));
       return;
     }
-    String? p;
-    try {
-      p = cleanPhone(phone.text);
-    } on FormatException catch (e) {
-      setState(() => error = e.message);
-      return;
-    }
     Navigator.pop(context, (
       area: area.text.trim(),
       description: description.text.trim(),
-      phone: p,
     ));
   }
 
@@ -1324,15 +1340,6 @@ class _LostEditDialogState extends State<LostEditDialog> {
             maxLines: 3,
             decoration: InputDecoration(
               labelText: tr('Ciri-ciri & keterangan'),
-            ),
-          ),
-          TextField(
-            controller: phone,
-            keyboardType: TextInputType.phone,
-            decoration: InputDecoration(
-              labelText: tr(
-                'No. WhatsApp/telepon (kosongkan untuk menyembunyikan)',
-              ),
             ),
           ),
           if (error != null)
@@ -1376,10 +1383,8 @@ class _LostPetFormScreenState extends State<LostPetFormScreen> {
   Uint8List? photo;
   LatLng? point;
   DateTime lastSeen = DateTime.now();
-  final area = TextEditingController(),
-      description = TextEditingController(),
-      phone = TextEditingController();
-  bool showPhone = false, busy = false, loaded = false;
+  final area = TextEditingController(), description = TextEditingController();
+  bool busy = false, loaded = false;
   String status = '';
   final map = MapController();
 
@@ -1403,7 +1408,6 @@ class _LostPetFormScreenState extends State<LostPetFormScreen> {
   void dispose() {
     area.dispose();
     description.dispose();
-    phone.dispose();
     map.dispose();
     super.dispose();
   }
@@ -1488,15 +1492,6 @@ class _LostPetFormScreenState extends State<LostPetFormScreen> {
     if (area.text.trim().length < 3) {
       return tr('Tulis nama area, mis. "Dekat Taman Suropati, Menteng".');
     }
-    if (showPhone) {
-      try {
-        if (cleanPhone(phone.text) == null) {
-          return tr('Isi nomor WhatsApp/telepon atau matikan pilihannya.');
-        }
-      } on FormatException catch (e) {
-        return e.message;
-      }
-    }
     return null;
   }
 
@@ -1517,7 +1512,6 @@ class _LostPetFormScreenState extends State<LostPetFormScreen> {
           description: description.text.trim().isEmpty
               ? null
               : description.text.trim(),
-          contactPhone: showPhone ? cleanPhone(phone.text) : null,
           photoJpeg: photo,
         ),
       );
@@ -1703,28 +1697,25 @@ class _LostPetFormScreenState extends State<LostPetFormScreen> {
                   ),
                 ),
               ),
-              SwitchListTile(
-                key: const Key('lost-show-phone'),
-                contentPadding: EdgeInsets.zero,
-                value: showPhone,
-                onChanged: busy ? null : (v) => setState(() => showPhone = v),
-                title: Text(tr('Tampilkan nomor WhatsApp/telepon saya')),
-                subtitle: Text(
-                  tr(
-                    'Terlihat oleh pengguna Kumpaw yang melihat pengumuman ini. Tanpa nomor, orang tetap bisa mengirim "Saya melihatnya" lewat aplikasi.',
+              Row(
+                key: const Key('lost-chat-note'),
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Icon(
+                    Icons.chat_bubble_outline_rounded,
+                    size: 20,
+                    color: KumpawColors.inkSoft,
                   ),
-                ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      tr(
+                        'Orang menghubungi Anda lewat chat di pengumuman ini: pesan, foto, dan lokasi. Nomor telepon tidak ditampilkan, jadi jangan tulis di keterangan.',
+                      ),
+                    ),
+                  ),
+                ],
               ),
-              if (showPhone)
-                TextField(
-                  key: const Key('lost-phone'),
-                  controller: phone,
-                  keyboardType: TextInputType.phone,
-                  decoration: InputDecoration(
-                    labelText: tr('No. WhatsApp/telepon'),
-                    hintText: '08xx…',
-                  ),
-                ),
               const SizedBox(height: 12),
               Text(
                 tr(

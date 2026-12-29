@@ -403,7 +403,6 @@ void main() {
         createdAt: now.subtract(Duration(hours: hours - 1)),
         status: 'active',
         description: desc,
-        contactPhone: '081200000000',
         distanceKm: km,
         isMine: false,
         isFriend: friend,
