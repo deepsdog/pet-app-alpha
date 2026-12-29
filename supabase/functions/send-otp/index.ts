@@ -12,6 +12,8 @@
 //   WHATSAPP_TEMPLATE         template name (default kumpaw_kode)
 //   WHATSAPP_TEMPLATE_LANG    template language (default id)
 //   WHATSAPP_API_VERSION      Graph API version, e.g. v25.0
+//   WHATSAPP_ACCOUNT_ID       optional: Messaging (WhatsApp Business) account id;
+//                             needed when the token reaches several accounts
 // Never log the code or the number.
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { Webhook } from "npm:standardwebhooks@1.0.0";
@@ -19,8 +21,9 @@ import { codeRequest, whatsappMessage } from "./message.ts";
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
-// Shape Supabase Auth expects; the message reaches the app.
-const refuse = (http_code: number, message: string) => json({ error: { http_code, message } }, http_code);
+// Shape Supabase Auth expects. The HTTP status must be 200: with any other one
+// Auth ignores the body and the app only gets "Unexpected status code".
+const refuse = (http_code: number, message: string) => json({ error: { http_code, message } });
 const FAILED = "Code could not be sent, try again later / Kode tidak dapat dikirim, coba lagi nanti";
 
 Deno.serve(async (req) => {
@@ -65,12 +68,13 @@ Deno.serve(async (req) => {
         wanted,
         Deno.env.get("WHATSAPP_TEMPLATE") ?? "kumpaw_kode",
         Deno.env.get("WHATSAPP_TEMPLATE_LANG") ?? "id",
+        Deno.env.get("WHATSAPP_ACCOUNT_ID"),
       )),
       signal: AbortSignal.timeout(3500),
     });
     if (!res.ok) {
       const e = await res.json().catch(() => null);
-      console.error("send-otp: WhatsApp refused", res.status, e?.error?.code);
+      console.error("send-otp: WhatsApp refused", res.status, e?.error?.code, "subcode", e?.error?.error_subcode, "trace", e?.error?.fbtrace_id);
       return refuse(502, FAILED);
     }
   } catch (e) {

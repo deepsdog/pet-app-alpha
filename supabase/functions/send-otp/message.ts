@@ -16,10 +16,12 @@ export function codeRequest(payload: unknown): CodeRequest | null {
 
 /** WhatsApp authentication template with a "copy code" button: the code goes
  * in the body and in the button. */
-export function whatsappMessage(r: CodeRequest, template: string, lang: string) {
+export function whatsappMessage(r: CodeRequest, template: string, lang: string, account?: string) {
   const code = [{ type: "text", text: r.otp }];
   return {
     messaging_product: "whatsapp",
+    // Which account sends, for a number shared by several Messaging accounts.
+    ...(account ? { messaging_account_id: account } : {}),
     recipient_type: "individual",
     to: r.phone,
     type: "template",

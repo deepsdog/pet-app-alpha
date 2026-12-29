@@ -24,7 +24,10 @@ Daftar akun atau masuk memakai nomor HP tetap ditolak oleh `send-otp`.
 5. Dashboard > Authentication > Hooks: aktifkan **Send SMS** ke
    `https://betqztaxtkyzuxjurljy.supabase.co/functions/v1/send-otp`, buat secret-nya.
 6. Secret Edge Function: `SEND_SMS_HOOK_SECRET`, `WHATSAPP_TOKEN` (token system user
-   permanen), `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_API_VERSION`.
+   permanen), `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_API_VERSION`. Opsional:
+   `WHATSAPP_ACCOUNT_ID` (ID akun WhatsApp Business pengirim), diperlukan bila token
+   menjangkau lebih dari satu akun. Penolakan Meta dicatat di log fungsi (kode, subcode,
+   trace), tanpa nomor maupun kode.
 7. Dashboard > Authentication > Sign In / Providers > Phone: aktifkan, **Enable phone
    confirmations tetap menyala** (bila mati, nomor siapa pun dianggap terverifikasi tanpa
    kode), panjang kode 6, masa berlaku 300 detik.
