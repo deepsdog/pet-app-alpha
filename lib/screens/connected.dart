@@ -29,6 +29,7 @@ import 'lost_pets_screens.dart';
 import 'merchant_listing_screens.dart';
 import 'pet_posts_screens.dart';
 import 'policy_consent_screen.dart';
+import 'profile_link_host.dart';
 import 'notification_screens.dart';
 import 'push_screens.dart';
 import 'services_screens.dart';
@@ -224,6 +225,7 @@ class _LoginState extends State<Login> {
       child: ListView(
         padding: const EdgeInsets.all(24),
         children: [
+          const PendingProfileCard(),
           const Image(
             image: AssetImage('assets/branding/kumpaw_mascot.png'),
             height: 150,
@@ -599,48 +601,52 @@ class _ConnectedHomeState extends State<ConnectedHome> {
       backend: widget.backend,
       picker: widget.picker,
       locator: widget.locator,
-      child: Scaffold(
-        body: PageSwitch(
-          page: selected,
-          child: IndexedStack(index: selected, children: pages),
-        ),
-        bottomNavigationBar: NavigationBar(
-          selectedIndex: selected,
-          onDestinationSelected: (v) => setState(() => tab = v),
-          destinations: [
-            if (posts != null)
+      child: ProfileLinkHost(
+        backend: widget.backend,
+        picker: widget.picker,
+        child: Scaffold(
+          body: PageSwitch(
+            page: selected,
+            child: IndexedStack(index: selected, children: pages),
+          ),
+          bottomNavigationBar: NavigationBar(
+            selectedIndex: selected,
+            onDestinationSelected: (v) => setState(() => tab = v),
+            destinations: [
+              if (posts != null)
+                NavigationDestination(
+                  icon: Icon(Icons.pets_outlined),
+                  selectedIcon: Icon(Icons.pets_rounded),
+                  label: tr('Anabul'),
+                ),
               NavigationDestination(
-                icon: Icon(Icons.pets_outlined),
-                selectedIcon: Icon(Icons.pets_rounded),
-                label: tr('Anabul'),
+                icon: Icon(Icons.chat_bubble_outline_rounded),
+                selectedIcon: Icon(Icons.chat_bubble_rounded),
+                label: tr('Teman'),
               ),
-            NavigationDestination(
-              icon: Icon(Icons.chat_bubble_outline_rounded),
-              selectedIcon: Icon(Icons.chat_bubble_rounded),
-              label: tr('Teman'),
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.groups_outlined),
-              selectedIcon: Icon(Icons.groups_rounded),
-              label: tr('Komunitas'),
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.campaign_outlined),
-              selectedIcon: Icon(Icons.campaign_rounded),
-              label: tr('Info'),
-              tooltip: tr('Pengumuman'),
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.storefront_outlined),
-              selectedIcon: Icon(Icons.storefront_rounded),
-              label: tr('Layanan'),
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.home_outlined),
-              selectedIcon: Icon(Icons.home_rounded),
-              label: tr('Beranda'),
-            ),
-          ],
+              NavigationDestination(
+                icon: Icon(Icons.groups_outlined),
+                selectedIcon: Icon(Icons.groups_rounded),
+                label: tr('Komunitas'),
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.campaign_outlined),
+                selectedIcon: Icon(Icons.campaign_rounded),
+                label: tr('Info'),
+                tooltip: tr('Pengumuman'),
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.storefront_outlined),
+                selectedIcon: Icon(Icons.storefront_rounded),
+                label: tr('Layanan'),
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.home_outlined),
+                selectedIcon: Icon(Icons.home_rounded),
+                label: tr('Beranda'),
+              ),
+            ],
+          ),
         ),
       ),
     );

@@ -14,7 +14,10 @@ const mobileAuthCallback = 'com.qodetech.kumpaw://login-callback';
 /// address, so returning to another one can not complete the sign-in.
 String webAuthReturn([Uri? base]) {
   final u = base ?? Uri.base;
-  return '${u.origin}${u.path}';
+  // A tapped profile link waits on the device (PendingProfileLink), so the
+  // sign-in returns to the plain address, which the server allows.
+  final path = u.path.replaceFirst(RegExp(r'(?<=/)u/[^/]+/?$'), '');
+  return '${u.origin}$path';
 }
 
 /// Providers enabled for this build, from the OAUTH_PROVIDERS define

@@ -51,6 +51,13 @@ Future<void> showInviteSheet(
   String? message,
   String? subject,
   String? title,
+
+  /// Copied by itself instead of the whole message (profile link).
+  String? link,
+  String? note,
+
+  /// Extra rows at the end; [context] is the one of the sheet.
+  List<Widget> Function(BuildContext sheet)? more,
 }) => showModalBottomSheet<void>(
   context: context,
   showDragHandle: true,
@@ -90,9 +97,10 @@ Future<void> showInviteSheet(
               ),
               const SizedBox(height: 4),
               Text(
-                tr(
-                  'Pilih cara berbagi. Anda sendiri yang memilih penerimanya; Kumpaw tidak membaca kontak Anda.',
-                ),
+                note ??
+                    tr(
+                      'Pilih cara berbagi. Anda sendiri yang memilih penerimanya; Kumpaw tidak membaca kontak Anda.',
+                    ),
               ),
               const SizedBox(height: 8),
               ListTile(
@@ -128,17 +136,28 @@ Future<void> showInviteSheet(
                   foregroundColor: KumpawColors.tealDark,
                   child: Icon(Icons.link_rounded),
                 ),
-                title: Text(tr('Salin pesan undangan')),
-                subtitle: const Text(inviteUrl),
+                title: Text(
+                  link == null
+                      ? tr('Salin pesan undangan')
+                      : tr('Salin link profil'),
+                ),
+                subtitle: Text(link ?? inviteUrl),
                 onTap: () async {
                   Navigator.pop(sheet);
-                  await Clipboard.setData(ClipboardData(text: text));
+                  await Clipboard.setData(ClipboardData(text: link ?? text));
                   if (!context.mounted) return;
                   ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text(tr('Link undangan disalin.'))),
+                    SnackBar(
+                      content: Text(
+                        link == null
+                            ? tr('Link undangan disalin.')
+                            : tr('Link profil disalin.'),
+                      ),
+                    ),
                   );
                 },
               ),
+              ...?more?.call(sheet),
             ],
           ),
         ),
