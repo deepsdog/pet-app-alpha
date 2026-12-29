@@ -1,5 +1,8 @@
 # Changelog
 
+## Belum dirilis — persiapan verifikasi nomor HP untuk semua pengguna (2026-12-29)
+- Pak D (2026-12-29) memilih "Siapkan untuk semua". Kebijakan Privasi v1.22 (ID + EN): nomor HP yang diverifikasi, WhatsApp sebagai prosesor, masa simpan. Fitur tetap hanya untuk admin sampai Pak D menyetujui biaya dan pembukaannya.
+
 ## Belum dirilis — pesan galat kode WhatsApp (2026-12-28)
 - Uji kode pertama ditolak Meta (kode 10, izin) dan aplikasi menampilkan "Akun tidak dapat diproses". Penyebab teks itu: Supabase Auth mengabaikan isi jawaban hook yang status HTTP-nya bukan 200. `send-otp` kini menjawab 200 dengan isi galat, sehingga "Kode tidak dapat dikirim" dan "Batas kode tercapai" sampai ke pengguna.
 - Log `send-otp` mencatat subcode dan trace Meta; `WHATSAPP_ACCOUNT_ID` (opsional) menentukan akun pengirim.

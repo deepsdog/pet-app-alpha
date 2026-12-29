@@ -31,19 +31,23 @@ Daftar akun atau masuk memakai nomor HP tetap ditolak oleh `send-otp`.
 7. Dashboard > Authentication > Sign In / Providers > Phone: aktifkan, **Enable phone
    confirmations tetap menyala** (bila mati, nomor siapa pun dianggap terverifikasi tanpa
    kode), panjang kode 6, masa berlaku 300 detik.
-8. Kebijakan Privasi (ID + EN): tambahkan teks di bawah, naikkan versi, jalankan
-   `python3 tool/build_legal.py`.
+8. Terbitkan Kebijakan Privasi v1.22 atau lebih baru (sudah memuat nomor HP).
 9. Terakhir: `update private.settings set value = 1 where key = 'phone_verification_enabled';`
    Mematikan lagi: nilai 0. Mode uji: nilai 2, hanya untuk akun di `private.admins`.
 10. Uji dengan dua akun: verifikasi, cari lewat nomor, sambungkan kontak, hapus nomor.
 
-## Teks kebijakan privasi
-- Data: "**Nomor HP Anda.** Hanya jika Anda memverifikasinya. Nomor disimpan di akun Anda,
-  tidak ditampilkan kepada pengguna lain, dan dipakai agar teman yang menyimpan nomor Anda
-  dapat menemukan Anda bila Anda mengizinkannya. Untuk mencegah penyalahgunaan, sandi (hash)
-  nomor yang meminta kode dicatat, dan catatan yang lebih lama dari 48 jam dihapus saat
-  permintaan kode berikutnya. Nomor dapat dihapus kapan saja di Teman & Chat."
-- Prosesor: "Meta Platforms (WhatsApp), untuk mengirim kode verifikasi ke nomor yang Anda masukkan."
+## Kebijakan Privasi
+Teks tentang nomor HP ada di Kebijakan Privasi sejak v1.22 (ID + EN). Terbitkan sebelum
+nilai sakelar diubah menjadi 1.
+
+## Akun pengirim sungguhan
+- Satu nomor khusus Kumpaw yang bisa menerima SMS atau telepon dan tidak sedang dipakai di WhatsApp.
+- Beri system user "Kumpaw OTP" akses penuh pada kedua aset akun WhatsApp baru, lalu buat token
+  **sesudahnya** dengan izin `whatsapp_business_messaging` dan `whatsapp_business_management`.
+  Tanpa keduanya Meta menolak dengan HTTP 400 kode 10.
+- Penyedia lain (MSG91, Vonage) menyebut template Authentication memerlukan verifikasi bisnis dan
+  batas 2.000 pesan per hari; periksa di WhatsApp Manager.
+- Tarif Meta Indonesia mulai 1 Oktober 2026: Rp356,65 per kode (sumber pihak ketiga), belum termasuk PPN.
 
 ## Batas (private.settings)
 | Kunci | Awal |

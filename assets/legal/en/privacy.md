@@ -1,6 +1,6 @@
 # Kumpaw Privacy Policy
 
-Version 1.21, effective from 29 December 2026.
+Version 1.22, effective from 29 December 2026.
 
 *This English text is a translation provided for convenience. If it differs from the Indonesian version, the Indonesian version prevails.*
 
@@ -27,6 +27,7 @@ Kumpaw's features may change, and this policy will be updated to follow those ch
 
 - **Approximate area.** When you turn on "Visible to nearby people & friends", your GPS location is read on your device and rounded to the centre of a grid square of about 50 m **before** it is sent. Precise coordinates are never sent. For 24 hours: (a) other users can only detect you if they are within about 100 m of you; they see your name and pets as a "nearby group", without your location point, and a group is only shown when at least 3 people are sharing within that radius; (b) your friends (whose friend requests you accepted) can see your approximate location (about 50 m) on the map at any distance, as long as they also share their area. You can hide it at any time. To prevent location spoofing, the last position you shared is stored privately (visible to no one) so that a move of more than 5 km within 1 hour can be refused; this data is deleted together with your account.
 - **Phone contacts.** Only if you press "Connect contacts" and agree. Emails and phone numbers in your contacts are encoded (SHA-256 hash) on your device; contact names are not sent. The server only matches those codes against users who allow themselves to be found, then discards them. Only a note "A matches B" is kept, for 24 hours.
+- **Your phone number.** Only if you verify it under Friends. The number is stored in your account, is not shown to other users, and is used so that friends who know your number can find you while "Friends can find me" is on. The verification code is sent by WhatsApp. To prevent abuse, We record a hash of the number requesting a code, the requesting account and the time. You can remove your number at any time under Friends.
 - **My location on the map.** If you turn on "Show my location (10 m area)", your location is read on the device and shown as an area with a 10 m radius (not an exact point), only on your own map. This location is not sent to the server.
 - **Pet photos & videos.** Photos and videos of pets that you upload to your profile, their captions, the tagged pets, and related likes, comments, replies and reports. Also the list of posts you save (only you can see it) and when you last opened Activity. If you choose favourite animals, that like or dislike choice is stored and only you can see it. The app also records which posts of other users you view in the feed and for how long (in seconds), so that the feed shows new posts first and matches your interests. Other users, including the owner of the post, cannot see this record. You can switch it off under "Favourite animals" > "Feed learns from my activity"; switching it off deletes the record. Before upload, the app removes location data (GPS), camera/phone model and recording date from the file; photos are downsized (max. 1280 px) and videos on Android/iOS are compressed (max. 30 seconds and 20 MB).
 - **Lost pet announcements.** If you create an announcement: the missing pet, photo (location/GPS data in the photo is removed before upload), the last-seen area you mark, the area name you write, the time and the description. We no longer ask for a phone number for announcements; numbers saved before 29 December 2026 are not shown and are deleted when you edit the announcement or it is deleted. The area is stored as the centre of a grid square of about 220 m (shown as a ±250 m area, not an exact point); your shared map location is never used for announcements. When you press "Show the nearest first", the device location is sent once, rounded to about 1 km by the server to list announcements within a 10 km radius first, and **is not stored**. A "I saw it" report contains your note and, if you choose, your location at that time (rounded to about 100 m). The **announcement chat** contains your messages and, only if you attach them, photos (location/GPS data in the photo is removed before upload) and a location point you choose (your location at that time or a point on the map, rounded to about 11 m).
@@ -45,6 +46,7 @@ We do not collect location in the background (live location is only sent while t
 | Creating and managing accounts, profiles and pet data | Performance of a contract (Terms & Conditions) |
 | Showing pets nearby based on approximate area | Your consent, which you may withdraw at any time with "Hide" |
 | Matching contacts to find friends | Your consent |
+| Verifying your phone number so that friends can find you | Your consent, which you may withdraw at any time by removing the number |
 | Showing your name and profile photo in people search | Your consent (default: off) |
 | Ordering the feed by the favourite animals you choose, the kinds of pets you have, and the posts you viewed, reacted to, commented on or saved in the last 60 days | Performance of a contract; for the viewing record: Our legitimate interest, you can switch it off at any time |
 | Messages, communities, friendships, bookings | Performance of a contract |
@@ -73,6 +75,7 @@ We do not collect location in the background (live location is only sent while t
     - Supabase (database, authentication, photo storage, realtime);
     - GitHub Pages (hosting of the web version);
     - Google and Meta (Facebook), only if you choose to sign in with their account;
+    - Meta Platforms (WhatsApp), only if you verify your phone number; receives the number and the verification code to deliver it to you;
     - Resend (sending merchant application and subscription transfer notification emails to the Kumpaw admin team; contains the business and contact details from the form, or the business name, amount and sender name of the transfer, without ID cards/deeds);
     - Resend (sending notification emails, only if you choose email; receives your email address, display name and the summary described in section 1);
     - Google (Firebase Cloud Messaging) and, for iPhone, Apple (Apple Push Notification service), to deliver phone notifications; they receive the app installation code, the sender's display name, the community name and the kind of news, without message text;
@@ -87,6 +90,7 @@ The servers of the providers above may be located outside Indonesia. We only tra
 
 - Shared area: expires automatically after 24 hours.
 - Contact matching results: 24 hours.
+- Verified phone number: until you remove it or delete your account. Records of code requests (hash of the number, account, time): those older than 48 hours are deleted when the next code is requested.
 - List of news in the app: 60 days. Installation code for phone notifications: until you sign out, delete the app or your account, or after 270 days without use. Phone notification queue: deleted once sent, after about 6 hours at the latest. Notification choices: while your account is active.
 - Record of the posts you viewed and for how long: 60 days, or until you switch it off.
 - Records of deleted community messages: 7 days.
