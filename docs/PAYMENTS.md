@@ -13,7 +13,7 @@ Wrong amount, second payment, refund, or a deleted owner: status `review`, shown
 `private.settings.payments_mode`: 0 off, 1 sandbox (only the administrator's Rp10,000 test; merchants see nothing), 2 live. It must agree with the secret `DOKU_ENV`, or no page is opened.
 
 ## Sandbox test
-1. Edge Function secrets, entered by Pak D in the Supabase dashboard, never in chat or the repository: `DOKU_CLIENT_ID`, `DOKU_SECRET_KEY` (sandbox dashboard > API Keys) and `DOKU_ENV` = `sandbox`.
+1. Edge Function secrets, entered by Pak D in the Supabase dashboard, never in chat or the repository: `DOKU_CLIENT_ID`, `DOKU_SECRET_KEY` (sandbox dashboard > API Keys). `DOKU_ENV` may stay empty: that means sandbox.
 2. In the DOKU dashboard, Notification URL of each payment method: `https://betqztaxtkyzuxjurljy.supabase.co/functions/v1/payment-webhook`. The path must match the one the function sends.
 3. `update private.settings set value = 1 where key = 'payments_mode';`
 4. Administrator, Layanan > Langganan merchant > "Uji pembayaran Rp10.000"; pay in DOKU's simulator (https://sandbox.doku.com/integration/simulator/). "Uji terakhir: berhasil dan tercatat" means that the whole chain works.

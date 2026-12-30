@@ -11,7 +11,8 @@ const utf8 = (s: string) => new TextEncoder().encode(s);
 
 /** Null until every secret is set, so the functions refuse to run half-configured. */
 export function dokuConfig(env: (k: string) => string | undefined): DokuConfig | null {
-  const environment = env("DOKU_ENV")?.trim();
+  // Real money only when it is asked for by name.
+  const environment = env("DOKU_ENV")?.trim() || "sandbox";
   const clientId = (env("DOKU_CLIENT_ID") ?? "").trim();
   const secretKey = (env("DOKU_SECRET_KEY") ?? "").trim();
   if ((environment !== "sandbox" && environment !== "production") || !clientId || !secretKey) return null;

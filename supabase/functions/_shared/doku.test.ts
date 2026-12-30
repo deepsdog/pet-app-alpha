@@ -41,6 +41,7 @@ Deno.test("signature matches the documented algorithm", async () => {
 Deno.test("no or wrong secrets: functions stay closed", async () => {
   assert.equal(dokuConfig(() => undefined), null);
   assert.equal(dokuConfig((k) => (k === "DOKU_ENV" ? "live" : "x")), null);
+  assert.equal(dokuConfig((k) => (k === "DOKU_ENV" ? undefined : "x"))?.environment, "sandbox");
   assert.equal(dokuConfig((k) => (k === "DOKU_ENV" ? "sandbox\n" : " x "))?.secretKey, "x");
   assert.equal((await handleNotification(notification(paid), null, path, () => assert.fail())).status, 501);
 });
