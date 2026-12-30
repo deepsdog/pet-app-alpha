@@ -1,6 +1,6 @@
 # Ketentuan Merchant Kumpaw
 
-Versi 1.22, berlaku sejak 29 Desember 2026.
+Versi 1.25, berlaku sejak 31 Desember 2026.
 
 Ketentuan ini berlaku bagi pelaku usaha yang mendaftar di tab **Layanan** ("**Merchant**"), misalnya klinik hewan, grooming, penitipan, pet shop, atau pelatih. Ketentuan ini melengkapi [Syarat & Ketentuan](terms).
 
@@ -23,9 +23,10 @@ Ketentuan ini berlaku bagi pelaku usaha yang mendaftar di tab **Layanan** ("**Me
 - **Dasar** gratis: usaha tampil di peta dan daftar kategori dengan tombol telepon dan rute.
 - **Pro** berbayar per bulan: semua isi Dasar, tampil lebih atas dengan label "Bersponsor", membuat promo, dan menerima booking.
 - Usaha baru mendapat Pro gratis selama 3 bulan sejak pertama kali tampil. Masa gratis berlaku satu kali untuk setiap usaha.
-- Pro dibayar di muka untuk 1, 3, 6, atau 12 bulan. Harga dan rincian pembayaran ditampilkan sebelum Merchant memesan. Pro aktif setelah Kami mengonfirmasi pembayaran.
+- Pro dibayar di muka untuk 1, 3, 6, atau 12 bulan. Harga dan rincian pembayaran ditampilkan sebelum Merchant memesan. Pro aktif setelah pembayaran diterima.
+- Pro dijual oleh PT Platform Legalindo Nusantara, Jl. Mutiara Gading 99, Kp. Pulo Kendal Indah RT 002 RW 003, Setia Asih, Tarumajaya, Kabupaten Bekasi, Jawa Barat 17215, Indonesia. Pembayaran dilakukan ke rekening perusahaan itu atau melalui DOKU, penyelenggara jasa pembayaran, atas nama perusahaan itu. Kumpaw tidak menerima atau menyimpan data kartu dan PIN Anda.
 - Pro tidak diperpanjang otomatis. Setelah masa Pro berakhir, usaha kembali ke Dasar: tetap tampil, tetapi promo berhenti dan booking baru tidak diterima.
-- Biaya masa Pro yang sudah aktif tidak dikembalikan, kecuali fitur Pro tidak dapat dipakai karena kesalahan Kami atau diwajibkan oleh hukum.
+- Biaya masa Pro yang sudah aktif tidak dikembalikan, kecuali fitur Pro tidak dapat dipakai karena kesalahan Kami atau diwajibkan oleh hukum. Pembayaran ganda atau dengan jumlah yang keliru dikembalikan; hubungi goodsamaritanscompany@gmail.com.
 - Perubahan harga diberitahukan sebelum berlaku dan tidak mengubah masa yang sudah dibayar.
 
 ## 4. Booking, promo, dan bersponsor

@@ -21,6 +21,7 @@ class FakeSubscriptions implements SubscriptionBackend {
     calls.add('bill:$m:$months');
     overview = PlanOverview(
       account: overview.account,
+      online: overview.online,
       businesses: [
         BusinessPlan(
           merchantId: m,
@@ -42,6 +43,19 @@ class FakeSubscriptions implements SubscriptionBackend {
       calls.add('report:$id:$sender');
   @override
   Future<void> cancelBill(String id) async => calls.add('cancel:$id');
+  bool paid = false;
+  @override
+  Future<Uri> payOnline(String? id) async {
+    calls.add('pay:$id');
+    return Uri.parse('https://sandbox.doku.com/c/1');
+  }
+
+  @override
+  Future<bool> checkOnline(String? id) async {
+    calls.add('check:$id');
+    return paid;
+  }
+
   @override
   Future<List<OwnPromo>> promos(String m) async => running;
   @override
@@ -136,6 +150,99 @@ void main() {
     expect(find.text('Pro, masa gratis sampai 26/03/2027'), findsOneWidget);
   });
 
+  testWidgets('web: pay the bill online, without a bank account', (
+    tester,
+  ) async {
+    final opened = <Uri>[];
+    final s = FakeSubscriptions(
+      PlanOverview(online: true, businesses: [clinic('basic')]),
+    );
+    Widget screen(Key k) => ProPlanScreen(
+      key: k,
+      subscriptions: s,
+      merchantId: 'm1',
+      openPage: (u) async {
+        opened.add(u);
+        return true;
+      },
+    );
+    await pump(tester, screen(const Key('a')));
+    await tester.tap(find.byKey(const Key('plan-order')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('bill-report')), findsNothing);
+    expect(find.byKey(const Key('bill-check')), findsNothing);
+    expect(find.textContaining(sellerName), findsOneWidget);
+    await tester.tap(find.byKey(const Key('bill-online')));
+    await tester.pumpAndSettle();
+    expect(opened.single.host, 'sandbox.doku.com');
+    expect(s.calls, ['bill:m1:1', 'pay:b1']);
+
+    // Back from DOKU: asked once by itself, then on request.
+    const bill = ProBill(
+      id: 'b1',
+      reference: 'KMP12AB34C',
+      months: 1,
+      amountIdr: 199000,
+      onlinePending: true,
+    );
+    s.overview = PlanOverview(
+      online: true,
+      account: account,
+      businesses: [clinic('basic', bill: bill)],
+    );
+    s.calls.clear();
+    await pump(tester, screen(const Key('b')));
+    expect(s.calls, ['check:b1']);
+    expect(find.byKey(const Key('plan-status')), findsNothing);
+    expect(find.text('Atau transfer bank'), findsOneWidget);
+    s.paid = true;
+    await tester.tap(find.byKey(const Key('bill-check')));
+    await tester.pumpAndSettle();
+    expect(find.text('Pembayaran diterima. Pro sudah aktif.'), findsOneWidget);
+  });
+
+  testWidgets('admin tests DOKU and sees payments that need a check', (
+    tester,
+  ) async {
+    final opened = <Uri>[];
+    final s = FakeSubscriptions(
+      const PlanOverview(),
+      admin: const AdminProOverview(
+        onlineMode: 1,
+        lastTest: 'pending',
+        onlineReview: [
+          OnlineReview(
+            invoice: 'KMP1D2',
+            amountIdr: 199000,
+            businessName: 'Klinik Contoh',
+            note: 'Tagihan sudah lunas sebelumnya',
+          ),
+        ],
+      ),
+    );
+    await pump(
+      tester,
+      AdminProScreen(
+        subscriptions: s,
+        openPage: (u) async {
+          opened.add(u);
+          return true;
+        },
+      ),
+    );
+    expect(find.textContaining('kode KMP1D2'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('online-test')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('online-check')));
+    await tester.pumpAndSettle();
+    expect(opened.length, 1);
+    expect(s.calls, ['pay:null', 'check:null']);
+    expect(find.text('Pembayaran uji belum tercatat di DOKU.'), findsOneWidget);
+    s.admin = const AdminProOverview();
+    await pump(tester, AdminProScreen(key: const Key('off'), subscriptions: s));
+    expect(find.byKey(const Key('online-test')), findsNothing);
+  });
+
   // App Store 3.1.1/3.1.3 and Google Play Payments policy.
   for (final ios in [true, false]) {
     testWidgets('${ios ? 'iOS' : 'Android'} app never mentions buying', (
@@ -148,7 +255,11 @@ void main() {
             key: ValueKey(plan),
             backend: backendWith(
               FakeSubscriptions(
-                PlanOverview(account: account, businesses: [clinic(plan)]),
+                PlanOverview(
+                  account: account,
+                  online: true,
+                  businesses: [clinic(plan)],
+                ),
               ),
             ),
             locator: fakeGps,

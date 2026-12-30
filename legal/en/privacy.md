@@ -79,7 +79,9 @@ We do not collect location in the background (live location is only sent while t
     - Resend (sending merchant application and subscription transfer notification emails to the Kumpaw admin team; contains the business and contact details from the form, or the business name, amount and sender name of the transfer, without ID cards/deeds);
     - Resend (sending notification emails, only if you choose email; receives your email address, display name and the summary described in section 1);
     - Google (Firebase Cloud Messaging) and, for iPhone, Apple (Apple Push Notification service), to deliver phone notifications; they receive the app installation code, the sender's display name, the community name and the kind of news, without message text;
+    - DOKU (PT Nusa Satu Inti Artha), a payment service provider, only if a Merchant pays the plan online; We send the bill number and amount, and you enter payment details directly on DOKU's page;
     - CARTO and OpenStreetMap (map images; the map servers receive your IP address when the map loads, not your location).
+- **{{PENJUAL}}**, the seller of the Pro plan, receives the payment records of Merchant subscriptions (business name, amount, sender name, date).
 - **Law enforcement authorities** where required by laws and regulations.
 
 ## 4. Transfers abroad

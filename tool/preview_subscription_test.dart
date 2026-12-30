@@ -60,6 +60,7 @@ void main() {
           subscriptions: FakeSubscriptions(
             PlanOverview(
               account: account,
+              online: true,
               businesses: [
                 plan(
                   'trial',

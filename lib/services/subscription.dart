@@ -3,7 +3,9 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../l10n/language.dart';
 
 /// Monthly plan for businesses (migration 034): Dasar (free) and Pro, paid by
-/// bank transfer to Kumpaw and confirmed by an administrator.
+/// bank transfer and confirmed by an administrator, or online through DOKU and
+/// confirmed by the server (migration 049).
+const sellerName = 'PT Platform Legalindo Nusantara';
 const proMonthChoices = [1, 3, 6, 12];
 
 class BankAccount {
@@ -37,6 +39,9 @@ class ProBill {
   /// The owner says the transfer was made; waiting for the administrator.
   final bool reported;
 
+  /// A DOKU page was opened for this bill and no result has arrived yet.
+  final bool onlinePending;
+
   /// Why an earlier report was not accepted.
   final String? note;
   const ProBill({
@@ -45,6 +50,7 @@ class ProBill {
     required this.months,
     required this.amountIdr,
     this.reported = false,
+    this.onlinePending = false,
     this.note,
   });
   static ProBill? fromJson(Object? j) => j is Map
@@ -54,6 +60,7 @@ class ProBill {
           months: (j['months'] as num).toInt(),
           amountIdr: (j['amount_idr'] as num).toInt(),
           reported: j['status'] == 'reported',
+          onlinePending: j['online_pending'] == true,
           note: j['note'] as String?,
         )
       : null;
@@ -93,10 +100,14 @@ class PlanOverview {
 
   /// Where to transfer; null until Kumpaw has entered it.
   final BankAccount? account;
+
+  /// Bills can be paid through DOKU.
+  final bool online;
   final List<BusinessPlan> businesses;
   const PlanOverview({
     this.priceIdr = 199000,
     this.trialMonths = 3,
+    this.online = false,
     this.account,
     this.businesses = const [],
   });
@@ -111,6 +122,9 @@ class AdminProPayment {
   final String? senderName;
   final DateTime createdAt;
   final DateTime? periodEnd;
+
+  /// Paid through DOKU.
+  final bool online;
   const AdminProPayment({
     required this.id,
     required this.businessName,
@@ -121,6 +135,7 @@ class AdminProPayment {
     required this.createdAt,
     this.senderName,
     this.periodEnd,
+    this.online = false,
   });
   factory AdminProPayment.fromJson(Map<String, dynamic> j) => AdminProPayment(
     id: '${j['id']}',
@@ -130,6 +145,7 @@ class AdminProPayment {
     months: (j['months'] as num).toInt(),
     amountIdr: (j['amount_idr'] as num).toInt(),
     senderName: j['sender_name'] as String?,
+    online: j['online'] == true,
     createdAt: DateTime.parse('${j['created_at']}'),
     periodEnd: j['period_end'] == null
         ? null
@@ -137,12 +153,41 @@ class AdminProPayment {
   );
 }
 
+/// A DOKU payment that did not fit its bill; a person has to look at it.
+class OnlineReview {
+  final String invoice;
+  final String? businessName, note;
+  final int amountIdr;
+  const OnlineReview({
+    required this.invoice,
+    required this.amountIdr,
+    this.businessName,
+    this.note,
+  });
+  factory OnlineReview.fromJson(Map<String, dynamic> j) => OnlineReview(
+    invoice: '${j['invoice']}',
+    amountIdr: (j['amount_idr'] as num).toInt(),
+    businessName: j['business_name'] as String?,
+    note: j['note'] as String?,
+  );
+}
+
 class AdminProOverview {
   final BankAccount? account;
+
+  /// DOKU: 0 off, 1 sandbox (test payments only), 2 live.
+  final int onlineMode;
+
+  /// Result of the newest test payment: pending, paid or review.
+  final String? lastTest;
+  final List<OnlineReview> onlineReview;
   final List<AdminProPayment> payments;
   final List<BusinessPlan> businesses;
   const AdminProOverview({
     this.account,
+    this.onlineMode = 0,
+    this.lastTest,
+    this.onlineReview = const [],
     this.payments = const [],
     this.businesses = const [],
   });
@@ -176,6 +221,12 @@ abstract class SubscriptionBackend {
   Future<void> reportTransfer(String billId, String senderName);
   Future<void> cancelBill(String billId);
 
+  /// DOKU's payment page for my bill, or for an administrator's test (null).
+  Future<Uri> payOnline(String? billId);
+
+  /// Asks DOKU about pages opened before; true when one was paid.
+  Future<bool> checkOnline(String? billId);
+
   /// Promos of my business that are still running.
   Future<List<OwnPromo>> promos(String merchantId);
   Future<void> createPromo(
@@ -207,6 +258,7 @@ class SupabaseSubscriptions implements SubscriptionBackend {
     return PlanOverview(
       priceIdr: (j['price_idr'] as num).toInt(),
       trialMonths: (j['trial_months'] as num).toInt(),
+      online: j['online'] == true,
       account: BankAccount.fromJson(j['account']),
       businesses: _list(j['businesses'], BusinessPlan.fromJson),
     );
@@ -227,6 +279,31 @@ class SupabaseSubscriptions implements SubscriptionBackend {
   @override
   Future<void> cancelBill(String billId) =>
       db.rpc('cancel_pro_payment', params: {'payment': billId});
+
+  Future<Map> _checkout(String action, String? billId) async {
+    try {
+      final r = await db.functions.invoke(
+        'payment-checkout',
+        body: {'action': action, 'payment': billId},
+      );
+      return r.data as Map;
+    } on FunctionException catch (e) {
+      final d = e.details;
+      // Same two-language messages as the database.
+      throw PostgrestException(
+        code: 'P0001',
+        message: d is Map && d['error'] != null ? '${d['error']}' : 'Payment page unavailable, try again later / Halaman pembayaran tidak tersedia, coba lagi nanti',
+      );
+    }
+  }
+
+  @override
+  Future<Uri> payOnline(String? billId) async =>
+      Uri.parse('${(await _checkout('create', billId))['url']}');
+
+  @override
+  Future<bool> checkOnline(String? billId) async =>
+      (await _checkout('refresh', billId))['paid'] == true;
 
   @override
   Future<List<OwnPromo>> promos(String merchantId) async => _list(
@@ -268,6 +345,12 @@ class SupabaseSubscriptions implements SubscriptionBackend {
     final j = await db.rpc('admin_pro_overview') as Map;
     return AdminProOverview(
       account: BankAccount.fromJson(j['account']),
+      onlineMode: (j['online_mode'] as num?)?.toInt() ?? 0,
+      lastTest: (j['last_test'] as Map?)?['status'] as String?,
+      onlineReview: _list(
+        j['online_review'] ?? const [],
+        OnlineReview.fromJson,
+      ),
       payments: _list(j['payments'], AdminProPayment.fromJson),
       businesses: _list(j['businesses'], BusinessPlan.fromJson),
     );

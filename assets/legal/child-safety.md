@@ -1,6 +1,6 @@
 # Standar Keselamatan Anak Kumpaw
 
-Versi 1.22, berlaku sejak 29 Desember 2026. Aplikasi Kumpaw dikelola oleh PT Qode Tech Indonesia.
+Versi 1.25, berlaku sejak 31 Desember 2026. Aplikasi Kumpaw dikelola oleh PT Qode Tech Indonesia.
 
 Kumpaw melarang keras segala bentuk eksploitasi dan pelecehan seksual terhadap anak (child sexual abuse and exploitation, "**CSAE**"), termasuk materi pelecehan seksual anak (child sexual abuse material, "**CSAM**").
 

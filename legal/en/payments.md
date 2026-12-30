@@ -6,9 +6,9 @@ Version {{VERSI}}, effective from {{TANGGAL_BERLAKU}}.
 
 ## 1. Current status
 
-At present, **in-app payment is not active yet**. A booking on Kumpaw is a schedule request; payment is made directly to the Merchant as agreed between you and the Merchant. Kumpaw never asks for transfers to personal bank accounts. Report any such request as fraud.
+At present, **in-app payment for bookings is not active yet**. A booking on Kumpaw is a schedule request; payment is made directly to the Merchant as agreed between you and the Merchant. Kumpaw never asks for transfers to personal bank accounts. Report any such request as fraud.
 
-The only fee Kumpaw receives is the Pro plan subscription from Merchants under the [Merchant Terms](merchant). Users pay nothing to Kumpaw.
+The only fee Kumpaw receives is the Pro plan subscription from Merchants under the [Merchant Terms](merchant), sold by {{PENJUAL}}. Users pay nothing to Kumpaw.
 
 ## 2. Bookings
 

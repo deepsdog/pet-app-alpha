@@ -1,6 +1,6 @@
 # Kumpaw Merchant Terms
 
-Version 1.22, effective from 29 December 2026.
+Version 1.25, effective from 31 December 2026.
 
 *This English text is a translation provided for convenience. If it differs from the Indonesian version, the Indonesian version prevails.*
 
@@ -25,9 +25,10 @@ These terms apply to businesses that register in the **Services** tab ("**Mercha
 - **Basic** is free: the business is shown on the map and in the category list with call and directions buttons.
 - **Pro** is paid monthly: everything in Basic, a higher position labelled "Sponsored", promos and bookings.
 - New businesses get Pro free for 3 months from their first listing. The free period applies once per business.
-- Pro is paid in advance for 1, 3, 6 or 12 months. The price and payment details are shown before the Merchant orders. Pro starts once We have confirmed the payment.
+- Pro is paid in advance for 1, 3, 6 or 12 months. The price and payment details are shown before the Merchant orders. Pro starts once the payment has been received.
+- Pro is sold by PT Platform Legalindo Nusantara, Jl. Mutiara Gading 99, Kp. Pulo Kendal Indah RT 002 RW 003, Setia Asih, Tarumajaya, Kabupaten Bekasi, Jawa Barat 17215, Indonesia. Payment is made to that company's bank account or through DOKU, a payment service provider, in that company's name. Kumpaw does not receive or store your card details or PIN.
 - Pro does not renew automatically. When Pro ends, the business returns to Basic: it stays listed, but promos stop and new bookings are not accepted.
-- Fees for a Pro period that has started are not refunded, unless Pro features cannot be used through Our fault or the law requires it.
+- Fees for a Pro period that has started are not refunded, unless Pro features cannot be used through Our fault or the law requires it. Duplicate payments and payments of a wrong amount are returned; contact goodsamaritanscompany@gmail.com.
 - Price changes are announced before they apply and do not change a period already paid.
 
 ## 4. Bookings, promos and sponsorship

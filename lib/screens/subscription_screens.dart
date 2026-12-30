@@ -6,6 +6,7 @@
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../l10n/language.dart';
 import '../services/commerce.dart' show rupiah;
@@ -17,6 +18,11 @@ import 'legal_screens.dart' show openPolicy;
 import 'social_screens.dart' show BusyMixin;
 
 const sellsPlans = kIsWeb;
+
+/// On the web the payment page replaces Kumpaw in the same tab: browsers block
+/// a new tab that opens after waiting for the server.
+Future<bool> openPaymentPage(Uri uri) =>
+    launchUrl(uri, webOnlyWindowName: '_self');
 
 String shortDate(DateTime d) {
   final l = d.toLocal();
@@ -140,10 +146,12 @@ class _SubscriptionSectionState extends State<SubscriptionSection> {
 class ProPlanScreen extends StatefulWidget {
   final SubscriptionBackend subscriptions;
   final String merchantId;
+  final UrlOpener openPage;
   const ProPlanScreen({
     super.key,
     required this.subscriptions,
     required this.merchantId,
+    this.openPage = openPaymentPage,
   });
   @override
   State<ProPlanScreen> createState() => _ProPlanScreenState();
@@ -157,7 +165,14 @@ class _ProPlanScreenState extends State<ProPlanScreen> with BusyMixin {
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => run(load));
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => run(() async {
+        await load();
+        final p = current?.bill;
+        // Back from DOKU's page.
+        if (p != null && p.onlinePending) await check(p, quiet: true);
+      }),
+    );
   }
 
   @override
@@ -166,9 +181,26 @@ class _ProPlanScreenState extends State<ProPlanScreen> with BusyMixin {
     super.dispose();
   }
 
+  BusinessPlan? get current => data?.businesses
+      .where((x) => x.merchantId == widget.merchantId)
+      .firstOrNull;
+
   Future<void> load() async {
     final d = await widget.subscriptions.mine();
     if (mounted) setState(() => data = d);
+  }
+
+  Future<void> check(ProBill p, {bool quiet = false}) async {
+    final paid = await widget.subscriptions.checkOnline(p.id);
+    await load();
+    if (!mounted || (quiet && !paid)) return;
+    setState(
+      () => status = paid || current?.bill == null
+          ? tr('Pembayaran diterima. Pro sudah aktif.')
+          : tr(
+              'Pembayaran belum tercatat. Bila Anda baru saja membayar, tunggu sekitar satu menit lalu cek lagi.',
+            ),
+    );
   }
 
   Future<void> act(Future<void> Function() f) => run(() async {
@@ -226,7 +258,7 @@ class _ProPlanScreenState extends State<ProPlanScreen> with BusyMixin {
   List<Widget> order(PlanOverview d, BusinessPlan b) => [
     Text(tr('Perpanjang Pro'), style: Theme.of(context).textTheme.titleMedium),
     const SizedBox(height: 6),
-    if (d.account == null)
+    if (d.account == null && !d.online)
       Text(
         tr('Pembayaran untuk memperpanjang belum dibuka.'),
         key: const Key('plan-closed'),
@@ -247,10 +279,9 @@ class _ProPlanScreenState extends State<ProPlanScreen> with BusyMixin {
       ),
       const SizedBox(height: 8),
       Text(
-        tr(
-          'Total {0}. Dibayar lewat transfer bank, tidak diperpanjang otomatis.',
-          [rupiah(d.priceIdr * months)],
-        ),
+        tr('Total {0}. Tidak diperpanjang otomatis.', [
+          rupiah(d.priceIdr * months),
+        ]),
         key: const Key('plan-total'),
       ),
       const SizedBox(height: 8),
@@ -289,41 +320,33 @@ class _ProPlanScreenState extends State<ProPlanScreen> with BusyMixin {
           tr('Catatan Kumpaw: {0}', [p.note]),
           style: const TextStyle(color: KumpawColors.coralDeep),
         ),
-      if (a != null) ...[
-        copyRow(a.bankName, a.accountNumber),
-        Text(tr('Atas nama {0}', [a.holderName])),
-      ],
-      copyRow(tr('Jumlah transfer'), rupiah(p.amountIdr), '${p.amountIdr}'),
-      copyRow(tr('Kode untuk berita transfer'), p.reference),
-      const SizedBox(height: 8),
-      TextField(
-        key: const Key('bill-sender'),
-        controller: sender,
-        maxLength: 100,
-        decoration: InputDecoration(
-          labelText: tr('Nama pemilik rekening pengirim'),
-          counterText: '',
+      if (d.online) ...[
+        Text(
+          tr(
+            '{0} dibayar lewat halaman DOKU, misalnya QRIS atau virtual account. Penerima: {1}. Pro aktif otomatis setelah pembayaran masuk.',
+            [rupiah(p.amountIdr), sellerName],
+          ),
         ),
-      ),
-      const SizedBox(height: 8),
-      FilledButton(
-        key: const Key('bill-report'),
-        onPressed: busy
-            ? null
-            : () {
-                if (sender.text.trim().length < 2) {
-                  setState(() => status = tr('Isi nama pengirim transfer.'));
-                  return;
-                }
-                act(
-                  () => widget.subscriptions.reportTransfer(
-                    p.id,
-                    sender.text.trim(),
+        const SizedBox(height: 8),
+        FilledButton(
+          key: const Key('bill-online'),
+          onPressed: busy
+              ? null
+              : () => act(
+                  () async => widget.openPage(
+                    await widget.subscriptions.payOnline(p.id),
                   ),
-                );
-              },
-        child: Text(tr('Saya sudah transfer')),
-      ),
+                ),
+          child: Text(tr('Bayar online')),
+        ),
+        if (p.onlinePending)
+          OutlinedButton(
+            key: const Key('bill-check'),
+            onPressed: busy ? null : () => run(() => check(p)),
+            child: Text(tr('Cek pembayaran')),
+          ),
+      ],
+      if (a != null) ...transfer(p, a, d.online),
       TextButton(
         key: const Key('bill-cancel'),
         onPressed: busy
@@ -334,12 +357,53 @@ class _ProPlanScreenState extends State<ProPlanScreen> with BusyMixin {
     ];
   }
 
+  List<Widget> transfer(ProBill p, BankAccount a, bool alternative) => [
+    if (alternative) ...[
+      const SizedBox(height: 16),
+      Text(
+        tr('Atau transfer bank'),
+        style: Theme.of(context).textTheme.titleMedium,
+      ),
+    ],
+    copyRow(a.bankName, a.accountNumber),
+    Text(tr('Atas nama {0}', [a.holderName])),
+    copyRow(tr('Jumlah transfer'), rupiah(p.amountIdr), '${p.amountIdr}'),
+    copyRow(tr('Kode untuk berita transfer'), p.reference),
+    const SizedBox(height: 8),
+    TextField(
+      key: const Key('bill-sender'),
+      controller: sender,
+      maxLength: 100,
+      decoration: InputDecoration(
+        labelText: tr('Nama pemilik rekening pengirim'),
+        counterText: '',
+      ),
+    ),
+    const SizedBox(height: 8),
+    FilledButton(
+      key: const Key('bill-report'),
+      onPressed: busy
+          ? null
+          : () {
+              if (sender.text.trim().length < 2) {
+                setState(() => status = tr('Isi nama pengirim transfer.'));
+                return;
+              }
+              act(
+                () => widget.subscriptions.reportTransfer(
+                  p.id,
+                  sender.text.trim(),
+                ),
+              );
+            },
+      child: Text(tr('Saya sudah transfer')),
+    ),
+  ];
+
   @override
   Widget build(BuildContext context) {
     final d = data;
-    final b = d?.businesses
-        .where((x) => x.merchantId == widget.merchantId)
-        .firstOrNull;
+    final b = current;
     return Scaffold(
       appBar: AppBar(title: Text(tr('Paket usaha'))),
       body: SafeArea(
@@ -562,7 +626,9 @@ class _AdminProCardState extends State<AdminProCard> {
   Widget build(BuildContext context) {
     final d = data;
     if (d == null) return const SizedBox.shrink();
-    final n = d.payments.where((p) => p.status == 'reported').length;
+    final n =
+        d.payments.where((p) => p.status == 'reported').length +
+        d.onlineReview.length;
     return Card(
       key: const Key('admin-pro-card'),
       child: ListTile(
@@ -573,11 +639,11 @@ class _AdminProCardState extends State<AdminProCard> {
         ),
         title: Text(tr('Langganan merchant')),
         subtitle: Text(
-          d.account == null
+          n > 0
+              ? tr('{0} pembayaran menunggu Anda', [n])
+              : d.account == null && d.onlineMode != 2
               ? tr('Isi rekening Kumpaw agar merchant bisa membayar')
-              : n > 0
-              ? tr('{0} transfer menunggu konfirmasi', [n])
-              : tr('Tidak ada transfer yang menunggu'),
+              : tr('Tidak ada pembayaran yang menunggu'),
         ),
         trailing: const Icon(Icons.chevron_right_rounded),
         onTap: () async {
@@ -596,11 +662,12 @@ class _AdminProCardState extends State<AdminProCard> {
 
 class AdminProScreen extends StatefulWidget {
   final SubscriptionBackend subscriptions;
-  final UrlOpener open;
+  final UrlOpener open, openPage;
   const AdminProScreen({
     super.key,
     required this.subscriptions,
     this.open = openExternal,
+    this.openPage = openPaymentPage,
   });
   @override
   State<AdminProScreen> createState() => _AdminProScreenState();
@@ -632,6 +699,89 @@ class _AdminProScreenState extends State<AdminProScreen> with BusyMixin {
       if (mounted) setState(() => status = tr('Rekening tersimpan.'));
     });
   }
+
+  Future<void> testOnline() => run(() async {
+    setState(() => status = '');
+    await widget.openPage(await widget.subscriptions.payOnline(null));
+    await load();
+  });
+
+  Future<void> checkTest() => run(() async {
+    final paid = await widget.subscriptions.checkOnline(null);
+    await load();
+    if (!mounted) return;
+    setState(
+      () => status = paid || data.lastTest == 'paid'
+          ? tr('Pembayaran uji berhasil dan tercatat.')
+          : tr('Pembayaran uji belum tercatat di DOKU.'),
+    );
+  });
+
+  Widget onlineCard() => Card(
+    key: const Key('online-card'),
+    child: Padding(
+      padding: const EdgeInsets.all(12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            tr('Pembayaran online DOKU'),
+            style: Theme.of(context).textTheme.titleSmall,
+          ),
+          Text(switch (data.onlineMode) {
+            1 => tr(
+              'Mode uji: tidak ada uang sungguhan dan merchant belum melihatnya.',
+            ),
+            2 => tr('Aktif: merchant dapat membayar tagihan lewat DOKU.'),
+            _ => tr('Belum aktif.'),
+          }),
+          if (data.lastTest != null)
+            Text(switch (data.lastTest) {
+              'paid' => tr('Uji terakhir: berhasil dan tercatat.'),
+              'review' => tr('Uji terakhir: perlu diperiksa.'),
+              _ => tr('Uji terakhir: menunggu pembayaran.'),
+            }, key: const Key('online-last-test')),
+          if (data.onlineMode > 0) ...[
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                OutlinedButton(
+                  key: const Key('online-test'),
+                  onPressed: busy ? null : testOnline,
+                  child: Text(
+                    data.onlineMode == 1
+                        ? tr('Uji pembayaran {0}', [rupiah(10000)])
+                        : tr('Uji dengan uang sungguhan {0}', [rupiah(10000)]),
+                  ),
+                ),
+                if (data.lastTest == 'pending')
+                  OutlinedButton(
+                    key: const Key('online-check'),
+                    onPressed: busy ? null : checkTest,
+                    child: Text(tr('Cek hasil uji')),
+                  ),
+              ],
+            ),
+          ],
+          for (final r in data.onlineReview)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text(
+                tr('Perlu diperiksa: {0}, {1}, kode {2}. {3}', [
+                  r.businessName ?? '-',
+                  rupiah(r.amountIdr),
+                  r.invoice,
+                  r.note ?? '',
+                ]),
+                style: const TextStyle(color: KumpawColors.coralDeep),
+              ),
+            ),
+        ],
+      ),
+    ),
+  );
 
   Future<void> review(AdminProPayment p, bool received) async {
     final ok = await showDialog<bool>(
@@ -690,7 +840,10 @@ class _AdminProScreenState extends State<AdminProScreen> with BusyMixin {
           if (p.senderName != null) Text(tr('Pengirim: {0}', [p.senderName])),
           Text(switch (p.status) {
             'reported' => tr('Menunggu konfirmasi Anda'),
-            'awaiting' => tr('Belum ditransfer'),
+            'awaiting' => tr('Belum dibayar'),
+            _ when p.online => tr('Lunas lewat DOKU, Pro sampai {0}', [
+              p.periodEnd == null ? '-' : shortDate(p.periodEnd!),
+            ]),
             _ => tr('Lunas, Pro sampai {0}', [
               p.periodEnd == null ? '-' : shortDate(p.periodEnd!),
             ]),
@@ -743,7 +896,9 @@ class _AdminProScreenState extends State<AdminProScreen> with BusyMixin {
                 title: Text(tr('Rekening Kumpaw untuk menerima langganan')),
                 subtitle: Text(
                   a == null
-                      ? tr('Belum diisi. Merchant belum bisa membayar.')
+                      ? data.onlineMode == 2
+                            ? tr('Belum diisi. Merchant membayar lewat DOKU.')
+                            : tr('Belum diisi. Merchant belum bisa membayar.')
                       : '${a.bankName} ${a.accountNumber}\n${a.holderName}',
                 ),
                 trailing: IconButton(
@@ -754,6 +909,7 @@ class _AdminProScreenState extends State<AdminProScreen> with BusyMixin {
                 ),
               ),
             ),
+            onlineCard(),
             const SizedBox(height: 12),
             Text(tr('Tagihan'), style: text.titleMedium),
             if (data.payments.isEmpty) Text(tr('Belum ada tagihan.')),

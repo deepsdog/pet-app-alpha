@@ -1,5 +1,11 @@
 # Changelog
 
+## Belum dirilis — bayar langganan Pro lewat DOKU (2026-12-31)
+- Pak D (2026-12-31): "doku saya sudah daftar atas nama pt legalindo, integrasikan"; semua penjualan atas nama PT Legalindo (PT Platform Legalindo Nusantara).
+- Web, tagihan Pro: tombol **Bayar online** membuka halaman DOKU; Pro aktif otomatis satu kali setelah DOKU melapor. Transfer bank tetap ada. Aplikasi Android dan iPhone tetap tanpa harga dan tagihan.
+- Admin, Layanan > Langganan merchant: kartu **Pembayaran online DOKU** dengan pembayaran uji Rp10.000 dan daftar pembayaran yang perlu diperiksa.
+- Migration `049_doku_payments.sql` (`payments_mode` 0 = mati), Edge Function `payment-checkout` dan `payment-webhook` (tertutup sampai secret `DOKU_*` diisi). Belum pernah diuji ke DOKU yang sebenarnya. Kebijakan v1.25. Panduan: `docs/PAYMENTS.md`.
+
 ## Belum dirilis — tambah teman dari Jelajah dan saran teman, 1.0.0+47 (2026-12-29)
 - Pak D (2026-12-29): "kalau saya buka foto dari explorer, lalu saya klik user nya, saya harusnya bisa add mereka sebagai friend, di kolom friend juga tambahkan friend suggestion dengan meunjukan pet mereka atau pet favorit mereka".
 - Profil yang masih tertutup kini menampilkan nama dan tombol **Tambah teman** bila orangnya punya unggahan publik. Profilnya baru terbuka setelah permintaan diterima.

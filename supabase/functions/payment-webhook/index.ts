@@ -1,27 +1,20 @@
-// payment-webhook — STUB. Not deployed, no keys, no provider integrated.
-//
-// Purpose (future): receive payment notifications from a BI-licensed gateway
-// (Midtrans or Xendit), verify them, and update public.bookings.payment_status
-// / public.subscriptions using the service role. Clients can never set these
-// fields themselves (enforced by migration 006).
-//
-// Required before enabling (needs product-owner approval and a signed
-// merchant agreement with the gateway):
-//   1. Store the gateway secret ONLY as a Supabase Edge Function secret
-//      (supabase secrets set ...). Never in the app or the repository.
-//   2. Verify every notification:
-//        Midtrans: signature_key = SHA512(order_id + status_code + gross_amount + ServerKey)
-//        Xendit:   x-callback-token header equals the dashboard callback token
-//      and re-check the transaction status with the gateway API before trusting it.
-//   3. Make updates idempotent (same payment_ref processed once) and log them.
-//   4. Map statuses: settlement/capture/PAID -> 'paid'; pending -> 'pending';
-//      deny/cancel/expire/FAILED -> 'failed'; refund -> 'refunded'.
-//   5. Add pgTAP + integration tests with the gateway sandbox.
-//
-// Until then this endpoint refuses everything.
-Deno.serve(() =>
-  new Response(JSON.stringify({ error: "payments_not_enabled" }), {
-    status: 501,
-    headers: { "content-type": "application/json" },
-  })
-);
+// payment-webhook — receives DOKU payment notifications (migration 049).
+// Answers 501 until the DOKU_* secrets are set. Setup: docs/PAYMENTS.md.
+// Deployed by .github/workflows/supabase-deploy.yml with --no-verify-jwt:
+// DOKU cannot send a Supabase session; its signature is checked instead.
+import { dokuConfig } from "../_shared/doku.ts";
+import { rpcClient } from "../_shared/rpc.ts";
+import { type Apply, handleNotification } from "./handler.ts";
+
+const env = (k: string) => Deno.env.get(k) ?? "";
+
+Deno.serve((req) => {
+  const service = env("SUPABASE_SERVICE_ROLE_KEY");
+  const db = rpcClient(env("SUPABASE_URL"), service, `Bearer ${service}`);
+  return handleNotification(
+    req,
+    dokuConfig((k) => Deno.env.get(k)),
+    "/functions/v1/payment-webhook",
+    ((p) => db("apply_online_payment", p)) as Apply,
+  );
+});
