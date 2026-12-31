@@ -1,5 +1,10 @@
 # Changelog
 
+## Belum dirilis — pintasan hapus unggahan dari feed (2026-12-31)
+- Pak D (2026-12-31): "walaupun dari feed, harusnya ada shortcut untuk hapus".
+- Di feed Anabul, unggahan milik sendiri kini punya menu **⋮** di pojok kanan atas kartu dengan **Hapus unggahan**. Pertanyaan konfirmasinya sama seperti di halaman unggahan; setelah dihapus kartunya langsung hilang dan muncul "Unggahan dihapus.". Unggahan orang lain tidak punya menu ini.
+- Penghapusan memakai jalur yang sama (`delete_pet_post` + hapus file di penyimpanan, sisa dibersihkan `cleanup-post-media`). Tidak ada perubahan database.
+
 ## Belum dirilis — tambah teman dari Jelajah dan saran teman, 1.0.0+47 (2026-12-29)
 - Pak D (2026-12-29): "kalau saya buka foto dari explorer, lalu saya klik user nya, saya harusnya bisa add mereka sebagai friend, di kolom friend juga tambahkan friend suggestion dengan meunjukan pet mereka atau pet favorit mereka".
 - Profil yang masih tertutup kini menampilkan nama dan tombol **Tambah teman** bila orangnya punya unggahan publik. Profilnya baru terbuka setelah permintaan diterima.
