@@ -2,6 +2,7 @@
 // the Flash paw, numbers, name, bio, buttons, pet circles ("sorotan") that
 // filter the grid, and tabs Semua / Video / Anabul.
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../l10n/language.dart';
 import '../services/backend.dart';
@@ -10,6 +11,7 @@ import '../services/flash.dart';
 import '../services/kata_kasar.dart';
 import '../services/pet_details.dart';
 import '../services/pet_posts.dart';
+import '../services/profile_links.dart';
 import '../services/social.dart';
 import '../theme.dart';
 import 'flash_screens.dart';
@@ -18,7 +20,13 @@ import 'pet_posts_screens.dart';
 import 'social_feed_screens.dart';
 import 'social_screens.dart';
 
-/// Share text for "Bagikan profil". Contains only the display name.
+/// Share text for "Bagikan profil" with my own link (048).
+String profileLinkMessage(String name, String code) => tr(
+  'Yuk berteman dengan saya di Kumpaw, aplikasi komunitas pemilik hewan peliharaan! Buka profil {0} di sini: {1}',
+  [name, profileUrl(code)],
+);
+
+/// Share text without a link of my own (older server): the display name.
 String profileShareMessage(String name, [String url = inviteUrl]) => tr(
   'Yuk berteman dengan saya di Kumpaw, aplikasi komunitas pemilik hewan peliharaan! Nama saya di Kumpaw: {0}. Daftar gratis: {1}',
   [name, url],
@@ -54,6 +62,9 @@ class ProfileViewState extends State<ProfileView> {
 
   /// Head of a closed profile: name and request status only (046).
   OwnerProfile? stranger;
+
+  /// Code of my own profile link; null until loaded (or an older server).
+  String? linkCode;
   PostStats stats = const PostStats(friends: null);
   FlashStatus flashStatus = const FlashStatus();
   int myLiveFlash = 0;
@@ -99,6 +110,13 @@ class ProfileViewState extends State<ProfileView> {
         setState(() => stranger = s);
         if (s != null) widget.onLoaded?.call(s);
       } catch (_) {} // older server
+    }
+    final links = api.profileLinks;
+    if (links != null && isMe && linkCode == null) {
+      try {
+        final c = await links.myCode();
+        if (mounted) setState(() => linkCode = c);
+      } catch (_) {} // older server: sharing works without it
     }
     final ps = posts;
     if (ps != null) {
@@ -164,6 +182,87 @@ class ProfileViewState extends State<ProfileView> {
     await reload();
   }
 
+  void say(String text) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+  }
+
+  Future<void> copyLink(String code) async {
+    await Clipboard.setData(ClipboardData(text: profileUrl(code)));
+    say(tr('Link profil disalin.'));
+  }
+
+  Future<void> renewLink() async {
+    final yes = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text(tr('Ganti link profil?')),
+        content: Text(
+          tr(
+            'Link lama langsung berhenti berfungsi, juga bagi orang yang sudah menerimanya. Teman Anda tetap menjadi teman.',
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(c, false),
+            child: Text(tr('Batal')),
+          ),
+          FilledButton(
+            key: const ValueKey('profile-link-renew-yes'),
+            onPressed: () => Navigator.pop(c, true),
+            child: Text(tr('Ganti link')),
+          ),
+        ],
+      ),
+    );
+    if (yes != true) return;
+    try {
+      final code = await api.profileLinks!.myCode(renew: true);
+      if (mounted) setState(() => linkCode = code);
+      say(tr('Link profil Anda sudah diganti.'));
+    } catch (e) {
+      say(friendlyError(e));
+    }
+  }
+
+  Future<void> shareProfile(OwnerProfile p) {
+    final code = linkCode;
+    if (code == null) {
+      return showInviteSheet(
+        context,
+        open: widget.openUrl,
+        title: tr('Bagikan profil'),
+        message: profileShareMessage(p.displayName),
+      );
+    }
+    return showInviteSheet(
+      context,
+      open: widget.openUrl,
+      title: tr('Bagikan profil'),
+      message: profileLinkMessage(p.displayName, code),
+      link: profileUrl(code),
+      note: tr(
+        'Siapa pun yang membuka link ini dan masuk ke Kumpaw melihat nama dan foto profil Anda, lalu bisa mengirim permintaan pertemanan. Isi profil baru terbuka setelah Anda menerimanya.',
+      ),
+      more: (sheet) => [
+        ListTile(
+          key: const ValueKey('profile-link-renew'),
+          leading: const CircleAvatar(
+            backgroundColor: KumpawColors.butter,
+            foregroundColor: KumpawColors.ink,
+            child: Icon(Icons.autorenew_rounded),
+          ),
+          title: Text(tr('Ganti link')),
+          subtitle: Text(tr('Bila link tersebar ke orang yang salah.')),
+          onTap: () {
+            Navigator.pop(sheet);
+            renewLink();
+          },
+        ),
+      ],
+    );
+  }
+
   Future<void> toggleFlashMute(OwnerProfile p) async {
     final fl = flash;
     if (fl == null) return;
@@ -207,6 +306,20 @@ class ProfileViewState extends State<ProfileView> {
                 key: const ValueKey('closed-profile'),
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  if (stranger!.avatarPath != null)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: ClipOval(
+                          child: PhotoBox(
+                            backend: api,
+                            path: stranger!.avatarPath,
+                            size: 96,
+                          ),
+                        ),
+                      ),
+                    ),
                   Text(
                     stranger!.displayName,
                     style: Theme.of(context).textTheme.titleLarge,
@@ -386,12 +499,7 @@ class ProfileViewState extends State<ProfileView> {
                 Expanded(
                   child: OutlinedButton(
                     key: const ValueKey('share-profile'),
-                    onPressed: () => showInviteSheet(
-                      context,
-                      open: widget.openUrl,
-                      title: tr('Bagikan profil'),
-                      message: profileShareMessage(p.displayName),
-                    ),
+                    onPressed: () => shareProfile(p),
                     child: Text(tr('Bagikan profil')),
                   ),
                 ),
@@ -420,6 +528,27 @@ class ProfileViewState extends State<ProfileView> {
               ],
             ],
           ),
+          if (isMe && linkCode != null)
+            TextButton.icon(
+              key: const ValueKey('profile-link'),
+              onPressed: () => copyLink(linkCode!),
+              icon: const Icon(Icons.link_rounded),
+              label: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      profileUrl(linkCode!).replaceFirst('https://', ''),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  Icon(
+                    Icons.copy_rounded,
+                    size: 18,
+                    semanticLabel: tr('Salin'),
+                  ),
+                ],
+              ),
+            ),
         ],
       ),
     );

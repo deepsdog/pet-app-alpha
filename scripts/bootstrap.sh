@@ -25,9 +25,20 @@ MANIFEST=android/app/src/main/AndroidManifest.xml
 if [[ -f $MANIFEST ]] && ! grep -q 'android:host="login-callback"' $MANIFEST; then
   perl -0pi -e 's#</activity>#    <intent-filter>\n                <action android:name="android.intent.action.VIEW"/>\n                <category android:name="android.intent.category.DEFAULT"/>\n                <category android:name="android.intent.category.BROWSABLE"/>\n                <data android:scheme="com.qodetech.kumpaw" android:host="login-callback"/>\n            </intent-filter>\n        </activity>#' $MANIFEST
 fi
+# Profile links (kumpaw.id/u/<code>): com.qodetech.kumpaw://u/<code> always opens
+# the app; the https link does so once https://kumpaw.id/.well-known/assetlinks.json
+# exists (docs/PROFILE_LINKS.md), until then it opens the website.
+# app_links delivers them, so Flutter's own handling (named routes) is off.
+if [[ -f $MANIFEST ]] && ! grep -q 'android:pathPrefix="/u/"' $MANIFEST; then
+  perl -0pi -e 's#</activity>#    <meta-data android:name="flutter_deeplinking_enabled" android:value="false"/>\n            <intent-filter>\n                <action android:name="android.intent.action.VIEW"/>\n                <category android:name="android.intent.category.DEFAULT"/>\n                <category android:name="android.intent.category.BROWSABLE"/>\n                <data android:scheme="com.qodetech.kumpaw" android:host="u"/>\n            </intent-filter>\n            <intent-filter android:autoVerify="true">\n                <action android:name="android.intent.action.VIEW"/>\n                <category android:name="android.intent.category.DEFAULT"/>\n                <category android:name="android.intent.category.BROWSABLE"/>\n                <data android:scheme="https" android:host="kumpaw.id" android:pathPrefix="/u/"/>\n            </intent-filter>\n        </activity>#' $MANIFEST
+  grep -q 'android:pathPrefix="/u/"' $MANIFEST || { echo "Profile link patch did not apply to $MANIFEST"; exit 1; }
+fi
 PLIST=ios/Runner/Info.plist
 if [[ -f $PLIST ]] && ! grep -q 'com.qodetech.kumpaw</string>' $PLIST; then
   perl -0pi -e 's#</dict>\s*</plist>\s*$#\t<key>CFBundleURLTypes</key>\n\t<array>\n\t\t<dict>\n\t\t\t<key>CFBundleURLSchemes</key>\n\t\t\t<array>\n\t\t\t\t<string>com.qodetech.kumpaw</string>\n\t\t\t</array>\n\t\t</dict>\n\t</array>\n</dict>\n</plist>\n#' $PLIST
+fi
+if [[ -f $PLIST ]] && ! grep -q 'FlutterDeepLinkingEnabled' $PLIST; then
+  perl -0pi -e 's#</dict>\s*</plist>\s*$#\t<key>FlutterDeepLinkingEnabled</key>\n\t<false/>\n</dict>\n</plist>\n#' $PLIST
 fi
 # Permissions: internet, approximate location; fine location only for live sharing (no background location).
 if [[ -f $MANIFEST ]] && ! grep -q 'ACCESS_COARSE_LOCATION' $MANIFEST; then

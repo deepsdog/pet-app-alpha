@@ -1,5 +1,12 @@
 # Changelog
 
+## Belum dirilis — link profil untuk setiap pengguna, 1.0.0+48 (2026-12-29)
+- Pak D (2026-12-29): "masing2 profile user, mempunyai link yang unik, agar setiap user lain yang mau add bisa langsung klik dan langsung menuju halaman profile user tersebut".
+- Setiap pengguna punya link `kumpaw.id/u/<kode acak>` di profilnya sendiri: ketuk untuk menyalin, atau kirim lewat **Bagikan profil**.
+- Yang membuka link langsung sampai di profil itu dengan nama, foto, dan tombol **Tambah teman**. Yang belum masuk akun masuk atau mendaftar dahulu, lalu profilnya terbuka. Isi profil tetap baru terbuka setelah permintaan diterima.
+- **Ganti link** mematikan link lama. Pengguna yang diblokir tidak bisa memakai link.
+- Migration `048_profile_links.sql` (juga di `setup_all.sql`; tidak bergantung pada 047). Kebijakan Privasi v1.24 (1.23 dipakai PR #69). Langkah agar link langsung membuka aplikasi: `docs/PROFILE_LINKS.md`.
+
 ## Belum dirilis — tambah teman dari Jelajah dan saran teman, 1.0.0+47 (2026-12-29)
 - Pak D (2026-12-29): "kalau saya buka foto dari explorer, lalu saya klik user nya, saya harusnya bisa add mereka sebagai friend, di kolom friend juga tambahkan friend suggestion dengan meunjukan pet mereka atau pet favorit mereka".
 - Profil yang masih tertutup kini menampilkan nama dan tombol **Tambah teman** bila orangnya punya unggahan publik. Profilnya baru terbuka setelah permintaan diterima.
