@@ -2,6 +2,10 @@ export type Inbound = { to: string; from: string | null; text: string };
 
 const digits = (v: unknown) => String(v ?? "").replace(/[^0-9]/g, "");
 
+// Codes of Legaline, another app of the owner that shares this number. Its
+// messages are not Kumpaw's: dropped here, before anything else sees them.
+const otherApp = /LGL-[0-9A-F]{10}/i;
+
 /** Text messages in a WhatsApp webhook. `from` is null when WhatsApp hides the
  * sender's number (usernames): only from_user_id is present then. */
 export function inboundTexts(payload: unknown): Inbound[] {
@@ -15,6 +19,7 @@ export function inboundTexts(payload: unknown): Inbound[] {
       const to = digits(change.value?.metadata?.display_phone_number);
       for (const m of change.value?.messages ?? []) {
         if (m?.type !== "text" || typeof m.text?.body !== "string") continue;
+        if (otherApp.test(m.text.body)) continue;
         out.push({ to, from: digits(m.from) || null, text: m.text.body });
       }
     }

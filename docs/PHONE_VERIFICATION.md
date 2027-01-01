@@ -29,6 +29,10 @@ Kumpaw **tidak pernah membalas**. Meta hanya menagih pesan dari bisnis ke penggu
   ([dokumen Meta](https://developers.facebook.com/documentation/business-messaging/whatsapp/business-scoped-user-ids/)).
   Aplikasi menjelaskan bahwa username perlu dihapus sementara.
 - Isi pesan, kode, dan nomor tidak dicatat di log.
+- Nomor penerima dipakai bersama Legaline (aplikasi lain milik Pak D). Pesan berisi kode
+  `LGL-` + 10 karakter heksadesimal dibuang sebelum menyentuh database: tidak dibalas, tidak
+  dicatat, dan tidak diteruskan. Penerusan ke Legaline belum dibuat dan perlu persetujuan
+  Pak D (menunggu perjanjian pemrosesan data antara kedua PT).
 
 ## Mengaktifkan
 1. Nomor khusus Kumpaw didaftarkan di akun WhatsApp Business terpisah (Meta business
