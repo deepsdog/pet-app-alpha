@@ -14,6 +14,12 @@
 - Migration `047_phone_by_whatsapp.sql` (juga di `setup_all.sql`), Edge Function `whatsapp-inbound`. Tersembunyi sampai nomor penerima dipasang (`docs/PHONE_VERIFICATION.md`). Kode berbayar (`send-otp`) dimatikan.
 - Kebijakan Privasi v1.23.
 
+## Belum dirilis — tampilan tablet dan web (2026-12-29)
+- Pak D (2026-12-29): "Tampilan di tablet dan web, kurang ok, jadi kaya ngezoom gini ... Gak usah gede2 kaya gini."
+- Di layar lebar setiap halaman tampil sebagai kolom di tengah (400 sampai 480, mengikuti tinggi layar), sehingga foto tidak lagi memenuhi layar. Menu pindah ke sisi kiri. Tampilan ponsel tegak tidak berubah.
+- Sisi kosong di kiri dan kanan tetap bisa dipakai untuk menggulir (roda tetikus atau jari). Memutar tablet tidak mengubah tab atau isian.
+- `lib/wide_layout.dart`; halaman baru ikut otomatis lewat transisi halaman. Tanpa migration.
+
 ## Belum dirilis — tambah teman dari Jelajah dan saran teman, 1.0.0+47 (2026-12-29)
 - Pak D (2026-12-29): "kalau saya buka foto dari explorer, lalu saya klik user nya, saya harusnya bisa add mereka sebagai friend, di kolom friend juga tambahkan friend suggestion dengan meunjukan pet mereka atau pet favorit mereka".
 - Profil yang masih tertutup kini menampilkan nama dan tombol **Tambah teman** bila orangnya punya unggahan publik. Profilnya baru terbuka setelah permintaan diterima.

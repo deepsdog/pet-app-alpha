@@ -81,6 +81,9 @@ void main() {
     t,
   ) async {
     final c = _Consent();
+    // Room for the whole page in the narrower middle column.
+    t.view.physicalSize = const Size(1200, 3000);
+    addTearDown(t.view.reset);
     await show(t, c);
     await t.tap(find.byKey(const ValueKey('consent-refuse')));
     await t.pumpAndSettle();

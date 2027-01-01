@@ -14,6 +14,7 @@ import '../services/pet_posts.dart';
 import '../services/profile_links.dart';
 import '../services/social.dart';
 import '../theme.dart';
+import '../wide_layout.dart';
 import 'flash_screens.dart';
 import 'invite.dart';
 import 'pet_posts_screens.dart';
@@ -154,6 +155,7 @@ class ProfileViewState extends State<ProfileView> {
     } else if (flashStatus.unseen > 0) {
       await Navigator.of(context).push<void>(
         MaterialPageRoute(
+          settings: darkSides,
           builder: (_) => FlashViewerScreen(
             backend: api,
             flash: fl,

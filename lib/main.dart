@@ -12,6 +12,7 @@ import 'screens/connected.dart';
 import 'opening_video.dart';
 import 'theme.dart';
 import 'transitions.dart';
+import 'wide_layout.dart';
 
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -87,7 +88,9 @@ class KumpawApp extends StatelessWidget {
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       theme: kumpawTheme(),
       builder: (_, child) => OpeningVideo(play: opening, child: child!),
-      home: LanguageGate(child: Home(store: store)),
+      home: LanguageGate(
+        child: WidePage(child: Home(store: store)),
+      ),
     ),
   );
 }
