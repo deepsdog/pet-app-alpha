@@ -15,7 +15,7 @@ Wrong amount, second payment, refund, or a deleted owner: status `review`, shown
 ## Setup
 Pak D chose on 2027-01-01 to skip the sandbox: the first payment is a real one of Rp10,000 by the administrator (mode 2). The sandbox stays possible: sandbox keys, no `DOKU_ENV`, mode 1.
 
-1. DOKU has approved the account of PT Platform Legalindo Nusantara for Kumpaw / kumpaw.id, and payment methods (QRIS, virtual account) are active.
+1. DOKU has approved the account of PT Platform Legalindo Nusantara for Kumpaw / kumpaw.id, and payment methods (QRIS, virtual account) are active. DOKU wants the website to show products, policies, terms and contact without signing in: https://kumpaw.id/paket-usaha.html (`branding/web/paket-usaha.html`; keep its price and terms equal to the app and legal/merchant.md). Nothing the store apps show may link to it (store rules).
 2. This code is merged (migration 049, functions deployed) and the web app is updated; the test button is in the app.
 3. Edge Function secrets, entered by Pak D in the Supabase dashboard, never in chat or the repository: `DOKU_CLIENT_ID`, `DOKU_SECRET_KEY` (DOKU dashboard, Settings > Account > API Keys) and `DOKU_ENV` = `production`.
 4. DOKU dashboard, Settings > Payment Settings, Notification URL of each active payment method: `https://betqztaxtkyzuxjurljy.supabase.co/functions/v1/payment-webhook`. **Do not overwrite a URL that another PT Legalindo service uses.** In that case give Kumpaw its own business in DOKU. (The function also sends the URL with each payment, but DOKU documents that its path must match the configured one.)

@@ -4,6 +4,7 @@
 - Pak D (2026-12-31): "doku saya sudah daftar atas nama pt legalindo, integrasikan"; semua penjualan atas nama PT Legalindo (PT Platform Legalindo Nusantara).
 - Web, tagihan Pro: tombol **Bayar online** membuka halaman DOKU; Pro aktif otomatis satu kali setelah DOKU melapor. Transfer bank tetap ada. Aplikasi Android dan iPhone tetap tanpa harga dan tagihan.
 - Admin, Layanan > Langganan merchant: kartu **Pembayaran online DOKU** dengan pembayaran uji Rp10.000 dan daftar pembayaran yang perlu diperiksa.
+- Halaman publik `paket-usaha.html` (paket, harga, refund, penjual, kontak) untuk pemeriksaan DOKU.
 - Migration `049_doku_payments.sql` (`payments_mode`: 0 mati, 1 sandbox, 2 sungguhan hanya untuk uji admin, 3 dibuka untuk merchant), Edge Function `payment-checkout` dan `payment-webhook` (tertutup sampai secret `DOKU_*` diisi). Belum pernah diuji ke DOKU yang sebenarnya. Kebijakan v1.25. Panduan: `docs/PAYMENTS.md`.
 
 ## Rilis gabungan 1.0.1+48 (2027-01-01)
