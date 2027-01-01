@@ -14,7 +14,7 @@ Pak D replaced the booking commission with a monthly plan. Customers pay busines
 - Pro = `merchants.featured_until` in the future. It ends by itself; nothing has to run.
 - The merchant makes a bill on the web (Layanan > Paket usaha saya), transfers with the code and presses "Saya sudah transfer". An administrator checks the bank statement and presses "Uang sudah masuk" in Layanan > Langganan merchant. No bill can be made until the administrator has entered Kumpaw's bank account there.
 - Sold on the web only. The mobile apps show no price, bill or hint to pay elsewhere (App Store 3.1.1/3.1.3, Google Play Payments). iOS also has no promo tools; bookings (real-world services) are available everywhere.
-- Paid by bank transfer (confirmed by an administrator) or online through DOKU (migration 049, off until `payments_mode` = 2): docs/PAYMENTS.md.
+- Paid by bank transfer (confirmed by an administrator) or online through DOKU (migration 049, off until `payments_mode` = 3): docs/PAYMENTS.md.
 - Price and free months: `pro_price_idr`, `pro_trial_months` in `private.settings`.
 - Not built: tax invoices, reminders to merchants by email (administrators can send a WhatsApp from the plan list), paying by gateway.
 

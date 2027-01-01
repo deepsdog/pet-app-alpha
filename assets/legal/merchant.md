@@ -1,6 +1,6 @@
 # Ketentuan Merchant Kumpaw
 
-Versi 1.25, berlaku sejak 31 Desember 2026.
+Versi 1.25, berlaku sejak 2 Januari 2027.
 
 Ketentuan ini berlaku bagi pelaku usaha yang mendaftar di tab **Layanan** ("**Merchant**"), misalnya klinik hewan, grooming, penitipan, pet shop, atau pelatih. Ketentuan ini melengkapi [Syarat & Ketentuan](terms).
 

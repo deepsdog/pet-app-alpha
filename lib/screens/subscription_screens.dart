@@ -641,7 +641,7 @@ class _AdminProCardState extends State<AdminProCard> {
         subtitle: Text(
           n > 0
               ? tr('{0} pembayaran menunggu Anda', [n])
-              : d.account == null && d.onlineMode != 2
+              : d.account == null && d.onlineMode != 3
               ? tr('Isi rekening Kumpaw agar merchant bisa membayar')
               : tr('Tidak ada pembayaran yang menunggu'),
         ),
@@ -732,7 +732,10 @@ class _AdminProScreenState extends State<AdminProScreen> with BusyMixin {
             1 => tr(
               'Mode uji: tidak ada uang sungguhan dan merchant belum melihatnya.',
             ),
-            2 => tr('Aktif: merchant dapat membayar tagihan lewat DOKU.'),
+            2 => tr(
+              'Uji dengan uang sungguhan: hanya admin, merchant belum melihatnya.',
+            ),
+            3 => tr('Aktif: merchant dapat membayar tagihan lewat DOKU.'),
             _ => tr('Belum aktif.'),
           }),
           if (data.lastTest != null)
@@ -896,7 +899,7 @@ class _AdminProScreenState extends State<AdminProScreen> with BusyMixin {
                 title: Text(tr('Rekening Kumpaw untuk menerima langganan')),
                 subtitle: Text(
                   a == null
-                      ? data.onlineMode == 2
+                      ? data.onlineMode == 3
                             ? tr('Belum diisi. Merchant membayar lewat DOKU.')
                             : tr('Belum diisi. Merchant belum bisa membayar.')
                       : '${a.bankName} ${a.accountNumber}\n${a.holderName}',

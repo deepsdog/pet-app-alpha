@@ -1,6 +1,6 @@
 # Kumpaw Privacy Policy
 
-Version 1.25, effective from 31 December 2026.
+Version 1.25, effective from 2 January 2027.
 
 *This English text is a translation provided for convenience. If it differs from the Indonesian version, the Indonesian version prevails.*
 
@@ -34,6 +34,7 @@ Kumpaw's features may change, and this policy will be updated to follow those ch
 - **Flash.** Photos you take directly with the camera through the Flash feature and their caption (max. 100 characters), who has opened them and their reactions, and the friends whose Flash you have muted. Before sending, the app removes location data (GPS) and camera metadata from the photo and downsizes it (max. 1080 px).
 - **Community features.** Photos and videos you send to a community with their captions; meet-ups you create (title, time, place, notes); your answers to invitations (going, maybe, no); polls you create and your choices; your role (owner, admin, member); and community rules you write. Before upload, photos and videos are processed in the same way as the pet photos & videos above, including removal of location data (GPS). The place of a meet-up is text written by its creator; We do not take your location.
 - **Notifications.** Your choice for each kind of news (in the app, phone, email) and the list of news in the app: who, what kind, when, and whether you opened it. Only if you allow phone notifications: the app installation code on your phone (Firebase installation ID), phone type (Android/iOS) and app language. Only if you choose email: your account's email address, language, and a code to stop the emails. To tell people nearby about a lost pet, We use the approximate area you are sharing at that moment; the pet's owner is not told who receives it. Phone and email notifications contain the name of the sender or community and the kind of news (an email about a lost pet also contains the pet's name and the name of the area), never the text of messages, comments or captions, or photos.
+- **Your phone number.** Only if you verify it under Friends by sending a message with a code to Kumpaw's WhatsApp number. From that message We take the sender's number and store it in your account. The number is not shown to other users and is used so that friends who know your number can find you while "Friends can find me" is on. We do not store the content of other messages sent to that number. To prevent abuse, We record a hash of the verified number, the account and the time. If the same number is later verified on another account, it is removed from yours. You can remove your number at any time under Friends.
 - **Technical data.** IP address, device and browser type, and access logs recorded by Our infrastructure providers for security and troubleshooting.
 
 We do not collect location in the background (live location is only sent while the app is open), do not read address book contents other than emails and phone numbers, and do not sell personal data.
@@ -48,6 +49,7 @@ We do not collect location in the background (live location is only sent while t
 | Showing your name and profile photo in people search | Your consent (default: off) |
 | Suggesting friends based on the pets in public posts, your pets and the interests used to order the feed | Our legitimate interest (connecting pet owners) |
 | Showing your profile photo, all your pets and your favourite animals in Friend suggestions | Your consent (default: off) |
+| Showing your name and profile photo to people who open your profile link | Performance of contract; you choose to share the link |
 | Ordering the feed by the favourite animals you choose, the kinds of pets you have, and the posts you viewed, reacted to, commented on or saved in the last 60 days | Performance of a contract; for the viewing record: Our legitimate interest, you can switch it off at any time |
 | Messages, communities, friendships, bookings | Performance of a contract |
 | Notifications in the app about friends' posts, communities and lost pets | Performance of a contract; you can switch off each kind |
@@ -57,6 +59,7 @@ We do not collect location in the background (live location is only sent while t
 | Managing business plan subscriptions and matching transfers | Performance of a contract (Merchant Terms) and bookkeeping obligations |
 | Giving Premium discounts and applying their usage limits | Performance of a contract |
 | Showing approved businesses on the map and in service lists | Separate consent when you tap "Show on the map", which you may withdraw at any time |
+| Verifying your phone number so that friends can find you | Your consent, which you may withdraw at any time by removing the number |
 | Security, abuse prevention, report moderation | Legitimate interests of Us and other users |
 | Meeting legal obligations and lawful requests from authorities | Legal obligation |
 
@@ -66,6 +69,7 @@ We do not collect location in the background (live location is only sent while t
 - **Pet photos & videos**: you choose the audience per post. **Friends** (default): can be seen, liked and commented on by users who may view your profile (friends, friend requests, and users within about 100 m under the rules above). **Public**: can be seen by all signed-in Kumpaw users, including in the Explore tab, together with your display name, profile photo and pet name (without location), and can be found in search by pet name or kind of animal, caption text, and hashtags (#). You can change this choice or delete a post at any time. Posts are never visible to users you block or to the public outside the app. Photos you upload are checked automatically to make sure they show an animal. The check runs on Kumpaw's own server (Supabase); photos are not sent to another service, faces are not recognised, and only the resulting score is stored (for about 30 days at most). Posts reported by several users are hidden automatically and reviewed by the Kumpaw admin team.
 - **Search.** Your name and profile photo appear in people search only for your friends, or for all signed-in users if you turn on "Others can find me by name" on the Search page. Users who find you that way can send you a friend request; your profile and your "Friends" posts stay closed to them until you accept. Users you block cannot find you. The words you search for are sent to the server to find results and We do not keep them as a search history.
 - **Friend suggestions.** If you have public posts, your display name and the pets tagged in those posts can appear as a suggestion on the Friends page of other users, who can send you a friend request. Your profile photo, other pets with their photos, and the animals you like are shown only if you turn on "Show my pets in friend suggestions"; animals you dislike are never shown. Your profile and your "Friends" posts stay closed until you accept a request. Users you block do not see you in suggestions.
+- **Profile link.** Every account can have a profile link with a random code, which is made when you open your own profile. The link is not shown to other users; you choose who you send it to. Anybody who opens the link and signs in sees your display name, profile photo and public posts, and can send a friend request. Your profile and your "Friends" posts stay closed until you accept it. We record which account opened the link so that this access works (7 days); this record is not shown to you or to other users. You can replace the link at any time; the old link stops working at once. Users you block cannot use it.
 - **Lost pet announcements** can be seen by all signed-in Kumpaw users, wherever they are, together with your display name, the pet's name and species, photo, area name, time and description. The **chat on an announcement** (your display name, messages, photos and location points you send) can be seen by all users who can open that announcement. You can delete your messages, and the announcement owner can delete any message on their announcement. Messages reported by several users are hidden automatically. Users you block cannot see them. Announcements marked "Found" or closed are immediately hidden from other users. Announcement content that you **share** yourself (WhatsApp, email, copy) can be read by anyone who receives it. "I saw it" reports can only be seen by the announcement owner, including a phone number you added to a report before 29 December 2026.
 - **Flash** is sent to all your friends (accepted friendships), never to people who are not your friends or whom you have blocked. For each friend, a Flash disappears after it is opened (the app can still load the photo for 10 minutes) or after 24 hours if not opened. You can see who has opened your Flash and their reactions, and you can delete (withdraw) a Flash at any time. Friends can mute your Flash without notice. Kumpaw cannot prevent friends from taking screenshots.
 - **The Kumpaw admin team** alone can see the contents of the merchant sign-up form, including the KTP/deed. The KTP/deed is kept in private storage that other users cannot open, and the form contents are not shown publicly, except the business data you agree to show (see the next item).
@@ -76,6 +80,7 @@ We do not collect location in the background (live location is only sent while t
     - Supabase (database, authentication, photo storage, realtime);
     - GitHub Pages (hosting of the web version);
     - Google and Meta (Facebook), only if you choose to sign in with their account;
+    - Meta Platforms (WhatsApp), only if you verify your phone number; delivers the message you send, with your number, to Us;
     - Resend (sending merchant application and subscription transfer notification emails to the Kumpaw admin team; contains the business and contact details from the form, or the business name, amount and sender name of the transfer, without ID cards/deeds);
     - Resend (sending notification emails, only if you choose email; receives your email address, display name and the summary described in section 1);
     - Google (Firebase Cloud Messaging) and, for iPhone, Apple (Apple Push Notification service), to deliver phone notifications; they receive the app installation code, the sender's display name, the community name and the kind of news, without message text;
@@ -91,6 +96,7 @@ The servers of the providers above may be located outside Indonesia. We only tra
 ## 5. Retention
 
 - Shared area: expires automatically after 24 hours.
+- Verified phone number: until you remove it, delete your account, or the number is verified on another account. Verification records (hash of the number, account, time): those older than 48 hours are deleted at the next verification.
 - Contact matching results: 24 hours.
 - List of news in the app: 60 days. Installation code for phone notifications: until you sign out, delete the app or your account, or after 270 days without use. Phone notification queue: deleted once sent, after about 6 hours at the latest. Notification choices: while your account is active.
 - Record of the posts you viewed and for how long: 60 days, or until you switch it off.

@@ -1,23 +1,38 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../l10n/language.dart';
-import '../l10n/server_messages.dart';
-import 'community.dart' show normalizePhone;
 
-/// The user's own number: whether verification is switched on, and the
-/// verified number (masked by the server) if there is one.
+/// How far the open verification is. [edited], [hidden], [foreign] and
+/// [limit] mean the message arrived but could not be used.
+enum ClaimState { none, waiting, done, expired, edited, hidden, foreign, limit }
+
+/// The user's own number: whether verification is switched on, the verified
+/// number (masked by the server) if there is one, and the open verification.
 class PhoneStatus {
   final bool available;
   final String? masked;
-  const PhoneStatus({required this.available, this.masked});
+  final ClaimState claim;
+  const PhoneStatus({
+    required this.available,
+    this.masked,
+    this.claim = ClaimState.none,
+  });
+}
+
+/// The message the user sends to Kumpaw's WhatsApp number. The server only
+/// accepts this exact text.
+class PhoneClaim {
+  final String receiver, message;
+  const PhoneClaim({required this.receiver, required this.message});
+
+  Uri get uri => Uri.https('wa.me', '/$receiver', {'text': message});
 }
 
 abstract class PhoneBackend {
   Future<PhoneStatus> status();
 
-  /// Sends a code to [phone] (digits with country code) by WhatsApp.
-  Future<void> requestCode(String phone);
-  Future<void> verify(String phone, String code);
+  /// A one-time code for this account, or the open one while it is fresh.
+  Future<PhoneClaim> start();
   Future<void> remove();
 }
 
@@ -27,49 +42,47 @@ class SupabasePhone implements PhoneBackend {
 
   @override
   Future<PhoneStatus> status() async {
-    final rows = await db.rpc('my_phone_status') as List;
+    final rows = await db.rpc('my_phone_state') as List;
     if (rows.isEmpty) return const PhoneStatus(available: false);
     final r = Map<String, dynamic>.from(rows.first as Map);
     return PhoneStatus(
       available: r['available'] == true,
       masked: r['masked'] as String?,
+      claim: ClaimState.values.asNameMap()[r['claim']] ?? ClaimState.none,
     );
   }
 
   @override
-  Future<void> requestCode(String phone) =>
-      db.auth.updateUser(UserAttributes(phone: '+$phone'));
-
-  @override
-  Future<void> verify(String phone, String code) => db.auth.verifyOTP(
-    phone: '+$phone',
-    token: code,
-    type: OtpType.phoneChange,
-  );
+  Future<PhoneClaim> start() async {
+    final rows = await db.rpc(
+      'start_phone_claim',
+      params: {'p_lang': AppLanguage.instance.isEnglish ? 'en' : 'id'},
+    ) as List;
+    final r = Map<String, dynamic>.from(rows.first as Map);
+    return PhoneClaim(
+      receiver: r['receiver'] as String,
+      message: r['message'] as String,
+    );
+  }
 
   @override
   Future<void> remove() => db.rpc('remove_my_phone');
 }
 
-/// Indonesian mobile number as digits ("6281234567890"), or null. Mirrors
-/// phone_code_permit in the database.
-String? indonesianMobile(String raw) {
-  final d = normalizePhone(raw);
-  return d != null && RegExp(r'^628[0-9]{7,11}$').hasMatch(d) ? d : null;
-}
-
-/// Auth errors in the context of a phone code; null = use the general text.
-String? phoneError(Object e) {
-  if (e is! AuthException) return null;
-  // Refusals from our own hook come in both languages.
-  if (e.message.contains(' / ')) return serverMessage(e.message);
-  return switch (e.code) {
-    'otp_expired' => tr('Kode salah atau sudah kedaluwarsa.'),
-    'phone_exists' => tr('Nomor ini tidak dapat dipakai di akun ini.'),
-    'over_sms_send_rate_limit' => tr(
-      'Tunggu 1 menit sebelum meminta kode lagi.',
-    ),
-    'validation_failed' => tr('Masukkan nomor HP Indonesia yang valid.'),
-    _ => null,
-  };
-}
+/// What to do when the message arrived but the number was not verified.
+String? claimProblem(ClaimState s) => switch (s) {
+  ClaimState.expired => tr('Kode sudah kedaluwarsa. Buat kode baru.'),
+  ClaimState.edited => tr(
+    'Isi pesannya berubah. Kirim lagi tanpa mengubah teksnya.',
+  ),
+  ClaimState.hidden => tr(
+    'WhatsApp menyembunyikan nomor Anda karena Anda memakai username. Hapus username di pengaturan WhatsApp untuk sementara, lalu kirim lagi pesannya.',
+  ),
+  ClaimState.foreign => tr(
+    'Hanya nomor HP Indonesia (+62) yang dapat dipakai.',
+  ),
+  ClaimState.limit => tr(
+    'Nomor ini sudah terlalu sering diverifikasi hari ini. Coba lagi besok.',
+  ),
+  _ => null,
+};

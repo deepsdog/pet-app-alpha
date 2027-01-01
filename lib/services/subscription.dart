@@ -175,7 +175,8 @@ class OnlineReview {
 class AdminProOverview {
   final BankAccount? account;
 
-  /// DOKU: 0 off, 1 sandbox (test payments only), 2 live.
+  /// DOKU: 0 off, 1 sandbox, 2 real money (both: administrator's test only),
+  /// 3 open to merchants.
   final int onlineMode;
 
   /// Result of the newest test payment: pending, paid or review.

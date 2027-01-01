@@ -53,7 +53,7 @@ void main() {
     const own = {
       'live_location_screens.dart: Column',
       'feed_preferences_screen.dart: ListView',
-      'connected.dart: PageSwitch',
+      'connected.dart: Row',
       'pet_posts_screens.dart: ValueListenableBuilder',
     };
     final missing = <String>[];

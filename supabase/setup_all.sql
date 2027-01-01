@@ -10891,6 +10891,339 @@ to authenticated;
 
 commit;
 
+-- 047: free phone verification. The user sends a WhatsApp message with a
+-- one-time code to Kumpaw; the Edge Function whatsapp-inbound passes the
+-- sender's number on. Kumpaw sends nothing, so there is no cost per message.
+-- Replaces the paid codes of 026 in the app; those are refused from now on
+-- unless phone_paid_codes_enabled = 1.
+--
+-- Hidden until whatsapp_receiver_number is set, and then still limited by
+-- phone_verification_enabled (026). See docs/PHONE_VERIFICATION.md.
+begin;
+
+insert into private.settings(key, value, note) values
+  ('whatsapp_receiver_number', 0, 'Kumpaw WhatsApp number that receives verification messages, digits with country code. 0 = not set, feature hidden.'),
+  ('phone_paid_codes_enabled', 0, '1 = codes sent by Kumpaw (send-otp, paid per message) are allowed again.'),
+  ('phone_claim_minutes', 15, 'How long a verification code is valid.'),
+  ('max_phone_claims_per_day', 20, 'Verification codes one account may create per 24 h.')
+on conflict (key) do nothing;
+
+-- One open verification per account. Holds no phone number.
+create table if not exists private.phone_claims(
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  code text not null unique,
+  state text not null default 'waiting'
+    check (state in ('waiting', 'done', 'hidden', 'edited', 'foreign', 'limit')),
+  created_at timestamptz not null default now(),
+  expires_at timestamptz not null
+);
+alter table private.phone_claims enable row level security;
+
+-- The exact message. The warning is part of what must arrive, so nobody can
+-- trick another person into verifying a number with a harmless looking text.
+create or replace function private.phone_claim_text(p_code text, p_lang text) returns text
+language sql immutable set search_path = '' as $$
+  select case when p_lang = 'en'
+    then 'I am verifying this WhatsApp number for MY OWN Kumpaw account. Code: ' || p_code
+         || '. Do not send this message if someone else gave it to you.'
+    else 'Saya memverifikasi nomor WhatsApp ini untuk akun Kumpaw SAYA SENDIRI. Kode: ' || p_code
+         || '. Jangan kirim pesan ini jika Anda menerimanya dari orang lain.' end
+$$;
+
+create or replace function private.plain_text(v text) returns text
+language sql immutable set search_path = '' as $$
+  select lower(btrim(regexp_replace(coalesce(v, ''), '\s+', ' ', 'g')))
+$$;
+
+-- Starts a verification, or returns the open one while it is still fresh.
+create or replace function public.start_phone_claim(p_lang text default 'id')
+returns table(receiver text, message text, expires_at timestamptz)
+language plpgsql security definer set search_path = '' as $$
+#variable_conflict use_column
+declare
+  u uuid := private.require_user();
+  r numeric := coalesce(private.setting('whatsapp_receiver_number'), 0);
+  c private.phone_claims;
+  h text;
+begin
+  if r = 0 or not private.phone_verification_on(u) then
+    raise exception 'Phone verification is not available yet / Verifikasi nomor HP belum tersedia';
+  end if;
+  if not exists (
+    select 1 from auth.users a
+     where a.id = u and not coalesce(a.is_anonymous, false)
+       and (a.email_confirmed_at is not null
+            or exists (select 1 from auth.identities i
+                        where i.user_id = a.id and i.provider not in ('phone', 'email')))) then
+    raise exception 'Account not eligible / Akun belum memenuhi syarat';
+  end if;
+  perform pg_advisory_xact_lock(hashtextextended('phone_claim:' || u::text, 0));
+  delete from private.phone_claims x where x.created_at < now() - interval '48 hours';
+  select * into c from private.phone_claims x
+   where x.user_id = u and x.state = 'waiting' and x.expires_at > now() + interval '5 minutes';
+  if not found then
+    perform private.consume('phone_claim', private.setting('max_phone_claims_per_day'), interval '24 hours');
+    -- The first 12 hex digits of a v4 uuid are random; 10 are used (40 bits).
+    h := upper(left(replace(gen_random_uuid()::text, '-', ''), 10));
+    insert into private.phone_claims as x (user_id, code, expires_at)
+    values (u, left(h, 5) || '-' || right(h, 5),
+            now() + make_interval(mins => private.setting('phone_claim_minutes')::int))
+    on conflict (user_id) do update
+      set code = excluded.code, expires_at = excluded.expires_at, state = 'waiting', created_at = now()
+    returning * into c;
+  end if;
+  return query select r::bigint::text, private.phone_claim_text(c.code, p_lang), c.expires_at;
+end $$;
+
+-- What the app polls while the user is in WhatsApp.
+create or replace function public.my_phone_state()
+returns table(available boolean, masked text, claim text)
+language plpgsql stable security definer set search_path = '' as $$
+declare u uuid := private.require_user();
+begin
+  return query
+    select private.phone_verification_on(u) and coalesce(private.setting('whatsapp_receiver_number'), 0) > 0,
+           case when a.phone_confirmed_at is not null and coalesce(a.phone, '') <> ''
+                then '+' || left(a.phone, 5) || '••••' || right(a.phone, 3) end,
+           (select case when c.state = 'waiting' and c.expires_at <= now() then 'expired' else c.state end
+              from private.phone_claims c where c.user_id = u)
+      from auth.users a where a.id = u;
+end $$;
+
+-- Called by whatsapp-inbound for every text message, after it has checked
+-- Meta's signature. p_from is null when WhatsApp hides the sender's number.
+-- Messages without a valid code are ignored and stored nowhere.
+create or replace function public.receive_phone_claim(p_to text, p_from text, p_text text) returns void
+language plpgsql security definer set search_path = '' as $$
+declare
+  c private.phone_claims;
+  found_code text := substring(upper(left(p_text, 1000)) from '[0-9A-F]{5}-[0-9A-F]{5}');
+  h text;
+  result text;
+begin
+  if found_code is null or coalesce(private.setting('whatsapp_receiver_number'), 0) = 0
+     or p_to is distinct from private.setting('whatsapp_receiver_number')::bigint::text then
+    return;
+  end if;
+  select * into c from private.phone_claims x
+   where x.code = found_code and x.state <> 'done' and x.expires_at > now() for update;
+  if not found or not private.phone_verification_on(c.user_id) then return; end if;
+
+  if private.plain_text(p_text) not in (
+       private.plain_text(private.phone_claim_text(c.code, 'id')),
+       private.plain_text(private.phone_claim_text(c.code, 'en'))) then
+    result := 'edited';
+  elsif coalesce(p_from, '') = '' then
+    result := 'hidden';
+  elsif p_from !~ '^628[0-9]{7,11}$' then
+    result := 'foreign';
+  else
+    h := private.contact_hash(p_from);
+    -- One number at a time.
+    perform pg_advisory_xact_lock(hashtextextended('phone_number:' || h, 0));
+    delete from private.phone_code_sends s where s.at < now() - interval '48 hours';
+    if (select count(*) from private.phone_code_sends s
+         where s.phone_hash = h and s.at > now() - interval '24 hours')
+       >= private.setting('max_phone_codes_per_number_per_day') then
+      result := 'limit';
+    else
+      insert into private.phone_code_sends(user_id, phone_hash) values (c.user_id, h);
+      -- The newest proof wins: the number leaves any other account. The real
+      -- owner can thus always take a number back.
+      delete from auth.identities i using auth.users a
+       where i.user_id = a.id and i.provider = 'phone' and a.phone = p_from and a.id <> c.user_id;
+      update auth.users set phone = null, phone_confirmed_at = null
+       where phone = p_from and id <> c.user_id;
+      -- An identity left from a paid code would still carry the old number.
+      delete from auth.identities where user_id = c.user_id and provider = 'phone';
+      update auth.users set phone = p_from, phone_confirmed_at = now(),
+             phone_change = '', phone_change_token = '', phone_change_sent_at = null
+       where id = c.user_id;
+      result := 'done';
+    end if;
+  end if;
+  update private.phone_claims set state = result where user_id = c.user_id;
+end $$;
+
+-- Paid codes: off. Apps older than this migration still ask for them.
+do $$ begin
+  if to_regprocedure('private.paid_phone_code_permit(uuid, text)') is null then
+    alter function public.phone_code_permit(uuid, text) rename to paid_phone_code_permit;
+    alter function public.paid_phone_code_permit(uuid, text) set schema private;
+  end if;
+end $$;
+create or replace function public.phone_code_permit(p_user uuid, p_phone text) returns text
+language plpgsql security definer set search_path = '' as $$
+begin
+  if coalesce(private.setting('phone_paid_codes_enabled'), 0) <> 1 then
+    return 'Update Kumpaw to verify your number / Perbarui aplikasi Kumpaw untuk memverifikasi nomor Anda';
+  end if;
+  return private.paid_phone_code_permit(p_user, p_phone);
+end $$;
+
+-- Removing the number also cancels an open verification.
+create or replace function public.remove_my_phone() returns void
+language plpgsql security definer set search_path = '' as $$
+declare u uuid := private.require_user();
+begin
+  update auth.users set phone = null, phone_confirmed_at = null,
+         phone_change = '', phone_change_token = '', phone_change_sent_at = null
+   where id = u;
+  delete from auth.identities where user_id = u and provider = 'phone';
+  delete from private.phone_claims where user_id = u;
+end $$;
+
+revoke all on private.phone_claims from public, anon, authenticated;
+revoke all on function private.phone_claim_text(text, text), private.plain_text(text),
+  private.paid_phone_code_permit(uuid, text) from public, anon, authenticated;
+revoke all on function public.start_phone_claim(text), public.my_phone_state(),
+  public.receive_phone_claim(text, text, text), public.phone_code_permit(uuid, text), public.remove_my_phone()
+  from public, anon, authenticated;
+grant execute on function public.receive_phone_claim(text, text, text), public.phone_code_permit(uuid, text) to service_role;
+grant execute on function public.start_phone_claim(text), public.my_phone_state(), public.remove_my_phone() to authenticated;
+
+commit;
+
+-- ===== supabase/migrations/048_profile_links.sql =====
+-- 048_profile_links.sql — every user has a unique profile link
+-- (Pak D 2026-12-29: "masing2 profile user, mempunyai link yang unik, agar
+-- setiap user lain yang mau add bisa langsung klik dan langsung menuju halaman
+-- profile user tersebut"). Run once AFTER 046 (047 is separate and not
+-- needed). Re-runnable. Older app versions keep working.
+--
+-- * https://kumpaw.id/u/<code>. The code is random, so links can not be
+--   guessed or listed; it is made when the owner first asks for it, and the
+--   owner can replace it, which also ends what the old link opened.
+-- * A signed-in user who opens the link sees the name and profile photo and
+--   can send a friend request. As in 033 and 046, the profile itself stays
+--   closed until the request is accepted. Blocked users see nothing.
+begin;
+
+insert into private.settings(key, value, note) values
+  ('max_profile_link_opens_per_hour', 60, 'Profile links an account may open per hour.'),
+  ('max_profile_link_renewals_per_day', 10, 'Times per day an account may replace its profile link.'),
+  ('profile_link_visit_days', 7, 'Days an opened profile link keeps showing name, photo and the request button.')
+on conflict (key) do nothing;
+
+create table if not exists private.profile_links(
+  user_id uuid primary key references public.profiles(id) on delete cascade,
+  code text not null unique check (code ~ '^[0-9a-f]{12}$'),
+  created_at timestamptz not null default now()
+);
+-- Who opened whose link (deleted when it expires; the owner is not told).
+create table if not exists private.profile_link_visits(
+  user_id uuid not null references auth.users(id) on delete cascade,
+  target uuid not null references public.profiles(id) on delete cascade,
+  expires_at timestamptz not null,
+  primary key (user_id, target)
+);
+create index if not exists profile_link_visits_target on private.profile_link_visits(target);
+revoke all on private.profile_links, private.profile_link_visits from public, anon, authenticated;
+
+-- My code; made on first use, replaced with renew.
+create or replace function public.my_profile_link(renew boolean default false) returns text
+language plpgsql security definer set search_path = '' as $$
+#variable_conflict use_column
+declare u uuid := private.require_user(); c text;
+begin
+  if coalesce(renew, false) then
+    perform private.consume('profile_link_renew', private.setting('max_profile_link_renewals_per_day'), interval '1 day');
+    delete from private.profile_links l where l.user_id = u;
+    delete from private.profile_link_visits v where v.target = u;
+  end if;
+  -- The first 12 hex digits of a v4 UUID are all random (48 bits).
+  insert into private.profile_links(user_id, code)
+    values (u, left(replace(gen_random_uuid()::text, '-', ''), 12))
+    on conflict (user_id) do nothing;
+  select l.code into c from private.profile_links l where l.user_id = u;
+  return c;
+end $$;
+
+-- Whose link is this? Null when it is wrong, replaced or of a blocked user:
+-- an exception would undo the count of the hourly limit.
+create or replace function public.open_profile_link(code text) returns uuid
+language plpgsql security definer set search_path = '' as $$
+#variable_conflict use_column
+declare u uuid := private.require_user(); t uuid;
+begin
+  perform private.consume('profile_link_open', private.setting('max_profile_link_opens_per_hour'), interval '1 hour');
+  delete from private.profile_link_visits v where v.expires_at < now();
+  select l.user_id into t from private.profile_links l
+   where l.code = lower(btrim(open_profile_link.code));
+  if t is null or private.are_blocked(u, t) then return null; end if;
+  if t <> u then
+    insert into private.profile_link_visits(user_id, target, expires_at)
+      values (u, t, now() + make_interval(days => private.setting('profile_link_visit_days')::int))
+      on conflict (user_id, target) do update set expires_at = excluded.expires_at;
+  end if;
+  return t;
+end $$;
+
+create or replace function private.opened_link(viewer uuid, target uuid) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from private.profile_link_visits v
+                  where v.user_id = viewer and v.target = opened_link.target and v.expires_at > now())
+$$;
+
+-- As in 046, and also after opening the person's link.
+create or replace function private.open_to_requests(viewer uuid, target uuid) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select not private.are_blocked(viewer, target)
+     and (exists (select 1 from public.profiles p where p.id = target and (p.name_searchable or p.suggest_pets))
+          or exists (select 1 from public.pet_posts t
+                      where t.owner_id = target and t.visibility = 'public' and t.hidden_at is null)
+          or private.opened_link(viewer, target))
+$$;
+
+-- As in 046, with the profile photo where the viewer may see it. The result
+-- has a new column, so the function has to be made again.
+drop function if exists public.closed_profile(uuid);
+create function public.closed_profile(target uuid)
+returns table(owner_id uuid, display_name text, connection text, avatar_path text)
+language plpgsql stable security definer set search_path = '' as $$
+#variable_conflict use_column
+declare u uuid := private.require_user();
+begin
+  return query
+  select p.id, p.display_name,
+         case when c.status = 'accepted' then 'accepted'
+              when c.status = 'pending' and c.receiver = u then 'pending_received'
+              when c.status is not null then 'pending_sent'  -- also declined: not revealed
+              else 'none' end,
+         case when p.name_searchable or p.suggest_pets or private.opened_link(u, p.id) then p.avatar_path end
+    from public.profiles p
+    left join lateral (select x.status, x.receiver from public.connections x
+                        where (x.sender = u and x.receiver = p.id) or (x.sender = p.id and x.receiver = u)
+                        order by x.status = 'accepted' desc limit 1) c on true
+   where p.id = target and p.id <> u and private.open_to_requests(u, p.id);
+end $$;
+
+-- The profile photo in use (only that file) after opening the link.
+create or replace function public.can_read_linked_avatar(p_name text) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select auth.uid() is not null and exists (
+    select 1 from public.profiles p
+     where p.avatar_path = p_name and p_name like p.id::text || '/%'
+       and private.opened_link(auth.uid(), p.id)
+       and not private.are_blocked(auth.uid(), p.id))
+$$;
+drop policy if exists pet_media_linked_avatar on storage.objects;
+create policy pet_media_linked_avatar on storage.objects for select to authenticated
+  using (bucket_id = 'pet-media' and public.can_read_linked_avatar(name));
+
+revoke all on function private.open_to_requests(uuid, uuid), private.opened_link(uuid, uuid)
+  from public, anon, authenticated;
+revoke all on function
+  public.my_profile_link(boolean), public.open_profile_link(text), public.closed_profile(uuid),
+  public.can_read_linked_avatar(text)
+from public, anon;
+grant execute on function
+  public.my_profile_link(boolean), public.open_profile_link(text), public.closed_profile(uuid),
+  public.can_read_linked_avatar(text)
+to authenticated;
+
+commit;
+
 -- ===== supabase/migrations/049_doku_payments.sql =====
 -- 049_doku_payments.sql — pay the Pro plan online through DOKU Checkout
 -- (Pak D 2026-12-30: "doku saya sudah daftar atas nama pt legalindo,
@@ -10898,9 +11231,10 @@ commit;
 --
 --   * Only Kumpaw's own income (the Pro plan of 034) is paid here. Customers
 --     keep paying businesses directly; their money never passes through Kumpaw.
---   * private.settings.payments_mode: 0 = off, 1 = DOKU sandbox (only the
---     administrator's test payment), 2 = real money. The Edge Functions refuse
---     to work when it does not agree with their DOKU_ENV secret.
+--   * private.settings.payments_mode: 0 = off, 1 = DOKU sandbox, 2 = real money;
+--     in 1 and 2 only the administrator's test payment works and businesses see
+--     nothing. 3 = real money, open to businesses. The Edge Functions refuse to
+--     work when it does not agree with their DOKU_ENV secret.
 --   * Only the Edge Functions (service_role) can record a payment. A payment is
 --     counted once; anything unexpected is kept with status 'review' for the
 --     administrator instead of changing a plan.
@@ -10908,7 +11242,7 @@ commit;
 begin;
 
 insert into private.settings(key, value, note) values
-  ('payments_mode', 0, 'DOKU: 0 off, 1 sandbox (administrator test only), 2 live.'),
+  ('payments_mode', 0, 'DOKU: 0 off, 1 sandbox test, 2 real-money test (both administrator only), 3 open to businesses.'),
   ('max_online_payments_per_day', 20, 'DOKU payment pages per account per 24 h.')
 on conflict (key) do nothing;
 
@@ -10934,7 +11268,12 @@ revoke all on private.online_payments from public, anon, authenticated;
 
 create or replace function private.payments_environment() returns text
 language sql stable security definer set search_path = '' as $$
-  select case private.setting('payments_mode')::int when 1 then 'sandbox' when 2 then 'production' end
+  select case private.setting('payments_mode')::int when 1 then 'sandbox' when 2 then 'production' when 3 then 'production' end
+$$;
+
+create or replace function private.payments_open() returns boolean
+language sql stable security definer set search_path = '' as $$
+  select private.setting('payments_mode')::int = 3
 $$;
 
 -- Marks a bill as paid and extends Pro. False when the owner is gone.
@@ -10987,7 +11326,7 @@ language plpgsql security definer set search_path = '' as $$
 declare u uuid := private.require_user(); env text := private.payments_environment();
         y private.pro_payments; result uuid;
 begin
-  if env is null or (payment is not null and env <> 'production') then
+  if env is null or (payment is not null and not private.payments_open()) then
     raise exception 'Online payment is not active yet / Pembayaran online belum aktif';
   end if;
   if payment is null then
@@ -11092,7 +11431,7 @@ begin
   return jsonb_build_object(
     'price_idr', private.setting('pro_price_idr')::bigint,
     'trial_months', private.setting('pro_trial_months')::int,
-    'online', coalesce(private.payments_environment() = 'production', false),
+    'online', private.payments_open(),
     'account', (select jsonb_build_object('bank_name', a.bank_name, 'account_number', a.account_number,
                                           'holder_name', a.holder_name) from private.pro_account a),
     'businesses', coalesce((
@@ -11123,7 +11462,7 @@ begin
   if plan is null then raise exception 'Business not found / Usaha tidak ditemukan'; end if;
   if months is null or months not in (1, 3, 6, 12) then raise exception 'Invalid period / Periode tidak valid'; end if;
   if not exists (select 1 from private.pro_account)
-     and private.payments_environment() is distinct from 'production' then
+     and not private.payments_open() then
     raise exception 'Payment is not open yet / Pembayaran belum dibuka';
   end if;
   if exists (select 1 from private.pro_payments y where y.plan_id = plan and y.status in ('awaiting','reported')) then
@@ -11172,7 +11511,7 @@ end $$;
 ------------------------------------------------------------------------------
 -- Privileges
 ------------------------------------------------------------------------------
-revoke all on function private.payments_environment(), private.confirm_pro_payment(uuid, uuid)
+revoke all on function private.payments_environment(), private.payments_open(), private.confirm_pro_payment(uuid, uuid)
   from public, anon, authenticated;
 revoke all on function
   public.start_online_payment(uuid), public.my_pending_online_payments(uuid),

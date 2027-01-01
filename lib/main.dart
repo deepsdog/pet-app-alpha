@@ -1,14 +1,18 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'l10n/language.dart';
 import 'l10n/language_picker.dart';
 import 'services/demo_store.dart';
+import 'services/profile_links.dart';
 import 'screens/home.dart';
 import 'screens/connected.dart';
 import 'opening_video.dart';
 import 'theme.dart';
 import 'transitions.dart';
+import 'wide_layout.dart';
 
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -27,6 +31,7 @@ Future<void> main() async {
       throw StateError('Incomplete configuration');
     }
     await Supabase.initialize(url: url, publishableKey: key);
+    unawaited(PendingProfileLink.instance.start());
     runApp(
       ListenableBuilder(
         listenable: AppLanguage.instance,
@@ -83,7 +88,9 @@ class KumpawApp extends StatelessWidget {
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       theme: kumpawTheme(),
       builder: (_, child) => OpeningVideo(play: opening, child: child!),
-      home: LanguageGate(child: Home(store: store)),
+      home: LanguageGate(
+        child: WidePage(child: Home(store: store)),
+      ),
     ),
   );
 }

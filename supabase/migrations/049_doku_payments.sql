@@ -4,9 +4,10 @@
 --
 --   * Only Kumpaw's own income (the Pro plan of 034) is paid here. Customers
 --     keep paying businesses directly; their money never passes through Kumpaw.
---   * private.settings.payments_mode: 0 = off, 1 = DOKU sandbox (only the
---     administrator's test payment), 2 = real money. The Edge Functions refuse
---     to work when it does not agree with their DOKU_ENV secret.
+--   * private.settings.payments_mode: 0 = off, 1 = DOKU sandbox, 2 = real money;
+--     in 1 and 2 only the administrator's test payment works and businesses see
+--     nothing. 3 = real money, open to businesses. The Edge Functions refuse to
+--     work when it does not agree with their DOKU_ENV secret.
 --   * Only the Edge Functions (service_role) can record a payment. A payment is
 --     counted once; anything unexpected is kept with status 'review' for the
 --     administrator instead of changing a plan.
@@ -14,7 +15,7 @@
 begin;
 
 insert into private.settings(key, value, note) values
-  ('payments_mode', 0, 'DOKU: 0 off, 1 sandbox (administrator test only), 2 live.'),
+  ('payments_mode', 0, 'DOKU: 0 off, 1 sandbox test, 2 real-money test (both administrator only), 3 open to businesses.'),
   ('max_online_payments_per_day', 20, 'DOKU payment pages per account per 24 h.')
 on conflict (key) do nothing;
 
@@ -40,7 +41,12 @@ revoke all on private.online_payments from public, anon, authenticated;
 
 create or replace function private.payments_environment() returns text
 language sql stable security definer set search_path = '' as $$
-  select case private.setting('payments_mode')::int when 1 then 'sandbox' when 2 then 'production' end
+  select case private.setting('payments_mode')::int when 1 then 'sandbox' when 2 then 'production' when 3 then 'production' end
+$$;
+
+create or replace function private.payments_open() returns boolean
+language sql stable security definer set search_path = '' as $$
+  select private.setting('payments_mode')::int = 3
 $$;
 
 -- Marks a bill as paid and extends Pro. False when the owner is gone.
@@ -93,7 +99,7 @@ language plpgsql security definer set search_path = '' as $$
 declare u uuid := private.require_user(); env text := private.payments_environment();
         y private.pro_payments; result uuid;
 begin
-  if env is null or (payment is not null and env <> 'production') then
+  if env is null or (payment is not null and not private.payments_open()) then
     raise exception 'Online payment is not active yet / Pembayaran online belum aktif';
   end if;
   if payment is null then
@@ -198,7 +204,7 @@ begin
   return jsonb_build_object(
     'price_idr', private.setting('pro_price_idr')::bigint,
     'trial_months', private.setting('pro_trial_months')::int,
-    'online', coalesce(private.payments_environment() = 'production', false),
+    'online', private.payments_open(),
     'account', (select jsonb_build_object('bank_name', a.bank_name, 'account_number', a.account_number,
                                           'holder_name', a.holder_name) from private.pro_account a),
     'businesses', coalesce((
@@ -229,7 +235,7 @@ begin
   if plan is null then raise exception 'Business not found / Usaha tidak ditemukan'; end if;
   if months is null or months not in (1, 3, 6, 12) then raise exception 'Invalid period / Periode tidak valid'; end if;
   if not exists (select 1 from private.pro_account)
-     and private.payments_environment() is distinct from 'production' then
+     and not private.payments_open() then
     raise exception 'Payment is not open yet / Pembayaran belum dibuka';
   end if;
   if exists (select 1 from private.pro_payments y where y.plan_id = plan and y.status in ('awaiting','reported')) then
@@ -278,7 +284,7 @@ end $$;
 ------------------------------------------------------------------------------
 -- Privileges
 ------------------------------------------------------------------------------
-revoke all on function private.payments_environment(), private.confirm_pro_payment(uuid, uuid)
+revoke all on function private.payments_environment(), private.payments_open(), private.confirm_pro_payment(uuid, uuid)
   from public, anon, authenticated;
 revoke all on function
   public.start_online_payment(uuid), public.my_pending_online_payments(uuid),

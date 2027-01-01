@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kumpaw/screens/community_screens.dart';
+import 'package:kumpaw/screens/phone_verify_screen.dart';
 import 'package:kumpaw/services/community.dart';
 import 'package:kumpaw/services/phone.dart';
-import 'package:supabase_flutter/supabase_flutter.dart' show AuthException;
+import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException;
 
 import 'community_test.dart' show host;
 import 'connected_test.dart' show FakeBackend;
@@ -11,23 +12,22 @@ import 'connected_test.dart' show FakeBackend;
 class FakePhone implements PhoneBackend {
   bool available;
   String? masked;
-  Object? failRequest, failVerify;
+  ClaimState claim = ClaimState.none;
+  Object? failStart;
   final calls = <String>[];
   FakePhone({this.available = true, this.masked});
   @override
   Future<PhoneStatus> status() async =>
-      PhoneStatus(available: available, masked: masked);
+      PhoneStatus(available: available, masked: masked, claim: claim);
   @override
-  Future<void> requestCode(String phone) async {
-    calls.add('request:$phone');
-    if (failRequest != null) throw failRequest!;
-  }
-
-  @override
-  Future<void> verify(String phone, String code) async {
-    calls.add('verify:$phone:$code');
-    if (failVerify != null) throw failVerify!;
-    masked = '+62812••••890';
+  Future<PhoneClaim> start() async {
+    calls.add('start');
+    if (failStart != null) throw failStart!;
+    claim = ClaimState.waiting;
+    return const PhoneClaim(
+      receiver: '6281100000000',
+      message: 'Akun SAYA SENDIRI. Kode: AAAAA-11111.',
+    );
   }
 
   @override
@@ -54,22 +54,6 @@ void main() {
     return api;
   }
 
-  Future<void> sendTo(WidgetTester tester, String number) async {
-    await tester.tap(find.byKey(const ValueKey('verify-phone')));
-    await tester.pumpAndSettle();
-    await tester.enterText(find.byKey(const ValueKey('phone-number')), number);
-    await tester.tap(find.byKey(const ValueKey('phone-send')));
-    await tester.pumpAndSettle();
-  }
-
-  test('only Indonesian mobile numbers are accepted', () {
-    expect(indonesianMobile('0812-3456-7890'), '6281234567890');
-    expect(indonesianMobile('+62 812 3456 7890'), '6281234567890');
-    for (final v in ['021 1234567', '+1 415 555 0100', '0812', '']) {
-      expect(indonesianMobile(v), isNull, reason: v);
-    }
-  });
-
   testWidgets('switched off: hidden, no phone search, no phone hashes', (
     tester,
   ) async {
@@ -95,34 +79,17 @@ void main() {
   testWidgets('verify, see the masked number, then remove it', (tester) async {
     final phone = FakePhone();
     await open(tester, phone);
-    await sendTo(tester, '021 1234567');
-    expect(phone.calls, isEmpty, reason: 'invalid number costs nothing');
-    await tester.enterText(
-      find.byKey(const ValueKey('phone-number')),
-      '0812 3456 7890',
-    );
-    await tester.tap(find.byKey(const ValueKey('phone-send')));
+    await tester.tap(find.byKey(const ValueKey('verify-phone')));
     await tester.pumpAndSettle();
-    expect(phone.calls, ['request:6281234567890']);
+    expect(phone.calls, ['start']);
+    expect(find.textContaining('SAYA SENDIRI'), findsOneWidget);
+    expect(find.byKey(const ValueKey('phone-whatsapp')), findsOneWidget);
 
-    final resend = find.byKey(const ValueKey('phone-resend'));
-    expect(tester.widget<TextButton>(resend).onPressed, isNull);
-    for (var i = 0; i < 61; i++) {
-      await tester.pump(const Duration(seconds: 1));
-    }
-    expect(tester.widget<TextButton>(resend).onPressed, isNotNull);
-
-    phone.failVerify = const AuthException('bad', code: 'otp_expired');
-    await tester.enterText(find.byKey(const ValueKey('phone-code')), '111111');
-    await tester.tap(find.byKey(const ValueKey('phone-verify')));
+    phone
+      ..claim = ClaimState.done
+      ..masked = '+62812••••890';
+    await tester.pump(const Duration(seconds: 3));
     await tester.pumpAndSettle();
-    expect(find.text('Kode salah atau sudah kedaluwarsa.'), findsOneWidget);
-
-    phone.failVerify = null;
-    await tester.enterText(find.byKey(const ValueKey('phone-code')), '123456');
-    await tester.tap(find.byKey(const ValueKey('phone-verify')));
-    await tester.pumpAndSettle();
-    expect(phone.calls.last, 'verify:6281234567890:123456');
     expect(find.text('+62812••••890'), findsOneWidget);
     expect(find.textContaining('Nyalakan'), findsOneWidget);
 
@@ -134,15 +101,97 @@ void main() {
     expect(find.text('Belum diverifikasi'), findsOneWidget);
   });
 
+  Future<List<Uri>> screen(
+    WidgetTester tester,
+    FakePhone phone, {
+    bool opens = true,
+  }) async {
+    final opened = <Uri>[];
+    await tester.pumpWidget(
+      MaterialApp(
+        home: PhoneVerifyScreen(
+          phone: phone,
+          open: (u) async {
+            opened.add(u);
+            return opens;
+          },
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    return opened;
+  }
+
+  testWidgets('WhatsApp opens with the exact message, then the screen waits', (
+    tester,
+  ) async {
+    final opened = await screen(tester, FakePhone());
+    expect(find.text('Menunggu pesan Anda...'), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('phone-whatsapp')));
+    await tester.pump();
+    expect(opened.single.host, 'wa.me');
+    expect(opened.single.path, '/6281100000000');
+    expect(
+      opened.single.queryParameters['text'],
+      'Akun SAYA SENDIRI. Kode: AAAAA-11111.',
+    );
+    expect(find.text('Menunggu pesan Anda...'), findsOneWidget);
+  });
+
+  testWidgets('WhatsApp missing: the message can be sent by hand', (
+    tester,
+  ) async {
+    await screen(tester, FakePhone(), opens: false);
+    await tester.tap(find.byKey(const ValueKey('phone-whatsapp')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('tidak dapat dibuka'), findsOneWidget);
+    expect(find.byKey(const ValueKey('phone-copy')), findsOneWidget);
+  });
+
+  testWidgets('each problem is explained; an expired code can be renewed', (
+    tester,
+  ) async {
+    final phone = FakePhone();
+    await screen(tester, phone);
+    for (final (state, text) in [
+      (ClaimState.hidden, 'username'),
+      (ClaimState.edited, 'tanpa mengubah'),
+      (ClaimState.foreign, '+62'),
+      (ClaimState.limit, 'besok'),
+      (ClaimState.expired, 'kedaluwarsa'),
+    ]) {
+      phone.claim = state;
+      await tester.pump(const Duration(seconds: 3));
+      await tester.pumpAndSettle();
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('phone-problem')),
+          matching: find.textContaining(text),
+          matchRoot: true,
+        ),
+        findsOneWidget,
+        reason: state.name,
+      );
+    }
+    expect(find.byKey(const ValueKey('phone-whatsapp')), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('phone-new-code')));
+    await tester.pumpAndSettle();
+    expect(phone.calls, ['start', 'start']);
+    expect(find.byKey(const ValueKey('phone-problem')), findsNothing);
+  });
+
   testWidgets('a server refusal is shown in the chosen language', (
     tester,
   ) async {
-    final phone = FakePhone()
-      ..failRequest = const AuthException(
-        'Code limit reached, try again tomorrow / Batas kode tercapai, coba lagi besok',
-      );
-    await open(tester, phone);
-    await sendTo(tester, '081234567890');
-    expect(find.text('Batas kode tercapai, coba lagi besok'), findsOneWidget);
+    await screen(
+      tester,
+      FakePhone()
+        ..failStart = const PostgrestException(
+          message: 'Account not eligible / Akun belum memenuhi syarat',
+          code: 'P0001',
+        ),
+    );
+    expect(find.text('Akun belum memenuhi syarat'), findsOneWidget);
+    expect(find.byKey(const ValueKey('phone-new-code')), findsOneWidget);
   });
 }

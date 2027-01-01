@@ -8,6 +8,8 @@ void main() {
     final store = DemoStore();
     await tester.pumpWidget(KumpawApp(store: store));
     await tester.enterText(find.byType(TextField), 'Alex');
+    await tester.ensureVisible(find.text('Mulai demo'));
+    await tester.pump();
     await tester.tap(find.text('Mulai demo'));
     await tester.pumpAndSettle();
     expect(find.text('Jelajahi sekitarmu'), findsOneWidget);

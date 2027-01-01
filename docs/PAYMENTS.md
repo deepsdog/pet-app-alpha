@@ -10,21 +10,23 @@ Only the Pro plan, Kumpaw's own income, is paid here. Customers pay businesses d
 
 Wrong amount, second payment, refund, or a deleted owner: status `review`, shown to the administrator; the plan does not change.
 
-`private.settings.payments_mode`: 0 off, 1 sandbox (only the administrator's Rp10,000 test; merchants see nothing), 2 live. It must agree with the secret `DOKU_ENV`, or no page is opened.
+`private.settings.payments_mode`: 0 off; 1 sandbox and 2 real money, both only for the administrator's Rp10,000 test while merchants see nothing; 3 real money, open to merchants. It must agree with the secret `DOKU_ENV`, or no page is opened.
 
-## Sandbox test
-1. Edge Function secrets, entered by Pak D in the Supabase dashboard, never in chat or the repository: `DOKU_CLIENT_ID`, `DOKU_SECRET_KEY` (sandbox dashboard > API Keys). `DOKU_ENV` may stay empty: that means sandbox.
-2. In the DOKU dashboard, Notification URL of each payment method: `https://betqztaxtkyzuxjurljy.supabase.co/functions/v1/payment-webhook`. The path must match the one the function sends.
-3. `update private.settings set value = 1 where key = 'payments_mode';`
-4. Administrator, Layanan > Langganan merchant > "Uji pembayaran Rp10.000"; pay in DOKU's simulator (https://sandbox.doku.com/integration/simulator/). "Uji terakhir: berhasil dan tercatat" means that the whole chain works.
+## Setup
+Pak D chose on 2027-01-01 to skip the sandbox: the first payment is a real one of Rp10,000 by the administrator (mode 2). The sandbox stays possible: sandbox keys, no `DOKU_ENV`, mode 1.
 
-## Going live (needs Pak D's explicit yes)
-- [ ] Sandbox test passed, including the notification without "Cek hasil uji".
-- [ ] DOKU has approved the production account and the payment methods for Kumpaw / kumpaw.id, not only for another PT Legalindo service.
-- [ ] PT Platform Legalindo Nusantara: business classification and PSE registration cover Kumpaw; invoices and VAT decided; relation with PT Qode Tech Indonesia (operator in the policies) settled in writing.
+1. DOKU has approved the account of PT Platform Legalindo Nusantara for Kumpaw / kumpaw.id, and payment methods (QRIS, virtual account) are active.
+2. This code is merged (migration 049, functions deployed) and the web app is updated; the test button is in the app.
+3. Edge Function secrets, entered by Pak D in the Supabase dashboard, never in chat or the repository: `DOKU_CLIENT_ID`, `DOKU_SECRET_KEY` (DOKU dashboard, Settings > Account > API Keys) and `DOKU_ENV` = `production`.
+4. DOKU dashboard, Settings > Payment Settings, Notification URL of each active payment method: `https://betqztaxtkyzuxjurljy.supabase.co/functions/v1/payment-webhook`. **Do not overwrite a URL that another PT Legalindo service uses.** In that case give Kumpaw its own business in DOKU. (The function also sends the URL with each payment, but DOKU documents that its path must match the configured one.)
+5. `update private.settings set value = 2 where key = 'payments_mode';`
+6. Administrator, Layanan > Langganan merchant > "Uji dengan uang sungguhan Rp10.000", and pay. Wait a few minutes and reopen the page: "Uji terakhir: berhasil dan tercatat" without pressing "Cek hasil uji" proves the notification. If only "Cek hasil uji" works, the Notification URL is wrong.
+7. Check that the payment and settlement appear in the DOKU dashboard. A refund of the test is made there.
+
+## Opening to merchants (needs Pak D's explicit yes): `payments_mode` = 3
+- [ ] Step 6 passed with the notification.
 - [ ] Policies v1.25 published.
-- [ ] Production `DOKU_CLIENT_ID`, `DOKU_SECRET_KEY`, `DOKU_ENV` = `production`; production Notification URL.
-- [ ] `payments_mode` = 2, then one real Rp10,000 test from the administrator card.
+- [ ] PT Platform Legalindo Nusantara: business classification and PSE registration cover Kumpaw; invoices and VAT decided; relation with PT Qode Tech Indonesia (operator in the policies) settled in writing.
 
 Stop at any time: `payments_mode` = 0. Pages that are already open can still be paid and are still counted.
 

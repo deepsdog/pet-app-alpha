@@ -77,8 +77,24 @@ select pg_temp.admin();
 select is(public.admin_pro_overview() #>> '{last_test,status}', 'paid', 'admin sees the test result');
 select is(jsonb_array_length(public.admin_pro_overview() -> 'payments'), 0, 'a test is not income');
 
--- Live
-reset role; delete from private.pro_account; select pg_temp.mode(2);
+-- Real money, administrator's own payment only
+reset role; select pg_temp.mode(2);
+select pg_temp.owner();
+select is((public.my_merchant_plans() ->> 'online')::boolean, false, 'not offered to merchants yet');
+select public.create_pro_payment(pg_temp.m(), 1);
+select throws_like($$select public.start_online_payment(pg_temp.pay())$$, 'Online payment is not active%', 'merchant cannot open a real page yet');
+select throws_like($$select public.start_online_payment(null)$$, 'Administrators only%', 'nor the test');
+select public.cancel_pro_payment(pg_temp.pay());
+select pg_temp.admin();
+insert into o values ('real', public.start_online_payment(null));
+set local role service_role;
+select is(public.online_payment_details((select id from o where k = 'real')) ->> 'environment', 'production', 'administrator pays for real');
+select is((public.online_payment_details((select id from o where k = 'real')) ->> 'amount_idr')::int, 10000, 'Rp10,000');
+select is(public.apply_online_payment(pg_temp.inv((select id from o where k = 'real')), 'sandbox', 'SUCCESS', 10000), 'wrong_environment', 'sandbox message cannot confirm it');
+select is(public.apply_online_payment(pg_temp.inv((select id from o where k = 'real')), 'production', 'SUCCESS', 10000), 'applied', 'recorded');
+
+-- Open to merchants
+reset role; delete from private.pro_account; select pg_temp.mode(3);
 select pg_temp.owner();
 select is((public.my_merchant_plans() ->> 'online')::boolean, true, 'offered when live');
 select lives_ok($$select public.create_pro_payment(pg_temp.m(), 3)$$, 'bill without a bank account');
