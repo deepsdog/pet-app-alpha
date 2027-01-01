@@ -9,7 +9,7 @@
 ## Rilis gabungan 1.0.1+48 (2027-01-01)
 - Pak D (2027-01-01): "yes, lakukan rilis gabungan semuanya, lalu perbaharui web, apk dan ios app". Berisi PR #69, #70, #71, dan #73 (empat bagian di bawah).
 - Nomor versi naik ke 1.0.1 karena Apple menolak unggahan baru bernomor 1.0.0 setelah versi itu disetujui.
-- Kebijakan Privasi v1.24 berlaku sejak 1 Januari 2027; pengguna diminta menyetujuinya lagi.
+- Kebijakan Privasi v1.24 berlaku sejak 1 Januari 2027; hanya akun baru yang diminta menyetujuinya.
 
 ## Belum dirilis — link profil untuk setiap pengguna, 1.0.1+48 (2026-12-29)
 - Pak D (2026-12-29): "masing2 profile user, mempunyai link yang unik, agar setiap user lain yang mau add bisa langsung klik dan langsung menuju halaman profile user tersebut".
