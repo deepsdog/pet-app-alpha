@@ -179,6 +179,8 @@ const stringsEn = <String, String>{
   'Hapus pesan': 'Delete message',
   'Hapus unggahan': 'Delete post',
   'Hapus unggahan?': 'Delete post?',
+  'Unggahan dihapus.': 'Post deleted.',
+  'Pilihan unggahan': 'Post options',
   'Harga (Rp)': 'Price (IDR)',
   'Hewan': 'Pet',
   'Hewan yang hilang': 'Lost pet',

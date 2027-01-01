@@ -1,24 +1,34 @@
 # Changelog
 
-## Belum dirilis — link profil untuk setiap pengguna, 1.0.0+48 (2026-12-29)
+## Rilis gabungan 1.0.1+48 (2027-01-01)
+- Pak D (2027-01-01): "yes, lakukan rilis gabungan semuanya, lalu perbaharui web, apk dan ios app". Berisi PR #69, #70, #71, dan #73 (empat bagian di bawah).
+- Nomor versi naik ke 1.0.1 karena Apple menolak unggahan baru bernomor 1.0.0 setelah versi itu disetujui.
+- Kebijakan Privasi v1.24 berlaku sejak 1 Januari 2027; pengguna diminta menyetujuinya lagi.
+
+## Belum dirilis — link profil untuk setiap pengguna, 1.0.1+48 (2026-12-29)
 - Pak D (2026-12-29): "masing2 profile user, mempunyai link yang unik, agar setiap user lain yang mau add bisa langsung klik dan langsung menuju halaman profile user tersebut".
 - Setiap pengguna punya link `kumpaw.id/u/<kode acak>` di profilnya sendiri: ketuk untuk menyalin, atau kirim lewat **Bagikan profil**.
 - Yang membuka link langsung sampai di profil itu dengan nama, foto, dan tombol **Tambah teman**. Yang belum masuk akun masuk atau mendaftar dahulu, lalu profilnya terbuka. Isi profil tetap baru terbuka setelah permintaan diterima.
 - **Ganti link** mematikan link lama. Pengguna yang diblokir tidak bisa memakai link.
-- Migration `048_profile_links.sql` (juga di `setup_all.sql`; tidak bergantung pada 047). Kebijakan Privasi v1.24 (1.23 dipakai PR #69). Langkah agar link langsung membuka aplikasi: `docs/PROFILE_LINKS.md`.
+- Migration `048_profile_links.sql` (juga di `setup_all.sql`; tidak bergantung pada 047). Kebijakan Privasi v1.24. Langkah agar link langsung membuka aplikasi: `docs/PROFILE_LINKS.md`.
 
 ## Belum dirilis — verifikasi nomor HP gratis lewat WhatsApp (2026-12-29)
 - Pak D (2026-12-29): "hmmm gak ada verifikasi menggunakan wa saja yah atau layanan yang gratis/", lalu "iyah mau" untuk cara ini.
 - Pengguna mengirim pesan berkode dari WhatsApp ke nomor Kumpaw, dan nomor pengirimnya menjadi nomor terverifikasi. Kumpaw tidak mengirim atau membalas pesan, jadi tidak ada biaya per pesan.
 - Kode berlaku 15 menit, sekali pakai, dan terikat pada akun. Pesan yang diubah, nomor yang disembunyikan WhatsApp, dan nomor luar negeri ditolak dengan penjelasan di aplikasi.
 - Migration `047_phone_by_whatsapp.sql` (juga di `setup_all.sql`), Edge Function `whatsapp-inbound`. Tersembunyi sampai nomor penerima dipasang (`docs/PHONE_VERIFICATION.md`). Kode berbayar (`send-otp`) dimatikan.
-- Kebijakan Privasi v1.23.
+- Kebijakan Privasi v1.24 (bersama link profil).
 
 ## Belum dirilis — tampilan tablet dan web (2026-12-29)
 - Pak D (2026-12-29): "Tampilan di tablet dan web, kurang ok, jadi kaya ngezoom gini ... Gak usah gede2 kaya gini."
 - Di layar lebar setiap halaman tampil sebagai kolom di tengah (400 sampai 480, mengikuti tinggi layar), sehingga foto tidak lagi memenuhi layar. Menu pindah ke sisi kiri. Tampilan ponsel tegak tidak berubah.
 - Sisi kosong di kiri dan kanan tetap bisa dipakai untuk menggulir (roda tetikus atau jari). Memutar tablet tidak mengubah tab atau isian.
 - `lib/wide_layout.dart`; halaman baru ikut otomatis lewat transisi halaman. Tanpa migration.
+
+## Belum dirilis — pintasan hapus unggahan dari feed (2026-12-31)
+- Pak D (2026-12-31): "walaupun dari feed, harusnya ada shortcut untuk hapus".
+- Di feed Anabul, unggahan milik sendiri kini punya menu **⋮** di pojok kanan atas kartu dengan **Hapus unggahan**. Pertanyaan konfirmasinya sama seperti di halaman unggahan; setelah dihapus kartunya langsung hilang dan muncul "Unggahan dihapus.". Unggahan orang lain tidak punya menu ini.
+- Penghapusan memakai jalur yang sama (`delete_pet_post` + hapus file di penyimpanan, sisa dibersihkan `cleanup-post-media`). Tidak ada perubahan database.
 
 ## Belum dirilis — tambah teman dari Jelajah dan saran teman, 1.0.0+47 (2026-12-29)
 - Pak D (2026-12-29): "kalau saya buka foto dari explorer, lalu saya klik user nya, saya harusnya bisa add mereka sebagai friend, di kolom friend juga tambahkan friend suggestion dengan meunjukan pet mereka atau pet favorit mereka".

@@ -716,8 +716,15 @@ class _FeedViewState extends State<FeedView> {
       post: p,
       onChanged: replace,
       onOpen: () => open(p),
+      onDeleted: removed,
     ),
   );
+
+  /// My own post was deleted from its card (shortcut in the feed).
+  void removed(PetPost p) => setState(() {
+    items = items.where((x) => x.id != p.id).toList();
+    suggested = suggested.where((x) => x.id != p.id).toList();
+  });
 
   @override
   Widget build(BuildContext context) => RefreshIndicator(
@@ -806,6 +813,9 @@ class PostCard extends StatefulWidget {
   final PetPost post;
   final void Function(PetPost) onChanged;
   final VoidCallback onOpen;
+
+  /// My own post was deleted with the shortcut on the card.
+  final void Function(PetPost)? onDeleted;
   const PostCard({
     super.key,
     required this.backend,
@@ -813,6 +823,7 @@ class PostCard extends StatefulWidget {
     required this.post,
     required this.onChanged,
     required this.onOpen,
+    this.onDeleted,
   });
   @override
   State<PostCard> createState() => _PostCardState();
@@ -820,6 +831,45 @@ class PostCard extends StatefulWidget {
 
 class _PostCardState extends State<PostCard> {
   final actions = GlobalKey<_PostActionsState>();
+  bool deleting = false;
+
+  bool get mine => widget.post.ownerId == widget.posts.myId;
+
+  /// Shortcut for the owner: delete straight from the feed, after the same
+  /// question as on the post page.
+  Future<void> delete() async {
+    final post = widget.post;
+    final yes = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text(tr('Hapus unggahan?')),
+        content: Text(tr('Foto/video, suka dan komentarnya dihapus permanen.')),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(c, false),
+            child: Text(tr('Batal')),
+          ),
+          FilledButton(
+            key: const ValueKey('confirm-delete'),
+            onPressed: () => Navigator.pop(c, true),
+            child: Text(tr('Hapus')),
+          ),
+        ],
+      ),
+    );
+    if (yes != true || !mounted) return;
+    setState(() => deleting = true);
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    try {
+      await widget.posts.deletePost(post.id);
+      PostUrlCache.forget([post.mediaPath, post.thumbPath]);
+      widget.onDeleted?.call(post);
+      messenger?.showSnackBar(SnackBar(content: Text(tr('Unggahan dihapus.'))));
+    } catch (e) {
+      if (mounted) setState(() => deleting = false);
+      messenger?.showSnackBar(SnackBar(content: Text(friendlyError(e))));
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -830,7 +880,32 @@ class _PostCardState extends State<PostCard> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _PostHeader(backend: widget.backend, post: post),
+          _PostHeader(
+            backend: widget.backend,
+            post: post,
+            menu: mine && widget.onDeleted != null
+                ? deleting
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : PopupMenuButton<String>(
+                          key: ValueKey('post-menu-${post.id}'),
+                          tooltip: tr('Pilihan unggahan'),
+                          icon: const Icon(Icons.more_vert_rounded, size: 20),
+                          onSelected: (v) {
+                            if (v == 'delete') delete();
+                          },
+                          itemBuilder: (_) => [
+                            PopupMenuItem(
+                              value: 'delete',
+                              child: Text(tr('Hapus unggahan')),
+                            ),
+                          ],
+                        )
+                : null,
+          ),
           AspectRatio(
             aspectRatio: 1,
             child: LikeBurst(
@@ -970,7 +1045,10 @@ class _LikeBurstState extends State<LikeBurst>
 class _PostHeader extends StatelessWidget {
   final Backend backend;
   final PetPost post;
-  const _PostHeader({required this.backend, required this.post});
+
+  /// Owner's menu (delete shortcut), shown after the visibility icon.
+  final Widget? menu;
+  const _PostHeader({required this.backend, required this.post, this.menu});
   @override
   Widget build(BuildContext context) => ListTile(
     dense: true,
@@ -991,11 +1069,17 @@ class _PostHeader extends StatelessWidget {
       ].join(' • '),
       style: const TextStyle(fontSize: 12, color: KumpawColors.inkSoft),
     ),
-    trailing: Icon(
-      post.isPublic ? Icons.public_rounded : Icons.people_alt_outlined,
-      size: 18,
-      color: KumpawColors.inkSoft,
-      semanticLabel: post.isPublic ? tr('Publik') : tr('Hanya teman'),
+    trailing: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(
+          post.isPublic ? Icons.public_rounded : Icons.people_alt_outlined,
+          size: 18,
+          color: KumpawColors.inkSoft,
+          semanticLabel: post.isPublic ? tr('Publik') : tr('Hanya teman'),
+        ),
+        if (menu != null) menu!,
+      ],
     ),
   );
 }
