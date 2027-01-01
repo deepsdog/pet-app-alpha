@@ -179,6 +179,8 @@ const stringsEn = <String, String>{
   'Hapus pesan': 'Delete message',
   'Hapus unggahan': 'Delete post',
   'Hapus unggahan?': 'Delete post?',
+  'Unggahan dihapus.': 'Post deleted.',
+  'Pilihan unggahan': 'Post options',
   'Harga (Rp)': 'Price (IDR)',
   'Hewan': 'Pet',
   'Hewan yang hilang': 'Lost pet',
@@ -1012,24 +1014,27 @@ const stringsEn = <String, String>{
   '{0} transfer menunggu konfirmasi':
       '{0} transfer(s) waiting for confirmation',
   'Verifikasi nomor HP': 'Verify phone number',
-  'Kami mengirim kode 6 angka lewat WhatsApp untuk memastikan nomor ini milik Anda. Nomor Anda tidak ditampilkan kepada pengguna lain. Teman yang menyimpan nomor Anda baru bisa menemukan Anda setelah "Teman bisa menemukan saya" dinyalakan.': 'We send a 6-digit code by WhatsApp to make sure this number is yours. Your number is not shown to other users. Friends who have your number can find you only after you turn on "Friends can find me".',
-  'Nomor WhatsApp Anda': 'Your WhatsApp number',
-  'Kirim kode': 'Send code',
-  'Masukkan kode yang dikirim ke WhatsApp +{0}.':
-      'Enter the code sent to WhatsApp +{0}.',
+  'Tekan tombol di bawah. WhatsApp terbuka dengan pesan yang sudah terisi. Tekan Kirim tanpa mengubah isinya, lalu kembali ke Kumpaw.': 'Press the button below. WhatsApp opens with the message already filled in. Press Send without changing it, then come back to Kumpaw.',
+  'Nomor Anda tidak ditampilkan kepada pengguna lain. Teman yang menyimpan nomor Anda baru bisa menemukan Anda setelah "Teman bisa menemukan saya" dinyalakan.': 'Your number is not shown to other users. Friends who have your number can find you only after you turn on "Friends can find me".',
+  'Verifikasi lewat WhatsApp': 'Verify with WhatsApp',
+  'Pesan untuk +{0}': 'Message to +{0}',
+  'Salin pesan': 'Copy message',
+  'Pesan disalin': 'Message copied',
+  'Buat kode baru': 'Get a new code',
+  'Menunggu pesan Anda...': 'Waiting for your message...',
+  'WhatsApp tidak dapat dibuka. Salin pesannya, lalu kirim ke +{0}.':
+      'WhatsApp could not be opened. Copy the message and send it to +{0}.',
+  'Kode sudah kedaluwarsa. Buat kode baru.':
+      'The code has expired. Get a new one.',
+  'Isi pesannya berubah. Kirim lagi tanpa mengubah teksnya.':
+      'The message was changed. Send it again without changing the text.',
+  'WhatsApp menyembunyikan nomor Anda karena Anda memakai username. Hapus username di pengaturan WhatsApp untuk sementara, lalu kirim lagi pesannya.': 'WhatsApp hides your number because you use a username. Remove the username in the WhatsApp settings for now, then send the message again.',
+  'Hanya nomor HP Indonesia (+62) yang dapat dipakai.':
+      'Only Indonesian mobile numbers (+62) can be used.',
+  'Nomor ini sudah terlalu sering diverifikasi hari ini. Coba lagi besok.':
+      'This number was verified too often today. Try again tomorrow.',
   'Kode 6 angka': '6-digit code',
-  'Masukkan 6 angka kode.': 'Enter the 6-digit code.',
   'Verifikasi': 'Verify',
-  'Kirim ulang dalam {0} detik': 'Resend in {0} seconds',
-  'Kirim ulang kode': 'Resend code',
-  'Ganti nomor': 'Change number',
-  'Masukkan nomor HP Indonesia yang valid.':
-      'Enter a valid Indonesian mobile number.',
-  'Kode salah atau sudah kedaluwarsa.': 'The code is wrong or has expired.',
-  'Nomor ini tidak dapat dipakai di akun ini.':
-      'This number cannot be used on this account.',
-  'Tunggu 1 menit sebelum meminta kode lagi.':
-      'Wait 1 minute before asking for another code.',
   'Nomor HP terverifikasi.': 'Phone number verified.',
   'Nomor HP terverifikasi. Nyalakan "Teman bisa menemukan saya" agar teman dapat menemukan Anda.': 'Phone number verified. Turn on "Friends can find me" so friends can find you.',
   'Hapus nomor HP?': 'Remove phone number?',
@@ -1407,4 +1412,16 @@ const stringsEn = <String, String>{
       'No suggestions yet. Users with public posts will appear here.',
   'Tampilkan hewan saya di saran teman': 'Show my pets in friend suggestions',
   'Nama dan foto profil Anda, semua hewan Anda beserta fotonya, dan hewan kesukaan Anda terlihat oleh pengguna Kumpaw lain. Bila mati, hanya nama Anda dan hewan di unggahan publik Anda yang bisa muncul.': 'Your name and profile photo, all your pets with their photos, and your favourite animals are visible to other Kumpaw users. When off, only your name and the pets in your public posts can appear.',
+  'Link profil ini tidak berlaku lagi. Minta link yang baru kepada pemiliknya.': 'This profile link no longer works. Ask its owner for a new one.',
+  'Anda membuka link profil teman. Masuk atau daftar dahulu, lalu profilnya langsung terbuka.': 'You opened a friend\'s profile link. Sign in or sign up first, then the profile opens right away.',
+  'Buka di aplikasi Kumpaw': 'Open in the Kumpaw app',
+  'Salin link profil': 'Copy profile link',
+  'Link profil disalin.': 'Profile link copied.',
+  'Yuk berteman dengan saya di Kumpaw, aplikasi komunitas pemilik hewan peliharaan! Buka profil {0} di sini: {1}': 'Let\'s be friends on Kumpaw, the community app for pet owners! Open {0}\'s profile here: {1}',
+  'Ganti link profil?': 'Replace the profile link?',
+  'Link lama langsung berhenti berfungsi, juga bagi orang yang sudah menerimanya. Teman Anda tetap menjadi teman.': 'The old link stops working at once, also for people who already have it. Your friends stay your friends.',
+  'Ganti link': 'Replace link',
+  'Link profil Anda sudah diganti.': 'Your profile link has been replaced.',
+  'Siapa pun yang membuka link ini dan masuk ke Kumpaw melihat nama dan foto profil Anda, lalu bisa mengirim permintaan pertemanan. Isi profil baru terbuka setelah Anda menerimanya.': 'Anybody who opens this link and signs in to Kumpaw sees your name and profile photo and can send a friend request. Your profile opens only after you accept it.',
+  'Bila link tersebar ke orang yang salah.': 'If the link reached the wrong people.',
 };

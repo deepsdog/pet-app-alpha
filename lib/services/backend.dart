@@ -14,6 +14,7 @@ import 'pet_posts.dart';
 import 'notifications.dart';
 import 'push.dart';
 import 'friend_suggestions.dart';
+import 'profile_links.dart';
 import 'search.dart';
 import 'community.dart';
 import 'social.dart';
@@ -36,6 +37,9 @@ abstract class Backend {
   /// Friend suggestions, requests to closed profiles (046); null where not
   /// available.
   SuggestionsBackend? get suggestions;
+
+  /// Unique profile links (048); null where not available.
+  ProfileLinkBackend? get profileLinks;
 
   /// Pet photo/video posts (0.6.1); null where not available (tests, demo).
   PostsBackend? get posts;
@@ -258,6 +262,8 @@ class SupabaseBackend implements Backend {
   late final SearchBackend search = SupabaseSearch(db, uid, posts);
   @override
   late final SuggestionsBackend suggestions = SupabaseSuggestions(db);
+  @override
+  late final ProfileLinkBackend profileLinks = SupabaseProfileLinks(db);
   @override
   late final LostPetsBackend lostPets = SupabaseLostPets(db, uid);
 

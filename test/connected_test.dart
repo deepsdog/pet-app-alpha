@@ -17,6 +17,7 @@ import 'package:kumpaw/services/live_location.dart';
 import 'package:kumpaw/services/merchant_inbox.dart';
 import 'package:kumpaw/services/phone.dart';
 import 'package:kumpaw/services/notifications.dart';
+import 'package:kumpaw/services/profile_links.dart';
 import 'package:kumpaw/services/push.dart';
 import 'package:kumpaw/services/flash.dart';
 import 'package:kumpaw/services/backend.dart';
@@ -41,6 +42,8 @@ class FakeBackend implements Backend {
   SearchBackend? search;
   @override
   SuggestionsBackend? suggestions;
+  @override
+  ProfileLinkBackend? profileLinks;
   @override
   LiveLocationBackend? live;
   @override

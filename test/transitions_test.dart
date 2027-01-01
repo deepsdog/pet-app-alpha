@@ -48,6 +48,17 @@ Widget tabs(int i, {bool reduce = false}) => MaterialApp(
 );
 
 void main() {
+  // Phone size; wide screens are covered by wide_layout_test.dart.
+  setUp(() {
+    final view = TestWidgetsFlutterBinding.ensureInitialized()
+        .platformDispatcher
+        .implicitView!;
+    view
+      ..devicePixelRatio = 1
+      ..physicalSize = const Size(400, 800);
+    addTearDown(view.reset);
+  });
+
   testWidgets('a pushed page glides in from the right and back out', (t) async {
     await t.pumpWidget(app(platform: TargetPlatform.android));
     await t.tap(find.text('buka'));
@@ -74,7 +85,7 @@ void main() {
     await t.tap(find.text('buka'));
     await t.pumpAndSettle();
     expect(find.byType(CupertinoPageTransition), findsWidgets);
-    await t.dragFrom(const Offset(5, 300), const Offset(600, 0));
+    await t.dragFrom(const Offset(5, 300), const Offset(330, 0));
     await t.pumpAndSettle();
     expect(find.text('baru'), findsNothing);
   });

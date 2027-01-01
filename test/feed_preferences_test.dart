@@ -259,4 +259,39 @@ void main() {
     await log.flush();
     expect(posts.views, {'b': 2});
   });
+
+  testWidgets('own post can be deleted straight from the feed', (t) async {
+    final posts = FakePosts([post(id: 'm1', owner: 'me'), post(id: 'p1')]);
+    await pumpPage(
+      t,
+      Scaffold(
+        body: FeedView(backend: PetsBackend()..posts = posts, posts: posts),
+      ),
+    );
+    expect(find.byKey(const ValueKey('post-menu-m1')), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('post-menu-p1')),
+      findsNothing,
+      reason: 'no delete shortcut on someone else\'s post',
+    );
+    expect(find.text('Saya'), findsWidgets);
+    await t.tap(find.byKey(const ValueKey('post-menu-m1')));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Hapus unggahan'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Batal'));
+    await t.pumpAndSettle();
+    expect(posts.calls, isNot(contains('delete:m1')), reason: 'cancelled');
+    await t.tap(find.byKey(const ValueKey('post-menu-m1')));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Hapus unggahan'));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const ValueKey('confirm-delete')));
+    await t.pumpAndSettle();
+    expect(posts.calls, contains('delete:m1'));
+    expect(find.byKey(const ValueKey('post-menu-m1')), findsNothing);
+    expect(find.text('Saya'), findsNothing, reason: 'card removed');
+    expect(find.text('Budi'), findsWidgets);
+    expect(find.text('Unggahan dihapus.'), findsOneWidget);
+  });
 }
