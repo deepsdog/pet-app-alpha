@@ -18,6 +18,7 @@
 - Kode berlaku 15 menit, sekali pakai, dan terikat pada akun. Pesan yang diubah, nomor yang disembunyikan WhatsApp, dan nomor luar negeri ditolak dengan penjelasan di aplikasi.
 - Migration `047_phone_by_whatsapp.sql` (juga di `setup_all.sql`), Edge Function `whatsapp-inbound`. Tersembunyi sampai nomor penerima dipasang (`docs/PHONE_VERIFICATION.md`). Kode berbayar (`send-otp`) dimatikan.
 - Kebijakan Privasi v1.24 (bersama link profil).
+- Baris di bawah komentar tidak lagi terpotong bila tanggalnya memuat tahun (komentar dari tahun sebelumnya).
 
 ## Belum dirilis — tampilan tablet dan web (2026-12-29)
 - Pak D (2026-12-29): "Tampilan di tablet dan web, kurang ok, jadi kaya ngezoom gini ... Gak usah gede2 kaya gini."

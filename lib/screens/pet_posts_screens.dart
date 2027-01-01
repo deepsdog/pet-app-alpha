@@ -1616,7 +1616,9 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 TaggedText(c.body, name: c.authorName),
-                Row(
+                // Wraps: a date of an earlier year is longer.
+                Wrap(
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     Text(postAge(c.createdAt), style: soft),
                     if (c.likeCount > 0) ...[
