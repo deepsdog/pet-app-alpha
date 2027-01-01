@@ -10,6 +10,7 @@ insert into auth.users(id, email, email_confirmed_at) values
   ('26000000-0000-0000-0000-000000000004', null, null);
 insert into auth.identities(user_id, provider, provider_id, identity_data) values
   ('26000000-0000-0000-0000-000000000004', 'facebook', 'fb4', '{}');
+update private.settings set value = 1 where key = 'phone_paid_codes_enabled'; -- off since 047
 create function pg_temp.u(n int) returns uuid language sql as $$ select ('26000000-0000-0000-0000-00000000000' || n)::uuid $$;
 create function pg_temp.permit(n int, p text) returns text language sql as $$ select public.phone_code_permit(pg_temp.u(n), p) $$;
 create function pg_temp.login(n int) returns void language sql as $$

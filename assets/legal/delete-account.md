@@ -1,6 +1,6 @@
 # Hapus Akun Kumpaw
 
-Versi 1.24, berlaku sejak 29 Desember 2026. Aplikasi Kumpaw dikelola oleh PT Qode Tech Indonesia.
+Versi 1.24, berlaku sejak 1 Januari 2027. Aplikasi Kumpaw dikelola oleh PT Qode Tech Indonesia.
 
 ## Cara menghapus akun di aplikasi
 

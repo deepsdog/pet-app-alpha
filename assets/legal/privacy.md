@@ -1,6 +1,6 @@
 # Kebijakan Privasi Kumpaw
 
-Versi 1.24, berlaku sejak 29 Desember 2026.
+Versi 1.24, berlaku sejak 1 Januari 2027.
 
 Kebijakan ini menjelaskan bagaimana PT Qode Tech Indonesia ("**Kami**"), selaku Pengendali Data Pribadi aplikasi dan situs Kumpaw ("**Kumpaw**"), memproses data pribadi Anda sesuai Undang-Undang Nomor 27 Tahun 2022 tentang Pelindungan Data Pribadi ("**UU PDP**") dan peraturan pelaksananya.
 
@@ -32,6 +32,7 @@ Fitur Kumpaw dapat berubah, dan kebijakan ini akan diperbarui mengikuti perubaha
 - **Flash.** Foto yang Anda ambil langsung dengan kamera lewat fitur Flash dan keterangannya (maks. 100 karakter), siapa saja yang sudah membukanya dan reaksinya, serta teman yang Flash-nya Anda bisukan. Sebelum dikirim, aplikasi menghapus data lokasi (GPS) dan metadata kamera dari foto dan memperkecilnya (maks. 1080 px).
 - **Fitur komunitas.** Foto dan video yang Anda kirim ke komunitas beserta keterangannya; acara yang Anda buat (judul, waktu, tempat, catatan); jawaban Anda atas ajakan (ikut, mungkin, tidak); polling yang Anda buat dan pilihan Anda; peran Anda (pemilik, admin, anggota); serta aturan komunitas yang Anda tulis. Sebelum diunggah, foto dan video diproses dengan cara yang sama seperti foto & video anabul di atas, termasuk penghapusan data lokasi (GPS). Tempat acara adalah teks yang ditulis pembuatnya; Kami tidak mengambil lokasi Anda.
 - **Notifikasi.** Pilihan Anda untuk setiap jenis kabar (di aplikasi, ponsel, email) dan daftar kabar di aplikasi: siapa, jenis kabarnya, waktunya, dan apakah sudah dibuka. Hanya jika Anda mengizinkan notifikasi ponsel: kode pemasangan aplikasi di ponsel Anda (Firebase installation ID), jenis ponsel (Android/iOS), dan bahasa aplikasi. Hanya jika Anda memilih email: alamat email akun Anda, bahasa, dan kode untuk berhenti menerima email. Untuk memberi tahu orang di sekitar tentang pet hilang, Kami memakai area perkiraan yang sedang Anda bagikan; pemilik pet tidak diberi tahu siapa yang menerimanya. Notifikasi ponsel dan email memuat nama pengirim atau komunitas dan jenis kabarnya (email tentang pet hilang juga memuat nama pet dan nama areanya), tidak pernah isi pesan, komentar, keterangan unggahan, atau foto.
+- **Nomor HP Anda.** Hanya jika Anda memverifikasinya di Teman dengan mengirim pesan berisi kode ke nomor WhatsApp Kumpaw. Dari pesan itu Kami mengambil nomor pengirim dan menyimpannya di akun Anda. Nomor tidak ditampilkan kepada pengguna lain dan dipakai agar teman yang mengetahui nomor Anda dapat menemukan Anda bila "Teman bisa menemukan saya" menyala. Isi pesan lain yang dikirim ke nomor itu tidak Kami simpan. Untuk mencegah penyalahgunaan, Kami mencatat sandi (hash) nomor yang diverifikasi, akunnya, dan waktunya. Bila nomor yang sama kemudian diverifikasi di akun lain, nomor itu dilepas dari akun Anda. Nomor dapat Anda hapus kapan saja di Teman.
 - **Data teknis.** Alamat IP, jenis perangkat dan browser, serta log akses yang dicatat oleh penyedia infrastruktur Kami untuk keamanan dan pemecahan masalah.
 
 Kami tidak mengumpulkan lokasi di latar belakang (lokasi live hanya dikirim saat aplikasi terbuka), tidak membaca isi buku alamat selain email dan nomor telepon, dan tidak menjual data pribadi.
@@ -56,6 +57,7 @@ Kami tidak mengumpulkan lokasi di latar belakang (lokasi live hanya dikirim saat
 | Mengelola langganan paket usaha dan mencocokkan transfer | Pelaksanaan perjanjian (Ketentuan Merchant) dan kewajiban pembukuan |
 | Memberikan diskon Premium dan menerapkan batas pemakaiannya | Pelaksanaan perjanjian |
 | Menampilkan usaha yang disetujui di peta dan daftar layanan | Persetujuan terpisah saat Anda menekan "Tampilkan di peta", dapat ditarik kapan saja |
+| Memverifikasi nomor HP agar teman dapat menemukan Anda | Persetujuan Anda, dapat ditarik kapan saja dengan menghapus nomor |
 | Keamanan, pencegahan penyalahgunaan, moderasi laporan | Kepentingan sah Kami dan pengguna lain |
 | Memenuhi kewajiban hukum dan permintaan aparat yang sah | Kewajiban hukum |
 
@@ -76,6 +78,7 @@ Kami tidak mengumpulkan lokasi di latar belakang (lokasi live hanya dikirim saat
     - Supabase (basis data, autentikasi, penyimpanan foto, realtime);
     - GitHub Pages (hosting versi web);
     - Google dan Meta (Facebook), hanya jika Anda memilih masuk dengan akun mereka;
+    - Meta Platforms (WhatsApp), hanya jika Anda memverifikasi nomor HP; menyampaikan pesan yang Anda kirim beserta nomor Anda kepada Kami;
     - Resend (pengiriman email pemberitahuan pendaftaran merchant dan laporan transfer langganan ke tim admin Kumpaw; berisi data usaha dan kontak dari formulir atau nama usaha, jumlah, dan nama pengirim transfer, tanpa KTP/akta);
     - Resend (pengiriman email notifikasi, hanya bila Anda memilih email; menerima alamat email, nama tampilan, dan isi ringkasan seperti dijelaskan di bagian 1);
     - Google (Firebase Cloud Messaging) dan, untuk iPhone, Apple (Apple Push Notification service), untuk mengantarkan notifikasi ponsel; menerima kode pemasangan aplikasi, nama tampilan pengirim, nama komunitas, dan jenis kabarnya, tanpa isi pesan;
@@ -89,6 +92,7 @@ Server penyedia di atas dapat berada di luar wilayah Indonesia. Kami hanya mentr
 ## 5. Masa simpan
 
 - Area yang dibagikan: otomatis kedaluwarsa setelah 24 jam.
+- Nomor HP yang diverifikasi: sampai Anda menghapusnya, menghapus akun, atau nomor itu diverifikasi di akun lain. Catatan verifikasi (sandi nomor, akun, waktu): yang lebih lama dari 48 jam dihapus saat ada verifikasi berikutnya.
 - Hasil pencocokan kontak: 24 jam.
 - Daftar kabar di aplikasi: 60 hari. Kode pemasangan untuk notifikasi ponsel: sampai Anda keluar dari akun, menghapus aplikasi atau akun, atau 270 hari tanpa dipakai. Antrean notifikasi ponsel: dihapus setelah terkirim, paling lama sekitar 6 jam. Pilihan notifikasi: selama akun Anda aktif.
 - Catatan unggahan yang Anda lihat dan lamanya: 60 hari, atau sampai Anda mematikannya.

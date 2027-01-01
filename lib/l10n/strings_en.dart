@@ -1012,24 +1012,27 @@ const stringsEn = <String, String>{
   '{0} transfer menunggu konfirmasi':
       '{0} transfer(s) waiting for confirmation',
   'Verifikasi nomor HP': 'Verify phone number',
-  'Kami mengirim kode 6 angka lewat WhatsApp untuk memastikan nomor ini milik Anda. Nomor Anda tidak ditampilkan kepada pengguna lain. Teman yang menyimpan nomor Anda baru bisa menemukan Anda setelah "Teman bisa menemukan saya" dinyalakan.': 'We send a 6-digit code by WhatsApp to make sure this number is yours. Your number is not shown to other users. Friends who have your number can find you only after you turn on "Friends can find me".',
-  'Nomor WhatsApp Anda': 'Your WhatsApp number',
-  'Kirim kode': 'Send code',
-  'Masukkan kode yang dikirim ke WhatsApp +{0}.':
-      'Enter the code sent to WhatsApp +{0}.',
+  'Tekan tombol di bawah. WhatsApp terbuka dengan pesan yang sudah terisi. Tekan Kirim tanpa mengubah isinya, lalu kembali ke Kumpaw.': 'Press the button below. WhatsApp opens with the message already filled in. Press Send without changing it, then come back to Kumpaw.',
+  'Nomor Anda tidak ditampilkan kepada pengguna lain. Teman yang menyimpan nomor Anda baru bisa menemukan Anda setelah "Teman bisa menemukan saya" dinyalakan.': 'Your number is not shown to other users. Friends who have your number can find you only after you turn on "Friends can find me".',
+  'Verifikasi lewat WhatsApp': 'Verify with WhatsApp',
+  'Pesan untuk +{0}': 'Message to +{0}',
+  'Salin pesan': 'Copy message',
+  'Pesan disalin': 'Message copied',
+  'Buat kode baru': 'Get a new code',
+  'Menunggu pesan Anda...': 'Waiting for your message...',
+  'WhatsApp tidak dapat dibuka. Salin pesannya, lalu kirim ke +{0}.':
+      'WhatsApp could not be opened. Copy the message and send it to +{0}.',
+  'Kode sudah kedaluwarsa. Buat kode baru.':
+      'The code has expired. Get a new one.',
+  'Isi pesannya berubah. Kirim lagi tanpa mengubah teksnya.':
+      'The message was changed. Send it again without changing the text.',
+  'WhatsApp menyembunyikan nomor Anda karena Anda memakai username. Hapus username di pengaturan WhatsApp untuk sementara, lalu kirim lagi pesannya.': 'WhatsApp hides your number because you use a username. Remove the username in the WhatsApp settings for now, then send the message again.',
+  'Hanya nomor HP Indonesia (+62) yang dapat dipakai.':
+      'Only Indonesian mobile numbers (+62) can be used.',
+  'Nomor ini sudah terlalu sering diverifikasi hari ini. Coba lagi besok.':
+      'This number was verified too often today. Try again tomorrow.',
   'Kode 6 angka': '6-digit code',
-  'Masukkan 6 angka kode.': 'Enter the 6-digit code.',
   'Verifikasi': 'Verify',
-  'Kirim ulang dalam {0} detik': 'Resend in {0} seconds',
-  'Kirim ulang kode': 'Resend code',
-  'Ganti nomor': 'Change number',
-  'Masukkan nomor HP Indonesia yang valid.':
-      'Enter a valid Indonesian mobile number.',
-  'Kode salah atau sudah kedaluwarsa.': 'The code is wrong or has expired.',
-  'Nomor ini tidak dapat dipakai di akun ini.':
-      'This number cannot be used on this account.',
-  'Tunggu 1 menit sebelum meminta kode lagi.':
-      'Wait 1 minute before asking for another code.',
   'Nomor HP terverifikasi.': 'Phone number verified.',
   'Nomor HP terverifikasi. Nyalakan "Teman bisa menemukan saya" agar teman dapat menemukan Anda.': 'Phone number verified. Turn on "Friends can find me" so friends can find you.',
   'Hapus nomor HP?': 'Remove phone number?',
