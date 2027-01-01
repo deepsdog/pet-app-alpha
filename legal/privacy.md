@@ -82,7 +82,9 @@ Kami tidak mengumpulkan lokasi di latar belakang (lokasi live hanya dikirim saat
     - Resend (pengiriman email pemberitahuan pendaftaran merchant dan laporan transfer langganan ke tim admin Kumpaw; berisi data usaha dan kontak dari formulir atau nama usaha, jumlah, dan nama pengirim transfer, tanpa KTP/akta);
     - Resend (pengiriman email notifikasi, hanya bila Anda memilih email; menerima alamat email, nama tampilan, dan isi ringkasan seperti dijelaskan di bagian 1);
     - Google (Firebase Cloud Messaging) dan, untuk iPhone, Apple (Apple Push Notification service), untuk mengantarkan notifikasi ponsel; menerima kode pemasangan aplikasi, nama tampilan pengirim, nama komunitas, dan jenis kabarnya, tanpa isi pesan;
+    - DOKU (PT Nusa Satu Inti Artha), penyelenggara jasa pembayaran, hanya jika Merchant membayar langganan secara online; Kami mengirim nomor tagihan dan jumlah, dan Anda mengisi data pembayaran langsung di halaman DOKU;
     - CARTO dan OpenStreetMap (gambar peta; server peta menerima alamat IP Anda saat peta dimuat, bukan lokasi Anda).
+- **{{PENJUAL}}**, penjual paket Pro, menerima catatan pembayaran langganan Merchant (nama usaha, jumlah, nama pengirim, tanggal).
 - **Aparat penegak hukum** bila diwajibkan oleh peraturan perundang-undangan.
 
 ## 4. Transfer ke luar negeri

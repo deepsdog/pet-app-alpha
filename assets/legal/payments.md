@@ -1,12 +1,12 @@
 # Pembayaran, Pembatalan & Refund Kumpaw
 
-Versi 1.24, berlaku sejak 1 Januari 2027.
+Versi 1.25, berlaku sejak 2 Januari 2027.
 
 ## 1. Status saat ini
 
-Saat ini, **pembayaran di dalam app belum aktif**. Booking di Kumpaw adalah permintaan jadwal; pembayaran dilakukan langsung kepada Merchant sesuai kesepakatan Anda dengan Merchant. Kumpaw tidak pernah meminta transfer ke rekening pribadi. Laporkan permintaan seperti itu sebagai penipuan.
+Saat ini, **pembayaran booking di dalam app belum aktif**. Booking di Kumpaw adalah permintaan jadwal; pembayaran dilakukan langsung kepada Merchant sesuai kesepakatan Anda dengan Merchant. Kumpaw tidak pernah meminta transfer ke rekening pribadi. Laporkan permintaan seperti itu sebagai penipuan.
 
-Satu-satunya biaya yang diterima Kumpaw adalah langganan paket Pro dari Merchant sesuai [Ketentuan Merchant](merchant). Pengguna tidak membayar apa pun kepada Kumpaw.
+Satu-satunya biaya yang diterima Kumpaw adalah langganan paket Pro dari Merchant sesuai [Ketentuan Merchant](merchant), yang dijual oleh PT Platform Legalindo Nusantara. Pengguna tidak membayar apa pun kepada Kumpaw.
 
 ## 2. Booking
 

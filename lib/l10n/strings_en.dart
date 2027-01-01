@@ -921,9 +921,46 @@ const stringsEn = <String, String>{
   'Belum ada usaha terverifikasi.': 'No verified businesses yet.',
   'Belum diisi. Merchant belum bisa membayar.':
       'Not set. Merchants cannot pay yet.',
-  'Belum ditransfer': 'Not transferred yet',
   'Belum masuk': 'Not received',
   'Belum masuk?': 'Not received?',
+  'Total {0}. Tidak diperpanjang otomatis.':
+      'Total {0}. Does not renew automatically.',
+  'Pembayaran diterima. Pro sudah aktif.':
+      'Payment received. Pro is active.',
+  'Pembayaran belum tercatat. Bila Anda baru saja membayar, tunggu sekitar satu menit lalu cek lagi.':
+      'The payment is not recorded yet. If you have just paid, wait about a minute and check again.',
+  '{0} dibayar lewat halaman DOKU, misalnya QRIS atau virtual account. Penerima: {1}. Pro aktif otomatis setelah pembayaran masuk.':
+      '{0}, paid on the DOKU page, for example by QRIS or virtual account. Recipient: {1}. Pro starts automatically once the payment arrives.',
+  'Bayar online': 'Pay online',
+  'Cek pembayaran': 'Check payment',
+  'Atau transfer bank': 'Or bank transfer',
+  '{0} pembayaran menunggu Anda': '{0} payments waiting for you',
+  'Tidak ada pembayaran yang menunggu': 'No payments waiting',
+  'Pembayaran uji berhasil dan tercatat.':
+      'The test payment succeeded and is recorded.',
+  'Pembayaran uji belum tercatat di DOKU.':
+      'DOKU has not recorded the test payment yet.',
+  'Pembayaran online DOKU': 'DOKU online payment',
+  'Mode uji: tidak ada uang sungguhan dan merchant belum melihatnya.':
+      'Test mode: no real money, and businesses do not see it yet.',
+  'Aktif: merchant dapat membayar tagihan lewat DOKU.':
+      'Active: businesses can pay bills through DOKU.',
+  'Belum aktif.': 'Not active yet.',
+  'Uji terakhir: berhasil dan tercatat.':
+      'Last test: succeeded and recorded.',
+  'Uji terakhir: perlu diperiksa.': 'Last test: needs a check.',
+  'Uji terakhir: menunggu pembayaran.': 'Last test: waiting for payment.',
+  'Uji pembayaran {0}': 'Test payment {0}',
+  'Uji dengan uang sungguhan: hanya admin, merchant belum melihatnya.':
+      'Test with real money: administrators only, businesses do not see it yet.',
+  'Uji dengan uang sungguhan {0}': 'Test with real money {0}',
+  'Cek hasil uji': 'Check test result',
+  'Perlu diperiksa: {0}, {1}, kode {2}. {3}':
+      'Needs a check: {0}, {1}, code {2}. {3}',
+  'Belum dibayar': 'Not paid yet',
+  'Lunas lewat DOKU, Pro sampai {0}': 'Paid through DOKU, Pro until {0}',
+  'Belum diisi. Merchant membayar lewat DOKU.':
+      'Not entered. Businesses pay through DOKU.',
   'Buat tagihan': 'Create bill',
   'Catatan Kumpaw: {0}': 'Note from Kumpaw: {0}',
   'Dasar': 'Basic',
@@ -996,10 +1033,7 @@ const stringsEn = <String, String>{
   'Tayang {0} hari': 'Runs for {0} day(s)',
   'Tayangkan promo': 'Publish promo',
   'Terima kasih. Tim Kumpaw sedang mencocokkan transfer {0} dengan kode {1}. Pro aktif setelah dikonfirmasi.': 'Thank you. The Kumpaw team is checking the transfer of {0} with code {1}. Pro starts once confirmed.',
-  'Tidak ada transfer yang menunggu': 'No transfers waiting',
   'Tombol telepon dan rute': 'Call and directions buttons',
-  'Total {0}. Dibayar lewat transfer bank, tidak diperpanjang otomatis.':
-      'Total {0}. Paid by bank transfer, no automatic renewal.',
   'Uang sudah masuk': 'Money received',
   'Uang sudah masuk?': 'Money received?',
   'Ubah rekening': 'Change bank account',
@@ -1011,8 +1045,6 @@ const stringsEn = <String, String>{
   '{0} bulan': '{0} month(s)',
   '{0} dari {1}': '{0} from {1}',
   '{0} per bulan': '{0} per month',
-  '{0} transfer menunggu konfirmasi':
-      '{0} transfer(s) waiting for confirmation',
   'Verifikasi nomor HP': 'Verify phone number',
   'Tekan tombol di bawah. WhatsApp terbuka dengan pesan yang sudah terisi. Tekan Kirim tanpa mengubah isinya, lalu kembali ke Kumpaw.': 'Press the button below. WhatsApp opens with the message already filled in. Press Send without changing it, then come back to Kumpaw.',
   'Nomor Anda tidak ditampilkan kepada pengguna lain. Teman yang menyimpan nomor Anda baru bisa menemukan Anda setelah "Teman bisa menemukan saya" dinyalakan.': 'Your number is not shown to other users. Friends who have your number can find you only after you turn on "Friends can find me".',

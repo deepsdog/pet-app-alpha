@@ -1,7 +1,9 @@
 {
   "PENGELOLA": "PT Qode Tech Indonesia",
+  "PENJUAL": "PT Platform Legalindo Nusantara",
+  "ALAMAT_PENJUAL": "Jl. Mutiara Gading 99, Kp. Pulo Kendal Indah RT 002 RW 003, Setia Asih, Tarumajaya, Kabupaten Bekasi, Jawa Barat 17215, Indonesia",
   "ALAMAT": "Jl. Mutiara Gading City No. 99, Kp. Pulo Kendal Indah RT 002/RW 003, Tarumajaya, Bekasi Utara 17215, Indonesia",
   "EMAIL": "goodsamaritanscompany@gmail.com",
-  "TANGGAL_BERLAKU": "1 Januari 2027",
-  "VERSI": "1.24"
+  "TANGGAL_BERLAKU": "2 Januari 2027",
+  "VERSI": "1.25"
 }

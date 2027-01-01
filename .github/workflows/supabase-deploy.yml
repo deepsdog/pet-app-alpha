@@ -39,6 +39,9 @@ on:
       - 'supabase/functions/premium-verify/**'
       - 'supabase/functions/send-push/**'
       - 'supabase/functions/send-email/**'
+      - 'supabase/functions/_shared/**'
+      - 'supabase/functions/payment-checkout/**'
+      - 'supabase/functions/payment-webhook/**'
       - 'scripts/supabase_migrate.sh'
       - '.github/workflows/supabase-deploy.yml'
   workflow_dispatch:
@@ -223,6 +226,17 @@ jobs:
         run: |
           supabase functions deploy send-otp --remote="$SUPABASE_PROJECT_REF" --no-verify-jwt --use-api --yes
           echo "- Edge Function \`send-otp\` berhasil di-deploy." >> "$GITHUB_STEP_SUMMARY"
+
+      # Tertutup (HTTP 501) sampai secret DOKU_* diisi; docs/PAYMENTS.md.
+      - name: Deploy pembayaran DOKU
+        if: steps.migrasi.outputs.diterapkan == 'true' && steps.mode.outputs.fungsi == 'true'
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: |
+          for fn in payment-checkout payment-webhook; do
+            supabase functions deploy "$fn" --remote="$SUPABASE_PROJECT_REF" --no-verify-jwt --use-api --yes
+            echo "- Edge Function \`$fn\` berhasil di-deploy." >> "$GITHUB_STEP_SUMMARY"
+          done
 
       # Webhook Meta untuk pesan verifikasi nomor HP; secret: docs/PHONE_VERIFICATION.md.
       - name: Deploy whatsapp-inbound
