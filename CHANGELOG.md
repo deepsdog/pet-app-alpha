@@ -6,6 +6,7 @@
 - Kode berlaku 15 menit, sekali pakai, dan terikat pada akun. Pesan yang diubah, nomor yang disembunyikan WhatsApp, dan nomor luar negeri ditolak dengan penjelasan di aplikasi.
 - Migration `047_phone_by_whatsapp.sql` (juga di `setup_all.sql`), Edge Function `whatsapp-inbound`. Tersembunyi sampai nomor penerima dipasang (`docs/PHONE_VERIFICATION.md`). Kode berbayar (`send-otp`) dimatikan.
 - Kebijakan Privasi v1.23.
+- Baris di bawah komentar tidak lagi terpotong bila tanggalnya memuat tahun (komentar dari tahun sebelumnya).
 
 ## Belum dirilis — tambah teman dari Jelajah dan saran teman, 1.0.0+47 (2026-12-29)
 - Pak D (2026-12-29): "kalau saya buka foto dari explorer, lalu saya klik user nya, saya harusnya bisa add mereka sebagai friend, di kolom friend juga tambahkan friend suggestion dengan meunjukan pet mereka atau pet favorit mereka".
